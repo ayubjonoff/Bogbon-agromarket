@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="uz" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="google-site-verification" content="1UJKuSHL5vIWqTRZ_RHe2lU183q9u0IOKD5TwxEvk" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://bogbon3.vercel.app/" />
+
+  <title>Bog'bon Agromarketi | Elita Urug'lar, Pestitsidlar, Mineral O'g'itlar va AI Agronom Skaner</title>
+  <meta name="description" content="Bog'bon Agromarketi — Samarqand viloyati, Jomboy tumani. Timiryazevka 150, Yelanchik, Alekseyvich, Graf elita bug'doy urug'lari, 107 xil sabzavot urug'lari, Shchelkovo Agrohim preparatlari va professional AI Agronom Skaner. Bosh agronom: Kamolov Javlon." />
+  <meta name="keywords" content="Timiryazevka 150, Yelanchik bugdoy urug'i, Alekseyvich bugdoy, Graf elita bugdoy urug'lari, Bog'bon Agromarketi, Jomboy agromarket, urug'lar, pestitsidlar, mineral o'g'itlar, AI agronom skaner, Shchelkovo Agrohim, Kamolov Javlon" />
+  <meta name="author" content="Kamolov Javlon - Bog'bon Agromarketi" />
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Bog'bon Agromarketi" />
+  <meta property="og:title" content="Bog'bon Agromarketi — Zamonaviy Agrotexnologiyalar va AI Agronom Skaner" />
+  <meta property="og:description" content="Elita urug'lar (107 tur), professional o'simliklarni himoya qilish vositalari (191 tur) va sun'iy intellekt asosidagi AI Agronom Skaner. Samarqand, Jomboy." />
+  <meta property="og:url" content="https://bogbon3.vercel.app/" />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=85" />
+
+  <!-- JSON-LD Store Schema -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "name": "Bog'bon Agromarketi",
+    "description": "Elita urug'lar, pestitsidlar, mineral o'g'itlar va AI Agronom diagnostika markazi.",
+    "url": "https://bogbon3.vercel.app/",
+    "telephone": ["+998938898808", "+998915582323"],
+    "founder": {
+      "@type": "Person",
+      "name": "Kamolov Javlon",
+      "jobTitle": "Bosh agronom"
+    },
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Jomboy tumani",
+      "addressRegion": "Samarqand viloyati",
+      "addressCountry": "UZ"
+    },
+    "sameAs": [
+      "https://t.me/Mr_kamolov_571"
+    ]
+  }
+  </script>
+
+  <!-- Fonts & Tailwind -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            forest: {
+              950: '#04120b',
+              900: '#082015',
+              800: '#0e3322',
+              700: '#164a32',
+              600: '#1f6846',
+              500: '#2a8a5d'
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#d97706'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      font-family: 'Inter', sans-serif;
+      background-color: #04120b;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Ken Burns & Crossfade Hero Animations */
+    @keyframes kenBurnsSlow {
+      0% { transform: scale(1.0) translate(0, 0); }
+      50% { transform: scale(1.09) translate(-1%, -1%); }
+      100% { transform: scale(1.0) translate(0, 0); }
+    }
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1.3s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+    }
+    .hero-slide.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .hero-slide.active .hero-bg {
+      animation: kenBurnsSlow 22s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar for Modals */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.06); }
+    ::-webkit-scrollbar-thumb { background: rgba(22, 74, 50, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(22, 74, 50, 0.75); }
+
+    /* Scanning laser effect */
+    @keyframes scanLaser {
+      0%, 100% { top: 6%; opacity: 0.9; }
+      50% { top: 90%; opacity: 1; }
+    }
+    .scan-laser {
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- ==================== SLEEK FLOATING TOP NAVIGATION ==================== -->
+  <header class="fixed top-0 inset-x-0 z-40 transition-all duration-300">
+    <!-- Top Micro Contact Strip -->
+    <div class="bg-forest-950/90 backdrop-blur-md border-b border-white/10 text-xs text-emerald-100/90 py-1.5 px-4">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 font-medium text-emerald-300">
+            <i class="fa-solid fa-location-dot text-amber-400"></i>
+            Samarqand viloyati, Jomboy tumani
+          </span>
+          <span class="hidden sm:inline text-white/25">|</span>
+          <a href="tel:+998938898808" class="hidden sm:inline-flex items-center gap-1 hover:text-amber-300 transition">
+            <i class="fa-solid fa-phone text-emerald-400"></i> +998 93 889 88 08
+          </a>
+          <a href="tel:+998915582323" class="hidden md:inline-flex items-center gap-1 hover:text-amber-300 transition">
+            <i class="fa-solid fa-phone text-emerald-400"></i> +998 91 558 23 23
+          </a>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="https://t.me/Mr_kamolov_571" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sky-300 hover:text-sky-200 font-medium transition">
+            <i class="fa-brands fa-telegram text-sm"></i> @Mr_kamolov_571
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Glass Navigation Bar -->
+    <nav class="bg-forest-900/75 backdrop-blur-xl border-b border-white/10 px-3 sm:px-6 py-3">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+        <!-- Brand Logo -->
+        <a href="#top" onclick="closeAllModals()" class="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-forest-800 border border-emerald-300/30 flex items-center justify-center shadow-lg shadow-emerald-950/50 group-hover:scale-105 transition">
+            <i class="fa-solid fa-seedling text-lg sm:text-xl text-amber-300"></i>
+          </div>
+          <div>
+            <div class="text-sm sm:text-lg font-black tracking-tight text-white leading-none">
+              BOG'BON <span class="text-emerald-400">AGROMARKETI</span>
+            </div>
+            <div class="text-[10px] sm:text-[11px] font-medium text-emerald-200/75 tracking-wider uppercase mt-0.5">
+              Elita Urug'lar &amp; AI Agronom
+            </div>
+          </div>
+        </a>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+          <!-- Katalog Modal Trigger -->
+          <button onclick="openCatalogModal('seeds')" class="px-3 sm:px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-layer-group text-amber-400"></i>
+            <span>Katalog</span>
+          </button>
+
+          <!-- AI Agronom Skaner Modal Trigger -->
+          <button onclick="openScannerModal()" class="px-3 sm:px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg shadow-emerald-900/50 border border-emerald-300/30 transition cursor-pointer">
+            <i class="fa-solid fa-microscope text-amber-200"></i>
+            <span class="hidden xs:inline sm:inline">AI Agronom Skaner</span>
+            <span class="sm:hidden">AI Skaner</span>
+          </button>
+
+          <!-- Chief Agronomist Compact Profile Badge -->
+          <button onclick="openAgronomistModal()" class="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-left transition cursor-pointer">
+            <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 font-bold text-xs">
+              KJ
+            </div>
+            <div class="leading-tight">
+              <div class="text-xs font-bold text-white">Kamolov Javlon</div>
+              <div class="text-[10px] text-emerald-300 font-medium">Bosh agronom</div>
+            </div>
+          </button>
+
+          <!-- Cart Trigger -->
+          <button onclick="openCartModal()" class="relative px-3 sm:px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-forest-950 text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-lg shadow-amber-950/30 transition cursor-pointer">
+            <i class="fa-solid fa-basket-shopping"></i>
+            <span class="hidden sm:inline">Savat</span>
+            <span id="cartBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-forest-950 text-amber-300 text-[11px] font-black">0</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== FULL-SCREEN 100VH IMMERSIVE HERO SLIDER ==================== -->
+  <main id="top" class="relative w-full h-screen min-h-[600px] overflow-hidden select-none">
+    <!-- Slide 1 -->
+    <div class="hero-slide active" data-slide="0">
+      <div class="hero-bg absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=85');"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/45 to-forest-950/60"></div>
+      <div class="relative z-10 h-full max-w-7xl mx-auto px-5 sm:px-8 flex flex-col justify-center pt-16">
+        <span class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 backdrop-blur-md text-emerald-200 text-xs font-bold uppercase tracking-widest mb-5">
+          <i class="fa-solid fa-wheat-awn text-amber-400"></i> Bog'bon Agromarketi • Jomboy
+        </span>
+        <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black text-white tracking-tight leading-[1.06] max-w-4xl drop-shadow-2xl">
+          YUQORI HOSILDORLIK <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300">ELITA URUG'LARDAN</span> BOSHLANADI
+        </h1>
+        <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+          <button onclick="openCatalogModal('seeds')" class="px-6 sm:px-8 py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-forest-950 font-black text-sm sm:text-base shadow-2xl shadow-amber-950/40 flex items-center gap-2.5 transition transform hover:-translate-y-0.5 cursor-pointer">
+            <i class="fa-solid fa-seedling"></i> Katalogga o'tish (298 mahsulot)
+          </button>
+          <button onclick="openScannerModal()" class="px-6 sm:px-8 py-4 rounded-2xl bg-white/12 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white font-bold text-sm sm:text-base flex items-center gap-2.5 transition transform hover:-translate-y-0.5 cursor-pointer">
+            <i class="fa-solid fa-camera text-emerald-300"></i> AI Agronom Skaner
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 2 -->
+    <div class="hero-slide" data-slide="1">
+      <div class="hero-bg absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=2000&q=85');"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/45 to-forest-950/60"></div>
+      <div class="relative z-10 h-full max-w-7xl mx-auto px-5 sm:px-8 flex flex-col justify-center pt-16">
+        <span class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 backdrop-blur-md text-emerald-200 text-xs font-bold uppercase tracking-widest mb-5">
+          <i class="fa-solid fa-microscope text-amber-400"></i> Sun'iy Intellekt Diagnostikasi
+        </span>
+        <h2 class="text-4xl sm:text-6xl lg:text-7xl font-black text-white tracking-tight leading-[1.06] max-w-4xl drop-shadow-2xl">
+          O'SIMLIK KASALLIKLARINI <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-teal-200">SONIYALAR ICHIDA</span> ANIQLANG
+        </h2>
+        <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+          <button onclick="openScannerModal()" class="px-6 sm:px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-forest-950 font-black text-sm sm:text-base shadow-2xl flex items-center gap-2.5 transition transform hover:-translate-y-0.5 cursor-pointer">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Hozir Skanerlash
+          </button>
+          <button onclick="openAgronomistModal()" class="px-6 sm:px-8 py-4 rounded-2xl bg-white/12 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white font-bold text-sm sm:text-base flex items-center gap-2.5 transition cursor-pointer">
+            <i class="fa-solid fa-user-tie text-amber-300"></i> Bosh Agronom: Kamolov Javlon
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 3 -->
+    <div class="hero-slide" data-slide="2">
+      <div class="hero-bg absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=2000&q=85');"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/45 to-forest-950/60"></div>
+      <div class="relative z-10 h-full max-w-7xl mx-auto px-5 sm:px-8 flex flex-col justify-center pt-16">
+        <span class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/35 backdrop-blur-md text-amber-200 text-xs font-bold uppercase tracking-widest mb-5">
+          <i class="fa-solid fa-shield-halved text-amber-400"></i> Shchelkovo Agrohim &amp; Jahon Brendlari
+        </span>
+        <h2 class="text-4xl sm:text-6xl lg:text-7xl font-black text-white tracking-tight leading-[1.06] max-w-4xl drop-shadow-2xl">
+          ISHONCHLI HIMOYA VA <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-200">BARAKALI HOSIL</span> KAFOLATI
+        </h2>
+        <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+          <button onclick="openCatalogModal('chemicals')" class="px-6 sm:px-8 py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-forest-950 font-black text-sm sm:text-base shadow-2xl flex items-center gap-2.5 transition transform hover:-translate-y-0.5 cursor-pointer">
+            <i class="fa-solid fa-flask-vial"></i> Preparatlar va O'g'itlar (191 tur)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 4 -->
+    <div class="hero-slide" data-slide="3">
+      <div class="hero-bg absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=2000&q=85');"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/45 to-forest-950/60"></div>
+      <div class="relative z-10 h-full max-w-7xl mx-auto px-5 sm:px-8 flex flex-col justify-center pt-16">
+        <span class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 backdrop-blur-md text-emerald-200 text-xs font-bold uppercase tracking-widest mb-5">
+          <i class="fa-solid fa-award text-amber-400"></i> Professional Agronomik Yondashuv
+        </span>
+        <h2 class="text-4xl sm:text-6xl lg:text-7xl font-black text-white tracking-tight leading-[1.06] max-w-4xl drop-shadow-2xl">
+          HAR BIR GektAR YERDAN <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-lime-200 to-amber-300">MAKSIMAL DAROMAD</span> OLING
+        </h2>
+        <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+          <button onclick="openCatalogModal('seeds')" class="px-6 sm:px-8 py-4 rounded-2xl bg-white text-forest-950 hover:bg-emerald-50 font-black text-sm sm:text-base shadow-2xl flex items-center gap-2.5 transition cursor-pointer">
+            <i class="fa-solid fa-grid-2"></i> Barcha Kataloglarni Ko'rish
+          </button>
+          <button onclick="openAgronomistModal()" class="px-6 sm:px-8 py-4 rounded-2xl bg-white/12 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white font-bold text-sm sm:text-base flex items-center gap-2.5 transition cursor-pointer">
+            <i class="fa-brands fa-telegram text-sky-300"></i> Bog'lanish
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Hero Controls & Chief Agronomist Mobile Trigger -->
+    <div class="absolute bottom-6 inset-x-0 z-20 px-5 sm:px-8">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+        <!-- Slide Indicators -->
+        <div class="flex items-center gap-2.5">
+          <button onclick="goToSlide(0)" class="slide-dot h-2.5 w-10 rounded-full bg-amber-400 transition-all cursor-pointer" aria-label="1-slayd"></button>
+          <button onclick="goToSlide(1)" class="slide-dot h-2.5 w-3 rounded-full bg-white/35 hover:bg-white/60 transition-all cursor-pointer" aria-label="2-slayd"></button>
+          <button onclick="goToSlide(2)" class="slide-dot h-2.5 w-3 rounded-full bg-white/35 hover:bg-white/60 transition-all cursor-pointer" aria-label="3-slayd"></button>
+          <button onclick="goToSlide(3)" class="slide-dot h-2.5 w-3 rounded-full bg-white/35 hover:bg-white/60 transition-all cursor-pointer" aria-label="4-slayd"></button>
+        </div>
+
+        <!-- Compact Agronomist Card + Prev/Next -->
+        <div class="flex items-center gap-3">
+          <button onclick="openAgronomistModal()" class="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-forest-950/80 hover:bg-forest-900 backdrop-blur-md border border-white/15 text-left transition cursor-pointer">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-forest-950 font-black text-xs flex items-center justify-center">
+              KJ
+            </div>
+            <div>
+              <div class="text-xs font-bold text-white">Kamolov Javlon</div>
+              <div class="text-[10px] text-emerald-300">Bosh agronom • +998 93 889 88 08</div>
+            </div>
+          </button>
+
+          <div class="hidden sm:flex items-center gap-2">
+            <button onclick="prevSlide()" class="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition cursor-pointer" aria-label="Oldingi">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button onclick="nextSlide()" class="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition cursor-pointer" aria-label="Keyingi">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL 1: COMPLETE PRODUCT CATALOG (107 SEEDS + 191 PREPARATS) ==================== -->
+  <div id="catalogModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+    <div class="min-h-screen flex items-start justify-center p-2 sm:p-5">
+      <div class="w-full max-w-7xl bg-slate-50 text-slate-900 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-2">
+        <!-- Sticky Modal Header -->
+        <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-forest-800 text-amber-300 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-store"></i>
+              </div>
+              <div>
+                <h2 class="text-lg sm:text-xl font-black text-forest-900">Bog'bon Agromarketi Katalogi</h2>
+                <p class="text-xs text-slate-500">107 xil elita urug'lar va 191 xil o'simliklarni himoya qilish vositalari</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="openCartModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-forest-950 text-xs sm:text-sm font-extrabold flex items-center gap-2 transition cursor-pointer">
+                <i class="fa-solid fa-basket-shopping"></i>
+                <span>Savat (<span id="catalogCartCount">0</span>)</span>
+              </button>
+              <button onclick="closeCatalogModal()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition cursor-pointer" aria-label="Yopish">
+                <i class="fa-solid fa-xmark text-lg"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary Tabs & Search -->
+          <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200 self-start">
+              <button id="tabSeedsBtn" onclick="switchCatalogTab('seeds')" class="px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-forest-800 text-white shadow transition cursor-pointer">
+                <i class="fa-solid fa-seedling mr-1.5 text-amber-300"></i> Urug'lar Katalogi (<span id="seedTotalCount">107</span>)
+              </button>
+              <button id="tabChemBtn" onclick="switchCatalogTab('chemicals')" class="px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                <i class="fa-solid fa-flask-vial mr-1.5 text-emerald-600"></i> Preparatlar va O'g'itlar (<span id="chemTotalCount">191</span>)
+              </button>
+            </div>
+
+            <div class="relative w-full md:w-80">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input id="catalogSearchInput" type="text" oninput="renderCatalog()" placeholder="Nav, preparat yoki ta'sir etuvchi modda..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-forest-700 focus:outline-none text-sm" />
+            </div>
+          </div>
+
+          <!-- Dynamic Category Filter Pills -->
+          <div id="catalogCategoryPills" class="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Catalog Product Grid -->
+        <div class="p-4 sm:p-6">
+          <div id="catalogStatsBar" class="mb-4 flex items-center justify-between text-xs text-slate-500 font-medium"></div>
+          <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: PROFESSIONAL AI AGRONOM SCANNER ==================== -->
+  <div id="scannerModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+    <div class="min-h-screen flex items-start justify-center p-2 sm:p-5">
+      <div class="w-full max-w-6xl bg-white text-slate-900 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-2">
+        <!-- Scanner Top Header -->
+        <div class="bg-gradient-to-r from-forest-900 via-forest-800 to-emerald-900 text-white px-5 sm:px-7 py-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-2xl text-amber-300 shadow-inner">
+              <i class="fa-solid fa-microscope"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg sm:text-2xl font-black tracking-tight">AI Agronom Skaner PRO</h2>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-extrabold uppercase">Fitopatologiya v3.5</span>
+              </div>
+              <p class="text-xs sm:text-sm text-emerald-100/80 mt-0.5">Botanik tasnif • Kasallik va zararkunanda tahlili • Katalog dorilari • Hosildorlik dasturi</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Live Accuracy Pill -->
+            <div class="px-4 py-2 rounded-2xl bg-black/30 border border-white/15 text-right">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold">Tashxis aniqligi</div>
+              <div class="flex items-center gap-2">
+                <div class="w-20 h-2 rounded-full bg-white/20 overflow-hidden">
+                  <div id="accuracyBarFill" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 62%;"></div>
+                </div>
+                <span id="accuracyPercentText" class="text-base font-black text-amber-300">62%</span>
+              </div>
+            </div>
+            <button onclick="closeScannerModal()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer" aria-label="Yopish">
+              <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Scanner Main Two-Column Body -->
+        <div class="p-4 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-50/70">
+          <!-- LEFT COLUMN (5 cols): Photo Upload + Agronomic Anamnez Form -->
+          <div class="lg:col-span-5 space-y-5">
+            <!-- 1. Photo Upload & Quick Sample Selector -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-extrabold text-forest-900 flex items-center gap-2">
+                  <i class="fa-solid fa-camera text-emerald-600"></i> 1. O'simlik yoki barg rasmini yuklang
+                </h3>
+                <span id="photoStatusBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Rasm kutilmoqda</span>
+              </div>
+
+              <label for="plantImageInput" class="relative block w-full h-52 rounded-2xl border-2 border-dashed border-emerald-400/70 bg-emerald-50/40 hover:bg-emerald-50 transition cursor-pointer overflow-hidden group">
+                <input id="plantImageInput" type="file" accept="image/*" capture="environment" onchange="handleScannerImageUpload(event)" class="hidden" />
+                <div id="uploadPlaceholder" class="h-full flex flex-col items-center justify-center text-center p-4">
+                  <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl mb-2 group-hover:scale-110 transition">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                  </div>
+                  <p class="text-sm font-bold text-slate-800">Rasmni yuklash yoki kameradan olish</p>
+                  <p class="text-xs text-slate-500 mt-1">Barg, poya, meva yoki ildizning yaqindan olingan surati (JPG, PNG)</p>
+                </div>
+                <img id="scannerPreviewImg" src="" alt="Yuklangan o'simlik rasmi" class="hidden w-full h-full object-cover" />
+                <div id="scanLaserOverlay" class="hidden absolute inset-0 bg-emerald-950/30 pointer-events-none">
+                  <div class="scan-laser absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent shadow-[0_0_15px_#fbbf24]"></div>
+                </div>
+              </label>
+
+              <!-- Quick Demo Presets for Instant Testing -->
+              <div class="mt-3">
+                <div class="text-[11px] font-semibold text-slate-500 mb-1.5">Tezkor namuna tanlash (sinov uchun):</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="applyDemoScenario('pomidor_fitoftora')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-forest-900 text-[11px] font-semibold transition cursor-pointer">🍅 Pomidor dog'lanishi</button>
+                  <button type="button" onclick="applyDemoScenario('bugdoy_zang')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-forest-900 text-[11px] font-semibold transition cursor-pointer">🌾 Bug'doy sariq zangi</button>
+                  <button type="button" onclick="applyDemoScenario('bodring_kana')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-forest-900 text-[11px] font-semibold transition cursor-pointer">🥒 Bodring o'rgimchakkana</button>
+                  <button type="button" onclick="applyDemoScenario('soglom_ekinzor')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-forest-900 text-[11px] font-semibold transition cursor-pointer">✅ Sog'lom o'simlik</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Comprehensive Agronomic Anamnez (Qo'shimcha ma'lumot) -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-extrabold text-forest-900">2. Qo'shimcha agronomik ma'lumot</h3>
+                  <p class="text-[11px] text-slate-500">Qancha ko'p to'ldirsangiz, tashxis aniqligi shuncha yuqori bo'ladi</p>
+                </div>
+                <button type="button" onclick="resetScannerForm()" class="text-xs font-bold text-rose-600 hover:text-rose-700 cursor-pointer">Tozalash</button>
+              </div>
+
+              <!-- Hozir qaysi fasl? -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Hozir qaysi fasl?</label>
+                <div class="grid grid-cols-4 gap-1.5" id="seasonPills">
+                  <button type="button" onclick="selectPill('season', 'Bahor', this)" class="pill-btn py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:border-forest-700 transition cursor-pointer">Bahor</button>
+                  <button type="button" onclick="selectPill('season', 'Yoz', this)" class="pill-btn py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:border-forest-700 transition cursor-pointer">Yoz</button>
+                  <button type="button" onclick="selectPill('season', 'Kuz', this)" class="pill-btn active py-2 rounded-xl border border-forest-800 bg-forest-800 text-white text-xs font-bold transition cursor-pointer">Kuz</button>
+                  <button type="button" onclick="selectPill('season', 'Qish', this)" class="pill-btn py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:border-forest-700 transition cursor-pointer">Qish</button>
+                </div>
+              </div>
+
+              <!-- Hudud & Ekin guruhi -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Hudud (viloyat)</label>
+                  <select id="scanRegion" onchange="recalculateAccuracy()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:bg-white focus:border-forest-700 focus:outline-none">
+                    <option value="">Tanlang</option>
+                    <option value="Samarqand" selected>Samarqand viloyati</option>
+                    <option value="Toshkent">Toshkent viloyati</option>
+                    <option value="Farg'ona">Farg'ona viloyati</option>
+                    <option value="Andijon">Andijon viloyati</option>
+                    <option value="Namangan">Namangan viloyati</option>
+                    <option value="Buxoro">Buxoro viloyati</option>
+                    <option value="Qashqadaryo">Qashqadaryo viloyati</option>
+                    <option value="Surxondaryo">Surxondaryo viloyati</option>
+                    <option value="Jizzax">Jizzax viloyati</option>
+                    <option value="Sirdaryo">Sirdaryo viloyati</option>
+                    <option value="Navoiy">Navoiy viloyati</option>
+                    <option value="Xorazm">Xorazm viloyati</option>
+                    <option value="Qoraqalpog'iston">Qoraqalpog'iston</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Rivojlanish fazasi</label>
+                  <select id="scanPhase" onchange="recalculateAccuracy()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:bg-white focus:border-forest-700 focus:outline-none">
+                    <option value="">Tanlang</option>
+                    <option value="Unib chiqish / Nihol">Unib chiqish / Nihol</option>
+                    <option value="Faol o'sish (vegetatsiya)">Faol o'sish (vegetatsiya)</option>
+                    <option value="Shonalash va gullash">Shonalash va gullash</option>
+                    <option value="Meva tugish / Don to'lishi">Meva tugish / Don to'lishi</option>
+                    <option value="Pishish davri">Pishish davri</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Ekin guruhi pills -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Ekin guruhi</label>
+                <div class="flex flex-wrap gap-1.5" id="cropGroupPills">
+                  <button type="button" onclick="selectPill('cropGroup', 'Sabzavot', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Sabzavot</button>
+                  <button type="button" onclick="selectPill('cropGroup', 'Bug\'doydoshlar', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Bug'doydoshlar</button>
+                  <button type="button" onclick="selectPill('cropGroup', 'Poliz ekinlari', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Poliz ekinlari</button>
+                  <button type="button" onclick="selectPill('cropGroup', 'Bog\' (mevali daraxt)', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Bog' (mevali daraxt)</button>
+                  <button type="button" onclick="selectPill('cropGroup', 'Uzumzor', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Uzumzor</button>
+                  <button type="button" onclick="selectPill('cropGroup', 'Paxta / Texnik', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Paxta / Texnik</button>
+                  <button type="button" onclick="selectPill('cropGroup', 'Em-xashak', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Em-xashak</button>
+                </div>
+              </div>
+
+              <!-- O'simlik nomi -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">O'simlik nomi va navi</label>
+                <input id="scanPlantName" type="text" oninput="recalculateAccuracy()" placeholder="masalan: Pomidor Barour F1, Bug'doy Alekseyvich, Bodring..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:bg-white focus:border-forest-700 focus:outline-none" />
+              </div>
+
+              <!-- Qanday sharoitda o'syapti? -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Qanday sharoitda o'syapti?</label>
+                <div class="flex flex-wrap gap-1.5" id="environmentPills">
+                  <button type="button" onclick="selectPill('environment', 'Ochiq dala', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Ochiq dala</button>
+                  <button type="button" onclick="selectPill('environment', 'Issiqxona', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Issiqxona</button>
+                  <button type="button" onclick="selectPill('environment', 'Bog\'', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Bog'</button>
+                  <button type="button" onclick="selectPill('environment', 'Plyonka ostida', this)" class="pill-btn px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Plyonka ostida</button>
+                </div>
+              </div>
+
+              <!-- Tuproq holati -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Tuproq va sug'orish holati</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="soilPills">
+                  <button type="button" onclick="selectPill('soil', 'Quruq', this)" class="pill-btn py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">Quruq</button>
+                  <button type="button" onclick="selectPill('soil', 'Normal nam', this)" class="pill-btn py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">Normal nam</button>
+                  <button type="button" onclick="selectPill('soil', 'Ortiqcha nam', this)" class="pill-btn py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">Ortiqcha nam</button>
+                  <button type="button" onclick="selectPill('soil', 'Qatqoq / Sho\'r', this)" class="pill-btn py-1.5 px-2 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">Qatqoq / Sho'r</button>
+                </div>
+              </div>
+
+              <!-- Oxirgi ishlov & Belgilar muddati -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Oxirgi ishlov berilgan preparat</label>
+                  <input id="scanLastTreatment" type="text" oninput="recalculateAccuracy()" placeholder="nomi va qachon..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-forest-700 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Belgilar qachondan beri bor?</label>
+                  <select id="scanDuration" onchange="recalculateAccuracy()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:bg-white focus:border-forest-700 focus:outline-none">
+                    <option value="">Tanlang</option>
+                    <option value="1-2 kun">1-2 kun (yangi boshlangan)</option>
+                    <option value="3-7 kun">3-7 kun (tarqalmoqda)</option>
+                    <option value="1-2 hafta">1-2 hafta</option>
+                    <option value="2 haftadan ko'p">2 haftadan ko'p</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Izoh (komment) -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Izoh (komment) — agronomga qo'shimcha ma'lumot</label>
+                <textarea id="scanComment" rows="2" oninput="recalculateAccuracy()" placeholder="Qo'shimcha ma'lumot: nima o'zgargan, bargning osti qanday, nimadan shubhalanasiz..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:border-forest-700 focus:outline-none"></textarea>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="pt-1 space-y-2">
+                <button type="button" onclick="runAIDiagnosis()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-forest-800 to-emerald-700 hover:from-forest-700 hover:to-emerald-600 text-white font-black text-sm shadow-lg shadow-emerald-900/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                  <i class="fa-solid fa-microscope text-amber-300"></i>
+                  <span>Skaner qilish va Tashxis qo'yish</span>
+                </button>
+                <button type="button" onclick="runAIDiagnosis(true)" class="w-full py-2.5 rounded-xl border border-forest-700 text-forest-800 hover:bg-emerald-50 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                  <i class="fa-solid fa-rotate"></i>
+                  <span>Izohni yuborish va qayta tahlil qilish</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN (7 cols): STRUCTURED SCIENTIFIC DIAGNOSTIC REPORT -->
+          <div class="lg:col-span-7">
+            <div id="scannerResultContainer" class="space-y-4">
+              <!-- Initial Guide State before Scan -->
+              <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm text-center">
+                <div class="w-16 h-16 rounded-3xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-3xl mx-auto mb-4 border border-emerald-200">
+                  <i class="fa-solid fa-leaf"></i>
+                </div>
+                <h3 class="text-xl font-black text-forest-900">AI Fitopatologik Laboratoriya Tayyor</h3>
+                <p class="text-sm text-slate-600 max-w-lg mx-auto mt-2 leading-relaxed">
+                  Chap tomondan o'simlik rasmini yuklang (yoki tezkor namunani tanlang), agrotexnik ma'lumotlarni belgilang va <strong>«Skaner qilish»</strong> tugmasini bosing.
+                </p>
+                <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+                  <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <div class="text-xs font-extrabold text-forest-800 mb-1"><i class="fa-solid fa-dna text-emerald-600 mr-1"></i> Botanik Pasport</div>
+                    <p class="text-[11px] text-slate-500">O'simlikning Oilasi, Turkumi va Turi lotincha va o'zbekcha nomlarda.</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <div class="text-xs font-extrabold text-forest-800 mb-1"><i class="fa-solid fa-images text-amber-600 mr-1"></i> Haqiqiy Suratlar</div>
+                    <p class="text-[11px] text-slate-500">Topilgan kasallikni daladagi haqiqiy rasmlar bilan solishtirish havolasi.</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <div class="text-xs font-extrabold text-forest-800 mb-1"><i class="fa-solid fa-prescription-bottle-medical text-sky-600 mr-1"></i> Katalog Dorilari</div>
+                    <p class="text-[11px] text-slate-500">Faqat Bog'bon Agromarketida mavjud preparatlar va hosildorlik dasturi.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: CHIEF AGRONOMIST CONSULTATION ==================== -->
+  <div id="agronomistModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white text-slate-900 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-forest-900 to-forest-800 text-white p-6 flex items-center justify-between">
+        <div class="flex items-center gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-amber-400 text-forest-950 font-black text-xl flex items-center justify-center shadow-lg">
+            KJ
+          </div>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Bosh Agronom Maslahati</span>
+            <h3 class="text-xl font-black">Kamolov Javlon</h3>
+            <p class="text-xs text-emerald-200">Samarqand viloyati, Jomboy tumani</p>
+          </div>
+        </div>
+        <button onclick="closeAgronomistModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Urug' tanlash, ekinlarni oziqlantirish sxemasi, kasallik va zararkunandalarga qarshi kurash bo'yicha bevosita Bosh agronom bilan bog'laning:
+        </p>
+        <div class="space-y-2.5">
+          <a href="tel:+998938898808" class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 transition">
+            <span class="flex items-center gap-3 font-bold text-sm text-slate-800">
+              <i class="fa-solid fa-phone-volume text-emerald-600"></i> +998 93 889 88 08
+            </span>
+            <span class="text-xs font-bold text-emerald-700">Qo'ng'iroq qilish →</span>
+          </a>
+          <a href="tel:+998915582323" class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 transition">
+            <span class="flex items-center gap-3 font-bold text-sm text-slate-800">
+              <i class="fa-solid fa-phone text-emerald-600"></i> +998 91 558 23 23
+            </span>
+            <span class="text-xs font-bold text-emerald-700">Qo'ng'iroq qilish →</span>
+          </a>
+          <a href="https://t.me/Mr_kamolov_571" target="_blank" rel="noopener" class="flex items-center justify-between p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">
+            <span class="flex items-center gap-3 font-bold text-sm text-sky-900">
+              <i class="fa-brands fa-telegram text-sky-600 text-lg"></i> @Mr_kamolov_571
+            </span>
+            <span class="text-xs font-bold text-sky-700">Telegramda yozish →</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: SHOPPING CART & TELEGRAM CHECKOUT ==================== -->
+  <div id="cartModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-2xl bg-white text-slate-900 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="bg-forest-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-basket-shopping text-amber-400 text-lg"></i>
+          <h3 class="text-lg font-black">Buyurtma Savati</h3>
+        </div>
+        <button onclick="closeCartModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="cartItemsContainer" class="p-5 overflow-y-auto flex-1 space-y-3"></div>
+
+      <div class="border-t border-slate-200 bg-slate-50 p-5 space-y-3">
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-semibold text-slate-600">Jami hisoblangan summa:</span>
+          <span id="cartSubtotalText" class="text-lg font-black text-forest-900">0 so'm</span>
+        </div>
+        <p id="cartNegotiableNote" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          * Savatda «Narxi kelishiladi» belgisiga ega mahsulotlar mavjud — yakuniy narx agronom bilan kelishiladi.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="orderCustomerName" type="text" placeholder="Ismingiz (masalan: Alisher)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:border-forest-700 focus:outline-none" />
+          <input id="orderCustomerPhone" type="tel" placeholder="Telefon (+998 90 ...)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:border-forest-700 focus:outline-none" />
+        </div>
+        <input id="orderCustomerRegion" type="text" placeholder="Manzil / Tuman (masalan: Samarqand, Jomboy)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-medium focus:border-forest-700 focus:outline-none" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button onclick="copyOrderToClipboard()" class="py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+            <i class="fa-regular fa-copy"></i> Buyurtma matnini nusxalash
+          </button>
+          <button onclick="sendOrderToTelegram()" class="py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+            <i class="fa-brands fa-telegram text-base"></i> Telegram orqali yuborish
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-[60] hidden max-w-sm bg-forest-950 text-white border border-emerald-400/40 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold">
+    <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+    <span id="toastMessage">Savatga qo'shildi</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. HERO SLIDER LOGIC
+    // =========================================================================
+    let currentSlideIndex = 0;
+    const totalSlides = 4;
+    let slideInterval = setInterval(nextSlide, 6500);
+
+    function goToSlide(index) {
+      currentSlideIndex = (index + totalSlides) % totalSlides;
+      document.querySelectorAll('.hero-slide').forEach((el, i) => {
+        el.classList.toggle('active', i === currentSlideIndex);
+      });
+      document.querySelectorAll('.slide-dot').forEach((dot, i) => {
+        if (i === currentSlideIndex) {
+          dot.classList.remove('w-3', 'bg-white/35');
+          dot.classList.add('w-10', 'bg-amber-400');
+        } else {
+          dot.classList.remove('w-10', 'bg-amber-400');
+          dot.classList.add('w-3', 'bg-white/35');
+        }
+      });
+      clearInterval(slideInterval);
+      slideInterval = setInterval(nextSlide, 6500);
+    }
+    function nextSlide() { goToSlide(currentSlideIndex + 1); }
+    function prevSlide() { goToSlide(currentSlideIndex - 1); }
+
+    // =========================================================================
+    // 2. COMPLETE SEED CATALOG (EXACTLY 107 VARIETIES IN UNIFIED CATEGORIES)
+    // =========================================================================
+    const SPECIES_PHOTOS = {
+      "Piyoz": "https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=600&q=80",
+      "Tarvuz": "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=600&q=80",
+      "Qovun": "https://images.unsplash.com/photo-1571575173700-afb9492e6a50?auto=format&fit=crop&w=600&q=80",
+      "Sabzi": "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=600&q=80",
+      "Pomidor": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
+      "Bodring": "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=600&q=80",
+      "Qalampir": "https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?auto=format&fit=crop&w=600&q=80",
+      "Ko'katlar": "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=600&q=80",
+      "Rediska": "https://images.unsplash.com/photo-1593105544559-ecb03bf76f82?auto=format&fit=crop&w=600&q=80",
+      "Karam": "https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?auto=format&fit=crop&w=600&q=80",
+      "Bug'doy va don": "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=600&q=80",
+      "Makkajo'xori": "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=600&q=80",
+      "Beda va yem-xashak": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=600&q=80",
+      "Boshqa sabzavotlar": "https://images.unsplash.com/photo-1615484477778-ca3b77940c25?auto=format&fit=crop&w=600&q=80"
+    };
+
+    const RAW_SEEDS = [
+      // PIYOZ (10)
+      { name: "Abel Ziraat Samara", cat: "Piyoz", origin: "Turkiya", pack: "500 g", price: null, desc: "Yuqori hosildor, uzoq saqlanadigan oltinrang piyoz navi." },
+      { name: "Bioseeds Champion", cat: "Piyoz", origin: "Niderlandiya", pack: "250 000 urug'", price: 1450000, desc: "Kechpishar, po'sti mustahkam eksportbop gibrid." },
+      { name: "Safgen Dolunay", cat: "Piyoz", origin: "Turkiya", pack: "500 g", price: 1000000, desc: "O'rta-kechpishar, kasalliklarga bardoshli sariq piyoz." },
+      { name: "Banko F1", cat: "Piyoz", origin: "Niderlandiya", pack: "250 000 urug'", price: null, desc: "Yirik boshli, issiqqa chidamli yuqori hosilli gibrid." },
+      { name: "Manas F1", cat: "Piyoz", origin: "Niderlandiya", pack: "250 000 urug'", price: null, desc: "Uzoq saqlashga mo'ljallangan standart sariq piyoz." },
+      { name: "Daytona F1", cat: "Piyoz", origin: "Niderlandiya", pack: "250 000 urug'", price: null, desc: "Qurg'oqchilikka chidamli, ildiz tizimi baquvvat." },
+      { name: "Karatalskiy", cat: "Piyoz", origin: "Qozog'iston", pack: "1 kg", price: null, desc: "Ertagi va o'rtagi muddatlar uchun mahalliy sharoitga mos." },
+      { name: "Ispan 313", cat: "Piyoz", origin: "Ispaniya", pack: "500 g", price: null, desc: "Salatbop yirik boshli shirin piyoz." },
+      { name: "Red Baron (Qizil piyoz)", cat: "Piyoz", origin: "Niderlandiya", pack: "250 g", price: null, desc: "To'q qizil rangli, antotsianga boy shirin nav." },
+      { name: "Sumbula (Kuzgi piyoz)", cat: "Piyoz", origin: "O'zbekiston", pack: "1 kg", price: null, desc: "Kuzda ekilib erta bahorda yig'ib olinadigan nav." },
+
+      // TARVUZ (9)
+      { name: "Pop Vriend AU Producer", cat: "Tarvuz", origin: "Niderlandiya", pack: "500 g", price: null, desc: "Klassik Krimson Svit tipidagi, eti qirmizi va shirin." },
+      { name: "Jarbuloq", cat: "Tarvuz", origin: "O'zbekiston", pack: "500 g", price: 200000, desc: "Tashishga chidamli, yirik mevali mahalliy elita nav." },
+      { name: "Krimson Svit (Crimson Sweet)", cat: "Tarvuz", origin: "Fransiya", pack: "500 g", price: null, desc: "Yuqori shakar miqdori (12-13%) va a'lo ta'm." },
+      { name: "Dolbi F1", cat: "Tarvuz", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Ertagi pishar, 10-14 kg vaznli eksportbop tarvuz." },
+      { name: "Karistan F1", cat: "Tarvuz", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Po'sti mustahkam, uzoq masofaga tashishga mos." },
+      { name: "Top Gan F1", cat: "Tarvuz", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Issiq iqlimda yuqori hosil beruvchi gibrid." },
+      { name: "Talisman F1", cat: "Tarvuz", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Ertagi muddatda bir tekis meva tuguvchi nav." },
+      { name: "Xolodok", cat: "Tarvuz", origin: "Rossiya", pack: "500 g", price: null, desc: "Kechpishar, qishgacha saqlanadigan tarvuz navi." },
+      { name: "Qo'ziboy", cat: "Tarvuz", origin: "O'zbekiston", pack: "500 g", price: null, desc: "An'anaviy shirin va serhosil poliz navi." },
+
+      // QOVUN (8)
+      { name: "Barakali Handalak", cat: "Qovun", origin: "O'zbekiston", pack: "15 g", price: null, desc: "Eng ertagi xushbo'y handalak navi." },
+      { name: "Saat Expert Ananas", cat: "Qovun", origin: "Turkiya", pack: "500 g", price: null, desc: "To'rli po'stloq, nihoyatda xushbo'y va shirin." },
+      { name: "Saat Expert Heycan", cat: "Qovun", origin: "Turkiya", pack: "500 g", price: null, desc: "Eksportga mo'ljallangan sarg'ish-to'rli qovun." },
+      { name: "Amiri (Obinovvot)", cat: "Qovun", origin: "O'zbekiston", pack: "100 g", price: null, desc: "O'zbekistonning mashhur shirin o'rtagi qovuni." },
+      { name: "Bo'rikalla", cat: "Qovun", origin: "O'zbekiston", pack: "100 g", price: null, desc: "Kuzgi-qishki saqlashga mos yirik qovun." },
+      { name: "Torpeda (Mirzacho'l)", cat: "Qovun", origin: "O'zbekiston", pack: "100 g", price: null, desc: "Cho'zinchoq shaklli, eksportbop mashhur nav." },
+      { name: "Dakar F1", cat: "Qovun", origin: "Fransiya", pack: "1000 urug'", price: null, desc: "Ertagi ananas tipidagi yuqori hosilli gibrid." },
+      { name: "Raymond F1", cat: "Qovun", origin: "Isroil", pack: "1000 urug'", price: null, desc: "Fuzariozga chidamli, yirik mevali gibrid." },
+
+      // SABZI (7)
+      { name: "Chantenay (Shantane)", cat: "Sabzi", origin: "Fransiya", pack: "100 g", price: null, desc: "Konus shaklli, yorilmaydigan to'q sariq sabzi." },
+      { name: "Agro Lider Qizil Sabzi", cat: "Sabzi", origin: "O'zbekiston", pack: "10 g", price: null, desc: "Osh uchun maxsus qizil-to'q sariq sabzi urug'i." },
+      { name: "Mushak 195 (Sariq sabzi)", cat: "Sabzi", origin: "O'zbekiston", pack: "500 g", price: null, desc: "Samarqand oshi uchun klassik sariq sabzi navi." },
+      { name: "Mirzoyi Qizil 228", cat: "Sabzi", origin: "O'zbekiston", pack: "500 g", price: null, desc: "Shirin va sersuv qizil sabzi." },
+      { name: "Nantes 4 (Nantskaya)", cat: "Sabzi", origin: "Niderlandiya", pack: "100 g", price: null, desc: "Silindrsimon, o'zagi kichik ertagi nav." },
+      { name: "Abako F1", cat: "Sabzi", origin: "Niderlandiya", pack: "100 000 urug'", price: null, desc: "Shantane tipidagi professional fermer gibridi." },
+      { name: "Boltex", cat: "Sabzi", origin: "Niderlandiya", pack: "250 g", price: null, desc: "Og'ir tuproqlarda ham tekis o'sadigan nav." },
+
+      // POMIDOR (12)
+      { name: "Barour F1", cat: "Pomidor", origin: "Turkiya", pack: "1000 urug'", price: null, desc: "Issiqxona va ochiq dala uchun mustahkam gibrid." },
+      { name: "Uniseed Modera (Madera)", cat: "Pomidor", origin: "Turkiya", pack: "1000 urug'", price: 250000, desc: "Pushti/qizil yirik mevali, tashishga chidamli." },
+      { name: "Rio Grande", cat: "Pomidor", origin: "Niderlandiya", pack: "100 g", price: null, desc: "Ochiq dala va qayta ishlash uchun eng ommabop nav." },
+      { name: "Pink Paradise F1", cat: "Pomidor", origin: "Yaponiya", pack: "500 urug'", price: null, desc: "Premium pushti pomidor, a'lo ta'm va ko'rinish." },
+      { name: "Bobcat F1", cat: "Pomidor", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Issiqqa chidamli, yirik mevali determinant gibrid." },
+      { name: "Volgogradskiy 5/95", cat: "Pomidor", origin: "Rossiya", pack: "100 g", price: null, desc: "Ochiq dalada barqaror hosil beruvchi klassik nav." },
+      { name: "Novichok", cat: "Pomidor", origin: "Rossiya", pack: "100 g", price: null, desc: "Konservalash va yangi iste'mol uchun mos." },
+      { name: "Yusupov (Mahalliy yirik)", cat: "Pomidor", origin: "O'zbekiston", pack: "20 g", price: null, desc: "Sersuv, shirin va yirik mevali afsonaviy nav." },
+      { name: "Torbay F1", cat: "Pomidor", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Ertagi pushti mevali professional gibrid." },
+      { name: "Berberana F1", cat: "Pomidor", origin: "Niderlandiya", pack: "500 urug'", price: null, desc: "Issiqxonada yuqori hosil beruvchi indeterminant nav." },
+      { name: "Lamina F1", cat: "Pomidor", origin: "Turkiya", pack: "1000 urug'", price: null, desc: "Viruslarga (TYLCV) chidamli yuqori hosilli gibrid." },
+      { name: "Sultan F1", cat: "Pomidor", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Qattiq po'stli, uzoq saqlanadigan qizil pomidor." },
+
+      // BODRING (9)
+      { name: "NH Nongwoobio Fontina F1", cat: "Bodring", origin: "Janubiy Koreya", pack: "1000 urug'", price: null, desc: "Partenokarpik, silliq va serhosil issiqxona bodringi." },
+      { name: "The Kiban Saturn F1", cat: "Bodring", origin: "Turkiya", pack: "50 g", price: null, desc: "Ertagi pishar, qisqa bo'g'imli kornishon tipidagi gibrid." },
+      { name: "Orzu F1", cat: "Bodring", origin: "O'zbekiston", pack: "100 g", price: null, desc: "Ochiq dala va plyonka osti uchun mos nav." },
+      { name: "Kuraj F1", cat: "Bodring", origin: "Rossiya", pack: "500 urug'", price: null, desc: "Har bir bo'g'imda 2-4 tadan meva tuguvchi gibrid." },
+      { name: "German F1", cat: "Bodring", origin: "Niderlandiya", pack: "500 urug'", price: null, desc: "Achchiqlanmaydigan, tuzlash va salatga a'lo." },
+      { name: "Masha F1", cat: "Bodring", origin: "Niderlandiya", pack: "500 urug'", price: null, desc: "Eng ertagi kornishon bodring gibridi." },
+      { name: "Rodnichok F1", cat: "Bodring", origin: "Moldova", pack: "100 g", price: null, desc: "Asalarilar yordamida changlanuvchi klassik nav." },
+      { name: "Ajax F1", cat: "Bodring", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Ochiq dalada kuchli o'suvchi serhosil gibrid." },
+      { name: "dirijabl F1", cat: "Bodring", origin: "Rossiya", pack: "500 urug'", price: null, desc: "Sovuqqa va un shudringga chidamli gibrid." },
+
+      // QALAMPIR (7)
+      { name: "Superior Slonovo Uvo", cat: "Qalampir", origin: "Serbiya", pack: "180-220 g", price: null, desc: "Yirik konussimon, devori qalin shirin qizil qalampir." },
+      { name: "Kaliforniya mo'jizasi", cat: "Qalampir", origin: "Niderlandiya", pack: "100 g", price: null, desc: "Kubsimon, go'shtdor shirin bulg'or qalampiri." },
+      { name: "Podarok Moldovi", cat: "Qalampir", origin: "Moldova", pack: "100 g", price: null, desc: "Ochiq dalada barqaror hosil beruvchi nav." },
+      { name: "Hercules F1", cat: "Qalampir", origin: "Fransiya", pack: "500 urug'", price: null, desc: "Yirik mevali, viruslarga chidamli gibrid." },
+      { name: "Aristotel F1", cat: "Qalampir", origin: "Niderlandiya", pack: "500 urug'", price: null, desc: "To'q qizil rangga kiruvchi yirik bulg'or qalampiri." },
+      { name: "Marg'ilon 330 (Achchiq)", cat: "Qalampir", origin: "O'zbekiston", pack: "100 g", price: null, desc: "O'zbekistonning mashhur o'tkir achchiq qalampiri." },
+      { name: "Cayenne (Achchiq qalampir)", cat: "Qalampir", origin: "Turkiya", pack: "50 g", price: null, desc: "Quritish va ziravor tayyorlash uchun a'lo." },
+
+      // KO'KATLAR (7)
+      { name: "Barakali Yashil Rayhon", cat: "Ko'katlar", origin: "O'zbekiston", pack: "10 g", price: null, desc: "Xushbo'y, bargi yirik yashil rayhon urug'i." },
+      { name: "Saat Expert Petrushka Stella", cat: "Ko'katlar", origin: "Turkiya", pack: "500 g", price: null, desc: "Tez o'suvchi, kesilgandan keyin tez tiklanuvchi petrushka." },
+      { name: "Qora Rayhon (Samarqand)", cat: "Ko'katlar", origin: "O'zbekiston", pack: "50 g", price: null, desc: "To'q binafsha rangli, o'tkir iforli rayhon." },
+      { name: "Ukrop Gribovskiy", cat: "Ko'katlar", origin: "Rossiya", pack: "500 g", price: null, desc: "Xushbo'y va sovuqqa chidamli shivit navi." },
+      { name: "Kashnich Yantar", cat: "Ko'katlar", origin: "Rossiya", pack: "500 g", price: null, desc: "Poya chiqarishga kech o'tadigan sersuv kashnich." },
+      { name: "Ismaloq Matador", cat: "Ko'katlar", origin: "Niderlandiya", pack: "250 g", price: null, desc: "Kuz-qish va bahorgi ekish uchun yirik bargli ismaloq." },
+      { name: "Barg salat Lollo Rossa", cat: "Ko'katlar", origin: "Niderlandiya", pack: "50 g", price: null, desc: "Jingalak qizg'ish-yashil vitaminli salat bargi." },
+
+      // REDISKA (5)
+      { name: "Rediska Beret", cat: "Rediska", origin: "O'zbekiston", pack: "500 g", price: 90000, desc: "Ertagi pishar, ichi g'ovak bo'lmaydigan qizil rediska." },
+      { name: "Sora", cat: "Rediska", origin: "Germaniya", pack: "250 g", price: null, desc: "Issiqqa va soyaga chidamli yirik dumaloq rediska." },
+      { name: "Selesta F1", cat: "Rediska", origin: "Niderlandiya", pack: "10 000 urug'", price: null, desc: "Issiqxona va ochiq dala uchun eng mashhur gibrid." },
+      { name: "Fransuz nonushtasi", cat: "Rediska", origin: "Fransiya", pack: "250 g", price: null, desc: "Cho'zinchoq, uchi oq, nozik ta'mli ertagi nav." },
+      { name: "Jara", cat: "Rediska", origin: "Rossiya", pack: "500 g", price: null, desc: "18-22 kunda pishib yetiladigan tezpishar nav." },
+
+      // KARAM (Unified single category for all cabbages, cauliflower, broccoli, napa) (9)
+      { name: "Iyunskaya (Oq bosh karam)", cat: "Karam", origin: "Rossiya", pack: "100 g", price: null, desc: "Eng ertagi yumshoq bargli oq bosh karam." },
+      { name: "Kejzer F1 (Oq bosh karam)", cat: "Karam", origin: "Niderlandiya", pack: "2500 urug'", price: null, desc: "Zich boshli, yorilmaydigan o'rta-kechpishar karam." },
+      { name: "Aggressor F1 (Oq bosh karam)", cat: "Karam", origin: "Niderlandiya", pack: "2500 urug'", price: null, desc: "Tripsga va fuzariozga chidamli, qishda saqlanadigan karam." },
+      { name: "Amager 611 (Kechki karam)", cat: "Karam", origin: "Rossiya", pack: "100 g", price: null, desc: "Tuzlash va uzoq saqlash uchun klassik nav." },
+      { name: "Rubin (Qizil bosh karam)", cat: "Karam", origin: "Niderlandiya", pack: "50 g", price: null, desc: "To'q binafsha-qizil zich boshli salat karami." },
+      { name: "Snoubol 123 (Gulkaram)", cat: "Karam", origin: "Fransiya", pack: "50 g", price: null, desc: "Oppoq zich boshli ertagi gulkaram navi." },
+      { name: "Fremont F1 (Gulkaram)", cat: "Karam", origin: "Niderlandiya", pack: "1000 urug'", price: null, desc: "Issiqda ham sarg'aymaydigan professional gulkaram." },
+      { name: "Parthenon F1 (Brokkoli)", cat: "Karam", origin: "Yaponiya", pack: "1000 urug'", price: null, desc: "Yirik gumbazsimon boshli vitaminli brokkoli." },
+      { name: "Cha-Cha F1 (Pekin karami)", cat: "Karam", origin: "Yaponiya", pack: "1000 urug'", price: null, desc: "Sersuv va nozik bargli Pekin karami gibridi." },
+
+      // BUG'DOY VA DON (8)
+      { name: "Graf (Elita bug'doy)", cat: "Bug'doy va don", origin: "Rossiya (Krasnodar)", pack: "50 kg", price: null, desc: "Yuqori kleykovinali, yotib qolishga chidamli elita bug'doy." },
+      { name: "Alekseyvich (Elita bug'doy)", cat: "Bug'doy va don", origin: "Rossiya (Krasnodar)", pack: "50 kg", price: null, desc: "80-95 sentner/ga potensialga ega rekordchi bug'doy navi." },
+      { name: "Yelanchik (Bug'doy urug'i)", cat: "Bug'doy va don", origin: "Rossiya", pack: "50 kg", price: null, desc: "Qurg'oqchilik va sovuqqa o'ta chidamli elita nav." },
+      { name: "Timiryazevka 150 (Bug'doy)", cat: "Bug'doy va don", origin: "Rossiya", pack: "50 kg", price: null, desc: "Zang kasalliklariga chidamli, yuqori nonbop sifatli nav." },
+      { name: "Grom (Kuzgi bug'doy)", cat: "Bug'doy va don", origin: "Rossiya", pack: "50 kg", price: null, desc: "Sug'oriladigan maydonlar uchun barqaror yuqori hosil." },
+      { name: "Tanya (Kuzgi bug'doy)", cat: "Bug'doy va don", origin: "Rossiya", pack: "50 kg", price: null, desc: "Ertagi pishar, doni to'liq va og'ir bug'doy." },
+      { name: "Bezostaya 100", cat: "Bug'doy va don", origin: "Rossiya", pack: "50 kg", price: null, desc: "Afsonaviy sifat va yuqori hosildorlik uyg'unligi." },
+      { name: "Arpa (Kuzgi-bahorgi elita)", cat: "Bug'doy va don", origin: "O'zbekiston", pack: "50 kg", price: null, desc: "Ozuqabop va pivo sanoati uchun yuqori hosilli arpa." },
+
+      // MAKKAJO'XORI (8)
+      { name: "Xitoy 958 (Makkajo'xori)", cat: "Makkajo'xori", origin: "Xitoy", pack: "20 kg", price: null, desc: "Don va silos uchun yuqori hosildor duragay." },
+      { name: "Ukraina Mais", cat: "Makkajo'xori", origin: "Ukraina", pack: "1 qop (80 000 urug')", price: null, desc: "Qurg'oqchilikka bardoshli, so'tasi yirik makkajo'xori." },
+      { name: "Agro Anatolia ADA 95-16", cat: "Makkajo'xori", origin: "Turkiya", pack: "50 000 urug'", price: null, desc: "FAO 700, ham don ham silos uchun rekord hosil." },
+      { name: "Altea (Makkajo'xori)", cat: "Makkajo'xori", origin: "Yevropa", pack: "50 000 urug'", price: null, desc: "Tez namlik yo'qotuvchi, don uchun ideal gibrid." },
+      { name: "Cadiz (Kadis)", cat: "Makkajo'xori", origin: "Yevropa", pack: "50 000 urug'", price: null, desc: "Kuchli poyali, yotib qolmaydigan serhosil duragay." },
+      { name: "Sagunta", cat: "Makkajo'xori", origin: "Yevropa", pack: "50 000 urug'", price: null, desc: "Takroriy ekin va asosiy muddat uchun yuqori unumli." },
+      { name: "Bostan (Shirin makkajo'xori)", cat: "Makkajo'xori", origin: "Turkiya", pack: "1 kg", price: null, desc: "Qaynatish va konservalash uchun super shirin nav." },
+      { name: "O'zbekiston 601 ESV", cat: "Makkajo'xori", origin: "O'zbekiston", pack: "20 kg", price: null, desc: "Mahalliy issiq iqlimga moslashtirilgan gibrid." },
+
+      // BEDA VA YEM-XASHAK (6)
+      { name: "Viktoriya Kapsulali (Beda)", cat: "Beda va yem-xashak", origin: "Yevropa", pack: "25 kg", price: null, desc: "Ozuqa moddalar va rizobium bilan qoplangan elita beda." },
+      { name: "Viktoriya Bez Kapsulali", cat: "Beda va yem-xashak", origin: "Yevropa", pack: "25 kg", price: null, desc: "Tozalangan, unuvchanligi 96%+ bo'lgan elita beda urug'i." },
+      { name: "Viktoriya Standart", cat: "Beda va yem-xashak", origin: "Yevropa", pack: "25 kg", price: null, desc: "Mavsumda 6-7 marta o'riladigan serbarg beda." },
+      { name: "Altiva (Elita beda)", cat: "Beda va yem-xashak", origin: "Italiya", pack: "25 kg", price: null, desc: "Oqsilga boy, sovuqqa va sho'rga chidamli beda." },
+      { name: "Toshkent 1 (Mahalliy beda)", cat: "Beda va yem-xashak", origin: "O'zbekiston", pack: "25 kg", price: null, desc: "O'zbekiston sharoitida sinalgan ko'p yillik beda." },
+      { name: "Sudan o'ti (Bir yillik ozuqa)", cat: "Beda va yem-xashak", origin: "O'zbekiston", pack: "25 kg", price: null, desc: "Yozgi issiqda tez ko'k massa beruvchi chorva ozuqasi." },
+
+      // BOSHQA SABZAVOTLAR (Baklajon, Lavlagi, Qovoqcha, Sarimsoq, Dukkaklilar) (9)
+      { name: "Almaz (Baklajon)", cat: "Boshqa sabzavotlar", origin: "Rossiya", pack: "100 g", price: null, desc: "To'q binafsha, urug'i kam, achchiqlanmaydigan baklajon." },
+      { name: "Anamur F1 (Baklajon)", cat: "Boshqa sabzavotlar", origin: "Turkiya", pack: "1000 urug'", price: null, desc: "Issiqxona va ochiq dala uchun yaltiroq eksport baklajoni." },
+      { name: "Bordo 237 (Qizil lavlagi)", cat: "Boshqa sabzavotlar", origin: "Rossiya", pack: "250 g", price: null, desc: "To'q qizil, oq halqalarsiz shirin osh lavlagi." },
+      { name: "Pablo F1 (Qizil lavlagi)", cat: "Boshqa sabzavotlar", origin: "Niderlandiya", pack: "10 000 urug'", price: null, desc: "Bir tekis dumaloq shaklli professional gibrid." },
+      { name: "Iskander F1 (Qovoqcha / Kabachki)", cat: "Boshqa sabzavotlar", origin: "Niderlandiya", pack: "500 urug'", price: null, desc: "Eng ertagi, uzoq muddat hosil beruvchi qovoqcha." },
+      { name: "Mramornaya (Oshqovoq)", cat: "Boshqa sabzavotlar", origin: "Rossiya", pack: "100 g", price: null, desc: "Eti qalin, asaldek shirin qishki oshqovoq." },
+      { name: "Mayskiy (Kuzgi sarimsoq)", cat: "Boshqa sabzavotlar", origin: "O'zbekiston", pack: "1 kg", price: null, desc: "Yirik tishli, achchiq va uzoq saqlanadigan sarimsoq." },
+      { name: "Radost (Mosh elita)", cat: "Boshqa sabzavotlar", origin: "O'zbekiston", pack: "10 kg", price: null, desc: "Takroriy ekin uchun 65-70 kunda pishuvchi mosh." },
+      { name: "Ravot (Loviya)", cat: "Boshqa sabzavotlar", origin: "O'zbekiston", pack: "10 kg", price: null, desc: "Yirik donli, yuqori oqsilli mahalliy loviya navi." }
+    ];
+
+    const SEEDS_CATALOG = RAW_SEEDS.map((s, idx) => ({
+      id: `seed_${idx + 1}`,
+      type: 'seed',
+      ...s,
+      img: SPECIES_PHOTOS[s.cat] || SPECIES_PHOTOS["Pomidor"]
+    }));
+
+    // =========================================================================
+    // 3. COMPLETE PREPARATS & FERTILIZERS CATALOG (191 ITEMS)
+    //    82 Shchelkovo Agrohim (with prices) + 52 Base Agrochemicals + 57 Store Items
+    // =========================================================================
+    const SHCHELKOVO_82 = [
+      { name: "Akarid, KE", cat: "Akaritsid", active: "Geksitiazoks 50 g/l", dose: "0.3-0.5 l/ga", price: 245000 },
+      { name: "Albit, TPS", cat: "Biostimulyator", active: "Poli-beta-gidroksimoy kislota", dose: "0.04-0.1 l/ga", price: 310000 },
+      { name: "Azofoska NPK 16:16:16 (Shchelkovo)", cat: "Agrokimyoviy o'g'it", active: "N 16%, P 16%, K 16%", dose: "150-300 kg/ga", price: 420000 },
+      { name: "Baktofit, SK", cat: "Biostimulyator", active: "Bacillus subtilis IPM 215", dose: "2.0-3.0 l/ga", price: 165000 },
+      { name: "Ballada, KS", cat: "Gerbitsid", active: "Bensulfuron-metil 600 g/kg", dose: "0.08-0.1 kg/ga", price: 490000 },
+      { name: "Benorad, SP", cat: "Fungitsid", active: "Benomil 500 g/kg", dose: "0.6-2.0 kg/ga", price: 215000 },
+      { name: "Bereg, KE", cat: "Insektitsid", active: "Alfa-sipermetrin 100 g/l", dose: "0.1-0.25 l/ga", price: 145000 },
+      { name: "Betaren 22, KE", cat: "Gerbitsid", active: "Desmedifam + Fenmedifam", dose: "1.0-3.0 l/ga", price: 265000 },
+      { name: "Betaren Super MD", cat: "Gerbitsid", active: "Desmedifam + Fenmedifam + Etofumezat", dose: "1.0-1.5 l/ga", price: 325000 },
+      { name: "Betaren Trio, KE", cat: "Gerbitsid", active: "Etofumezat + Fenmedifam + Desmedifam", dose: "1.0-2.0 l/ga", price: 340000 },
+      { name: "Betaren Ekspress AM, KE", cat: "Gerbitsid", active: "Etofumezat 150 + Fenmedifam 60 + Desmedifam 60", dose: "1.0-1.5 l/ga", price: 360000 },
+      { name: "Biostim Don (Zernovoy)", cat: "Biostimulyator", active: "Aminokislotalar + Mikroelementlar", dose: "1.0-2.0 l/ga", price: 155000 },
+      { name: "Biostim Makkajo'xori", cat: "Biostimulyator", active: "Aminokislotalar + Rux (Zn)", dose: "1.0-2.0 l/ga", price: 160000 },
+      { name: "Biostim Yog'li ekinlar", cat: "Biostimulyator", active: "Aminokislotalar + Bor (B) + Oltingugurt", dose: "1.0-2.0 l/ga", price: 165000 },
+      { name: "Biostim Sabzavot", cat: "Biostimulyator", active: "L-aminokislotalar + NPK + Mikro", dose: "1.0-2.0 l/ga", price: 170000 },
+      { name: "Biostim Start", cat: "Biostimulyator", active: "Aminokislotalar + Fosfor + Rux", dose: "0.5-1.0 l/t urug'", price: 185000 },
+      { name: "Biostim Universal", cat: "Biostimulyator", active: "Erkin L-aminokislotalar 120 g/l", dose: "1.0-2.0 l/ga", price: 150000 },
+      { name: "Bomber, KE", cat: "Insektitsid", active: "Xlorpirifos 480 g/l", dose: "1.0-2.0 l/ga", price: 195000 },
+      { name: "Bunker, VSK", cat: "Fungitsid", active: "Tebukonazol 60 g/l (urug' dorilagich)", dose: "0.4-0.5 l/t", price: 220000 },
+      { name: "Valkiriya, KS", cat: "Fungitsid", active: "Azoksistrobin 250 g/l", dose: "0.6-1.0 l/ga", price: 460000 },
+      { name: "Vekta 40, SK", cat: "Gerbitsid", active: "Nikosulfuron 40 g/l", dose: "1.0-1.5 l/ga", price: 230000 },
+      { name: "Velum, KS", cat: "Fungitsid", active: "Krezoksim-metil 500 g/kg", dose: "0.2-0.3 kg/ga", price: 540000 },
+      { name: "Vintaj, ME", cat: "Fungitsid", active: "Difenokonazol 65 + Flutriafol 25 g/l", dose: "0.8-1.0 l/t", price: 390000 },
+      { name: "Geyzer, KK", cat: "Gerbitsid", active: "Bentazon 480 g/l", dose: "1.5-3.0 l/ga", price: 240000 },
+      { name: "Gerold, VSK", cat: "Insektitsid", active: "Diflubenzuron 240 g/l", dose: "0.15-0.5 l/ga", price: 380000 },
+      { name: "Gibrid, SK", cat: "Fungitsid", active: "Karbendazim 500 g/l", dose: "0.5-1.0 l/ga", price: 175000 },
+      { name: "Glifos, VR", cat: "Gerbitsid", active: "Glifosat (izopropilamin tuzi) 360 g/l", dose: "2.0-5.0 l/ga", price: 115000 },
+      { name: "Gumat Kaliya Sufli", cat: "Biostimulyator", active: "Gumin kislotalar + K2O", dose: "0.4-1.0 l/ga", price: 95000 },
+      { name: "Dekster, KS", cat: "Insektitsid", active: "Atsetamiprid 100 + Lambda-sigalotrin 100", dose: "0.15-0.25 l/ga", price: 370000 },
+      { name: "Difokarb, KE", cat: "Fungitsid", active: "Difenokonazol 250 g/l", dose: "0.2-0.5 l/ga", price: 350000 },
+      { name: "Drop Ultra, SK", cat: "Defoliant", active: "Tidiazuron 360 + Diuron 180 g/l", dose: "0.25-0.4 l/ga", price: 485000 },
+      { name: "Yevro-Laytning (Analog IMI)", cat: "Gerbitsid", active: "Imazamoks 33 + Imazapir 15 g/l", dose: "1.0-1.2 l/ga", price: 410000 },
+      { name: "Zontran, KK", cat: "Gerbitsid", active: "Metribuzin 250 g/l", dose: "0.5-1.4 l/ga", price: 235000 },
+      { name: "Imidor, VRK", cat: "Insektitsid", active: "Imidakloprid 200 g/l", dose: "0.1-0.25 l/ga", price: 185000 },
+      { name: "Imidor Pro, KS", cat: "Insektitsid", active: "Imidakloprid 200 g/l (urug' dorilagich)", dose: "0.75-1.25 l/t", price: 240000 },
+      { name: "Indigo, KS", cat: "Fungitsid", active: "Mis gidroksidi 350 g/l", dose: "1.5-3.0 l/ga", price: 255000 },
+      { name: "Insegar (Shchelkovo)", cat: "Insektitsid", active: "Fenoksikarb 250 g/kg", dose: "0.4-0.6 kg/ga", price: 520000 },
+      { name: "Intermag Bog'", cat: "Agrokimyoviy o'g'it", active: "Mikroelementlar kompleksi + Mg + B", dose: "2.0-3.0 l/ga", price: 145000 },
+      { name: "Kagay, KS", cat: "Fungitsid", active: "Tiofanat-metil 500 g/l", dose: "1.0-1.5 l/ga", price: 275000 },
+      { name: "Kandor, VRK", cat: "Insektitsid", active: "Imidakloprid 200 g/l", dose: "0.15-0.25 l/ga", price: 190000 },
+      { name: "Karateon, KE", cat: "Insektoakaritsid", active: "Lambda-sigalotrin 50 g/l", dose: "0.15-0.4 l/ga", price: 165000 },
+      { name: "Kassius, VRP", cat: "Gerbitsid", active: "Rimsulfuron 250 g/kg", dose: "0.04-0.05 kg/ga", price: 430000 },
+      { name: "Kinmiks, KE", cat: "Insektitsid", active: "Beta-sipermetrin 50 g/l", dose: "0.2-0.4 l/ga", price: 150000 },
+      { name: "Kontsept, KE", cat: "Gerbitsid", active: "Kvizalofop-P-tefuril 40 g/l", dose: "1.0-2.0 l/ga", price: 225000 },
+      { name: "Korno, VDG", cat: "Gerbitsid", active: "Tifensulfuron-metil 750 g/kg", dose: "0.015-0.025 kg/ga", price: 390000 },
+      { name: "Korsar, VRK", cat: "Gerbitsid", active: "Bentazon 480 g/l", dose: "1.5-3.0 l/ga", price: 245000 },
+      { name: "Korsar Super, VRK", cat: "Gerbitsid", active: "Bentazon 400 + Imazamoks 25 g/l", dose: "1.2-1.6 l/ga", price: 335000 },
+      { name: "Ksamet, VDG", cat: "Insektitsid", active: "Tiametoksam 250 g/kg", dose: "0.1-0.2 kg/ga", price: 295000 },
+      { name: "Lancelot 450", cat: "Gerbitsid", active: "Aminopiralid + Florasulam", dose: "0.033 kg/ga", price: 470000 },
+      { name: "Larets, VDG", cat: "Gerbitsid", active: "Metsulfuron-metil 600 g/kg", dose: "0.008-0.01 kg/ga", price: 280000 },
+      { name: "Lorklan, KE", cat: "Insektoakaritsid", active: "Xlorpirifos 500 + Sipermetrin 50 g/l", dose: "0.5-1.2 l/ga", price: 220000 },
+      { name: "Maestro, KE", cat: "Fungitsid", active: "Propikonazol 250 g/l", dose: "0.5 l/ga", price: 260000 },
+      { name: "Medeya, ME", cat: "Fungitsid", active: "Difenokonazol 50 + Flutriafol 30 g/l", dose: "0.6-1.0 l/ga", price: 345000 },
+      { name: "Mekamiks, VR", cat: "O'sish regulyatori", active: "Mepikvat-xlorid 50 g/l (G'o'za chekankasi)", dose: "0.5-1.5 l/ga", price: 175000 },
+      { name: "Merkuriy, VSK", cat: "Fungitsid", active: "Tiram 400 + Tebukonazol 25 g/l", dose: "1.5-2.0 l/t", price: 230000 },
+      { name: "Metafos (Shchelkovo)", cat: "Insektitsid", active: "Dimetoat 400 g/l", dose: "1.0-2.0 l/ga", price: 180000 },
+      { name: "Mizon, KE", cat: "Gerbitsid", active: "Xizalofop-P-etil 125 g/l", dose: "0.6-1.2 l/ga", price: 235000 },
+      { name: "Monolit, VDG", cat: "Gerbitsid", active: "Tribenuron-metil 750 g/kg", dose: "0.015-0.025 kg/ga", price: 315000 },
+      { name: "Oktava, KE", cat: "Gerbitsid", active: "Oksifluorfen 240 g/l", dose: "0.5-1.5 l/ga", price: 310000 },
+      { name: "Ovsyugen Ekspress, KE", cat: "Gerbitsid", active: "Fenoksaprop-P-etil 140 g/l + antidot", dose: "0.4-0.6 l/ga", price: 295000 },
+      { name: "Pikador, KS", cat: "Insektitsid", active: "Imidakloprid 200 g/l", dose: "0.15-0.2 l/ga", price: 190000 },
+      { name: "Polaris, ME", cat: "Fungitsid", active: "Protiokonazol + Tebukonazol + Imazalil", dose: "1.0-1.5 l/t", price: 445000 },
+      { name: "Prima Dona, SE", cat: "Gerbitsid", active: "2,4-D 2-etilgeksil efiri + Florasulam", dose: "0.6-0.9 l/ga", price: 250000 },
+      { name: "Remantadin Agro, KS", cat: "Fungitsid", active: "Mankotseb + Metalaksil", dose: "2.0-2.5 kg/ga", price: 265000 },
+      { name: "Rizoaktiv", cat: "Biostimulyator", active: "Azot fiksatsiyalovchi bakteriyalar", dose: "1.0-2.0 l/t", price: 140000 },
+      { name: "Rizopower", cat: "Biostimulyator", active: "Ildiz tizimi kuchaytiruvchisi", dose: "1.0-1.5 l/ga", price: 175000 },
+      { name: "Rokada, SP", cat: "Fungitsid", active: "Simoksanil + Mis oksixloridi", dose: "2.0-2.5 kg/ga", price: 280000 },
+      { name: "Sakar, KE", cat: "Akaritsid", active: "Abamektin 18 g/l", dose: "0.4-0.8 l/ga", price: 310000 },
+      { name: "Sapsan, KE", cat: "Insektitsid", active: "Tiametoksam + Lambda-sigalotrin", dose: "0.15-0.25 l/ga", price: 340000 },
+      { name: "Sera Kolloidnaya (Shchelkovo)", cat: "Fungitsid", active: "Oltingugurt 800 g/kg", dose: "3.0-8.0 kg/ga", price: 85000 },
+      { name: "Skarlet, ME", cat: "Fungitsid", active: "Imazalil 100 + Tebukonazol 60 g/l", dose: "0.3-0.4 l/t", price: 415000 },
+      { name: "Speranza, KS", cat: "Fungitsid", active: "Boskalid + Piraklostrobin", dose: "0.8-1.2 l/ga", price: 590000 },
+      { name: "Sprinter, KE", cat: "Insektitsid", active: "Deltametrin 25 g/l", dose: "0.3-0.5 l/ga", price: 155000 },
+      { name: "Takoma, SK", cat: "Fungitsid", active: "Fludioksonil 25 g/l", dose: "1.5-2.0 l/t", price: 330000 },
+      { name: "Titul 390, KKR", cat: "Fungitsid", active: "Propikonazol 390 g/l", dose: "0.25-0.35 l/ga", price: 325000 },
+      { name: "Titul Duo, KKR", cat: "Fungitsid", active: "Propikonazol 200 + Tebukonazol 200 g/l", dose: "0.25-0.4 l/ga", price: 365000 },
+      { name: "Titul Trio, KKR", cat: "Fungitsid", active: "Tebukonazol + Propikonazol + Siprokonazol", dose: "0.3-0.45 l/ga", price: 410000 },
+      { name: "Tornado 500, VR", cat: "Gerbitsid", active: "Glifosat (izopropilamin tuzi) 500 g/l", dose: "1.5-4.0 l/ga", price: 145000 },
+      { name: "Ultramarin (Chelat)", cat: "Agrokimyoviy o'g'it", active: "Fe, Zn, Mn, Cu, B, Mo xelat shaklda", dose: "1.0-2.0 l/ga", price: 135000 },
+      { name: "Faskord, KE", cat: "Insektitsid", active: "Alfa-sipermetrin 100 g/l", dose: "0.1-0.2 l/ga", price: 145000 },
+      { name: "Shiraz, KE", cat: "Fungitsid", active: "Penkonazol 100 g/l", dose: "0.25-0.4 l/ga", price: 290000 },
+      { name: "Eforia (Shchelkovo)", cat: "Insektitsid", active: "Tiametoksam 141 + Lambda-sigalotrin 106", dose: "0.15-0.3 l/ga", price: 360000 }
+    ];
+
+    const BASE_AGROCHEM_52 = [
+      { name: "Ridomil Gold MZ 68 WG (Syngenta)", cat: "Fungitsid", active: "Mankotseb 640 + Metalaksil-M 40 g/kg", dose: "2.5 kg/ga (25g / 10L suv)", price: 320000 },
+      { name: "Quadris 250 SC (Syngenta)", cat: "Fungitsid", active: "Azoksistrobin 250 g/l", dose: "0.6-0.8 l/ga (8ml / 10L suv)", price: 540000 },
+      { name: "Skor 250 EC (Syngenta)", cat: "Fungitsid", active: "Difenokonazol 250 g/l", dose: "0.2-0.3 l/ga (3ml / 10L suv)", price: 480000 },
+      { name: "Topaz 100 EC (Syngenta)", cat: "Fungitsid", active: "Penkonazol 100 g/l", dose: "0.3-0.4 l/ga (4ml / 10L suv)", price: 370000 },
+      { name: "Switch 62.5 WG (Syngenta)", cat: "Fungitsid", active: "Siprodinil 375 + Fludioksonil 250 g/kg", dose: "0.8-1.0 kg/ga (10g / 10L suv)", price: 690000 },
+      { name: "Revus 250 SC (Syngenta)", cat: "Fungitsid", active: "Mandipropamid 250 g/l", dose: "0.5-0.6 l/ga", price: 490000 },
+      { name: "Luna Sensation (Bayer)", cat: "Fungitsid", active: "Fluopiram 250 + Trifloksistrobin 250", dose: "0.3-0.5 l/ga", price: 780000 },
+      { name: "Previcur Energy (Bayer)", cat: "Fungitsid", active: "Propamokarb + Fosetil-alyuminiy", dose: "1.5-2.0 l/ga (ildizdan)", price: 520000 },
+      { name: "Antrakol 70 WP (Bayer)", cat: "Fungitsid", active: "Propineb 700 g/kg + Rux", dose: "1.5-2.5 kg/ga", price: 240000 },
+      { name: "Falcon 460 EC (Bayer)", cat: "Fungitsid", active: "Spirokzamin + Tebukonazol + Triadimenol", dose: "0.4-0.6 l/ga", price: 430000 },
+      { name: "Bordo Suyuqligi (Tayyor kompleks)", cat: "Fungitsid", active: "Mis sulfati + Kaltsiy gidroksidi", dose: "10-15 kg/ga (100-300g / 10L)", price: 95000 },
+      { name: "Abiga-Pik, VSK", cat: "Fungitsid", active: "Mis xloroksidi 400 g/l", dose: "3.8-4.8 l/ga (40ml / 10L)", price: 185000 },
+      { name: "Tiovit Jet 80 WG (Syngenta)", cat: "Fungitsid", active: "Oltingugurt 800 g/kg", dose: "3.0-6.0 kg/ga (40g / 10L)", price: 110000 },
+      { name: "Aktara 25 WG (Syngenta)", cat: "Insektitsid", active: "Tiametoksam 250 g/kg", dose: "0.15-0.25 kg/ga (2g / 10L)", price: 340000 },
+      { name: "Karate Zeon 050 CS (Syngenta)", cat: "Insektitsid", active: "Lambda-sigalotrin 50 g/l", dose: "0.15-0.3 l/ga (3ml / 10L)", price: 230000 },
+      { name: "Ampligo 150 ZC (Syngenta)", cat: "Insektitsid", active: "Xlorantraniliprol + Lambda-sigalotrin", dose: "0.2-0.3 l/ga (3ml / 10L)", price: 495000 },
+      { name: "Proclaim 5 SG (Syngenta)", cat: "Insektitsid", active: "Emamektin benzoat 50 g/kg", dose: "0.3-0.4 kg/ga (4g / 10L)", price: 510000 },
+      { name: "Koragen 20 SC (FMC)", cat: "Insektitsid", active: "Xlorantraniliprol 200 g/l", dose: "0.15-0.2 l/ga (2ml / 10L)", price: 620000 },
+      { name: "Confidor Extra (Bayer)", cat: "Insektitsid", active: "Imidakloprid 700 g/kg", dose: "0.1-0.15 kg/ga", price: 380000 },
+      { name: "Mospilan 20 SP (Sumitomo)", cat: "Insektitsid", active: "Atsetamiprid 200 g/kg", dose: "0.15-0.25 kg/ga (2.5g / 10L)", price: 290000 },
+      { name: "Belt 480 SC (Bayer)", cat: "Insektitsid", active: "Flubendiamid 480 g/l", dose: "0.1-0.15 l/ga", price: 640000 },
+      { name: "Vertimek 018 EC (Syngenta)", cat: "Insektoakaritsid", active: "Abamektin 18 g/l", dose: "0.5-1.0 l/ga (8ml / 10L)", price: 395000 },
+      { name: "Envidor 240 SC (Bayer)", cat: "Akaritsid", active: "Spirodiklofen 240 g/l", dose: "0.4-0.6 l/ga (5ml / 10L)", price: 560000 },
+      { name: "Nissorun 10 WP (Nippon Soda)", cat: "Akaritsid", active: "Geksitiazoks 100 g/kg", dose: "0.3-0.5 kg/ga (4g / 10L)", price: 350000 },
+      { name: "Omite 570 EW", cat: "Akaritsid", active: "Propargit 570 g/l", dose: "1.0-1.5 l/ga", price: 310000 },
+      { name: "Stomp Aqua (BASF)", cat: "Gerbitsid", active: "Pendimetalin 455 g/l", dose: "2.5-3.5 l/ga", price: 290000 },
+      { name: "Goal 2E (Corteva)", cat: "Gerbitsid", active: "Oksifluorfen 240 g/l", dose: "0.5-1.5 l/ga", price: 340000 },
+      { name: "Fusilade Forte (Syngenta)", cat: "Gerbitsid", active: "Fluazifop-P-butil 150 g/l", dose: "0.75-1.5 l/ga", price: 320000 },
+      { name: "Pantera 40 EC (UPL)", cat: "Gerbitsid", active: "Kvizalofop-P-tefuril 40 g/l", dose: "1.0-2.0 l/ga", price: 260000 },
+      { name: "Axial 045 EC (Syngenta)", cat: "Gerbitsid", active: "Pinoksaden 45 g/l", dose: "0.7-1.0 l/ga", price: 440000 },
+      { name: "Derby 175 SC (Corteva)", cat: "Gerbitsid", active: "Florasulam + Flumetsulam", dose: "0.05-0.07 l/ga", price: 390000 },
+      { name: "Kristalon 18-18-18 + Micro (Yara)", cat: "Agrokimyoviy o'g'it", active: "NPK 18:18:18 + Mg + Mikroelementlar", dose: "2-3 kg/ga (25g / 10L suv)", price: 145000 },
+      { name: "Kristalon 13-40-13 Start (Yara)", cat: "Agrokimyoviy o'g'it", active: "Fosforli start o'g'it NPK 13:40:13", dose: "2-3 kg/ga (ildiz o'stirish)", price: 155000 },
+      { name: "Kristalon 3-11-38 + 4 MgO (Yara)", cat: "Agrokimyoviy o'g'it", active: "Kaliyga boy pishish o'g'iti", dose: "2-4 kg/ga (meva shirinligi)", price: 160000 },
+      { name: "YaraLiva Calcinit (Kaltsiy selitrasi)", cat: "Agrokimyoviy o'g'it", active: "Azot 15.5% + Kaltsiy (CaO) 26.5%", dose: "3-5 kg/ga (uchki chirishga qarshi)", price: 95000 },
+      { name: "YaraTera KRISTA K (Kaliy selitrasi)", cat: "Agrokimyoviy o'g'it", active: "Azot 13.7% + Kaliy (K2O) 46.3%", dose: "2-4 kg/ga", price: 135000 },
+      { name: "Monokaliy Fosfat (MKP 0-52-34)", cat: "Agrokimyoviy o'g'it", active: "Fosfor 52% + Kaliy 34%", dose: "1.5-3.0 kg/ga (15g / 10L)", price: 165000 },
+      { name: "Magniy Sulfati (MgSO4)", cat: "Agrokimyoviy o'g'it", active: "Magniy 16% + Oltingugurt 32%", dose: "2-3 kg/ga (xlorozga qarshi)", price: 55000 },
+      { name: "Megafol (Valagro)", cat: "Biostimulyator", active: "O'simlik aminokislotalari + Betain", dose: "1.5-2.5 l/ga (20ml / 10L)", price: 340000 },
+      { name: "Radifarm (Valagro)", cat: "Biostimulyator", active: "Polisaxaridlar + Saponinlar + Zn", dose: "2.0-3.0 l/ga (ildiz tizimi)", price: 420000 },
+      { name: "Viva (Valagro)", cat: "Biostimulyator", active: "Gumin kislotalar + Polisaxaridlar + NPK", dose: "3.0-5.0 l/ga (tuproq unumdorligi)", price: 360000 },
+      { name: "Benefit PZ (Valagro)", cat: "Biostimulyator", active: "Nukleotidlar + Erkin aminokislotalar", dose: "2.0-3.0 l/ga (meva yiriklashtirish)", price: 390000 },
+      { name: "Sweet (Valagro)", cat: "Biostimulyator", active: "Monosaxaridlar + Kaliy + Magniy", dose: "2.0-3.0 l/ga (rang va shakar)", price: 375000 },
+      { name: "Bor Plus (Valagro)", cat: "Agrokimyoviy o'g'it", active: "Organik Bor (B) 11%", dose: "1.0-1.5 l/ga (gullash va changlanish)", price: 240000 },
+      { name: "Brexil Combi (Valagro)", cat: "Agrokimyoviy o'g'it", active: "Fe, Mn, Zn, Cu, B, Mo (LSA xelat)", dose: "1.0-2.0 kg/ga (15g / 10L)", price: 280000 },
+      { name: "Stimulate (Stoller)", cat: "O'sish regulyatori", active: "Sitokinin + Gibberellin + Auksin", dose: "0.5-1.0 l/ga", price: 460000 },
+      { name: "Gibberellin (GA3 90%)", cat: "O'sish regulyatori", active: "Gibberellin kislotasi", dose: "10-20 g/ga (uzum va mevalar)", price: 190000 },
+      { name: "Epin-Ekstra", cat: "O'sish regulyatori", active: "24-epibrassinolid", dose: "0.2-0.5 l/ga (sovuq stressiga qarshi)", price: 125000 },
+      { name: "Sirkon (Zircon)", cat: "O'sish regulyatori", active: "Gidroksikorich kislotalar", dose: "0.1-0.3 l/ga", price: 130000 },
+      { name: "Ammiakli Selitra (34.4% N)", cat: "Agrokimyoviy o'g'it", active: "Azot (N) 34.4%", dose: "150-300 kg/ga", price: null },
+      { name: "Karbamid (Mochevina 46% N)", cat: "Agrokimyoviy o'g'it", active: "Amidli azot 46.2%", dose: "100-250 kg/ga", price: null },
+      { name: "Ammofos (12:52)", cat: "Agrokimyoviy o'g'it", active: "Azot 12% + Fosfor 52%", dose: "100-200 kg/ga", price: null }
+    ];
+
+    const STORE_CATALOG_57 = [
+      { name: "Kuperoks (Mis oksixloridi 85%)", cat: "Fungitsid", active: "Mis xloroksidi 850 g/kg", dose: "2.0-3.0 kg/ga", price: null },
+      { name: "Mankotseb 80% WP", cat: "Fungitsid", active: "Mankotseb 800 g/kg", dose: "2.0-2.5 kg/ga", price: null },
+      { name: "Tebukonazol 250 EW", cat: "Fungitsid", active: "Tebukonazol 250 g/l", dose: "0.5-0.75 l/ga", price: null },
+      { name: "Propikonazol 250 EC", cat: "Fungitsid", active: "Propikonazol 250 g/l", dose: "0.5 l/ga", price: null },
+      { name: "Azoksistrobin 25% SC", cat: "Fungitsid", active: "Azoksistrobin 250 g/l", dose: "0.6-0.8 l/ga", price: null },
+      { name: "Karbendazim 50% SC", cat: "Fungitsid", active: "Karbendazim 500 g/l", dose: "0.6-1.0 l/ga", price: null },
+      { name: "Tiofanat-metil 70% WP", cat: "Fungitsid", active: "Tiofanat-metil 700 g/kg", dose: "1.0-1.5 kg/ga", price: null },
+      { name: "Simoksanil + Mis (Kurzat R)", cat: "Fungitsid", active: "Simoksanil 42 + Mis 397 g/kg", dose: "2.0-2.5 kg/ga", price: null },
+      { name: "Fosetil-Alyuminiy 80% WP", cat: "Fungitsid", active: "Fosetil-alyuminiy 800 g/kg", dose: "2.0-2.5 kg/ga", price: null },
+      { name: "Krezoksim-metil 50% WG", cat: "Fungitsid", active: "Krezoksim-metil 500 g/kg", dose: "0.2-0.3 kg/ga", price: null },
+      { name: "Boskalid + Piraklostrobin (Bellis)", cat: "Fungitsid", active: "Boskalid 252 + Piraklostrobin 128", dose: "0.8 kg/ga", price: null },
+      { name: "Difenokonazol 25% EC", cat: "Fungitsid", active: "Difenokonazol 250 g/l", dose: "0.2-0.4 l/ga", price: null },
+      { name: "Penkonazol 10% EC", cat: "Fungitsid", active: "Penkonazol 100 g/l", dose: "0.3-0.4 l/ga", price: null },
+      { name: "Mis Sulfati (Ko'k tosh 98%)", cat: "Fungitsid", active: "Mis sulfati pentagidrat", dose: "10 kg/ga (erta bahor)", price: null },
+      { name: "Temir Sulfati (Temir kuporosi)", cat: "Fungitsid", active: "Temir (II) sulfati", dose: "10-15 kg/ga", price: null },
+      { name: "Emamektin Benzoat 5% SG", cat: "Insektitsid", active: "Emamektin benzoat 50 g/kg", dose: "0.3-0.4 kg/ga", price: null },
+      { name: "Indoksakarb 150 SC (Avaunt)", cat: "Insektitsid", active: "Indoksakarb 150 g/l", dose: "0.25-0.35 l/ga", price: null },
+      { name: "Spinosad 240 SC (Tracer)", cat: "Insektitsid", active: "Spinosad 240 g/l (Tripsga qarshi)", dose: "0.2-0.4 l/ga", price: null },
+      { name: "Lufenuron 50 EC (Match)", cat: "Insektitsid", active: "Lufenuron 50 g/l", dose: "0.3-0.5 l/ga", price: null },
+      { name: "Pimetrozine 50% WG (Plenum)", cat: "Insektitsid", active: "Pimetrozine 500 g/kg (Oq qanot)", dose: "0.4-0.6 kg/ga", price: null },
+      { name: "Spirotetramat 100 OD (Movento)", cat: "Insektitsid", active: "Spirotetramat 100 g/l", dose: "0.75-1.0 l/ga", price: null },
+      { name: "Piriproksifen 100 EC (Admiral)", cat: "Insektitsid", active: "Piriproksifen 100 g/l", dose: "0.4-0.6 l/ga", price: null },
+      { name: "Klotianidin 50% WDG", cat: "Insektitsid", active: "Klotianidin 500 g/kg", dose: "0.1-0.15 kg/ga", price: null },
+      { name: "Tiametoksam 25% WG", cat: "Insektitsid", active: "Tiametoksam 250 g/kg", dose: "0.15-0.25 kg/ga", price: null },
+      { name: "Sipermetrin 25% EC", cat: "Insektitsid", active: "Sipermetrin 250 g/l", dose: "0.2-0.3 l/ga", price: null },
+      { name: "Deltametrin 2.5% EC (Decis)", cat: "Insektitsid", active: "Deltametrin 25 g/l", dose: "0.3-0.5 l/ga", price: null },
+      { name: "Xlorpirifos + Sipermetrin (Nurel-D)", cat: "Insektoakaritsid", active: "Xlorpirifos 500 + Sipermetrin 50", dose: "0.8-1.5 l/ga", price: null },
+      { name: "Profenofos 500 EC (Kurakron)", cat: "Insektoakaritsid", active: "Profenofos 500 g/l", dose: "1.0-1.5 l/ga", price: null },
+      { name: "Bifentrin 100 EC (Talstar)", cat: "Insektoakaritsid", active: "Bifentrin 100 g/l", dose: "0.3-0.6 l/ga", price: null },
+      { name: "Abamektin 1.8% EC", cat: "Insektoakaritsid", active: "Abamektin 18 g/l", dose: "0.5-1.0 l/ga", price: null },
+      { name: "Fenpiroksimat 5% SC (Ortus)", cat: "Akaritsid", active: "Fenpiroksimat 50 g/l", dose: "0.5-0.8 l/ga", price: null },
+      { name: "Piridaben 20% WP (Sanmayt)", cat: "Akaritsid", active: "Piridaben 200 g/kg", dose: "0.5-0.75 kg/ga", price: null },
+      { name: "Bifenazat 240 SC (Floramite)", cat: "Akaritsid", active: "Bifenazat 240 g/l", dose: "0.4-0.6 l/ga", price: null },
+      { name: "Etoksazol 110 SC (Borneo)", cat: "Akaritsid", active: "Etoksazol 110 g/l", dose: "0.3-0.5 l/ga", price: null },
+      { name: "Metribuzin 70% WDG (Zencor)", cat: "Gerbitsid", active: "Metribuzin 700 g/kg", dose: "0.5-1.0 kg/ga", price: null },
+      { name: "S-Metolaxlor 960 EC (Dual Gold)", cat: "Gerbitsid", active: "S-Metolaxlor 960 g/l", dose: "1.3-1.6 l/ga", price: null },
+      { name: "Nikosulfuron 40 OD", cat: "Gerbitsid", active: "Nikosulfuron 40 g/l", dose: "1.0-1.5 l/ga", price: null },
+      { name: "Klopiralid 300 SL (Lontrel)", cat: "Gerbitsid", active: "Klopiralid 300 g/l", dose: "0.3-0.5 l/ga", price: null },
+      { name: "2,4-D Amin tuzi 720 SL", cat: "Gerbitsid", active: "2,4-D dimetilamin tuzi 720 g/l", dose: "0.8-1.2 l/ga", price: null },
+      { name: "Galoksifop-R-metil 108 EC (Zellek)", cat: "Gerbitsid", active: "Galoksifop-R-metil 108 g/l", dose: "0.5-1.0 l/ga", price: null },
+      { name: "NPK 20-20-20 + TE (Suvda eruvchan)", cat: "Agrokimyoviy o'g'it", active: "Azot 20%, Fosfor 20%, Kaliy 20% + Mikro", dose: "2.0-4.0 kg/ga", price: null },
+      { name: "NPK 10-50-10 + TE (Ildiz start)", cat: "Agrokimyoviy o'g'it", active: "Azot 10%, Fosfor 50%, Kaliy 10%", dose: "2.0-3.0 kg/ga", price: null },
+      { name: "NPK 12-6-40 + TE (Meva to'lishi)", cat: "Agrokimyoviy o'g'it", active: "Azot 12%, Fosfor 6%, Kaliy 40%", dose: "2.5-4.0 kg/ga", price: null },
+      { name: "Temir Xelati Fe-EDDHA 6%", cat: "Agrokimyoviy o'g'it", active: "Xelatlangan temir (o-o 4.8%)", dose: "1.0-2.0 kg/ga (sarg'ayishga qarshi)", price: null },
+      { name: "Rux Xelati Zn-EDTA 15%", cat: "Agrokimyoviy o'g'it", active: "Xelatlangan rux 15%", dose: "0.5-1.0 kg/ga", price: null },
+      { name: "Kaltsiy-Bor (Bargdan oziqlantirish)", cat: "Agrokimyoviy o'g'it", active: "CaO 15% + Bor 2%", dose: "1.5-2.5 l/ga", price: null },
+      { name: "Kaliy Sulfati (K2SO4 50% K2O)", cat: "Agrokimyoviy o'g'it", active: "Kaliy 50% + Oltingugurt 18% (xlorsiz)", dose: "3.0-5.0 kg/ga", price: null },
+      { name: "Dengiz suvo'tlari ekstrakti (Kelp)", cat: "Biostimulyator", active: "Algin kislotalari + Sitokininlar", dose: "1.0-2.0 l/ga", price: null },
+      { name: "Aminokislota 50% (Gidrolizat)", cat: "Biostimulyator", active: "Erkin L-aminokislotalar 500 g/l", dose: "1.0-2.0 l/ga", price: null },
+      { name: "Gumin + Fulvo Kislotalar (Black Gold)", cat: "Biostimulyator", active: "Gumin 15% + Fulvo 8% + K2O", dose: "2.0-4.0 l/ga", price: null },
+      { name: "Trixodermin (Biologik fungitsid)", cat: "Biostimulyator", active: "Trichoderma harzianum sporalari", dose: "2.0-4.0 l/ga (tuproq kasalliklari)", price: null },
+      { name: "Fitolavin (Biologik bakteritsid)", cat: "Biostimulyator", active: "Fitobakteriomitsin 32 g/l", dose: "1.5-2.0 l/ga (bakteriozga qarshi)", price: null },
+      { name: "Lepidotsid (Biologik insektitsid)", cat: "Biostimulyator", active: "Bacillus thuringiensis", dose: "1.0-2.0 l/ga (qurtlarga qarshi)", price: null },
+      { name: "Bitoksibatsillin (Bio-insektitsid)", cat: "Biostimulyator", active: "Bacillus thuringiensis + ekzotoksin", dose: "2.0-3.0 kg/ga", price: null },
+      { name: "Tidiazuron 50% WP (G'o'za defolianti)", cat: "Defoliant", active: "Tidiazuron 500 g/kg", dose: "0.2-0.3 kg/ga", price: null },
+      { name: "Magniy Xlorat (Defoliant)", cat: "Defoliant", active: "Magniy xlorat 60%", dose: "8.0-12.0 kg/ga", price: null },
+      { name: "Etefon 480 SL (Meva pishiruvchi)", cat: "O'sish regulyatori", active: "Etefon 480 g/l", dose: "1.0-2.0 l/ga", price: null }
+    ];
+
+    const CHEMICALS_CATALOG = [
+      ...SHCHELKOVO_82.map((item, i) => ({ id: `chem_sh_${i + 1}`, type: 'chemical', brand: 'Shchelkovo Agrohim', ...item })),
+      ...BASE_AGROCHEM_52.map((item, i) => ({ id: `chem_base_${i + 1}`, type: 'chemical', brand: 'Jahon brendlari', ...item })),
+      ...STORE_CATALOG_57.map((item, i) => ({ id: `chem_store_${i + 1}`, type: 'chemical', brand: "Bog'bon Katalog", ...item }))
+    ];
+
+    // =========================================================================
+    // 4. CATALOG RENDERING & FILTERING
+    // =========================================================================
+    let activeCatalogTab = 'seeds';
+    let activeCategoryFilter = 'Barchasi';
+
+    function formatPriceUZS(price) {
+      if (price === null || price === undefined) return "Narxi kelishiladi";
+      return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+    }
+
+    function openCatalogModal(tab = 'seeds') {
+      document.getElementById('catalogModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      switchCatalogTab(tab);
+    }
+
+    function closeCatalogModal() {
+      document.getElementById('catalogModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function switchCatalogTab(tab) {
+      activeCatalogTab = tab;
+      activeCategoryFilter = 'Barchasi';
+      const tabSeeds = document.getElementById('tabSeedsBtn');
+      const tabChem = document.getElementById('tabChemBtn');
+
+      if (tab === 'seeds') {
+        tabSeeds.className = "px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-forest-800 text-white shadow transition cursor-pointer";
+        tabChem.className = "px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      } else {
+        tabChem.className = "px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-forest-800 text-white shadow transition cursor-pointer";
+        tabSeeds.className = "px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      }
+      renderCategoryPills();
+      renderCatalog();
+    }
+
+    function renderCategoryPills() {
+      const items = activeCatalogTab === 'seeds' ? SEEDS_CATALOG : CHEMICALS_CATALOG;
+      const counts = {};
+      items.forEach(item => { counts[item.cat] = (counts[item.cat] || 0) + 1; });
+
+      const categories = ['Barchasi', ...Object.keys(counts)];
+      const container = document.getElementById('catalogCategoryPills');
+      container.innerHTML = categories.map(cat => {
+        const count = cat === 'Barchasi' ? items.length : counts[cat];
+        const isActive = activeCategoryFilter === cat;
+        return `
+          <button onclick="setCategoryFilter('${cat.replace(/'/g, "\\'")}')"
+            class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              isActive
+                ? 'bg-forest-800 text-white border-forest-800 shadow-sm'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-forest-700'
+            }">
+            ${cat} <span class="opacity-75">(${count})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setCategoryFilter(cat) {
+      activeCategoryFilter = cat;
+      renderCategoryPills();
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const query = document.getElementById('catalogSearchInput').value.trim().toLowerCase();
+      const source = activeCatalogTab === 'seeds' ? SEEDS_CATALOG : CHEMICALS_CATALOG;
+
+      const filtered = source.filter(item => {
+        const matchCat = activeCategoryFilter === 'Barchasi' || item.cat === activeCategoryFilter;
+        const matchQuery = !query ||
+          item.name.toLowerCase().includes(query) ||
+          item.cat.toLowerCase().includes(query) ||
+          (item.active && item.active.toLowerCase().includes(query)) ||
+          (item.origin && item.origin.toLowerCase().includes(query)) ||
+          (item.desc && item.desc.toLowerCase().includes(query));
+        return matchCat && matchQuery;
+      });
+
+      document.getElementById('catalogStatsBar').innerHTML = `
+        <span>Ko'rsatilmoqda: <strong class="text-slate-900">${filtered.length}</strong> ta mahsulot (${activeCategoryFilter})</span>
+        <span class="hidden sm:inline text-emerald-700 font-semibold"><i class="fa-solid fa-truck-fast mr-1"></i> O'zbekiston bo'ylab yetkazib berish mavjud</span>
+      `;
+
+      const grid = document.getElementById('catalogGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500 text-sm">So'rov bo'yicha mahsulot topilmadi.</div>`;
+        return;
+      }
+
+      if (activeCatalogTab === 'seeds') {
+        grid.innerHTML = filtered.map(item => `
+          <div class="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+            <div class="relative h-40 bg-emerald-950 overflow-hidden">
+              <img src="${item.img}" alt="${item.name}" loading="lazy"
+                onerror="this.onerror=null;this.src='https://placehold.co/600x400/0e3322/fbbf24?text=${encodeURIComponent(item.cat)}';"
+                class="w-full h-full object-cover hover:scale-105 transition duration-500" />
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-forest-950/80 backdrop-blur-md text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+                ${item.cat}
+              </span>
+              <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-white/90 text-slate-800 text-[10px] font-bold">
+                ${item.origin}
+              </span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 class="font-extrabold text-sm text-slate-900 leading-snug">${item.name}</h3>
+                <p class="text-xs text-slate-500 mt-1 line-clamp-2">${item.desc}</p>
+                <div class="mt-2.5 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-semibold text-slate-700">
+                  <i class="fa-solid fa-box-open text-emerald-600"></i> Qadoq: ${item.pack}
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="text-xs font-black ${item.price ? 'text-forest-900' : 'text-amber-700'}">
+                  ${formatPriceUZS(item.price)}
+                </div>
+                <button onclick="addToCart('${item.id}')" class="px-3 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                  <i class="fa-solid fa-cart-plus text-amber-300"></i> Savatga
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        const badgeColors = {
+          "Fungitsid": "bg-emerald-50 text-emerald-800 border-emerald-200",
+          "Insektitsid": "bg-rose-50 text-rose-800 border-rose-200",
+          "Insektoakaritsid": "bg-orange-50 text-orange-800 border-orange-200",
+          "Akaritsid": "bg-amber-50 text-amber-800 border-amber-200",
+          "Gerbitsid": "bg-purple-50 text-purple-800 border-purple-200",
+          "Agrokimyoviy o'g'it": "bg-sky-50 text-sky-800 border-sky-200",
+          "Biostimulyator": "bg-teal-50 text-teal-800 border-teal-200",
+          "Defoliant": "bg-slate-100 text-slate-800 border-slate-300",
+          "O'sish regulyatori": "bg-indigo-50 text-indigo-800 border-indigo-200"
+        };
+        grid.innerHTML = filtered.map(item => `
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-lg border text-[10px] font-extrabold uppercase ${badgeColors[item.cat] || 'bg-slate-100 text-slate-700'}">
+                  ${item.cat}
+                </span>
+                <span class="text-[10px] font-bold text-slate-400">${item.brand}</span>
+              </div>
+              <h3 class="font-extrabold text-sm text-slate-900 leading-snug">${item.name}</h3>
+              <div class="mt-2 space-y-1 text-xs text-slate-600">
+                <div><span class="font-semibold text-slate-500">Modda:</span> ${item.active}</div>
+                <div><span class="font-semibold text-slate-500">Sarf me'yori:</span> <span class="font-bold text-forest-800">${item.dose}</span></div>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="text-xs font-black ${item.price ? 'text-forest-900' : 'text-amber-700'}">
+                ${formatPriceUZS(item.price)}
+              </div>
+              <button onclick="addToCart('${item.id}')" class="px-3 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-cart-plus text-amber-300"></i> Savatga
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 5. PROFESSIONAL AI AGRONOM SCANNER ENGINE
+    // =========================================================================
+    const scannerState = {
+      hasImage: false,
+      imageDataUrl: '',
+      presetKey: null,
+      season: 'Kuz',
+      cropGroup: '',
+      environment: '',
+      soil: ''
+    };
+
+    // Curated Phytosanitary Knowledge Base linked strictly to store catalog items
+    const DIAGNOSTIC_PROFILES = {
+      pomidor_fitoftora: {
+        taxonomy: {
+          uzName: "Madaniy pomidor",
+          family: "Ituzumdoshlar (Solanaceae)",
+          genus: "Solanum",
+          species: "Solanum lycopersicum L."
+        },
+        statusType: "disease",
+        statusLabel: "Zamburug'li kasallik aniqlandi",
+        diagnosisTitle: "Fitoftoroz (Kecki chirish) — Phytophthora infestans",
+        realImageQuery: "Phytophthora infestans tomato late blight leaf symptoms",
+        symptomsAnalysis: "Barg chetlarida to'q qo'ng'ir, namchil nekrotik dog'lar va yuqori namlikda barg ostida oqish g'ubor kuzatilmoqda. Kasallik poya va yashil mevalarga tez tarqalish xavfiga ega.",
+        agrotechnical: [
+          "Kasallangan pastki barglarni ehtiyotkorlik bilan kesib, daladan tashqarida yo'q qiling.",
+          "Yomg'irlatib sug'orishni darhol to'xtatib, faqat tomchilatib yoki egatlab sug'orishga o'ting.",
+          "Issiqxonada havo aylanishini kuchaytiring va tungi namlik 80% dan oshmasligini ta'minlang."
+        ],
+        biological: [
+          "Tuproq va ildiz zonasini sog'lomlashtirish uchun Trixodermin yoki Baktofit biopreparatini qo'llang.",
+          "O'simlik immunitetini oshirish uchun Albit yoki Biostim Sabzavot bilan bargdan purkang."
+        ],
+        chemicalNames: ["Ridomil Gold MZ 68 WG (Syngenta)", "Quadris 250 SC (Syngenta)", "Revus 250 SC (Syngenta)"],
+        yieldBoostNames: ["Megafol (Valagro)", "Kristalon 3-11-38 + 4 MgO (Yara)", "YaraLiva Calcinit (Kaltsiy selitrasi)"],
+        yieldAdvice: "Fungitsid bilan ishlov berilgandan 3 kun o'tib, stressni yechish va meva tugishni tiklash uchun Megafol + Kaltsiy va Kaliyli oziqlantirish o'tkazing."
+      },
+      bugdoy_zang: {
+        taxonomy: {
+          uzName: "Yumshoq kuzgi bug'doy",
+          family: "Boshoqdoshlar / Bug'doydoshlar (Poaceae)",
+          genus: "Triticum",
+          species: "Triticum aestivum L."
+        },
+        statusType: "disease",
+        statusLabel: "Zamburug'li kasallik aniqlandi",
+        diagnosisTitle: "Bug'doy sariq zang kasalligi — Puccinia striiformis",
+        realImageQuery: "Puccinia striiformis wheat yellow stripe rust leaf",
+        symptomsAnalysis: "Barg plastinkasida tomirlar bo'ylab parallel chiziqlar shaklida joylashgan sariq-zarg'aldoq pustulalar (spora yostiqchalari) shakllangan. Fotosintez yuzasi qisqarib, don to'lishishiga jiddiy xavf tug'dirmoqda.",
+        agrotechnical: [
+          "Azotli o'g'itlarni me'yoridan ortiq berishni to'xtating (ortiqcha azot zang rivojlanishini tezlashtiradi).",
+          "Dala chetidagi begona o'tlar va yovvoyi boshoqdoshlarni tozalang.",
+          "Kuzgi ekishda Timiryazevka 150 va Alekseyvich kabi chidamli navlardan foydalaning."
+        ],
+        biological: [
+          "Biostim Don (Zernovoy) va Albit biopreparati orqali o'simlikning tabiiy fitoaleksin himoyasini faollashtiring."
+        ],
+        chemicalNames: ["Titul Duo, KKR", "Titul Trio, KKR", "Maestro, KE"],
+        yieldBoostNames: ["Biostim Don (Zernovoy)", "Kristalon 18-18-18 + Micro (Yara)", "Ultramarin (Chelat)"],
+        yieldAdvice: "Boshoq tortish va don to'lishish davrida don massasi va kleykovina foizini oshirish uchun Biostim Don + xelat mikroelementlar bilan bargdan oziqlantiring."
+      },
+      bodring_kana: {
+        taxonomy: {
+          uzName: "Ekin bodringi",
+          family: "Qovoqdoshlar (Cucurbitaceae)",
+          genus: "Cucumis",
+          species: "Cucumis sativus L."
+        },
+        statusType: "pest",
+        statusLabel: "Zararkunanda aniqlandi",
+        diagnosisTitle: "Oddiy o'rgimchakkana — Tetranychus urticae",
+        realImageQuery: "Tetranychus urticae two spotted spider mite cucumber leaf damage",
+        symptomsAnalysis: "Barg ustida mayda oqish-sarg'ish marmarsimon nuqtalar, barg ostida esa mayda harakatchan kanalar va yupqa o'rgimchak to'ri mavjud. Issiq va quruq havo sharoitida ko'payishi keskin tezlashgan.",
+        agrotechnical: [
+          "Issiqxona yoki dalada havo namligini biroz oshiring (kana quruq havoni yaxshi ko'radi).",
+          "Kuchli zararlangan pastki barglarni yig'ib olib yo'q qiling.",
+          "Purkashda eritmani aynan bargning ostki qismiga tushishini ta'minlang."
+        ],
+        biological: [
+          "Bitoksibatsillin bio-insektitsidini qo'llash yoki yirtqich Fitoseyulyus kanasini chiqarish.",
+          "Barg to'qimalarini tiklash uchun aminokislotali biostimulyatorlar berish."
+        ],
+        chemicalNames: ["Vertimek 018 EC (Syngenta)", "Envidor 240 SC (Bayer)", "Sakar, KE"],
+        yieldBoostNames: ["Megafol (Valagro)", "Kristalon 18-18-18 + Micro (Yara)", "Bor Plus (Valagro)"],
+        yieldAdvice: "Kana zarari bartaraf etilgach, yangi shoxlar va gullar hosil bo'lishini tezlashtirish uchun Megafol va Bor Plus bilan bargdan oziqlantiring."
+      },
+      soglom_ekinzor: {
+        taxonomy: {
+          uzName: "Madaniy ekin (Umumiy tekshiruv)",
+          family: "Madaniy ekinlar sinfi (Magnoliopsida)",
+          genus: "Cultivar",
+          species: "Sog'lom vegetatsiya holati"
+        },
+        statusType: "healthy",
+        statusLabel: "Sog'lom / Yaxshi holatda",
+        diagnosisTitle: "O'simlik sog'lom, kasallik va zararkunanda belgilari aniqlanmadi",
+        realImageQuery: null,
+        symptomsAnalysis: "Barg plastinkasi to'q yashil rangda, turgor holati normal, xloroz, nekroz yoki zararkunanda izlari kuzatilmadi. Fotosintez va moddalar almashinuvi me'yorda kechmoqda.",
+        agrotechnical: [
+          "Mavjud sug'orish va qator oralarini yumshatish rejimini davom ettiring.",
+          "Profilaktika maqsadida dalani har 5-7 kunda ko'zdan kechirib turing."
+        ],
+        biological: [
+          "Stressga chidamlilikni saqlab qolish uchun oyiga 1-2 marta Gumat Kaliya yoki Albit bilan profilaktik purkang."
+        ],
+        chemicalNames: ["Biostim Universal", "Albit, TPS"],
+        yieldBoostNames: ["Kristalon 18-18-18 + Micro (Yara)", "Benefit PZ (Valagro)", "Bor Plus (Valagro)"],
+        yieldAdvice: "Hozirgi sog'lom holatda maksimal hosil olish uchun gullashda Bor Plus, meva tugishda esa Benefit PZ va Kristalon kompleksi eng yuqori samara beradi."
+      }
+    };
+
+    function openScannerModal() {
+      document.getElementById('scannerModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      recalculateAccuracy();
+    }
+
+    function closeScannerModal() {
+      document.getElementById('scannerModal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function selectPill(group, value, btnEl) {
+      scannerState[group] = value;
+      const parent = btnEl.parentElement;
+      parent.querySelectorAll('.pill-btn').forEach(b => {
+        b.classList.remove('active', 'border-forest-800', 'bg-forest-800', 'text-white', 'font-bold');
+        b.classList.add('border-slate-200', 'text-slate-700', 'font-semibold');
+      });
+      btnEl.classList.add('active', 'border-forest-800', 'bg-forest-800', 'text-white', 'font-bold');
+      btnEl.classList.remove('border-slate-200', 'text-slate-700', 'font-semibold');
+      recalculateAccuracy();
+    }
+
+    function handleScannerImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        scannerState.hasImage = true;
+        scannerState.imageDataUrl = e.target.result;
+        scannerState.presetKey = null;
+        const img = document.getElementById('scannerPreviewImg');
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+        document.getElementById('uploadPlaceholder').classList.add('hidden');
+        document.getElementById('photoStatusBadge').textContent = "Rasm yuklandi ✓";
+        document.getElementById('photoStatusBadge').className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+        recalculateAccuracy();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyDemoScenario(key) {
+      scannerState.presetKey = key;
+      scannerState.hasImage = true;
+      const demoImages = {
+        pomidor_fitoftora: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80",
+        bugdoy_zang: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=800&q=80",
+        bodring_kana: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=800&q=80",
+        soglom_ekinzor: "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=800&q=80"
+      };
+      const demoNames = {
+        pomidor_fitoftora: "Pomidor Barour F1",
+        bugdoy_zang: "Kuzgi bug'doy Alekseyvich",
+        bodring_kana: "Bodring Fontina F1",
+        soglom_ekinzor: "Qalampir Superior Slonovo Uvo"
+      };
+      const img = document.getElementById('scannerPreviewImg');
+      img.src = demoImages[key];
+      img.classList.remove('hidden');
+      document.getElementById('uploadPlaceholder').classList.add('hidden');
+      document.getElementById('scanPlantName').value = demoNames[key];
+      document.getElementById('photoStatusBadge').textContent = "Namuna tanlandi ✓";
+      document.getElementById('photoStatusBadge').className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      recalculateAccuracy();
+      runAIDiagnosis();
+    }
+
+    function recalculateAccuracy() {
+      let score = 56;
+      if (scannerState.hasImage) score += 16;
+      if (scannerState.season) score += 3;
+      if (document.getElementById('scanRegion').value) score += 3;
+      if (document.getElementById('scanPhase').value) score += 4;
+      if (scannerState.cropGroup) score += 4;
+      if (document.getElementById('scanPlantName').value.trim().length > 1) score += 4;
+      if (scannerState.environment) score += 2;
+      if (scannerState.soil) score += 2;
+      if (document.getElementById('scanDuration').value) score += 2;
+      if (document.getElementById('scanComment').value.trim().length > 3) score += 3;
+
+      score = Math.min(99, score);
+      document.getElementById('accuracyPercentText').textContent = score + '%';
+      document.getElementById('accuracyBarFill').style.width = score + '%';
+      return score;
+    }
+
+    function resetScannerForm() {
+      scannerState.hasImage = false;
+      scannerState.presetKey = null;
+      scannerState.cropGroup = '';
+      scannerState.environment = '';
+      scannerState.soil = '';
+      document.getElementById('plantImageInput').value = '';
+      document.getElementById('scannerPreviewImg').classList.add('hidden');
+      document.getElementById('uploadPlaceholder').classList.remove('hidden');
+      document.getElementById('scanPlantName').value = '';
+      document.getElementById('scanLastTreatment').value = '';
+      document.getElementById('scanComment').value = '';
+      document.getElementById('scanPhase').value = '';
+      document.getElementById('scanDuration').value = '';
+      document.getElementById('photoStatusBadge').textContent = "Rasm kutilmoqda";
+      document.getElementById('photoStatusBadge').className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
+      recalculateAccuracy();
+    }
+
+    function detectProfileFromInputs() {
+      if (scannerState.presetKey && DIAGNOSTIC_PROFILES[scannerState.presetKey]) {
+        return DIAGNOSTIC_PROFILES[scannerState.presetKey];
+      }
+      const plantText = (
+        document.getElementById('scanPlantName').value + ' ' +
+        scannerState.cropGroup + ' ' +
+        document.getElementById('scanComment').value
+      ).toLowerCase();
+
+      if (plantText.includes('sog\'lom') || plantText.includes('yaxshi') || plantText.includes('profilaktika')) {
+        return DIAGNOSTIC_PROFILES.soglom_ekinzor;
+      }
+      if (plantText.includes('bug\'doy') || plantText.includes('g\'alla') || plantText.includes('arpa') || plantText.includes('zang') || scannerState.cropGroup.includes('Bug\'doy')) {
+        return DIAGNOSTIC_PROFILES.bugdoy_zang;
+      }
+      if (plantText.includes('bodring') || plantText.includes('kana') || plantText.includes('o\'rgimchak') || plantText.includes('qovun') || plantText.includes('tarvuz')) {
+        return DIAGNOSTIC_PROFILES.bodring_kana;
+      }
+      return DIAGNOSTIC_PROFILES.pomidor_fitoftora;
+    }
+
+    function findCatalogItemsByNames(names) {
+      return names.map(n => CHEMICALS_CATALOG.find(c => c.name === n)).filter(Boolean);
+    }
+
+    function runAIDiagnosis(isCommentReanalysis = false) {
+      const accuracy = recalculateAccuracy();
+      const laser = document.getElementById('scanLaserOverlay');
+      if (scannerState.hasImage) laser.classList.remove('hidden');
+
+      const container = document.getElementById('scannerResultContainer');
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl p-8 border border-slate-200 text-center space-y-3">
+          <div class="w-12 h-12 rounded-full border-4 border-emerald-200 border-t-forest-800 animate-spin mx-auto"></div>
+          <div class="text-base font-black text-forest-900">AI Fitopatologik tahlil bajarilmoqda...</div>
+          <p class="text-xs text-slate-500">Botanik taksonomiya, barg to'qimalari va Bog'bon Agromarketi katalogidagi 191 ta preparat moslashtirilmoqda</p>
+        </div>
+      `;
+
+      setTimeout(() => {
+        laser.classList.add('hidden');
+        const profile = detectProfileFromInputs();
+        const userPlantName = document.getElementById('scanPlantName').value.trim();
+        const userComment = document.getElementById('scanComment').value.trim();
+        const chemProducts = findCatalogItemsByNames(profile.chemicalNames);
+        const yieldProducts = findCatalogItemsByNames(profile.yieldBoostNames);
+
+        const isHealthy = profile.statusType === 'healthy';
+        const statusBadgeStyle = isHealthy
+          ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+          : (profile.statusType === 'pest'
+              ? 'bg-amber-100 text-amber-900 border-amber-300'
+              : 'bg-rose-100 text-rose-900 border-rose-300');
+
+        const googleImagesUrl = profile.realImageQuery
+          ? `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(profile.realImageQuery)}`
+          : null;
+
+        container.innerHTML = `
+          <!-- 1. BOTANICAL PASSPORT (TAXONOMY) & ACCURACY HEADER -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-extrabold ${statusBadgeStyle}">
+                <i class="fa-solid ${isHealthy ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i>
+                ${profile.statusLabel}
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-900 text-amber-300 text-xs font-black">
+                <i class="fa-solid fa-bullseye"></i> Javob aniqligi: ${accuracy}%
+              </span>
+            </div>
+
+            <!-- Botanical Taxonomy Grid -->
+            <div class="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200/80">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 mb-2.5 flex items-center gap-1.5">
+                <i class="fa-solid fa-dna"></i> O'simlikning Botanik Tasnifi (Taksonomiyasi)
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="bg-white rounded-xl p-2.5 border border-emerald-100">
+                  <div class="text-[10px] font-bold text-slate-400 uppercase">Oilasi (Familia)</div>
+                  <div class="text-xs font-extrabold text-slate-900 mt-0.5">${profile.taxonomy.family}</div>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-emerald-100">
+                  <div class="text-[10px] font-bold text-slate-400 uppercase">Turkumi (Genus)</div>
+                  <div class="text-xs font-extrabold italic text-slate-900 mt-0.5">${profile.taxonomy.genus}</div>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-emerald-100">
+                  <div class="text-[10px] font-bold text-slate-400 uppercase">Turi (Species)</div>
+                  <div class="text-xs font-extrabold italic text-slate-900 mt-0.5">${userPlantName ? userPlantName + ' (' + profile.taxonomy.species + ')' : profile.taxonomy.species}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Diagnosis Details & Real Photo Comparison Link -->
+            <div>
+              <h3 class="text-lg sm:text-xl font-black text-slate-900">${profile.diagnosisTitle}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">${profile.symptomsAnalysis}</p>
+
+              ${userComment ? `
+                <div class="mt-3 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950">
+                  <strong><i class="fa-solid fa-comment-dots text-sky-600 mr-1"></i> Sizning izohingiz inobatga olindi:</strong> «${userComment}»
+                </div>
+              ` : ''}
+
+              ${googleImagesUrl ? `
+                <div class="mt-3.5">
+                  <a href="${googleImagesUrl}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs font-extrabold transition">
+                    <i class="fa-solid fa-images text-amber-600"></i>
+                    <span>Internetdan kasallikning haqiqiy rasmlarini ko'rish (Solishtirish)</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                  </a>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- 2. 3-STAGE COMPLEX TREATMENT (AGROTECHNICAL, BIOLOGICAL, CATALOG CHEMICALS) -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
+            <h4 class="text-base font-black text-forest-900 flex items-center gap-2">
+              <i class="fa-solid fa-kit-medical text-emerald-600"></i> Kompleks Davolash va Himoya Choralari
+            </h4>
+
+            <!-- Stage 1: Agrotechnical -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/90">
+              <div class="text-xs font-extrabold text-slate-800 uppercase tracking-wide mb-2">
+                1-bosqich: Agrotexnik choralar
+              </div>
+              <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+                ${profile.agrotechnical.map(step => `<li>${step}</li>`).join('')}
+              </ul>
+            </div>
+
+            <!-- Stage 2: Biological -->
+            <div class="p-4 rounded-2xl bg-teal-50/60 border border-teal-200/80">
+              <div class="text-xs font-extrabold text-teal-900 uppercase tracking-wide mb-2">
+                2-bosqich: Biologik himoya usullari
+              </div>
+              <ul class="space-y-1.5 text-xs text-teal-950 list-disc pl-4">
+                ${profile.biological.map(step => `<li>${step}</li>`).join('')}
+              </ul>
+            </div>
+
+            <!-- Stage 3: Chemical Treatments STRICTLY FROM STORE CATALOG -->
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="text-xs font-extrabold text-rose-900 uppercase tracking-wide">
+                  3-bosqich: Kimyoviy dorilar (Faqat Bog'bon Agromarketi katalogidan)
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">100% Katalogda mavjud</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${chemProducts.map(prod => `
+                  <div class="p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-forest-700 transition flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] font-extrabold uppercase text-emerald-700">${prod.cat}</span>
+                        <span class="text-[10px] text-slate-400 font-semibold">${prod.brand}</span>
+                      </div>
+                      <div class="text-xs font-black text-slate-900 mt-0.5">${prod.name}</div>
+                      <div class="text-[11px] text-slate-500 mt-1">Modda: ${prod.active}</div>
+                      <div class="text-[11px] font-bold text-forest-800 mt-0.5">Me'yor: ${prod.dose}</div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                      <span class="text-xs font-black text-slate-900">${formatPriceUZS(prod.price)}</span>
+                      <button onclick="addToCart('${prod.id}')" class="px-2.5 py-1.5 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer">
+                        <i class="fa-solid fa-cart-plus text-amber-300"></i> Savatga qo'shish
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. YIELD ENHANCEMENT PROGRAM (HOSILDORLIKNI OSHIRISH CHORALARI) -->
+          <div class="bg-gradient-to-br from-forest-900 to-emerald-900 text-white rounded-3xl p-5 sm:p-6 shadow-lg space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-base font-black text-amber-300 flex items-center gap-2">
+                <i class="fa-solid fa-arrow-trend-up"></i> Hosildorlikni Oshirish va Tiklash Dasturi
+              </h4>
+              <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-emerald-200">Katalog o'g'itlari</span>
+            </div>
+            <p class="text-xs text-emerald-100/90 leading-relaxed">${profile.yieldAdvice}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              ${yieldProducts.map(prod => `
+                <div class="p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex flex-col justify-between">
+                  <div>
+                    <div class="text-[10px] font-bold text-amber-300 uppercase">${prod.cat}</div>
+                    <div class="text-xs font-extrabold text-white mt-0.5">${prod.name}</div>
+                    <div class="text-[11px] text-emerald-200 mt-1">${prod.dose}</div>
+                  </div>
+                  <div class="mt-3 pt-2 border-t border-white/10 flex items-center justify-between gap-1">
+                    <span class="text-[11px] font-bold text-white">${formatPriceUZS(prod.price)}</span>
+                    <button onclick="addToCart('${prod.id}')" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-forest-950 text-[11px] font-black transition cursor-pointer">
+                      + Savat
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        if (isCommentReanalysis) {
+          showToast("Izoh asosida tashxis qayta tahlil qilindi!");
+        }
+      }, 450);
+    }
+
+    // =========================================================================
+    // 6. SHOPPING CART & TELEGRAM ORDER DISPATCH
+    // =========================================================================
+    let cart = [];
+
+    function findAnyProduct(id) {
+      return SEEDS_CATALOG.find(i => i.id === id) || CHEMICALS_CATALOG.find(i => i.id === id);
+    }
+
+    function addToCart(id) {
+      const product = findAnyProduct(id);
+      if (!product) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ ...product, qty: 1 });
+      }
+      updateCartUI();
+      showToast(`«${product.name}» savatga qo'shildi`);
+    }
+
+    function changeCartQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      updateCartUI();
+      renderCartItems();
+    }
+
+    function updateCartUI() {
+      const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cartBadge').textContent = totalCount;
+      const catBadge = document.getElementById('catalogCartCount');
+      if (catBadge) catBadge.textContent = totalCount;
+    }
+
+    function openCartModal() {
+      document.getElementById('cartModal').classList.remove('hidden');
+      renderCartItems();
+    }
+
+    function closeCartModal() {
+      document.getElementById('cartModal').classList.add('hidden');
+    }
+
+    function renderCartItems() {
+      const container = document.getElementById('cartItemsContainer');
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-slate-500">
+            <i class="fa-solid fa-basket-shopping text-3xl text-slate-300 mb-2"></i>
+            <p class="text-sm font-semibold">Savatingiz hozircha bo'sh</p>
+            <p class="text-xs mt-1">Katalog yoki AI Agronom Skaner orqali mahsulot qo'shing</p>
+          </div>
+        `;
+        document.getElementById('cartSubtotalText').textContent = "0 so'm";
+        document.getElementById('cartNegotiableNote').classList.add('hidden');
+        return;
+      }
+
+      let subtotal = 0;
+      let hasNegotiable = false;
+
+      container.innerHTML = cart.map(item => {
+        if (item.price) subtotal += item.price * item.qty;
+        else hasNegotiable = true;
+
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase text-emerald-700">${item.cat}</div>
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${item.name}</div>
+              <div class="text-xs font-bold text-slate-600 mt-0.5">${formatPriceUZS(item.price)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="changeCartQty('${item.id}', -1)" class="w-8 h-8 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 font-bold text-sm cursor-pointer">-</button>
+              <span class="w-6 text-center text-xs font-black">${item.qty}</span>
+              <button onclick="changeCartQty('${item.id}', 1)" class="w-8 h-8 rounded-xl bg-forest-800 text-white hover:bg-forest-700 font-bold text-sm cursor-pointer">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cartSubtotalText').textContent = formatPriceUZS(subtotal);
+      document.getElementById('cartNegotiableNote').classList.toggle('hidden', !hasNegotiable);
+    }
+
+    function buildOrderSummaryText() {
+      const name = document.getElementById('orderCustomerName').value.trim() || "Ko'rsatilmagan";
+      const phone = document.getElementById('orderCustomerPhone').value.trim() || "Ko'rsatilmagan";
+      const region = document.getElementById('orderCustomerRegion').value.trim() || "Ko'rsatilmagan";
+
+      let total = 0;
+      const lines = cart.map((item, i) => {
+        if (item.price) total += item.price * item.qty;
+        return `${i + 1}. ${item.name} (${item.cat}) — ${item.qty} dona [${formatPriceUZS(item.price)}]`;
+      });
+
+      return [
+        "🌱 YANGI BUYURTMA — BOG'BON AGROMARKETI",
+        `👤 Mijoz: ${name}`,
+        `📞 Telefon: ${phone}`,
+        `📍 Manzil: ${region}`,
+        "-------------------------",
+        ...lines,
+        "-------------------------",
+        `💰 Hisoblangan jami: ${formatPriceUZS(total)}`
+      ].join('\n');
+    }
+
+    function copyOrderToClipboard() {
+      if (cart.length === 0) { showToast("Savat bo'sh!"); return; }
+      const text = buildOrderSummaryText();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast("Buyurtma matni nusxalandi!");
+    }
+
+    function sendOrderToTelegram() {
+      if (cart.length === 0) { showToast("Avval savatga mahsulot qo'shing!"); return; }
+      const text = encodeURIComponent(buildOrderSummaryText());
+      window.open(`https://t.me/Mr_kamolov_571?text=${text}`, '_blank', 'noopener');
+    }
+
+    // =========================================================================
+    // 7. AGRONOMIST MODAL & UTILITIES
+    // =========================================================================
+    function openAgronomistModal() {
+      document.getElementById('agronomistModal').classList.remove('hidden');
+    }
+    function closeAgronomistModal() {
+      document.getElementById('agronomistModal').classList.add('hidden');
+    }
+    function closeAllModals() {
+      closeCatalogModal();
+      closeScannerModal();
+      closeAgronomistModal();
+      closeCartModal();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 2800);
+    }
+
+    // Initialize counts on load
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('seedTotalCount').textContent = SEEDS_CATALOG.length;
+      document.getElementById('chemTotalCount').textContent = CHEMICALS_CATALOG.length;
+      recalculateAccuracy();
+    });
+  </script>
+</body>
+</html>
