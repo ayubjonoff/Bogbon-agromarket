@@ -1,4 +1,13 @@
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
+  // CORS ruxsatlari
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Faqat POST so‘rov qabul qilinadi' });
   }
@@ -9,8 +18,14 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { prompt, imageBase64, mimeType } = req.body;
-    const parts = [{ text: prompt }];
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const { prompt, imageBase64, mimeType } = body;
+
+    if (!prompt && !imageBase64) {
+      return res.status(400).json({ error: 'Rasm yoki matn yuborilmadi' });
+    }
+
+    const parts = [{ text: prompt || 'Ushbu o‘simlik rasmini tahlil qil.' }];
 
     if (imageBase64) {
       parts.push({
@@ -46,4 +61,4 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
-}
+};
