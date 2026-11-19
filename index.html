@@ -1703,8 +1703,13 @@ Bog‘bon Agromarket bazasidagi mavjud mahsulotlar: ${availableProductsList}`;
                 mimeType: uploadedLeafMime
             })
         });
-
-        const data = await resp.json();
+const rawResp = await resp.text();
+        let data;
+        try {
+            data = JSON.parse(rawResp);
+        } catch {
+            throw new Error(`Server javobi kechikdi (${resp.status}). Qayta urinib ko‘ring.`);
+        }
         if (!resp.ok) {
             throw new Error(data.error || `Server xatosi (${resp.status})`);
         }
