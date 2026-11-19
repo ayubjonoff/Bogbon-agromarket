@@ -8,7 +8,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // index.html yuborayotgan maydonlarni qabul qilish
     const { prompt, imageBase64, mimeType, image, description } = req.body;
     const rawBase64 = imageBase64 || (image && image.includes(',') ? image.split(',')[1] : image);
     const finalMime = mimeType || 'image/jpeg';
@@ -18,73 +17,92 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Rasm yuborilmadi' });
     }
 
-    // 1-URINISH: GROQ VISION (O'ta tezkor - 1-2 soniya, 504 xato bermaydi)
-    if (process.env.GROQ_API_KEY) {
-      try {
-        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'meta-llama/llama-4-scout-17b-16e-instruct',
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  { type: 'text', text: finalPrompt },
-                  { type: 'image_url', image_url: { url: `data:${finalMime};base64,${rawBase64}` } }
-                ]
-              }
-            ],
-            response_format: { type: 'json_object' },
-            temperature: 0.2,
-            max_tokens: 1000
-          })
-        });
+    let errorsLog = [];
 
-        if (groqRes.ok) {
-          const groqData = await groqRes.json();
-          const reply = groqData.choices?.[0]?.message?.content;
-          if (reply) {
+    // 1. GROQ VISION
+    if (process.env.GROQ_API_KEY) {
+      const groqModels = [
+        'meta-llama/llama-4-scout-17b-16e-instruct',
+        'meta-llama/llama-4-maverick-17b-128e-instruct'
+      ];
+
+      for (const modelName of groqModels) {
+        try {
+          const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: modelName,
+              messages: [
+                {
+                  role: 'user',
+                  content: [
+                    { type: 'text', text: finalPrompt },
+                    { type: 'image_url', image_url: { url: `data:${finalMime};base64,${rawBase64}` } }
+                  ]
+                }
+              ],
+              response_format: { type: 'json_object' },
+              temperature: 0.2,
+              max_tokens: 1000
+            })
+          });
+
+          const groqJson = await groqRes.json();
+          if (groqRes.ok && groqJson.choices?.[0]?.message?.content) {
+            const reply = groqJson.choices[0].message.content;
             return res.status(200).json({ result: reply, text: reply, provider: 'groq' });
+          } else {
+            errorsLog.push(`Groq (${modelName}): ${groqJson.error?.message || groqRes.status}`);
           }
+        } catch (e) {
+          errorsLog.push(`Groq fetch: ${e.message}`);
+        }
+      }
+    } else {
+      errorsLog.push('GROQ_API_KEY Vercelga kiritilmagan');
+    }
+
+    // 2. GEMINI VISION ZAXIRASI
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: finalPrompt },
+                  { inline_data: { mime_type: finalMime, data: rawBase64 } }
+                ]
+              }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          }
+        );
+
+        const geminiJson = await geminiRes.json();
+        if (geminiRes.ok && geminiJson.candidates?.[0]?.content?.parts?.[0]?.text) {
+          const reply = geminiJson.candidates[0].content.parts[0].text;
+          return res.status(200).json({ result: reply, text: reply, provider: 'gemini' });
+        } else {
+          errorsLog.push(`Gemini: ${geminiJson.error?.message || geminiRes.status}`);
         }
       } catch (e) {
-        console.error('Groq xatosi, Gemini zaxirasiga o‘tilmoqda:', e.message);
+        errorsLog.push(`Gemini fetch: ${e.message}`);
       }
+    } else {
+      errorsLog.push('GEMINI_API_KEY Vercelga kiritilmagan');
     }
 
-    // 2-URINISH (ZAXIRA): GEMINI API
-    if (process.env.GEMINI_API_KEY) {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: finalPrompt },
-                { inline_data: { mime_type: finalMime, data: rawBase64 } }
-              ]
-            }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        }
-      );
-
-      if (geminiRes.ok) {
-        const geminiData = await geminiRes.json();
-        const reply = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (reply) {
-          return res.status(200).json({ result: reply, text: reply, provider: 'gemini' });
-        }
-      }
-    }
-
-    return res.status(502).json({ error: 'AI xizmatlari vaqtincha band. Qayta urinib ko‘ring.' });
+    return res.status(502).json({
+      error: errorsLog.join(' | ')
+    });
 
   } catch (error) {
     return res.status(500).json({ error: 'Server xatosi: ' + error.message });
