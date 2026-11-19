@@ -10,47 +10,59 @@ export default async function handler(req, res) {
   try {
     const { prompt, imageBase64, mimeType } = req.body;
 
-    if (!process.env.GEMINI_API_KEY) {
-      return res.status(500).json({ error: 'Vercelga GEMINI_API_KEY kiritilmagan' });
+    if (!process.env.GROQ_API_KEY) {
+      return res.status(500).json({ error: 'Vercelga GROQ_API_KEY kiritilmagan' });
     }
 
-    const parts = [{ text: prompt || "O'simlik rasmini tahlil qil." }];
+    if (!imageBase64 && !prompt) {
+      return res.status(400).json({ error: 'Rasm yoki matn yuborilmadi' });
+    }
+
+    const userContent = [
+      { type: 'text', text: prompt || "O'simlik rasmini tahlil qil." }
+    ];
+
     if (imageBase64) {
-      parts.push({
-        inline_data: {
-          mime_type: mimeType || 'image/jpeg',
-          data: imageBase64,
-        },
+      userContent.push({
+        type: 'image_url',
+        image_url: {
+          url: `data:${mimeType || 'image/jpeg'};base64,${imageBase64}`
+        }
       });
     }
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.2,
-          },
-        }),
-      }
-    );
+    const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'qwen/qwen3.8-27b',
+        messages: [
+          {
+            role: 'user',
+            content: userContent
+          }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.2,
+        max_tokens: 1200
+      })
+    });
 
-    const data = await geminiRes.json();
+    const data = await groqRes.json();
 
-    if (!geminiRes.ok) {
-      return res.status(geminiRes.status).json({
-        error: data.error?.message || 'Gemini API xatosi yuz berdi',
+    if (!groqRes.ok) {
+      return res.status(groqRes.status).json({
+        error: data.error?.message || `Groq API xatosi (${groqRes.status})`
       });
     }
 
-    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const reply = data.choices?.[0]?.message?.content || '';
     return res.status(200).json({ result: reply, text: reply });
 
   } catch (error) {
-    return res.status(500).json({ error: 'Server xatosi: ' + error.message });
+    return res.status(500).json({ error: 'Server ichki xatosi: ' + error.message });
   }
 }
