@@ -14,10 +14,6 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'Vercelga GEMINI_API_KEY kiritilmagan' });
     }
 
-    if (!imageBase64 && !prompt) {
-      return res.status(400).json({ error: 'Rasm yoki matn yuborilmadi' });
-    }
-
     const parts = [{ text: prompt || "O'simlik rasmini tahlil qil." }];
     if (imageBase64) {
       parts.push({
@@ -55,6 +51,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ result: reply, text: reply });
 
   } catch (error) {
-    return res.status(500).json({ error: 'Server ichki xatosi: ' + error.message });
+    return res.status(500).json({ error: 'Server xatosi: ' + error.message });
   }
 }
