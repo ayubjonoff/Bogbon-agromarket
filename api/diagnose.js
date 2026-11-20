@@ -20,7 +20,6 @@ function getSupabaseHeaders(key) {
     'Content-Type': 'application/json',
     'Prefer': 'return=minimal',
   };
-  // Yangi sb_publishable_ kalitlarida Bearer ishlatilmaydi, faqat eski eyJ... JWT kalitlarida ishlatiladi
   if (key.startsWith('eyJ')) {
     headers['Authorization'] = `Bearer ${key}`;
   }
@@ -98,10 +97,10 @@ export default async function handler(req, res) {
     const compactInstruction = `${catalogHint}\n\nMUHIM: Javobni o'zbek tilida, qisqa, aniq agrokimyoviy tavsiya bilan va 100% to‘liq yopilgan JSON formatida qaytar.`;
     const finalPrompt = (prompt || "O'simlik rasmini tahlil qil va kasallik/zararkunanda hamda davolash choralarini yoz.") + compactInstruction;
 
-    // 1. GEMINI API KASKAD
+    // 1. GEMINI API KASKAD (Faol 3.5 modellari)
     if (process.env.GEMINI_API_KEY) {
       const geminiKeys = process.env.GEMINI_API_KEY.split(',').map(k => k.trim()).filter(Boolean);
-      const geminiModels = ['gemini-2.5-flash-lite', 'gemini-3.8-flash'];
+      const geminiModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
       const parts = [{ text: finalPrompt }];
 
       if (imageBase64) {
@@ -169,7 +168,7 @@ export default async function handler(req, res) {
           },
           signal: AbortSignal.timeout(3500),
           body: JSON.stringify({
-            model: 'qwen/qwen3.8-27b',
+            model: 'meta-llama/llama-4-scout-17b-16e-instruct',
             messages: [{ role: 'user', content: userContent }],
             temperature: 0.2,
             max_tokens: 900,
@@ -200,7 +199,7 @@ export default async function handler(req, res) {
             'HTTP-Referer': 'https://bogbon3.vercel.app',
             'X-Title': 'Bogbon Agromarket',
           },
-          signal: AbortSignal.timeout(4000),
+          signal: AbortSignal.timeout(4500),
           body: JSON.stringify({
             model: 'openrouter/free',
             messages: [{ role: 'user', content: userContent }],
