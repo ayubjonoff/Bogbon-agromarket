@@ -99,10 +99,10 @@ export default async function handler(req, res) {
     const tasks = [];
     const errorsLog = [];
 
-    // 1. GEMINI PARALLEL SO'ROVLARI (7.5 soniya limit)
+    // 1. GEMINI PARALLEL SO'ROVLARI (gemini-3.8-flash + gemini-3.5-flash)
     if (process.env.GEMINI_API_KEY) {
       const geminiKeys = process.env.GEMINI_API_KEY.split(',').map(k => k.trim()).filter(Boolean);
-      const geminiModels = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+      const geminiModels = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
       const parts = [{ text: finalPrompt }];
 
       if (imageBase64) {
@@ -149,7 +149,7 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. OPENROUTER PARALLEL ZAXIRASI (7.5 soniya limit)
+    // 2. OPENROUTER PARALLEL ZAXIRASI (Vision modellari)
     if (process.env.OPENROUTER_API_KEY) {
       const userContent = [{ type: 'text', text: finalPrompt }];
       if (imageBase64) {
@@ -159,41 +159,43 @@ export default async function handler(req, res) {
         });
       }
 
-      tasks.push(
-        (async () => {
-          const orRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-              'Content-Type': 'application/json',
-              'HTTP-Referer': 'https://bogbon3.vercel.app',
-              'X-Title': 'Bogbon Agromarket',
-            },
-            signal: AbortSignal.timeout(7500),
-            body: JSON.stringify({
-              model: 'openrouter/free',
-              messages: [{ role: 'user', content: userContent }],
-              temperature: 0.2,
-              max_tokens: 1500,
-            }),
-          });
-          const orData = await orRes.json();
-          const validJson = extractValidJson(orData.choices?.[0]?.message?.content);
-          if (orRes.ok && validJson) {
-            return { validJson, provider: 'openrouter' };
-          }
-          const msg = `OpenRouter: ${orData.error?.message || orRes.status}`;
-          errorsLog.push(msg);
-          throw new Error(msg);
-        })()
-      );
+      const orModels = ['google/gemini-2.0-flash-exp:free', 'openrouter/free'];
+      for (const orModel of orModels) {
+        tasks.push(
+          (async () => {
+            const orRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+                'Content-Type': 'application/json',
+                'HTTP-Referer': 'https://bogbon3.vercel.app',
+                'X-Title': 'Bogbon Agromarket',
+              },
+              signal: AbortSignal.timeout(7500),
+              body: JSON.stringify({
+                model: orModel,
+                messages: [{ role: 'user', content: userContent }],
+                temperature: 0.2,
+                max_tokens: 1500,
+              }),
+            });
+            const orData = await orRes.json();
+            const validJson = extractValidJson(orData.choices?.[0]?.message?.content);
+            if (orRes.ok && validJson) {
+              return { validJson, provider: `or:${orModel}` };
+            }
+            const msg = `OR(${orModel}): ${orData.error?.message || orRes.status}`;
+            errorsLog.push(msg);
+            throw new Error(msg);
+          })()
+        );
+      }
     }
 
     if (tasks.length === 0) {
       return res.status(500).json({ error: 'API kalitlar sozlanmagan' });
     }
 
-    // Qaysi model BIRINCHI javob bersa, darhol o'shani olamiz!
     try {
       const winner = await Promise.any(tasks);
       const dbStatus = await saveDiagnosisToSupabase(winner.validJson, winner.provider);
