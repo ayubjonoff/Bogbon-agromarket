@@ -32,10 +32,10 @@ async function getCatalogContext() {
   if (!url || !key) return '';
 
   try {
-    const res = await fetch(`${url}/rest/v1/products?select=name,category,price,unit&in_stock=eq.true&limit=40`, {
+    const res = await fetch(`${url}/rest/v1/products?select=name,category&in_stock=eq.true&limit=35`, {
       method: 'GET',
       headers: getSupabaseHeaders(key),
-      signal: AbortSignal.timeout(1200),
+      signal: AbortSignal.timeout(1000),
     });
     if (!res.ok) return '';
     const items = await res.json();
@@ -60,7 +60,7 @@ async function saveDiagnosisToSupabase(validJsonStr, provider) {
     const response = await fetch(`${url}/rest/v1/scan_history`, {
       method: 'POST',
       headers: getSupabaseHeaders(key),
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(2000),
       body: JSON.stringify({
         crop_name: parsed.crop || parsed.crop_name || parsed.plant || "Noma'lum ekin",
         diagnosis: parsed.diagnosis || parsed.disease || parsed.title || 'Agrokimyoviy tahlil',
@@ -92,15 +92,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Rasm yoki matn yuborilmadi' });
     }
 
-    const errorsLog = [];
     const catalogHint = await getCatalogContext();
     const compactInstruction = `${catalogHint}\n\nMUHIM: Javobni o'zbek tilida, qisqa, aniq agrokimyoviy tavsiya bilan va 100% to‘liq yopilgan JSON formatida qaytar.`;
     const finalPrompt = (prompt || "O'simlik rasmini tahlil qil va kasallik/zararkunanda hamda davolash choralarini yoz.") + compactInstruction;
 
-    // 1. GEMINI API KASKAD (Faol 3.5 modellari)
+    const tasks = [];
+    const errorsLog = [];
+
+    // 1. GEMINI PARALLEL SO'ROVLARI (7.5 soniya limit)
     if (process.env.GEMINI_API_KEY) {
       const geminiKeys = process.env.GEMINI_API_KEY.split(',').map(k => k.trim()).filter(Boolean);
-      const geminiModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+      const geminiModels = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
       const parts = [{ text: finalPrompt }];
 
       if (imageBase64) {
@@ -114,116 +116,98 @@ export default async function handler(req, res) {
 
       for (const gModel of geminiModels) {
         for (let i = 0; i < geminiKeys.length; i++) {
-          try {
-            const gRes = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent?key=${geminiKeys[i]}`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: AbortSignal.timeout(4000),
-                body: JSON.stringify({
-                  contents: [{ parts }],
-                  generationConfig: {
-                    responseMimeType: 'application/json',
-                    temperature: 0.2,
-                    maxOutputTokens: 2048,
-                  },
-                }),
+          const prov = `${gModel}-${i + 1}`;
+          tasks.push(
+            (async () => {
+              const gRes = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent?key=${geminiKeys[i]}`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  signal: AbortSignal.timeout(7500),
+                  body: JSON.stringify({
+                    contents: [{ parts }],
+                    generationConfig: {
+                      responseMimeType: 'application/json',
+                      temperature: 0.2,
+                      maxOutputTokens: 1800,
+                    },
+                  }),
+                }
+              );
+              const gData = await gRes.json();
+              const validJson = extractValidJson(gData.candidates?.[0]?.content?.parts?.[0]?.text);
+              if (gRes.ok && validJson) {
+                return { validJson, provider: prov };
               }
-            );
-
-            const gData = await gRes.json();
-            const validJson = extractValidJson(gData.candidates?.[0]?.content?.parts?.[0]?.text);
-
-            if (gRes.ok && validJson) {
-              const prov = `${gModel}-${i + 1}`;
-              const dbStatus = await saveDiagnosisToSupabase(validJson, prov);
-              return res.status(200).json({ result: validJson, text: validJson, provider: prov, dbStatus });
-            } else {
-              errorsLog.push(`${gModel}-${i + 1}: ${gData.error?.message || gRes.status}`);
-            }
-          } catch (e) {
-            errorsLog.push(`${gModel}-${i + 1}: ${e.message}`);
-          }
+              const msg = `${prov}: ${gData.error?.message || gRes.status}`;
+              errorsLog.push(msg);
+              throw new Error(msg);
+            })()
+          );
         }
       }
     }
 
-    const userContent = [{ type: 'text', text: finalPrompt }];
-    if (imageBase64) {
-      userContent.push({
-        type: 'image_url',
-        image_url: { url: `data:${mimeType || 'image/jpeg'};base64,${imageBase64}` },
+    // 2. OPENROUTER PARALLEL ZAXIRASI (7.5 soniya limit)
+    if (process.env.OPENROUTER_API_KEY) {
+      const userContent = [{ type: 'text', text: finalPrompt }];
+      if (imageBase64) {
+        userContent.push({
+          type: 'image_url',
+          image_url: { url: `data:${mimeType || 'image/jpeg'};base64,${imageBase64}` },
+        });
+      }
+
+      tasks.push(
+        (async () => {
+          const orRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': 'https://bogbon3.vercel.app',
+              'X-Title': 'Bogbon Agromarket',
+            },
+            signal: AbortSignal.timeout(7500),
+            body: JSON.stringify({
+              model: 'openrouter/free',
+              messages: [{ role: 'user', content: userContent }],
+              temperature: 0.2,
+              max_tokens: 1500,
+            }),
+          });
+          const orData = await orRes.json();
+          const validJson = extractValidJson(orData.choices?.[0]?.message?.content);
+          if (orRes.ok && validJson) {
+            return { validJson, provider: 'openrouter' };
+          }
+          const msg = `OpenRouter: ${orData.error?.message || orRes.status}`;
+          errorsLog.push(msg);
+          throw new Error(msg);
+        })()
+      );
+    }
+
+    if (tasks.length === 0) {
+      return res.status(500).json({ error: 'API kalitlar sozlanmagan' });
+    }
+
+    // Qaysi model BIRINCHI javob bersa, darhol o'shani olamiz!
+    try {
+      const winner = await Promise.any(tasks);
+      const dbStatus = await saveDiagnosisToSupabase(winner.validJson, winner.provider);
+      return res.status(200).json({
+        result: winner.validJson,
+        text: winner.validJson,
+        provider: winner.provider,
+        dbStatus,
+      });
+    } catch {
+      return res.status(502).json({
+        error: errorsLog.join(' | ') || 'Barcha modellar band, qayta urinib ko‘ring',
       });
     }
-
-    // 2. GROQ VISION
-    if (process.env.GROQ_API_KEY) {
-      try {
-        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          signal: AbortSignal.timeout(3500),
-          body: JSON.stringify({
-            model: 'meta-llama/llama-4-scout-17b-16e-instruct',
-            messages: [{ role: 'user', content: userContent }],
-            temperature: 0.2,
-            max_tokens: 900,
-          }),
-        });
-
-        const groqData = await groqRes.json();
-        const validJson = extractValidJson(groqData.choices?.[0]?.message?.content);
-        if (groqRes.ok && validJson) {
-          const dbStatus = await saveDiagnosisToSupabase(validJson, 'groq');
-          return res.status(200).json({ result: validJson, text: validJson, provider: 'groq', dbStatus });
-        } else {
-          errorsLog.push(`Groq: ${groqData.error?.message || groqRes.status}`);
-        }
-      } catch (e) {
-        errorsLog.push(`Groq: ${e.message}`);
-      }
-    }
-
-    // 3. OPENROUTER ZAXIRASI
-    if (process.env.OPENROUTER_API_KEY) {
-      try {
-        const orRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-            'Content-Type': 'application/json',
-            'HTTP-Referer': 'https://bogbon3.vercel.app',
-            'X-Title': 'Bogbon Agromarket',
-          },
-          signal: AbortSignal.timeout(4500),
-          body: JSON.stringify({
-            model: 'openrouter/free',
-            messages: [{ role: 'user', content: userContent }],
-            temperature: 0.2,
-            max_tokens: 1500,
-          }),
-        });
-
-        const orData = await orRes.json();
-        const validJson = extractValidJson(orData.choices?.[0]?.message?.content);
-        if (orRes.ok && validJson) {
-          const dbStatus = await saveDiagnosisToSupabase(validJson, 'openrouter');
-          return res.status(200).json({ result: validJson, text: validJson, provider: 'openrouter', dbStatus });
-        } else {
-          errorsLog.push(`OpenRouter: ${orData.error?.message || orRes.status}`);
-        }
-      } catch (e) {
-        errorsLog.push(`OpenRouter: ${e.message}`);
-      }
-    }
-
-    return res.status(502).json({
-      error: errorsLog.join(' | ') || 'Qayta urinib ko‘ring',
-    });
 
   } catch (error) {
     return res.status(500).json({ error: 'Server xatosi: ' + error.message });
