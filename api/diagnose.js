@@ -14,18 +14,28 @@ function extractValidJson(raw) {
   }
 }
 
+function getSupabaseHeaders(key) {
+  const headers = {
+    'apikey': key,
+    'Content-Type': 'application/json',
+    'Prefer': 'return=minimal',
+  };
+  // Yangi sb_publishable_ kalitlarida Bearer ishlatilmaydi, faqat eski eyJ... JWT kalitlarida ishlatiladi
+  if (key.startsWith('eyJ')) {
+    headers['Authorization'] = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 async function getCatalogContext() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+  const key = (process.env.SUPABASE_ANON_KEY || '').trim();
   if (!url || !key) return '';
 
   try {
     const res = await fetch(`${url}/rest/v1/products?select=name,category,price,unit&in_stock=eq.true&limit=40`, {
       method: 'GET',
-      headers: {
-        'apikey': key,
-        'Authorization': `Bearer ${key}`,
-      },
+      headers: getSupabaseHeaders(key),
       signal: AbortSignal.timeout(1200),
     });
     if (!res.ok) return '';
@@ -40,21 +50,18 @@ async function getCatalogContext() {
 }
 
 async function saveDiagnosisToSupabase(validJsonStr, provider) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
-  if (!url || !key) return;
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+  const key = (process.env.SUPABASE_ANON_KEY || '').trim();
+  if (!url || !key) {
+    return { saved: false, reason: 'SUPABASE_URL yoki SUPABASE_ANON_KEY topilmadi' };
+  }
 
   try {
     const parsed = JSON.parse(validJsonStr);
-    await fetch(`${url}/rest/v1/scan_history`, {
+    const response = await fetch(`${url}/rest/v1/scan_history`, {
       method: 'POST',
-      headers: {
-        'apikey': key,
-        'Authorization': `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=minimal',
-      },
-      signal: AbortSignal.timeout(2000),
+      headers: getSupabaseHeaders(key),
+      signal: AbortSignal.timeout(2500),
       body: JSON.stringify({
         crop_name: parsed.crop || parsed.crop_name || parsed.plant || "Noma'lum ekin",
         diagnosis: parsed.diagnosis || parsed.disease || parsed.title || 'Agrokimyoviy tahlil',
@@ -64,8 +71,14 @@ async function saveDiagnosisToSupabase(validJsonStr, provider) {
         provider,
       }),
     });
-  } catch {
-    // Baza bilan bog'liq vaqtinchalik uzilish fermerga javob berishni to'xtatmasligi kerak
+
+    if (!response.ok) {
+      const errText = await response.text();
+      return { saved: false, reason: `Supabase ${response.status}: ${errText}` };
+    }
+    return { saved: true };
+  } catch (e) {
+    return { saved: false, reason: e.message };
   }
 }
 
@@ -125,8 +138,8 @@ export default async function handler(req, res) {
 
             if (gRes.ok && validJson) {
               const prov = `${gModel}-${i + 1}`;
-              await saveDiagnosisToSupabase(validJson, prov);
-              return res.status(200).json({ result: validJson, text: validJson, provider: prov });
+              const dbStatus = await saveDiagnosisToSupabase(validJson, prov);
+              return res.status(200).json({ result: validJson, text: validJson, provider: prov, dbStatus });
             } else {
               errorsLog.push(`${gModel}-${i + 1}: ${gData.error?.message || gRes.status}`);
             }
@@ -166,8 +179,8 @@ export default async function handler(req, res) {
         const groqData = await groqRes.json();
         const validJson = extractValidJson(groqData.choices?.[0]?.message?.content);
         if (groqRes.ok && validJson) {
-          await saveDiagnosisToSupabase(validJson, 'groq');
-          return res.status(200).json({ result: validJson, text: validJson, provider: 'groq' });
+          const dbStatus = await saveDiagnosisToSupabase(validJson, 'groq');
+          return res.status(200).json({ result: validJson, text: validJson, provider: 'groq', dbStatus });
         } else {
           errorsLog.push(`Groq: ${groqData.error?.message || groqRes.status}`);
         }
@@ -199,8 +212,8 @@ export default async function handler(req, res) {
         const orData = await orRes.json();
         const validJson = extractValidJson(orData.choices?.[0]?.message?.content);
         if (orRes.ok && validJson) {
-          await saveDiagnosisToSupabase(validJson, 'openrouter');
-          return res.status(200).json({ result: validJson, text: validJson, provider: 'openrouter' });
+          const dbStatus = await saveDiagnosisToSupabase(validJson, 'openrouter');
+          return res.status(200).json({ result: validJson, text: validJson, provider: 'openrouter', dbStatus });
         } else {
           errorsLog.push(`OpenRouter: ${orData.error?.message || orRes.status}`);
         }
