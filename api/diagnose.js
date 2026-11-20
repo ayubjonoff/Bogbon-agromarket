@@ -26,6 +26,33 @@ function getSupabaseHeaders(key) {
   return headers;
 }
 
+function pickFirstString(obj, keys) {
+  if (!obj || typeof obj !== 'object') return null;
+  for (const k of keys) {
+    if (typeof obj[k] === 'string' && obj[k].trim()) {
+      return obj[k].trim();
+    }
+  }
+  for (const val of Object.values(obj)) {
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+      const nested = pickFirstString(val, keys);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
+function pickProducts(obj) {
+  if (!obj || typeof obj !== 'object') return [];
+  const listKeys = ['products', 'recommended_products', 'recommendedProducts', 'preparatlar', 'vositalar'];
+  for (const k of listKeys) {
+    if (Array.isArray(obj[k]) && obj[k].length > 0) {
+      return obj[k];
+    }
+  }
+  return [];
+}
+
 async function getCatalogContext() {
   const url = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
   const key = (process.env.SUPABASE_ANON_KEY || '').trim();
@@ -57,16 +84,39 @@ async function saveDiagnosisToSupabase(validJsonStr, provider) {
 
   try {
     const parsed = JSON.parse(validJsonStr);
+
+    const cropName =
+      pickFirstString(parsed, [
+        'crop_name', 'crop', 'plant_name', 'plantName', 'plant', 'ekin', 'ekin_nomi', 'culture'
+      ]) || "Aniqlanmagan ekin";
+
+    const diagnosisText =
+      pickFirstString(parsed, [
+        'diagnosis', 'disease', 'disease_name', 'diseaseName', 'problem', 'condition', 'title', 'kasallik', 'tashxis', 'summary'
+      ]) || 'Agrokimyoviy tahlil';
+
+    const severityText =
+      pickFirstString(parsed, [
+        'severity', 'risk', 'risk_level', 'danger_level', 'level', 'xavf', 'holat'
+      ]) || null;
+
+    const treatmentText =
+      pickFirstString(parsed, [
+        'treatment', 'chemical', 'chemical_control', 'chemicalControl', 'recommendation', 'solution', 'davolash', 'tavsiya'
+      ]) || null;
+
+    const productsList = pickProducts(parsed);
+
     const response = await fetch(`${url}/rest/v1/scan_history`, {
       method: 'POST',
       headers: getSupabaseHeaders(key),
       signal: AbortSignal.timeout(2000),
       body: JSON.stringify({
-        crop_name: parsed.crop || parsed.crop_name || parsed.plant || "Noma'lum ekin",
-        diagnosis: parsed.diagnosis || parsed.disease || parsed.title || 'Agrokimyoviy tahlil',
-        severity: parsed.severity || parsed.risk || parsed.danger_level || null,
-        treatment: parsed.treatment || parsed.recommendation || parsed.solution || null,
-        recommended_products: parsed.products || parsed.recommended_products || parsed.recommendedProducts || [],
+        crop_name: cropName,
+        diagnosis: diagnosisText,
+        severity: severityText,
+        treatment: treatmentText,
+        recommended_products: productsList,
         provider,
       }),
     });
@@ -75,7 +125,7 @@ async function saveDiagnosisToSupabase(validJsonStr, provider) {
       const errText = await response.text();
       return { saved: false, reason: `Supabase ${response.status}: ${errText}` };
     }
-    return { saved: true };
+    return { saved: true, cropName, diagnosisText };
   } catch (e) {
     return { saved: false, reason: e.message };
   }
@@ -93,7 +143,7 @@ export default async function handler(req, res) {
     }
 
     const catalogHint = await getCatalogContext();
-    const compactInstruction = `${catalogHint}\n\nMUHIM: Javobni o'zbek tilida, qisqa, aniq agrokimyoviy tavsiya bilan va 100% to‘liq yopilgan JSON formatida qaytar.`;
+    const compactInstruction = `${catalogHint}\n\nMUHIM: Javobni o'zbek tilida, qisqa, aniq agrokimyoviy tavsiya bilan va 100% to‘liq yopilgan JSON formatida qaytar. JSON ichida albatta "crop_name" (ekin nomi), "diagnosis" (kasallik yoki muammo nomi), "severity" (xavf darajasi: Past/O'rta/Yuqori) va "treatment" (davolash chorasi) maydonlari bo'lsin.`;
     const finalPrompt = (prompt || "O'simlik rasmini tahlil qil va kasallik/zararkunanda hamda davolash choralarini yoz.") + compactInstruction;
 
     const tasks = [];
@@ -149,7 +199,7 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. OPENROUTER PARALLEL ZAXIRASI (Vision modellari)
+    // 2. OPENROUTER PARALLEL ZAXIRASI
     if (process.env.OPENROUTER_API_KEY) {
       const userContent = [{ type: 'text', text: finalPrompt }];
       if (imageBase64) {
@@ -184,34 +234,4 @@ export default async function handler(req, res) {
             if (orRes.ok && validJson) {
               return { validJson, provider: `or:${orModel}` };
             }
-            const msg = `OR(${orModel}): ${orData.error?.message || orRes.status}`;
-            errorsLog.push(msg);
-            throw new Error(msg);
-          })()
-        );
-      }
-    }
-
-    if (tasks.length === 0) {
-      return res.status(500).json({ error: 'API kalitlar sozlanmagan' });
-    }
-
-    try {
-      const winner = await Promise.any(tasks);
-      const dbStatus = await saveDiagnosisToSupabase(winner.validJson, winner.provider);
-      return res.status(200).json({
-        result: winner.validJson,
-        text: winner.validJson,
-        provider: winner.provider,
-        dbStatus,
-      });
-    } catch {
-      return res.status(502).json({
-        error: errorsLog.join(' | ') || 'Barcha modellar band, qayta urinib ko‘ring',
-      });
-    }
-
-  } catch (error) {
-    return res.status(500).json({ error: 'Server xatosi: ' + error.message });
-  }
-}
+            const msg
