@@ -1844,7 +1844,18 @@ Bog‘bon Agromarket bazasidagi mavjud mahsulotlar: ${availableProductsList}`;
         const rawText = data.result || data.text || "";
         const cleanedJson = rawText.replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(cleanedJson);
-
+// AI tashxis natijasini Supabase scan_history jadvaliga saqlash
+        fetch(`${SUPABASE_URL}/rest/v1/scan_history`, {
+            method: 'POST',
+            headers: getSupabaseRestHeaders({ 'Prefer': 'return=minimal' }),
+            body: JSON.stringify({
+                crop_name: parsed.ekin_va_holat || "Aniqlanmagan ekin",
+                diagnosis: parsed.asosiy_tashxis || "Tashxis",
+                confidence: parsed.ishonch_darajasi || "",
+                user_notes: notes || "",
+                recommended_products: parsed.tavsiya_mahsulotlar || []
+            })
+        }).catch(err => console.warn('scan_history saqlash xatosi:', err));
         const allCatalog = [
             ...FERTILIZERS_DATA.map(x => ({ ...x, _tab: 'fertilizers' })),
             ...CHEMICALS_DATA.map(x => ({ ...x, _tab: 'chem' }))
