@@ -572,16 +572,19 @@
 // =========================================================================
 const VERCEL_AI_ENDPOINT = "/api/diagnose";
 const SUPABASE_URL = "https://alacbszhbnddzfzwtbuy.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_qW8eJ3cZ1vB7nM4kL9pR2tY6uI0oP5aS";
+const SUPABASE_ANON_KEY = "sb_publishable_WThzynLC9lcltOWuiMoY3A_Q0aRhRFL";
 const PAGE_SIZE = 16;
 
 function getSupabaseRestHeaders(extra = {}) {
-    return {
+    const headers = {
         'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
         'Content-Type': 'application/json',
         ...extra
     };
+    if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
+        headers['Authorization'] = `Bearer ${SUPABASE_ANON_KEY}`;
+    }
+    return headers;
 }
 
 async function syncProductsFromSupabase() {
