@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bog‘bon Agromarket — Boshqaruv Paneli (Admin)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen font-sans">
+
+    <!-- LOGIN EKRANI -->
+    <div id="loginBox" class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base text-slate-900">Bog‘bon Admin Panel</h1>
+                    <p class="text-xs text-slate-500">Kamolov Javlon • Boshqaruv tizimi</p>
+                </div>
+            </div>
+            <input type="password" id="adminPassInput" placeholder="Admin parolni kiriting..."
+                   onkeydown="if(event.key==='Enter') checkAdminLogin()"
+                   class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-emerald-600">
+            <button onclick="checkAdminLogin()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition">
+                Kirish
+            </button>
+            <p id="loginErr" class="hidden text-xs font-bold text-rose-600 text-center">Parol noto‘g‘ri!</p>
+        </div>
+    </div>
+
+    <!-- ASOSIY ADMIN PANEL -->
+    <div id="adminApp" class="hidden max-w-7xl mx-auto p-3 sm:p-6 space-y-4">
+        <!-- Header -->
+        <header class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+            <div class="flex items-center gap-3">
+                <a href="/" class="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-extrabold">
+                    <i class="fa-solid fa-seedling"></i>
+                </a>
+                <div>
+                    <h2 class="font-extrabold text-sm sm:text-base">Bog‘bon Agromarket — Admin Boshqaruv</h2>
+                    <p class="text-[11px] text-emerald-300">Jonli baza: narxlar, ombor va mijoz buyurtmalari</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/" target="_blank" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
+                    <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Saytni ko‘rish
+                </a>
+                <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-bold">
+                    Chiqish
+                </button>
+            </div>
+        </header>
+
+        <!-- Tablar -->
+        <div class="flex gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
+            <button id="btnTabProducts" onclick="switchAdminTab('products')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs sm:text-sm">
+                <i class="fa-solid fa-tags mr-1"></i> Mahsulotlar va Narxlar (<span id="prodTotalBadge">0</span>)
+            </button>
+            <button id="btnTabOrders" onclick="switchAdminTab('orders')" class="flex-1 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-extrabold text-xs sm:text-sm">
+                <i class="fa-solid fa-cart-arrow-down mr-1"></i> Buyurtmalar (<span id="orderTotalBadge">0</span>)
+            </button>
+        </div>
+
+        <!-- 1-BO'LIM: MAHSULOTLAR -->
+        <section id="secProducts" class="space-y-3">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex flex-wrap gap-2 items-center justify-between">
+                <input type="text" id="adminSearch" oninput="renderAdminProducts()" placeholder="Mahsulot nomi yoki turkumini qidiring..."
+                       class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold outline-none focus:border-emerald-600">
+                <select id="adminCatFilter" onchange="renderAdminProducts()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                    <option value="ALL">Barcha turkumlar</option>
+                    <option value="Urug">Urug‘lar</option>
+                    <option value="Mineral">Mineral o‘g‘itlar</option>
+                    <option value="Mikro">Mikroo‘g‘itlar</option>
+                    <option value="Suyuq">Suyuq o‘g‘itlar</option>
+                    <option value="Himoya">Himoya vositalari</option>
+                </select>
+                <button onclick="openNewProdModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+                    + Yangi tovar
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px]">
+                        <tr>
+                            <th class="p-3">ID</th>
+                            <th class="p-3">Nomi</th>
+                            <th class="p-3">Turkum</th>
+                            <th class="p-3">Narxi (so'm)</th>
+                            <th class="p-3 text-center">Sotuvda</th>
+                            <th class="p-3 text-right">Saqlash</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminProductsBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 2-BO'LIM: BUYURTMALAR -->
+        <section id="secOrders" class="hidden space-y-3">
+            <div id="adminOrdersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+    </div>
+
+    <!-- YANGI MAHSULOT MODALI -->
+    <div id="newProdModal" class="hidden fixed inset-0 bg-slate-950/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+            <h3 class="font-extrabold text-base">Yangi mahsulot qo‘shish</h3>
+            <input type="text" id="npName" placeholder="Mahsulot nomi (masalan: NPK 15:15:15)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
+            <select id="npCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold">
+                <option value="O'g'itlar — Mineral o‘g‘itlar">O'g'itlar — Mineral o‘g‘itlar</option>
+                <option value="O'g'itlar — Mikroo‘g‘itlar">O'g'itlar — Mikroo‘g‘itlar</option>
+                <option value="O'g'itlar — Suyuq o‘g‘itlar">O'g'itlar — Suyuq o‘g‘itlar</option>
+                <option value="Urug'lar — Sabzavot">Urug'lar — Sabzavot</option>
+                <option value="Urug'lar — Bug‘doy va don">Urug'lar — Bug‘doy va don</option>
+                <option value="Himoya vositalari — Fungitsid">Himoya vositalari — Fungitsid</option>
+                <option value="Himoya vositalari — Insektitsid">Himoya vositalari — Insektitsid</option>
+                <option value="Himoya vositalari — Gerbitsid">Himoya vositalari — Gerbitsid</option>
+            </select>
+            <input type="text" id="npActive" placeholder="Tarkibi / Ta'sir etuvchi modda" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
+            <div class="grid grid-cols-2 gap-2">
+                <input type="number" id="npPrice" placeholder="Narxi (0 = kelishiladi)" value="0" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
+                <input type="text" id="npUnit" placeholder="O‘lchov (kg, L, qadoq)" value="kg / L" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
+            </div>
+            <textarea id="npDesc" rows="2" placeholder="Qisqacha tavsif..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></textarea>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="document.getElementById('newProdModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">Bekor qilish</button>
+                <button onclick="createNewProduct()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Bazaga qo‘shish</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-xl"></div>
+
+<script>
+const SUPABASE_URL = "https://alacbszhbnddzfzwtbuy.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_WThzynLC9lcltOWuiMoY3A_Q0aRhRFL";
+const ADMIN_PASS = "bogbon571";
+
+let allProducts = [];
+let allOrders = [];
+
+function sbHeaders(extra = {}) {
+    return {
+        'apikey': SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+        ...extra
+    };
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 2500);
+}
+
+function checkAdminLogin() {
+    const val = document.getElementById('adminPassInput').value.trim();
+    if (val === ADMIN_PASS) {
+        sessionStorage.setItem('bogbon_admin_ok', '1');
+        initAdmin();
+    } else {
+        document.getElementById('loginErr').classList.remove('hidden');
+    }
+}
+
+function logoutAdmin() {
+    sessionStorage.removeItem('bogbon_admin_ok');
+    location.reload();
+}
+
+async function initAdmin() {
+    document.getElementById('loginBox').classList.add('hidden');
+    document.getElementById('adminApp').classList.remove('hidden');
+    await Promise.all([loadProducts(), loadOrders()]);
+}
+
+if (sessionStorage.getItem('bogbon_admin_ok') === '1') {
+    initAdmin();
+}
+
+function switchAdminTab(tab) {
+    const isProd = tab === 'products';
+    document.getElementById('secProducts').classList.toggle('hidden', !isProd);
+    document.getElementById('secOrders').classList.toggle('hidden', isProd);
+    document.getElementById('btnTabProducts').className = isProd
+        ? "flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs sm:text-sm"
+        : "flex-1 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-extrabold text-xs sm:text-sm";
+    document.getElementById('btnTabOrders').className = !isProd
+        ? "flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs sm:text-sm"
+        : "flex-1 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-extrabold text-xs sm:text-sm";
+}
+
+async function loadProducts() {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/products?select=*&order=id.asc&limit=1000`, { headers: sbHeaders() });
+    if (res.ok) {
+        allProducts = await res.json();
+        document.getElementById('prodTotalBadge').textContent = allProducts.length;
+        renderAdminProducts();
+    }
+}
+
+function renderAdminProducts() {
+    const q = document.getElementById('adminSearch').value.trim().toLowerCase();
+    const cat = document.getElementById('adminCatFilter').value;
+    const filtered = allProducts.filter(p => {
+        const okQ = !q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+        const okC = cat === 'ALL' || (p.category || '').toLowerCase().includes(cat.toLowerCase());
+        return okQ && okC;
+    });
+
+    document.getElementById('adminProductsBody').innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-50">
+            <td class="p-3 font-bold text-slate-400">${p.id}</td>
+            <td class="p-3 font-extrabold text-slate-900">${p.name}</td>
+            <td class="p-3 text-slate-600">${p.category || ''}</td>
+            <td class="p-3">
+                <input type="number" id="price_${p.id}" value="${Number(p.price) || 0}"
+                       class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 font-extrabold text-emerald-800">
+            </td>
+            <td class="p-3 text-center">
+                <input type="checkbox" id="stock_${p.id}" ${p.in_stock ? 'checked' : ''} class="w-4 h-4 accent-emerald-600">
+            </td>
+            <td class="p-3 text-right">
+                <button onclick="saveProductRow(${p.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                    Saqlash
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function saveProductRow(id) {
+    const price = Number(document.getElementById(`price_${id}`).value) || 0;
+    const in_stock = document.getElementById(`stock_${id}`).checked;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: sbHeaders({ 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({ price, in_stock })
+    });
+    if (res.ok) {
+        const item = allProducts.find(x => x.id === id);
+        if (item) { item.price = price; item.in_stock = in_stock; }
+        showToast(`Saqlandi (#${id}): ${price.toLocaleString('ru-RU')} so'm`);
+    } else {
+        showToast("Xatolik! Supabase SQL ruxsatini tekshiring.");
+    }
+}
+
+function openNewProdModal() {
+    document.getElementById('newProdModal').classList.remove('hidden');
+}
+
+async function createNewProduct() {
+    const name = document.getElementById('npName').value.trim();
+    if (!name) return showToast("Mahsulot nomini kiriting!");
+    const payload = {
+        name,
+        category: document.getElementById('npCategory').value,
+        active_ingredient: document.getElementById('npActive').value.trim(),
+        price: Number(document.getElementById('npPrice').value) || 0,
+        unit: document.getElementById('npUnit').value.trim() || 'kg / L',
+        description: document.getElementById('npDesc').value.trim(),
+        in_stock: true
+    };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/products`, {
+        method: 'POST',
+        headers: sbHeaders({ 'Prefer': 'return=representation' }),
+        body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+        document.getElementById('newProdModal').classList.add('hidden');
+        document.getElementById('npName').value = '';
+        await loadProducts();
+        showToast("Yangi mahsulot qo‘shildi!");
+    } else {
+        showToast("Qo‘shishda xatolik yuz berdi");
+    }
+}
+
+async function loadOrders() {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.desc&limit=100`, { headers: sbHeaders() });
+    if (res.ok) {
+        allOrders = await res.json();
+        document.getElementById('orderTotalBadge').textContent = allOrders.length;
+        renderAdminOrders();
+    }
+}
+
+function renderAdminOrders() {
+    const box = document.getElementById('adminOrdersList');
+    if (allOrders.length === 0) {
+        box.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center text-xs text-slate-400 font-bold col-span-2">Hozircha buyurtmalar yo‘q</div>`;
+        return;
+    }
+    box.innerHTML = allOrders.map(o => {
+        const itemsHtml = (o.items || []).map(i => `<li>• ${i.name} — <b>${i.qty} dona</b> (${i.priceLabel || ''})</li>`).join('');
+        const dt = o.created_at ? new Date(o.created_at).toLocaleString('uz-UZ') : '';
+        return `
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5 text-xs">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <div>
+                        <span class="font-extrabold text-sm text-slate-900">${o.customer_name || 'Mijoz'}</span>
+                        <a href="tel:${o.customer_phone}" class="block text-emerald-700 font-bold">${o.customer_phone || ''}</a>
+                    </div>
+                    <select onchange="updateOrderStatus(${o.id}, this.value)" class="px-2.5 py-1 rounded-lg border font-extrabold ${o.status === 'Yetkazildi' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-amber-50 text-amber-800 border-amber-300'}">
+                        <option value="Yangi" ${o.status === 'Yangi' ? 'selected' : ''}>Yangi</option>
+                        <option value="Bog‘lanildi" ${o.status === 'Bog‘lanildi' ? 'selected' : ''}>Bog‘lanildi</option>
+                        <option value="Yetkazildi" ${o.status === 'Yetkazildi' ? 'selected' : ''}>Yetkazildi</option>
+                        <option value="Bekor qilindi" ${o.status === 'Bekor qilindi' ? 'selected' : ''}>Bekor qilindi</option>
+                    </select>
+                </div>
+                <ul class="space-y-1 text-slate-700">${itemsHtml}</ul>
+                <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                    <span>${dt}</span>
+                    <strong class="text-slate-900 text-xs">Jami: ${(Number(o.total_amount) || 0).toLocaleString('ru-RU')} so'm</strong>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function updateOrderStatus(id, status) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: sbHeaders({ 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({ status })
+    });
+    if (res.ok) showToast(`Buyurtma #${id} holati: ${status}`);
+}
+</script>
+</body>
+</html>
