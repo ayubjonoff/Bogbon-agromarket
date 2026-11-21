@@ -1,5 +1,5 @@
 export const config = {
-  maxDuration: 60, // Vercel funksiyasi 10 soniyada uzilib qolmasligi uchun 60 soniya
+  maxDuration: 60,
 };
 
 export default async function handler(req, res) {
@@ -13,16 +13,23 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Prompt kiritilmadi' });
     }
 
-    // 1. Barcha mavjud Gemini kalitlari va modellarini ketma-ket sinash
     const geminiKeys = [
       process.env.GEMINI_API_KEY,
       process.env.GEMINI_API_KEY_2,
       process.env.GEMINI_API_KEY_3
     ].filter(Boolean);
 
-    const geminiModels = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+    if (geminiKeys.length === 0 && !process.env.OPENROUTER_API_KEY && !process.env.GROK_API_KEY) {
+      return res.status(503).json({
+        error: 'Vercel Environment Variables ichida birorta ham API kalit topilmadi! Redeploy qiling.'
+      });
+    }
 
-    for (const key of geminiKeys) {
+    const errors = [];
+    const geminiModels = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+
+    for (let kIdx = 0; kIdx < geminiKeys.length; kIdx++) {
+      const key = geminiKeys[kIdx];
       for (const model of geminiModels) {
         try {
           const parts = [{ text: prompt }];
@@ -47,83 +54,23 @@ export default async function handler(req, res) {
             }
           );
 
+          const gData = await gResp.json();
           if (gResp.ok) {
-            const gData = await gResp.json();
             const text = gData?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (text) {
               return res.status(200).json({ result: text, provider: `gemini:${model}` });
             }
+          } else {
+            errors.push(`Key#${kIdx + 1} (${model}): ${gData?.error?.message || gResp.status}`);
           }
         } catch (e) {
-          // Keyingi kalit yoki modelga o'tish
-        }
-      }
-    }
-
-    // 2. Zaxira: OpenRouter (Agar Gemini kalitlari band bo'lsa)
-    if (process.env.OPENROUTER_API_KEY) {
-      const userContent = [{ type: 'text', text: prompt }];
-      if (imageBase64) {
-        userContent.push({
-          type: 'image_url',
-          image_url: { url: `data:${mimeType};base64,${imageBase64}` }
-        });
-      }
-
-      const orResp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'google/gemini-2.0-flash-001',
-          messages: [{ role: 'user', content: userContent }]
-        })
-      });
-
-      if (orResp.ok) {
-        const orData = await orResp.json();
-        const text = orData?.choices?.[0]?.message?.content;
-        if (text) {
-          return res.status(200).json({ result: text, provider: 'openrouter' });
-        }
-      }
-    }
-
-    // 3. Zaxira: Grok (xAI)
-    if (process.env.GROK_API_KEY) {
-      const userContent = [{ type: 'text', text: prompt }];
-      if (imageBase64) {
-        userContent.push({
-          type: 'image_url',
-          image_url: { url: `data:${mimeType};base64,${imageBase64}` }
-        });
-      }
-
-      const grokResp = await fetch('https://api.x.ai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.GROK_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'grok-2-vision-1212',
-          messages: [{ role: 'user', content: userContent }]
-        })
-      });
-
-      if (grokResp.ok) {
-        const grokData = await grokResp.json();
-        const text = grokData?.choices?.[0]?.message?.content;
-        if (text) {
-          return res.status(200).json({ result: text, provider: 'grok' });
+          errors.push(`Key#${kIdx + 1} (${model}): ${e.message}`);
         }
       }
     }
 
     return res.status(503).json({
-      error: 'Barcha AI kanallari vaqtincha band. Zaxira API kalitlarini tekshiring.'
+      error: errors[0] || 'AI javob bermadi'
     });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Server ichki xatosi' });
