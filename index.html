@@ -273,7 +273,10 @@
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span class="hidden md:inline">Savat</span>
                         <span id="cartBadge" class="bg-slate-950 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full">0</span>
-                    </button>
+                    <button onclick="openBogbonAdmin()" class="relative px-3 sm:px-4 py-2 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-user-shield"></i>
+                <span class="hidden md:inline">Admin</span>
+            </button>
                 </div>
             </div>
         </nav>
@@ -2120,6 +2123,306 @@ function showToast(msg) {
     clearTimeout(window._tTimer);
     window._tTimer = setTimeout(() => t.classList.add('hidden'), 2400);
 }
+</script>
+<!-- ==================== BOG'BON AGROMARKET BLUE-GLASS ADMIN SYSTEM ==================== -->
+<style>
+  #bg-admin-overlay {
+    display: none; position: fixed; inset: 0; z-index: 9999;
+    background: linear-gradient(135deg, rgba(240, 249, 255, 0.96), rgba(224, 242, 254, 0.97));
+    backdrop-filter: blur(18px); overflow-y: auto; font-family: 'Inter', system-ui, sans-serif; color: #0f172a;
+  }
+  .bg-login-card {
+    max-width: 400px; margin: 10vh auto; padding: 32px; border-radius: 24px;
+    background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(56, 189, 248, 0.35);
+    box-shadow: 0 20px 50px rgba(2, 132, 199, 0.12); text-align: center;
+  }
+  .bg-admin-shell {
+    max-width: 1340px; margin: 20px auto; padding: 0 16px; display: grid;
+    grid-template-columns: 260px 1fr; gap: 20px; min-height: calc(100vh - 40px);
+  }
+  @media (max-width: 860px) { .bg-admin-shell { grid-template-columns: 1fr; } }
+  .bg-sidebar {
+    background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04); height: fit-content;
+  }
+  .bg-nav-btn {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px;
+    border: none; border-radius: 14px; background: transparent; color: #334155;
+    font-size: 0.94rem; font-weight: 600; cursor: pointer; text-align: left; transition: 0.2s;
+  }
+  .bg-nav-btn:hover { background: #f0f9ff; color: #0284c7; }
+  .bg-nav-btn.active {
+    background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+  }
+  .bg-main-area {
+    background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 22px; padding: 24px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  }
+  .bg-tab-pane { display: none; animation: bgFadeIn 0.25s ease; }
+  .bg-tab-pane.active { display: block; }
+  @keyframes bgFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .bg-input {
+    width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid #cbd5e1;
+    font-size: 0.94rem; outline: none; box-sizing: border-box;
+  }
+  .bg-input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12); }
+  .bg-btn-primary {
+    padding: 11px 20px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer;
+    background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; transition: 0.2s;
+  }
+  .bg-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.9rem; }
+  .bg-table th { text-align: left; padding: 12px; background: #f8fafc; color: #475569; border-bottom: 1px solid #e2e8f0; }
+  .bg-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+</style>
+
+<div id="bg-admin-overlay">
+  <!-- 1. LOGIN OYNASI -->
+  <div id="bg-admin-login-box" class="bg-login-card">
+    <div style="width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 16px; background: #e0f2fe; display: grid; place-items: center; font-size: 1.6rem;">🌱</div>
+    <h2 style="margin: 0 0 6px; font-size: 1.35rem;">Bog‘bon Agromarket</h2>
+    <p style="margin: 0 0 20px; color: #64748b; font-size: 0.9rem;">Boshqaruv markaziga kirish</p>
+    <input type="text" id="bg-login-user" class="bg-input" placeholder="Login" style="margin-bottom: 12px;" />
+    <input type="password" id="bg-login-pass" class="bg-input" placeholder="Parol" style="margin-bottom: 16px;" onkeydown="if(event.key==='Enter') submitBogbonLogin()" />
+    <button onclick="submitBogbonLogin()" class="bg-btn-primary" style="width: 100%;">Kirish</button>
+    <p id="bg-login-err" style="color: #dc2626; font-size: 0.85rem; margin-top: 10px;"></p>
+    <button onclick="closeBogbonAdmin()" style="margin-top: 14px; background: none; border: none; color: #64748b; cursor: pointer; font-size: 0.85rem;">← Asosiy saytga qaytish</button>
+  </div>
+
+  <!-- 2. ASOSIY BOSHQARUV PANELI -->
+  <div id="bg-admin-dashboard" class="bg-admin-shell" style="display: none;">
+    <aside class="bg-sidebar">
+      <div style="padding: 6px 8px 14px; border-bottom: 1px solid #e2e8f0; margin-bottom: 6px;">
+        <strong style="font-size: 1.05rem; color: #0284c7;">🌱 Bog‘bon Admin</strong>
+        <div style="font-size: 0.78rem; color: #64748b;">Jomboy • Jonli Baza</div>
+      </div>
+
+      <button class="bg-nav-btn active" onclick="switchAdminTab('products', this)">📦 Mahsulotlar va Narxlar</button>
+      <button class="bg-nav-btn" onclick="switchAdminTab('orders', this)">🛒 Buyurtmalar</button>
+      <button class="bg-nav-btn" onclick="switchAdminTab('messages', this)">💬 Mijoz Xabarlari</button>
+      <button class="bg-nav-btn" onclick="switchAdminTab('scans', this)">🌿 AI Skaner Tarixi</button>
+      <button class="bg-nav-btn" onclick="switchAdminTab('aiteam', this)">🤖 AI Marketing Jamoasi</button>
+
+      <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 8px;">
+        <button onclick="closeBogbonAdmin()" class="bg-nav-btn" style="color: #0284c7;">🌐 Saytga qaytish</button>
+        <button onclick="logoutBogbonAdmin()" class="bg-nav-btn" style="color: #dc2626;">🚪 Chiqish</button>
+      </div>
+    </aside>
+
+    <main class="bg-main-area">
+      <!-- PUNKT 1: MAHSULOTLAR VA JONLI NARXLAR -->
+      <div id="tab-products" class="bg-tab-pane active">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <h3 style="margin: 0;">📦 Mahsulotlar va Jonli Narxlar</h3>
+          <input type="text" id="bg-prod-search" class="bg-input" placeholder="Mahsulot qidirish..." style="max-width: 260px;" oninput="filterAdminProducts()" />
+        </div>
+        <div style="overflow-x: auto;">
+          <table class="bg-table">
+            <thead>
+              <tr><th>Nomi</th><th>Turkum</th><th>Narxi (so‘m)</th><th>Amal</th></tr>
+            </thead>
+            <tbody id="bg-admin-products-body">
+              <tr><td colspan="4">Yuklanmoqda...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PUNKT 2: BUYURTMALAR -->
+      <div id="tab-orders" class="bg-tab-pane">
+        <h3 style="margin-top: 0;">🛒 Mijoz Buyurtmalari</h3>
+        <div id="bg-admin-orders-list">Yuklanmoqda...</div>
+      </div>
+
+      <!-- PUNKT 3: XABARLAR -->
+      <div id="tab-messages" class="bg-tab-pane">
+        <h3 style="margin-top: 0;">💬 Mijozlardan kelgan savollar</h3>
+        <div id="bg-admin-messages-list">Yuklanmoqda...</div>
+      </div>
+
+      <!-- PUNKT 4: SKANER TARIXI -->
+      <div id="tab-scans" class="bg-tab-pane">
+        <h3 style="margin-top: 0;">🌿 AI O‘simlik Skaneri Tarixi</h3>
+        <div id="bg-admin-scans-list">Yuklanmoqda...</div>
+      </div>
+
+      <!-- PUNKT 5: 6 TA AI MARKETING JAMOASI -->
+      <div id="tab-aiteam" class="bg-tab-pane">
+        <h3 style="margin-top: 0;">🤖 AI Marketing Jamoasi (6 Agent)</h3>
+        <p style="color: #475569; font-size: 0.9rem;">Marketolog • Kopirayter • Dizayner • Montajyor • SMM • Targetolog</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0;">
+          <input type="text" id="ai-campaign-topic" class="bg-input" style="flex: 1;" placeholder="Mavzuni yozing (masalan: Izabion biostimulyatori yoki Ammofos)" />
+          <button id="run-ai-team-btn" onclick="launchAiMarketingTeam()" class="bg-btn-primary">🚀 Ishga tushirish</button>
+        </div>
+        <div id="ai-team-status" style="display: none; padding: 12px; border-radius: 12px; background: #f0f9ff; color: #0369a1; margin-bottom: 14px;"></div>
+        <div id="ai-team-results" style="display: none; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
+          <div style="padding: 14px; border: 1px solid #e2e8f0; border-radius: 14px;"><strong>1. 📊 Marketolog</strong><pre id="res-marketolog" style="white-space: pre-wrap; font-family: inherit; font-size: 0.86rem;"></pre></div>
+          <div style="padding: 14px; border: 1px solid #e2e8f0; border-radius: 14px;"><strong>2. ✍️ Kopirayter</strong><pre id="res-copywriter" style="white-space: pre-wrap; font-family: inherit; font-size: 0.86rem;"></pre></div>
+          <div style="padding: 14px; border: 1px solid #e2e8f0; border-radius: 14px;"><strong>3. 🎨 Dizayner</strong><pre id="res-dizayner" style="white-space: pre-wrap; font-family: inherit; font-size: 0.86rem;"></pre></div>
+          <div style="padding: 14px; border: 1px solid #e2e8f0; border-radius: 14px;"><strong>4. 🎬 Montajyor</strong><pre id="res-montajyor" style="white-space: pre-wrap; font-family: inherit; font-size: 0.86rem;"></pre></div>
+          <div style="padding: 14px; border: 1px solid #e2e8f0; border-radius: 14px;"><strong>5. 📱 SMM Menejer</strong><pre id="res-smm" style="white-space: pre-wrap; font-family: inherit; font-size: 0.86rem;"></pre></div>
+          <div style="padding: 14px; border: 1px solid #e2e8f0; border-radius: 14px;"><strong>6. 🎯 Targetolog</strong><pre id="res-targetolog" style="white-space: pre-wrap; font-family: inherit; font-size: 0.86rem;"></pre></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  let adminProductsCache = [];
+
+  function openBogbonAdmin() {
+    document.getElementById('bg-admin-overlay').style.display = 'block';
+    if (sessionStorage.getItem('bg_admin_auth') === 'true') {
+      showAdminDashboard();
+    } else {
+      document.getElementById('bg-admin-login-box').style.display = 'block';
+      document.getElementById('bg-admin-dashboard').style.display = 'none';
+    }
+  }
+
+  function closeBogbonAdmin() {
+    document.getElementById('bg-admin-overlay').style.display = 'none';
+  }
+
+  function logoutBogbonAdmin() {
+    sessionStorage.removeItem('bg_admin_auth');
+    closeBogbonAdmin();
+  }
+
+  async function submitBogbonLogin() {
+    const login = document.getElementById('bg-login-user').value.trim();
+    const password = document.getElementById('bg-login-pass').value.trim();
+    const errEl = document.getElementById('bg-login-err');
+    errEl.innerText = 'Tekshirilmoqda...';
+
+    try {
+      const res = await fetch('/api/admin-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login, password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        sessionStorage.setItem('bg_admin_auth', 'true');
+        errEl.innerText = '';
+        showAdminDashboard();
+      } else {
+        errEl.innerText = data.error || 'Xato login yoki parol';
+      }
+    } catch (e) {
+      errEl.innerText = 'Server bilan aloqa xatosi';
+    }
+  }
+
+  function showAdminDashboard() {
+    document.getElementById('bg-admin-login-box').style.display = 'none';
+    document.getElementById('bg-admin-dashboard').style.display = 'grid';
+    loadAdminAllData();
+  }
+
+  function switchAdminTab(tabName, btnEl) {
+    document.querySelectorAll('.bg-tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.bg-nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    btnEl.classList.add('active');
+  }
+
+  async function loadAdminAllData() {
+    const client = window.supabaseClient || window.sb || (typeof supabase !== 'undefined' ? supabase : null);
+    if (!client) return;
+
+    const { data: prods } = await client.from('products').select('*').order('id', { ascending: true });
+    if (prods) {
+      adminProductsCache = prods;
+      renderAdminProducts(prods);
+    }
+
+    const { data: orders } = await client.from('orders').select('*').order('created_at', { ascending: false }).limit(30);
+    document.getElementById('bg-admin-orders-list').innerHTML = (orders && orders.length)
+      ? orders.map(o => `<div style="padding:12px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:8px;"><b>${o.customer_name || 'Mijoz'}</b> (${o.phone || ''}) — ${JSON.stringify(o.items || o)}</div>`).join('')
+      : '<p style="color:#64748b;">Hozircha yangi buyurtmalar yo‘q.</p>';
+
+    const { data: msgs } = await client.from('messages').select('*').order('created_at', { ascending: false }).limit(30);
+    document.getElementById('bg-admin-messages-list').innerHTML = (msgs && msgs.length)
+      ? msgs.map(m => `<div style="padding:12px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:8px;"><b>${m.name || 'Foydalanuvchi'}:</b> ${m.message || m.text || ''}</div>`).join('')
+      : '<p style="color:#64748b;">Xabarlar mavjud emas.</p>';
+
+    const { data: scans } = await client.from('scan_history').select('*').order('created_at', { ascending: false }).limit(20);
+    document.getElementById('bg-admin-scans-list').innerHTML = (scans && scans.length)
+      ? scans.map(s => `<div style="padding:12px; border:1px solid #e2e8f0; border-radius:12px; margin-bottom:8px;"><b>Tashxis:</b> ${s.diagnosis || s.result || JSON.stringify(s)}</div>`).join('')
+      : '<p style="color:#64748b;">Skaner tarixi bo‘sh.</p>';
+  }
+
+  function renderAdminProducts(list) {
+    const tbody = document.getElementById('bg-admin-products-body');
+    tbody.innerHTML = list.map(p => `
+      <tr>
+        <td><b>${p.name}</b></td>
+        <td>${p.category || '-'}</td>
+        <td><input type="number" id="price-inp-${p.id}" value="${p.price || 0}" class="bg-input" style="max-width:130px;" /></td>
+        <td><button onclick="saveAdminProductPrice('${p.id}')" class="bg-btn-primary" style="padding:7px 14px; font-size:0.84rem;">Saqlash</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function filterAdminProducts() {
+    const q = document.getElementById('bg-prod-search').value.toLowerCase();
+    renderAdminProducts(adminProductsCache.filter(p => (p.name || '').toLowerCase().includes(q)));
+  }
+
+  async function saveAdminProductPrice(id) {
+    const newPrice = Number(document.getElementById('price-inp-' + id).value);
+    const client = window.supabaseClient || window.sb || (typeof supabase !== 'undefined' ? supabase : null);
+    if (!client) return alert('Supabase ulanmagan');
+
+    const { error } = await client.from('products').update({ price: newPrice }).eq('id', id);
+    if (error) {
+      alert('Xatolik (RLS ruxsatini tekshiring): ' + error.message);
+    } else {
+      alert('✅ Narx yangilandi! Sayt katalogida ham darhol ko‘rinadi.');
+      if (typeof loadProducts === 'function') loadProducts();
+    }
+  }
+
+  async function launchAiMarketingTeam() {
+    const topic = document.getElementById('ai-campaign-topic').value.trim();
+    if (!topic) return alert('Mavzuni kiriting!');
+    const btn = document.getElementById('run-ai-team-btn');
+    const status = document.getElementById('ai-team-status');
+    const grid = document.getElementById('ai-team-results');
+
+    btn.disabled = true;
+    status.style.display = 'block';
+    status.innerHTML = '⏳ 6 ta agent ishlamoqda (10-15 soniya)...';
+    grid.style.display = 'none';
+
+    try {
+      const res = await fetch('/api/ai-team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error);
+
+      const c = data.campaign;
+      document.getElementById('res-marketolog').innerText = `Mahsulot: ${c.strategy_json.selected_product}\nHook: ${c.strategy_json.hook}\nTaklif: ${c.strategy_json.offer}`;
+      document.getElementById('res-copywriter').innerText = c.copywriter_text;
+      document.getElementById('res-dizayner').innerText = `Sarlavha: ${c.design_brief.banner_headline}\nPrompt: ${c.design_brief.image_generation_prompt}`;
+      document.getElementById('res-montajyor').innerText = (c.montage_plan.scenes || []).map(s => `[${s.sec}s] ${s.visual} — "${s.subtitle}"`).join('\n');
+      document.getElementById('res-smm').innerText = c.smm_package;
+      document.getElementById('res-targetolog').innerText = `Geo: ${c.target_ads.geo}\nByudjet: ${c.target_ads.recommended_daily_budget_usd}`;
+
+      status.innerHTML = '✅ Tayyor!';
+      grid.style.display = 'grid';
+    } catch (e) {
+      status.innerHTML = '❌ Xato: ' + e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
 </script>
 </body>
 </html>
