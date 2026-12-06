@@ -1524,32 +1524,43 @@ function closeCartModal() { document.getElementById('cartModal').classList.add('
 function openScannerModal() { document.getElementById('scannerModal').classList.remove('hidden'); }
 function closeScannerModal() { document.getElementById('scannerModal').classList.add('hidden'); }
 
+// Bog'bon Agromarket aniq koordinatalari: 39°42'06.5"N 67°05'39.1"E
+const BOGBON_EXACT_COORDS = [39.701806, 67.094194];
+
 // Xarita (Leaflet)
 let bogbonMapInstance = null, satelliteTileLayer = null, streetTileLayer = null, bogbonMarker = null;
 function initBogbonMap() {
-    if (bogbonMapInstance) { setTimeout(() => bogbonMapInstance.invalidateSize(), 200); return; }
-    bogbonMapInstance = L.map('bogbonMap', { center: BOGBON_COORDS, zoom: 14, maxZoom: 19, zoomControl: false });
+    if (bogbonMapInstance) {
+        setTimeout(() => bogbonMapInstance.invalidateSize(), 200);
+        return;
+    }
+    bogbonMapInstance = L.map('bogbonMap', { center: BOGBON_EXACT_COORDS, zoom: 16, maxZoom: 19, zoomControl: false });
     L.control.zoom({ position: 'bottomright' }).addTo(bogbonMapInstance);
+
     satelliteTileLayer = L.layerGroup([
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }),
         L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 })
     ]);
     streetTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
     satelliteTileLayer.addTo(bogbonMapInstance);
+
     const icon = L.divIcon({
         className: 'custom-bogbon-marker',
         html: `<div class="bogbon-pin-wrapper"><div class="bogbon-pin-pulse"></div><div class="bogbon-pin-core"><i class="fa-solid fa-seedling"></i></div></div>`,
         iconSize: [44, 44], iconAnchor: [22, 22]
     });
-    bogbonMarker = L.marker(BOGBON_COORDS, { icon }).addTo(bogbonMapInstance);
-    bogbonMarker.bindPopup(`<strong>Bog‘bon Agromarketi</strong><br>Jomboy tumani, Kattaqishloq ko‘chasi, 33-uy`);
+
+    bogbonMarker = L.marker(BOGBON_EXACT_COORDS, { icon }).addTo(bogbonMapInstance);
+    bogbonMarker.bindPopup(`<strong>Bog‘bon Agromarketi</strong><br>Jomboy tumani, Kattaqishloq ko‘chasi, 33-uy`).openPopup();
 }
+
 function zoomToBogbonSatellite() {
     initBogbonMap();
     setMapLayer('satellite');
-    bogbonMapInstance.flyTo(BOGBON_COORDS, 18, { animate: true, duration: 1.8 });
+    bogbonMapInstance.flyTo(BOGBON_EXACT_COORDS, 18, { animate: true, duration: 1.8 });
     setTimeout(() => bogbonMarker && bogbonMarker.openPopup(), 1500);
 }
+
 function setMapLayer(mode) {
     if (!bogbonMapInstance) return;
     if (mode === 'satellite') {
@@ -1559,8 +1570,6 @@ function setMapLayer(mode) {
         bogbonMapInstance.removeLayer(satelliteTileLayer);
         streetTileLayer.addTo(bogbonMapInstance);
     }
-}
-
 // AI Scanner
 let uploadedLeafBase64 = null;
 async function handleLeafUpload(input) {
