@@ -1652,11 +1652,13 @@ function closeCartModal() { document.getElementById('cartModal').classList.add('
 function openScannerModal() { document.getElementById('scannerModal').classList.remove('hidden'); }
 function closeScannerModal() { document.getElementById('scannerModal').classList.add('hidden'); }
 
-// Bog'bon Agromarket aniq koordinatalari: 39°42'06.5"N 67°05'39.1"E
+// Bog'bon Agromarket joylashuvi va rasmiy Google Maps havolasi
+const BOGBON_GOOGLE_MAPS_URL = "https://share.google/abRFxgS8biv6R2LY0";
 const BOGBON_EXACT_COORDS = [39.701806, 67.094194];
 
 // Xarita (Leaflet)
 let bogbonMapInstance = null, satelliteTileLayer = null, streetTileLayer = null, bogbonMarker = null;
+
 function initBogbonMap() {
     if (bogbonMapInstance) {
         setTimeout(() => bogbonMapInstance.invalidateSize(), 200);
@@ -1679,8 +1681,18 @@ function initBogbonMap() {
     });
 
     bogbonMarker = L.marker(BOGBON_EXACT_COORDS, { icon }).addTo(bogbonMapInstance);
-    bogbonMarker.bindPopup(`<strong>Bog‘bon Agromarketi</strong><br>Jomboy tumani, Kattaqishloq ko‘chasi, 33-uy`).openPopup();
+    bogbonMarker.bindPopup(`
+        <div style="text-align:center;">
+            <strong>Bog‘bon Agromarketi</strong><br>
+            <span style="font-size:12px;">Jomboy tumani, Kattaqishloq ko‘chasi, 33-uy</span><br>
+            <a href="${BOGBON_GOOGLE_MAPS_URL}" target="_blank" rel="noopener"
+               style="display:inline-block;margin-top:6px;padding:4px 10px;background:#F36800;color:#fff;border-radius:8px;font-weight:700;font-size:11px;text-decoration:none;">
+               Google Maps’da ochish ↗
+            </a>
+        </div>
+    `).openPopup();
 }
+
 function zoomToBogbonSatellite() {
     initBogbonMap();
     setMapLayer('satellite');
@@ -1698,24 +1710,6 @@ function setMapLayer(mode) {
         streetTileLayer.addTo(bogbonMapInstance);
     }
 }
-function zoomToBogbonSatellite() {
-    initBogbonMap();
-    setMapLayer('satellite');
-    bogbonMapInstance.flyTo(BOGBON_EXACT_COORDS, 18, { animate: true, duration: 1.8 });
-    setTimeout(() => bogbonMarker && bogbonMarker.openPopup(), 1500);
-}
-
-function setMapLayer(mode) {
-    if (!bogbonMapInstance) return;
-    if (mode === 'satellite') {
-        bogbonMapInstance.removeLayer(streetTileLayer);
-        satelliteTileLayer.addTo(bogbonMapInstance);
-    } else {
-        bogbonMapInstance.removeLayer(satelliteTileLayer);
-        streetTileLayer.addTo(bogbonMapInstance);
-    }
-}
-
 // AI Scanner
 let uploadedLeafBase64 = null;
 async function handleLeafUpload(input) {
