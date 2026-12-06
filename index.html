@@ -108,33 +108,12 @@
             border-color: #F36800 !important;
         }
 
-        /* Tepa qatordagi katalog menyulari (har biri alohida punkt/tugma ko'rinishida) */
-        header nav > div > button,
-        header nav > button,
-        header nav > a,
-        .nav-dropdown-wrap > button {
-            background-color: #FFF6EB !important;
-            border: 1.5px solid #FDBA74 !important;
-            color: #9A3412 !important;
-            font-weight: 700 !important;
-            padding: 6px 12px !important;
-            border-radius: 12px !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 5px !important;
-            white-space: nowrap !important;
-            transition: all 0.2s ease !important;
-        }
-        header nav > div > button:hover,
-        header nav > button:hover,
-        header nav > a:hover,
-        .nav-dropdown-wrap:hover > button {
-            background-color: #F36800 !important;
-            border-color: #F36800 !important;
-            color: #FFFFFF !important;
+        /* 1. Tepa paneldagi takrorlangan 6 ta katalog menyusini olib tashlash */
+        header nav {
+            display: none !important;
         }
 
-        /* AI Agronom va Savat tugmalarining yozuvi doim oq turishi uchun */
+        /* 2. AI Agronom va Savat tugmalarini chiroyli apelsin rangda saqlash */
         header button.bg-emerald-600,
         header button.bg-agro-600,
         header button[class*="bg-emerald"],
@@ -144,31 +123,53 @@
             color: #FFFFFF !important;
         }
         header button.bg-emerald-600 *,
-        header button.bg-agro-600 * {
+        header button.bg-agro-600 *,
+        header button[class*="bg-emerald"] *,
+        header button[class*="bg-agro"] * {
             color: #FFFFFF !important;
         }
 
-        /* Pastki 6 ta katalog kartochkalari va ichidagi ikonkalar */
+        /* 3. Banner (Hero) balandligini 100% masshtabda pastki kartochkalar sig'adigan qilish */
+        #heroSlider,
+        section:first-of-type .relative.overflow-hidden,
+        section:first-of-type > div > div[class*="h-[4"],
+        section:first-of-type > div > div[class*="h-[5"] {
+            height: 350px !important;
+            min-height: 330px !important;
+            max-height: 370px !important;
+        }
+
+        /* 4. Pastki 6 ta katalog kartochkasini to'liq apelsin brend rangiga o'tkazish */
         #quickCategoryCards > div,
         section button.bg-white.rounded-2xl,
         section div.bg-white.rounded-2xl {
-            background-color: #FFF6EB !important;
-            border: 1.5px solid #FDBA74 !important;
-            transition: all 0.2s ease;
+            background-color: #FFF3E6 !important;
+            border: 1.5px solid #F36800 !important;
+            padding: 12px 14px !important;
+            transition: all 0.2s ease !important;
+        }
+        #quickCategoryCards > div > div:first-child,
+        section button.bg-white.rounded-2xl > div:first-child,
+        section div.bg-white.rounded-2xl > div:first-child {
+            background-color: #F36800 !important;
+            color: #FFFFFF !important;
+        }
+        #quickCategoryCards > div > div:first-child i,
+        section button.bg-white.rounded-2xl > div:first-child i,
+        section div.bg-white.rounded-2xl > div:first-child i {
+            color: #FFFFFF !important;
         }
         #quickCategoryCards > div:hover,
-        section button.bg-white.rounded-2xl:hover {
+        section button.bg-white.rounded-2xl:hover,
+        section div.bg-white.rounded-2xl:hover {
             background-color: #F36800 !important;
-            border-color: #F36800 !important;
+            border-color: #D95B00 !important;
             transform: translateY(-2px);
         }
         #quickCategoryCards > div:hover *,
-        section button.bg-white.rounded-2xl:hover * {
+        section button.bg-white.rounded-2xl:hover *,
+        section div.bg-white.rounded-2xl:hover * {
             color: #FFFFFF !important;
-        }
-        #quickCategoryCards i,
-        section button.bg-white.rounded-2xl i {
-            color: #F36800 !important;
         }
 
         .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -176,7 +177,6 @@
         .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scroll::-webkit-scrollbar-track { background: transparent; }
         .custom-scroll::-webkit-scrollbar-thumb { background: rgba(181, 71, 8, 0.35); border-radius: 9999px; }
-
         @keyframes kenBurns {
             0% { transform: scale(1) translate(0, 0); }
             100% { transform: scale(1.07) translate(-1%, -1%); }
