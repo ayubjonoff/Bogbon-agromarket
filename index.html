@@ -1597,19 +1597,28 @@ function closeCartModal() { document.getElementById('cartModal').classList.add('
 function openScannerModal() { document.getElementById('scannerModal').classList.remove('hidden'); }
 function closeScannerModal() { document.getElementById('scannerModal').classList.add('hidden'); }
 
-// Bog'bon Agromarket joylashuvi va rasmiy Google Maps havolasi
+// Bog'bon Agromarket aniq joylashuvi: MVR3+R58, Samarkand, Samarqand Region, Uzbekistan
 const BOGBON_GOOGLE_MAPS_URL = "https://share.google/abRFxgS8biv6R2LY0";
-const BOGBON_EXACT_COORDS = [39.701806, 67.094194];
+const BOGBON_EXACT_COORDS = [39.6920625, 66.8529375];
 
 // Xarita (Leaflet)
 let bogbonMapInstance = null, satelliteTileLayer = null, streetTileLayer = null, bogbonMarker = null;
 
 function initBogbonMap() {
+    const mapContainer = document.getElementById('bogbonMap');
+    if (!mapContainer) return;
+
     if (bogbonMapInstance) {
         setTimeout(() => bogbonMapInstance.invalidateSize(), 200);
         return;
     }
-    bogbonMapInstance = L.map('bogbonMap', { center: BOGBON_EXACT_COORDS, zoom: 16, maxZoom: 19, zoomControl: false });
+
+    bogbonMapInstance = L.map('bogbonMap', {
+        center: BOGBON_EXACT_COORDS,
+        zoom: 17,
+        maxZoom: 19,
+        zoomControl: false
+    });
     L.control.zoom({ position: 'bottomright' }).addTo(bogbonMapInstance);
 
     satelliteTileLayer = L.layerGroup([
@@ -1622,20 +1631,23 @@ function initBogbonMap() {
     const icon = L.divIcon({
         className: 'custom-bogbon-marker',
         html: `<div class="bogbon-pin-wrapper"><div class="bogbon-pin-pulse"></div><div class="bogbon-pin-core"><i class="fa-solid fa-seedling"></i></div></div>`,
-        iconSize: [44, 44], iconAnchor: [22, 22]
+        iconSize: [44, 44],
+        iconAnchor: [22, 22]
     });
 
     bogbonMarker = L.marker(BOGBON_EXACT_COORDS, { icon }).addTo(bogbonMapInstance);
     bogbonMarker.bindPopup(`
         <div style="text-align:center;">
             <strong>Bog‘bon Agromarketi</strong><br>
-            <span style="font-size:12px;">Jomboy tumani, Kattaqishloq ko‘chasi, 33-uy</span><br>
+            <span style="font-size:12px;">MVR3+R58, Samarqand viloyati</span><br>
             <a href="${BOGBON_GOOGLE_MAPS_URL}" target="_blank" rel="noopener"
                style="display:inline-block;margin-top:6px;padding:4px 10px;background:#F36800;color:#fff;border-radius:8px;font-weight:700;font-size:11px;text-decoration:none;">
                Google Maps’da ochish ↗
             </a>
         </div>
     `).openPopup();
+
+    setTimeout(() => bogbonMapInstance.invalidateSize(), 300);
 }
 
 function zoomToBogbonSatellite() {
@@ -1647,12 +1659,22 @@ function zoomToBogbonSatellite() {
 
 function setMapLayer(mode) {
     if (!bogbonMapInstance) return;
+    const btnSat = document.getElementById('btnMapSat');
+    const btnStreet = document.getElementById('btnMapStreet');
     if (mode === 'satellite') {
         bogbonMapInstance.removeLayer(streetTileLayer);
         satelliteTileLayer.addTo(bogbonMapInstance);
+        if (btnSat && btnStreet) {
+            btnSat.className = "px-2.5 py-1 rounded-lg bg-[#F36800] text-white text-[11px] font-extrabold";
+            btnStreet.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
+        }
     } else {
         bogbonMapInstance.removeLayer(satelliteTileLayer);
         streetTileLayer.addTo(bogbonMapInstance);
+        if (btnSat && btnStreet) {
+            btnStreet.className = "px-2.5 py-1 rounded-lg bg-[#F36800] text-white text-[11px] font-extrabold";
+            btnSat.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
+        }
     }
 }
 // AI Scanner
