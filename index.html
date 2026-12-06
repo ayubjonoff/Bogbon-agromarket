@@ -108,16 +108,44 @@
             border-color: #F36800 !important;
         }
 
-        /* Tepa qatordagi katalog menyulari */
-        header nav button, header nav a,
-        nav button.text-slate-700, nav a.text-slate-700 {
-            color: #B54708 !important;
+        /* Tepa qatordagi katalog menyulari (har biri alohida punkt/tugma ko'rinishida) */
+        header nav > div > button,
+        header nav > button,
+        header nav > a,
+        .nav-dropdown-wrap > button {
+            background-color: #FFF6EB !important;
+            border: 1.5px solid #FDBA74 !important;
+            color: #9A3412 !important;
             font-weight: 700 !important;
+            padding: 6px 12px !important;
+            border-radius: 12px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 5px !important;
+            white-space: nowrap !important;
+            transition: all 0.2s ease !important;
         }
-        header nav button:hover, header nav a:hover {
-            color: #F36800 !important;
-            background-color: #FFF3E6 !important;
-            border-radius: 0.75rem;
+        header nav > div > button:hover,
+        header nav > button:hover,
+        header nav > a:hover,
+        .nav-dropdown-wrap:hover > button {
+            background-color: #F36800 !important;
+            border-color: #F36800 !important;
+            color: #FFFFFF !important;
+        }
+
+        /* AI Agronom va Savat tugmalarining yozuvi doim oq turishi uchun */
+        header button.bg-emerald-600,
+        header button.bg-agro-600,
+        header button[class*="bg-emerald"],
+        header button[class*="bg-agro"] {
+            background-color: #F36800 !important;
+            border-color: #F36800 !important;
+            color: #FFFFFF !important;
+        }
+        header button.bg-emerald-600 *,
+        header button.bg-agro-600 * {
+            color: #FFFFFF !important;
         }
 
         /* Pastki 6 ta katalog kartochkalari va ichidagi ikonkalar */
