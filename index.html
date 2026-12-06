@@ -39,23 +39,53 @@
                             200: '#FED7AA',
                             400: '#FB923C',
                             500: '#F97316',
-                            600: '#F36800', /* 2-rasmdagi asosiy to‘q apelsin-sariq brend rangi */
-                            700: '#D95B00', /* Bosilgandagi quyuqroq apelsin */
+                            600: '#F36800',
+                            700: '#D95B00',
                             800: '#B54708',
                             900: '#7C2D12',
                             950: '#431407'
                         },
                         cream: {
-                            50: '#FBF8F1',  /* Oq o‘rniga och krem kartochkalar */
-                            100: '#F6EFE2', /* 3-rasmdagi asosiy sahifa foni */
-                            200: '#EADCC5'  /* Nozik chegaralar (border) uchun */
+                            50: '#FBF8F1',
+                            100: '#F6EFE2',
+                            200: '#EADCC5'
                         }
                     }
                 }
             }
         }
     </script>
-    /* Barcha yashil (emerald va green) ranglarni apelsin brend rangiga o'tkazish */
+    <style>
+        /* Asosiy krem fon va oq ranglarni kamaytirish */
+        body {
+            background-color: #F6EFE2 !important;
+            color: #1E1B16;
+        }
+        header, nav {
+            background-color: rgba(251, 248, 241, 0.96) !important;
+            border-color: #EADCC5 !important;
+        }
+        .bg-white {
+            background-color: #FBF8F1 !important;
+        }
+        .bg-slate-50, .bg-gray-50 {
+            background-color: #F6EFE2 !important;
+        }
+        .bg-slate-100, .bg-gray-100 {
+            background-color: #EFE5D3 !important;
+        }
+        .border-slate-200, .border-slate-200\/90, .border-slate-100 {
+            border-color: #E5D6BE !important;
+        }
+        footer {
+            background-color: #F36800 !important;
+            color: #FFFFFF !important;
+        }
+        footer * {
+            color: #FFFFFF !important;
+        }
+
+        /* Barcha yashil (emerald va green) ranglarni apelsin brend rangiga o'tkazish */
         .bg-emerald-50, .bg-green-50, .bg-emerald-100, .bg-green-100 {
             background-color: #FFF3E6 !important;
         }
@@ -78,7 +108,7 @@
             border-color: #F36800 !important;
         }
 
-        /* Tepa qatordagi katalog menyulari (Mineral o'g'itlar, Himoya vositalari, Urug'lar...) */
+        /* Tepa qatordagi katalog menyulari */
         header nav button, header nav a,
         nav button.text-slate-700, nav a.text-slate-700 {
             color: #B54708 !important;
@@ -112,6 +142,13 @@
         section button.bg-white.rounded-2xl i {
             color: #F36800 !important;
         }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(181, 71, 8, 0.35); border-radius: 9999px; }
+
         @keyframes kenBurns {
             0% { transform: scale(1) translate(0, 0); }
             100% { transform: scale(1.07) translate(-1%, -1%); }
@@ -157,12 +194,12 @@
         .animate-modal { animation: modalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
         .bogbon-pin-wrapper { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-        .bogbon-pin-pulse { position: absolute; width: 44px; height: 44px; border-radius: 9999px; background: rgba(16, 185, 129, 0.45); animation: pinPulse 2s infinite ease-out; }
-        .bogbon-pin-core { position: relative; width: 34px; height: 34px; border-radius: 9999px; background: linear-gradient(135deg, #22c55e, #15803d); border: 3px solid #ffffff; color: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); font-size: 14px; }
+        .bogbon-pin-pulse { position: absolute; width: 44px; height: 44px; border-radius: 9999px; background: rgba(243, 104, 0, 0.45); animation: pinPulse 2s infinite ease-out; }
+        .bogbon-pin-core { position: relative; width: 34px; height: 34px; border-radius: 9999px; background: linear-gradient(135deg, #F97316, #D95B00); border: 3px solid #ffffff; color: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); font-size: 14px; }
         @keyframes pinPulse { 0% { transform: scale(0.75); opacity: 0.9; } 100% { transform: scale(1.85); opacity: 0; } }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-emerald-500 selection:text-white">
+<body class="min-h-screen flex flex-col bg-[#F6EFE2] text-slate-900 antialiased selection:bg-[#F36800] selection:text-white">
 
     <!-- ===================================================================== -->
     <!-- 1. YUQORI NAVIGATSIYA PANELI                                          -->
