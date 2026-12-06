@@ -1597,7 +1597,7 @@ function openScannerModal() { document.getElementById('scannerModal').classList.
 function closeScannerModal() { document.getElementById('scannerModal').classList.add('hidden'); }
 
 // Bog'bon Agromarket aniq joylashuvi: MVR3+R58, Samarkand, Samarqand Region, Uzbekistan
-const BOGBON_GOOGLE_MAPS_URL = "https://share.google/abRFxgS8biv6R2LY0";
+const BOGBON_GOOGLE_MAPS_URL = "https://maps.app.goo.gl/MQQQoy996LmNqZEq8?g_st=it";
 const BOGBON_EXACT_COORDS = [39.6920625, 66.8529375];
 
 // Xarita (Leaflet)
@@ -1605,7 +1605,7 @@ let bogbonMapInstance = null, satelliteTileLayer = null, streetTileLayer = null,
 
 function initBogbonMap() {
     const mapContainer = document.getElementById('bogbonMap');
-    if (!mapContainer) return;
+    if (!mapContainer || typeof L === 'undefined') return;
 
     if (bogbonMapInstance) {
         setTimeout(() => bogbonMapInstance.invalidateSize(), 200);
@@ -1647,6 +1647,7 @@ function initBogbonMap() {
     `).openPopup();
 
     setTimeout(() => bogbonMapInstance.invalidateSize(), 300);
+    setTimeout(() => bogbonMapInstance.invalidateSize(), 1000);
 }
 
 function zoomToBogbonSatellite() {
@@ -1676,6 +1677,14 @@ function setMapLayer(mode) {
         }
     }
 }
+
+// Sahifa ochilishi bilan xaritani avtomatik ishga tushirish
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(initBogbonMap, 250);
+});
+window.addEventListener('load', () => {
+    setTimeout(initBogbonMap, 400);
+});
 // AI Scanner
 let uploadedLeafBase64 = null;
 async function handleLeafUpload(input) {
