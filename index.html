@@ -55,34 +55,62 @@
             }
         }
     </script>
-    <style>
-        /* Butun saytda oq ranglarni kamaytirib, 2- va 3-rasm palitrasiga o‘tkazish */
-        body {
-            background-color: #F6EFE2 !important;
-            color: #1E1B16;
+    /* Barcha yashil (emerald va green) ranglarni apelsin brend rangiga o'tkazish */
+        .bg-emerald-50, .bg-green-50, .bg-emerald-100, .bg-green-100 {
+            background-color: #FFF3E6 !important;
         }
-        header, nav {
-            background-color: rgba(251, 248, 241, 0.96) !important;
-            border-color: #EADCC5 !important;
-        }
-        .bg-white {
-            background-color: #FBF8F1 !important;
-        }
-        .bg-slate-50, .bg-gray-50 {
-            background-color: #F6EFE2 !important;
-        }
-        .bg-slate-100, .bg-gray-100 {
-            background-color: #EFE5D3 !important;
-        }
-        .border-slate-200, .border-slate-200\/90, .border-slate-100 {
-            border-color: #E5D6BE !important;
-        }
-        footer {
+        .bg-emerald-500, .bg-emerald-600, .bg-emerald-700,
+        .bg-green-500, .bg-green-600, .bg-green-700,
+        .from-emerald-600, .to-emerald-700, .from-green-600, .to-green-700 {
             background-color: #F36800 !important;
+            background-image: none !important;
+        }
+        .hover\:bg-emerald-600:hover, .hover\:bg-emerald-700:hover,
+        .hover\:bg-green-600:hover, .hover\:bg-green-700:hover {
+            background-color: #D95B00 !important;
+        }
+        .text-emerald-600, .text-emerald-700, .text-emerald-800,
+        .text-green-600, .text-green-700, .text-green-800 {
+            color: #F36800 !important;
+        }
+        .border-emerald-200, .border-emerald-500, .border-emerald-600,
+        .border-green-200, .border-green-500, .border-green-600 {
+            border-color: #F36800 !important;
+        }
+
+        /* Tepa qatordagi katalog menyulari (Mineral o'g'itlar, Himoya vositalari, Urug'lar...) */
+        header nav button, header nav a,
+        nav button.text-slate-700, nav a.text-slate-700 {
+            color: #B54708 !important;
+            font-weight: 700 !important;
+        }
+        header nav button:hover, header nav a:hover {
+            color: #F36800 !important;
+            background-color: #FFF3E6 !important;
+            border-radius: 0.75rem;
+        }
+
+        /* Pastki 6 ta katalog kartochkalari va ichidagi ikonkalar */
+        #quickCategoryCards > div,
+        section button.bg-white.rounded-2xl,
+        section div.bg-white.rounded-2xl {
+            background-color: #FFF6EB !important;
+            border: 1.5px solid #FDBA74 !important;
+            transition: all 0.2s ease;
+        }
+        #quickCategoryCards > div:hover,
+        section button.bg-white.rounded-2xl:hover {
+            background-color: #F36800 !important;
+            border-color: #F36800 !important;
+            transform: translateY(-2px);
+        }
+        #quickCategoryCards > div:hover *,
+        section button.bg-white.rounded-2xl:hover * {
             color: #FFFFFF !important;
         }
-        footer * {
-            color: #FFFFFF !important;
+        #quickCategoryCards i,
+        section button.bg-white.rounded-2xl i {
+            color: #F36800 !important;
         }
         @keyframes kenBurns {
             0% { transform: scale(1) translate(0, 0); }
