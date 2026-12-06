@@ -1553,7 +1553,23 @@ function initBogbonMap() {
     bogbonMarker = L.marker(BOGBON_EXACT_COORDS, { icon }).addTo(bogbonMapInstance);
     bogbonMarker.bindPopup(`<strong>Bog‘bon Agromarketi</strong><br>Jomboy tumani, Kattaqishloq ko‘chasi, 33-uy`).openPopup();
 }
+function zoomToBogbonSatellite() {
+    initBogbonMap();
+    setMapLayer('satellite');
+    bogbonMapInstance.flyTo(BOGBON_EXACT_COORDS, 18, { animate: true, duration: 1.8 });
+    setTimeout(() => bogbonMarker && bogbonMarker.openPopup(), 1500);
+}
 
+function setMapLayer(mode) {
+    if (!bogbonMapInstance) return;
+    if (mode === 'satellite') {
+        bogbonMapInstance.removeLayer(streetTileLayer);
+        satelliteTileLayer.addTo(bogbonMapInstance);
+    } else {
+        bogbonMapInstance.removeLayer(satelliteTileLayer);
+        streetTileLayer.addTo(bogbonMapInstance);
+    }
+}
 function zoomToBogbonSatellite() {
     initBogbonMap();
     setMapLayer('satellite');
