@@ -224,8 +224,3 @@ Javobni faqat ${targetLang} va qat'iy quyidagi JSON formatida qaytar (markdown \
     return res.status(500).json({ error: err.message || "Server ichki xatosi" });
   }
 }
-```[cite: 10]
-
-**`api/knowledge-base.js` ni olish uchun esa:**
-1. Skrinshotingizdagi eng birinchi karta — **`bogbon-ai-diagnostika-... ZIP`** ustidagi pastga qaragan strelka (`↓`) tugmasini bosing[cite: 12].
-2. Yuklangan ZIP arxivni kompyuteringizda ochsangiz (`Extract All`), ichida tayyor `api/knowledge-base.js` va `api/diagnose.js` fayllari turibdi — ularni to‘g‘ridan-to‘g‘ri GitHub repozitoriyingizdagi `api/` papkasiga tashlab **Commit changes** qilasiz[cite: 9].
