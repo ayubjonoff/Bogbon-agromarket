@@ -27,7 +27,7 @@ MUHIM QOIDALAR:
 1. Muammoni faqat kasallik yoki zararkunanda bilan cheklama! Quyidagi barcha ehtimollarni birgalikda tahlil qil:
    - Patologik omillar (zamburug', bakteriya, virus kasalliklari)
    - Entomologik omillar (zararkunandalar: oqkabutar, o'rgimchakkana, shira, trips, tunlam va b.)
-   - Agrokimyoviy omillar (makro va mikroelementlar yetishmovchiligi: N, P, K, Ca, Mg, Fe, Zn, B tanqisligi yoki ortiqchaligi)
+   - Agrokimyiy omillar (makro va mikroelementlar yetishmovchiligi: N, P, K, Ca, Mg, Fe, Zn, B tanqisligi yoki ortiqchaligi)
    - Abiotik va fiziologik omillar (suv tanqisligi yoki ortiqcha namlikdan ildiz bo'g'ilishi, tuproq sho'rlanishi/pH buzilishi, issiq/sovuq stress, quyosh kuyishi, pestitsid fitotoksikligi).
 2. Tavsiyalarda faqat kimyoviy dori yozma! Yechimni 4 ta bir-birini to'ldiruvchi yo'nalishda uyg'unlashtir:
    - Mineral va suyuq o'g'itlar (masalan: Ammofos, Karbamid, Kaliy sulfat, Monokaliy fosfat MKP, Kalsiy nitrat, Magniy sulfat, NPK 20-20-20 / 13-40-13, xelat mikroelementlar)
@@ -49,20 +49,20 @@ MUHIM QOIDALAR:
     "ugitlash_va_suyuq_ozuqalar": [
       {
         "bosqich": "Masalan: Ildizdan oziqlantirish (Fertigatsiya) yoki Bargdan purkash",
-        "vositalar": ["Preparat/o'g'it nomi, tarkibi, dozasi (masalan: Monokaliy fosfat 2-3 kg/ga + Izabion 1.5 l/ga) va qo'llash tartibi"]
+        "vositalar": ["Preparat/o'g'it nomi, tarkibi, dozasi va qo'llash tartibi"]
       }
     ],
     "himoya_vositalari": [
       {
-        "turi": "Fungitsid / Insektitsid / Akaritsid / Biopreparat (agar zarur bo'lmasa: Kimyoviy ishlov talab etilmaydi)",
-        "preparatlar": ["Ta'sir etuvchi modda, Bog'bon Agromarket preparati va 100 l suv / 1 ga sarf me'yori"]
+        "turi": "Fungitsid / Insektitsid / Akaritsid / Biopreparat",
+        "preparatlar": ["Ta'sir etuvchi modda, Bog'bon Agromarket preparati va sarf me'yori"]
       }
     ],
     "agrotexnik_usullar": [
-      "1-amaliy agrotexnik tadbir (sug'orish, harorat, tuproq parvarishi)",
+      "1-amaliy agrotexnik tadbir",
       "2-amaliy agrotexnik tadbir"
     ],
-    "uygunlashtirish_tartibi": "O'g'it, suyuq ozuqa va himoya vositalarini qaysi ketma-ketlikda va necha kun oraliq bilan qo'llash rejasi (bak aralashmasi mosligi haqida eslatma bilan)",
+    "uygunlashtirish_tartibi": "O'g'it, suyuq ozuqa va himoya vositalarini qaysi ketma-ketlikda va necha kun oraliq bilan qo'llash rejasi",
     "agronom_xulosasi": "Javlon Kamolov nomidan qisqa, aniq yakuniy tavsiya"
   }
 }
@@ -121,17 +121,85 @@ MUHIM QOIDALAR:
     const cleanJson = rawText.replace(/```json|```/gi, "").trim();
     const parsed = JSON.parse(cleanJson);
 
+    // =====================================================================
+    // TELEGRAMGA RASM VA TO'LIQ TASHXISNI YUBORISH
+    // =====================================================================
     const tgToken = process.env.TELEGRAM_BOT_TOKEN;
     const tgChatId = process.env.TELEGRAM_CHAT_ID;
+
     if (tgToken && tgChatId) {
-      const diagTitle = parsed?.tashxis?.asosiy_muammo || "AI Diagnostika";
-      const cropTitle = parsed?.tashxis?.ekin_turi || "Ekin";
-      const summaryMsg = `🌱 Yangi AI Kompleks Diagnostika!\n👤 Mijoz: ${clientName || "-"}\n📞 Tel: ${clientPhone || "-"}\n🌾 Ekin: ${cropTitle}\n🔍 Tashxis: ${diagTitle}\n📝 Izoh: ${prompt || "Rasm orqali"}`;
-      fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: tgChatId, text: summaryMsg })
-      }).catch(() => {});
+      const t = parsed.tashxis || {};
+      const d = parsed.kompleks_dastur || {};
+
+      // 1. Agar mijoz rasm yuklagan bo'lsa, avval rasmni yuboramiz
+      if (imageBase64) {
+        try {
+          const imgBuffer = Buffer.from(imageBase64, "base64");
+          const formData = new FormData();
+          formData.append("chat_id", tgChatId);
+          formData.append("photo", new Blob([imgBuffer], { type: mimeType || "image/jpeg" }), "plant.jpg");
+          formData.append(
+            "caption",
+            `📸 ${clientName || "Mijoz"} (${clientPhone || "-"}) — ${t.ekin_turi || "Ekin"}: ${t.asosiy_muammo || "AI Diagnostika"}`.slice(0, 1000)
+          );
+          await fetch(`https://api.telegram.org/bot${tgToken}/sendPhoto`, {
+            method: "POST",
+            body: formData
+          });
+        } catch (photoErr) {
+          console.error("Telegram rasm yuborish xatosi:", photoErr);
+        }
+      }
+
+      // 2. To'liq diagnostika va tavsiyalar matnini tuzamiz
+      const belgilar = (t.kuzatilgan_belgilar || []).map(b => `  • ${b}`).join("\n");
+
+      const ugitlar = (d.ugitlash_va_suyuq_ozuqalar || [])
+        .map(u => `  ▸ ${u.bosqich || "Oziqlantirish"}:\n${(u.vositalar || []).map(v => `    - ${v}`).join("\n")}`)
+        .join("\n");
+
+      const himoya = (d.himoya_vositalari || [])
+        .map(h => `  ▸ ${h.turi || "Himoya"}:\n${(h.preparatlar || []).map(p => `    - ${p}`).join("\n")}`)
+        .join("\n");
+
+      const agro = (d.agrotexnik_usullar || []).map(a => `  ✓ ${a}`).join("\n");
+
+      const fullReport = [
+        `🌱 YANGI AI KOMPLEKS DIAGNOSTIKA`,
+        `👤 Mijoz: ${clientName || "-"}`,
+        `📞 Tel: ${clientPhone || "-"}`,
+        `📝 Mijoz izohi: ${prompt || "Faqat rasm yuborilgan"}`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `🌾 Ekin: ${t.ekin_turi || "-"}`,
+        `🏷 Toifa: ${t.muammo_toifasi || "-"}`,
+        `🔍 Asosiy tashxis: ${t.asosiy_muammo || "-"} ${t.lotincha_nomi ? `(${t.lotincha_nomi})` : ""}`,
+        ``,
+        `🔬 SABABLAR TAHLILI:`,
+        `${t.sabablar_tahlili || "-"}`,
+        belgilar ? `\n📋 KUZATILGAN BELGILAR:\n${belgilar}` : "",
+        ugitlar ? `\n🌿 1. MINERAL VA SUYUQ O'G'ITLAR:\n${ugitlar}` : "",
+        himoya ? `\n🛡️ 2. HIMOYA VOSITALARI:\n${himoya}` : "",
+        agro ? `\n🚜 3. AGROTEXNIK USULLAR:\n${agro}` : "",
+        d.uygunlashtirish_tartibi ? `\n⚖️ UYG'UNLASHTIRISH TARTIBI:\n${d.uygunlashtirish_tartibi}` : "",
+        d.agronom_xulosasi ? `\n👨‍🌾 AGRONOM XULOSASI:\n${d.agronom_xulosasi}` : ""
+      ].filter(Boolean).join("\n");
+
+      // Telegram 4096 belgilik limitidan oshib ketsa, bo'lib yuboramiz
+      const chunks = [];
+      for (let i = 0; i < fullReport.length; i += 3900) {
+        chunks.push(fullReport.slice(i, i + 3900));
+      }
+
+      for (const chunk of chunks) {
+        await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: tgChatId,
+            text: chunk
+          })
+        });
+      }
     }
 
     return res.status(200).json(parsed);
