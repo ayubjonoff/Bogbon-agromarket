@@ -2,70 +2,102 @@ let AGRO_NEWS_ITEMS = [];
 let NEWS_REGION_FILTER = 'all';
 let isNewsLoading = false;
 
-const DIRECT_RSS_SOURCES = [
-    {
-        name: 'World Agriculture (Google News)',
-        region: 'global',
-        rss: 'https://news.google.com/rss/search?q=agriculture+farming+crops+harvest&hl=en-US&gl=US&ceid=US:en',
-        img: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'
-    },
+const FALLBACK_XML_FEEDS = [
     {
         name: 'The Guardian • Farming',
         region: 'global',
-        rss: 'https://www.theguardian.com/environment/farming/rss',
-        img: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+        url: 'https://www.theguardian.com/environment/farming/rss',
+        img: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80',
+        agroFilter: false
     },
     {
-        name: 'AgFunderNews (AgTech)',
+        name: 'AgFunderNews (Global AgTech)',
         region: 'global',
-        rss: 'https://agfundernews.com/feed',
-        img: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80'
+        url: 'https://agfundernews.com/feed',
+        img: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80',
+        agroFilter: false
     },
     {
-        name: 'O‘zbekiston Agro-Xabarlar',
+        name: 'Modern Farmer',
+        region: 'global',
+        url: 'https://modernfarmer.com/feed/',
+        img: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80',
+        agroFilter: false
+    },
+    {
+        name: 'Kun.uz • O‘zbekiston',
         region: 'uz',
-        rss: 'https://news.google.com/rss/search?q=qishloq+xojaligi+fermer+bugdoy+sugorish&hl=uz&gl=UZ&ceid=UZ:uz',
-        img: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80'
+        url: 'https://kun.uz/news/rss',
+        img: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80',
+        agroFilter: true
     },
     {
-        name: 'Агроновости Мира и СНГ',
+        name: 'Gazeta.uz • O‘zbekiston',
+        region: 'uz',
+        url: 'https://www.gazeta.uz/oz/rss/',
+        img: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=80',
+        agroFilter: true
+    },
+    {
+        name: 'Agroinvestor.ru',
         region: 'ru',
-        rss: 'https://news.google.com/rss/search?q=сельское+хозяйство+урожай+удобрения&hl=ru&gl=RU&ceid=RU:ru',
-        img: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80'
+        url: 'https://www.agroinvestor.ru/rss/',
+        img: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80',
+        agroFilter: false
     }
 ];
 
-async function fetchViaBrowserRssFallback() {
-    const stripHtml = (s = '') => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    const promises = DIRECT_RSS_SOURCES.map(async (src) => {
+async function fetchXmlFallback() {
+    const agroRe = /(qishloq|fermer|dehqon|hosil|bug['‘’]doy|g['‘’]alla|paxta|sug['‘’]orish|o['‘’]g['‘’]it|urug['‘’]|bog['‘’]|issiqxona|suv|agro|meva|sabzavot)/i;
+    const strip = (s = '') => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+    const tasks = FALLBACK_XML_FEEDS.map(async (f) => {
         try {
-            const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.rss)}`;
-            const r = await fetch(apiUrl);
-            const j = await r.json();
-            if (j.status !== 'ok' || !Array.isArray(j.items)) return [];
-            return j.items.slice(0, 6).map((it, idx) => {
-                const ts = it.pubDate ? new Date(it.pubDate.replace(' ', 'T')).getTime() : Date.now() - idx * 60000;
-                const cleanDesc = stripHtml(it.description || it.content || it.title);
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(f.url)}&_=${Date.now()}`;
+            const r = await fetch(proxyUrl);
+            if (!r.ok) return [];
+            const text = await r.text();
+            const doc = new DOMParser().parseFromString(text, 'text/xml');
+            const nodes = Array.from(doc.querySelectorAll('item')).slice(0, 25);
+
+            const list = nodes.map((node, idx) => {
+                const title = strip(node.querySelector('title')?.textContent || '');
+                const link = strip(node.querySelector('link')?.textContent || '');
+                const pub = strip(node.querySelector('pubDate')?.textContent || '');
+                const desc = strip(node.querySelector('description')?.textContent || title);
+                const d = pub ? new Date(pub) : new Date();
+                const ts = isNaN(d.getTime()) ? Date.now() - idx * 60000 : d.getTime();
+                const media = node.getElementsByTagName('media:content')[0]?.getAttribute('url')
+                    || node.querySelector('enclosure')?.getAttribute('url');
+
                 return {
-                    id: `fb_${src.region}_${ts}_${idx}`,
-                    source: src.name,
-                    region: src.region,
-                    title: stripHtml(it.title),
-                    summary: cleanDesc.slice(0, 240) + (cleanDesc.length > 240 ? '...' : ''),
-                    fullText: cleanDesc,
-                    link: it.link,
-                    image: (it.thumbnail && it.thumbnail.startsWith('http')) ? it.thumbnail : src.img,
-                    publishedAt: new Date(isNaN(ts) ? Date.now() : ts).toISOString(),
-                    timestamp: isNaN(ts) ? Date.now() : ts
+                    id: `xml_${f.region}_${ts}_${idx}`,
+                    source: f.name,
+                    region: f.region,
+                    title,
+                    summary: desc.slice(0, 230) + (desc.length > 230 ? '...' : ''),
+                    fullText: desc,
+                    link,
+                    image: (media && media.startsWith('http')) ? media : f.img,
+                    publishedAt: new Date(ts).toISOString(),
+                    timestamp: ts
                 };
-            });
+            }).filter(x => x.title && x.link);
+
+            if (f.agroFilter) {
+                const filtered = list.filter(x => agroRe.test(`${x.title} ${x.summary}`));
+                return (filtered.length ? filtered : list).slice(0, 5);
+            }
+            return list.slice(0, 6);
         } catch {
             return [];
         }
     });
 
-    const merged = (await Promise.all(promises)).flat();
-    return merged.sort((a, b) => b.timestamp - a.timestamp).slice(0, 24);
+    return (await Promise.all(tasks))
+        .flat()
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, 28);
 }
 
 async function loadAgroNews(force = false) {
@@ -86,7 +118,7 @@ async function loadAgroNews(force = false) {
             <div class="col-span-full py-12 text-center space-y-3">
                 <i class="fa-solid fa-earth-americas fa-spin text-3xl text-[#FF6400]"></i>
                 <p class="text-sm font-extrabold text-slate-700">Jahon va O‘zbekiston agro-manbalaridan jonli yangiliklar yuklanmoqda...</p>
-                <p class="text-xs text-slate-500">Global Agriculture • The Guardian Farming • AgFunderNews • O‘zbekiston</p>
+                <p class="text-xs text-slate-500">The Guardian Farming • AgFunderNews • Modern Farmer • Kun.uz • Gazeta.uz</p>
             </div>
         `;
     }
@@ -104,7 +136,7 @@ async function loadAgroNews(force = false) {
         } catch {}
 
         if (!items.length) {
-            items = await fetchViaBrowserRssFallback();
+            items = await fetchXmlFallback();
         }
 
         if (items.length > 0) {
@@ -114,12 +146,12 @@ async function loadAgroNews(force = false) {
                 badge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-emerald-500 animate-pulse"></i> ${timeStr} (${AGRO_NEWS_ITEMS.length} ta)`;
             }
             if (force && typeof showToast === 'function') {
-                showToast(`Yangilandi: ${AGRO_NEWS_ITEMS.length} ta jonli agro-xabar yuklandi`);
+                showToast(`Yangilandi: ${AGRO_NEWS_ITEMS.length} ta so‘nggi agro-xabar`);
             }
         } else if (grid && !AGRO_NEWS_ITEMS.length) {
             grid.innerHTML = `
                 <div class="col-span-full py-10 text-center space-y-2">
-                    <p class="text-sm font-extrabold text-rose-600">Hozircha RSS manbalaridan javob kelmadi.</p>
+                    <p class="text-sm font-extrabold text-rose-600">Hozircha yangiliklar oqimidan javob kelmadi.</p>
                     <button type="button" onclick="loadAgroNews(true)" class="px-4 py-2 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold">Qayta urinib ko‘rish</button>
                 </div>
             `;
