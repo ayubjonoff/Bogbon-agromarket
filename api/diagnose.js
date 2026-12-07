@@ -1,175 +1,132 @@
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method === "OPTIONS") {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    return res.status(200).end();
+  }
+
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Faqat POST so'rovi qabul qilinadi" });
+  }
 
   try {
-    const { imageBase64, mimeType, prompt: userNote, clientName, clientPhone } = req.body;
-    const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-    const TG_TOKEN = process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN;
-    const TG_CHAT = process.env.TELEGRAM_CHAT_ID || process.env.CHAT_ID;
-    const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ujxpxxbbqptxqfkhxrmj.supabase.co';
-    const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (!GEMINI_API_KEY) {
-      return res.status(500).json({ error: 'GEMINI_API_KEY topilmadi' });
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: "Serverda GEMINI_API_KEY sozlanmagan" });
     }
 
-    // 1. Bog'bon Agromarket bazasidagi mavjud mahsulotlarni olish (agar Supabase kaliti bo'lsa)
-    let storeCatalogText = '';
-    if (SUPABASE_URL && SUPABASE_KEY) {
-      try {
-        const sbRes = await fetch(`${SUPABASE_URL}/rest/v1/products?select=name,category,active_ingredient,dosage,price&limit=180`, {
-          headers: {
-            apikey: SUPABASE_KEY,
-            Authorization: `Bearer ${SUPABASE_KEY}`
-          }
-        });
-        if (sbRes.ok) {
-          const items = await sbRes.json();
-          if (Array.isArray(items) && items.length > 0) {
-            storeCatalogText = items
-              .map(p => `- ${p.name} (${p.category || ''}${p.active_ingredient ? ', ta’sir etuvchi: ' + p.active_ingredient : ''}${p.dosage ? ', me’yor: ' + p.dosage : ''})`)
-              .join('\n');
-          }
-        }
-      } catch (e) {
-        console.error('Supabase catalog fetch skipped:', e.message);
-      }
-    }
+    const { prompt, imageBase64, mimeType, clientName, clientPhone, lang } = req.body || {};
+    const targetLang = lang === "ru" ? "rus tilida" : (lang === "en" ? "ingliz tilida" : "o'zbek tilida (lotin alifbosida)");
 
-    const catalogInstruction = storeCatalogText
-      ? `\nMUHIM SHART: Kimyoviy dorilar va o'g'itlarni tavsiya qilishda BIRINCHI NAVBATDA quyidagi "Bog'bon Agromarket" do'konida MAVJUD mahsulotlar ro'yxatidagi preparatlarni tanla va nomini aynan ro'yxatdagidek yoz:\n${storeCatalogText}\n`
-      : `\nMUHIM SHART: O'zbekiston bozorida va Bog'bon Agromarket do'konida keng tarqalgan samarali preparatlar (masalan: Vertimek, Oberon Rapid, Ortus, Envidor, Ridomil Gold, Topaz, Skor, Quadris, Antrakol, Previkur Enerji, Aktara, Enjio, Karatэ Zeon, Konfidor, Megafol, Isabion, Kristalon, NPK komplekslar) dan aniq nom va ta'sir etuvchi moddasi bilan tavsiya ber.\n`;
+    const systemInstruction = `
+Sen "Bog'bon Agromarket" (Samarqand, O'zbekiston) bosh agronomi va o'simliklar fiziologiyasi, agrokimyo hamda himoya bo'yicha ekspertisan.
+Vazifang: yuklangan rasm va/yoki dehqon yozgan tavsif asosida o'simlikdagi TO'LIQ MUAMMONI kompleks aniqlash.
 
-    const systemPrompt = `Sen Bog'bon Agromarket (Jomboy, Samarqand) bosh agronomisan. Yuklangan rasm va mijoz izohini chuqur tahlil qilib, fermerga to'liq, amaliy va batafsil agronomik xulosa ber.
-${catalogInstruction}
-Javobni FAQAT quyidagi JSON formatda o'zbek tilida qaytar:
+MUHIM QOIDALAR:
+1. Muammoni faqat kasallik yoki zararkunanda bilan cheklama! Quyidagi barcha ehtimollarni birgalikda tahlil qil:
+   - Patologik omillar (zamburug', bakteriya, virus kasalliklari)
+   - Entomologik omillar (zararkunandalar: oqkabutar, o'rgimchakkana, shira, trips, tunlam va b.)
+   - Agrokimyoviy omillar (makro va mikroelementlar yetishmovchiligi: N, P, K, Ca, Mg, Fe, Zn, B tanqisligi yoki ortiqchaligi)
+   - Abiotik va fiziologik omillar (suv tanqisligi yoki ortiqcha namlikdan ildiz bo'g'ilishi, tuproq sho'rlanishi/pH buzilishi, issiq/sovuq stress, quyosh kuyishi, pestitsid fitotoksikligi).
+2. Tavsiyalarda faqat kimyoviy dori yozma! Yechimni 4 ta bir-birini to'ldiruvchi yo'nalishda uyg'unlashtir:
+   - Mineral va suyuq o'g'itlar (masalan: Ammofos, Karbamid, Kaliy sulfat, Monokaliy fosfat MKP, Kalsiy nitrat, Magniy sulfat, NPK 20-20-20 / 13-40-13, xelat mikroelementlar)
+   - Suyuq biostimulyatorlar va aminokislotalar (masalan: Izabion, Aminomass, Star Extra, VECTIS PeZeNe — stressni yechish va immunitetni ko'tarish uchun)
+   - Kimyoviy yoki biologik himoya vositalari (faqat kasallik yoki zararkunanda tasdiqlanganda, aniq ta'sir etuvchi modda va sarf me'yori bilan)
+   - Agrotexnik usullar (sug'orish rejimini sozlash, tuproq yumshatish, issiqxona shamollatish/harorat nazorati, kasal barglarni olib tashlash, almashlab ekish).
+3. Javobni faqat ${targetLang} va qat'iy quyidagi JSON formatida qaytar (markdown \`\`\`json belgilarisiz sof JSON):
+
 {
   "tashxis": {
     "ekin_turi": "Aniqlangan ekin nomi",
-    "asosiy_muammo": "Kasallik yoki zararkunanda nomi",
-    "lotincha_nomi": "Ilmiy lotincha nomi",
-    "kasallik_haqida": "Kasallik yoki zararkunandaning rivojlanish sabablari, qanday sharoitda (harorat, namlik) ko'payishi va ekinga yetkazadigan zarari haqida 2-3 jumlalik tushuntirish",
+    "muammo_toifasi": "Masalan: Oziqa yetishmovchiligi + Zamburug' kasalligi / Abiotik stress",
+    "asosiy_muammo": "To'liq tashxis nomi",
+    "lotincha_nomi": "Ilmiy yoki xalqaro nomi (bo'lsa)",
+    "sabablar_tahlili": "Muammoning kelib chiqish sabablari (tuproq, ob-havo, oziqlanish va infeksiya omillari bog'liqligi)",
     "kuzatilgan_belgilar": ["1-belgi", "2-belgi", "3-belgi"]
   },
-  "kurash_choralari": {
-    "kimyoviy_ishlov": [
+  "kompleks_dastur": {
+    "ugitlash_va_suyuq_ozuqalar": [
       {
-        "turi": "Preparat guruhi (masalan: Akaritsid / Fungitsid / Insektitsid / Biostimulyator)",
-        "preparatlar": [
-          "Preparat nomi (ta'sir etuvchi moddasi) — 10 l suvga va 1 gektarga sarf me'yori, qo'llash tartibi"
-        ]
+        "bosqich": "Masalan: Ildizdan oziqlantirish (Fertigatsiya) yoki Bargdan purkash",
+        "vositalar": ["Preparat/o'g'it nomi, tarkibi, dozasi (masalan: Monokaliy fosfat 2-3 kg/ga + Izabion 1.5 l/ga) va qo'llash tartibi"]
+      }
+    ],
+    "himoya_vositalari": [
+      {
+        "turi": "Fungitsid / Insektitsid / Akaritsid / Biopreparat (agar zarur bo'lmasa: Kimyoviy ishlov talab etilmaydi)",
+        "preparatlar": ["Ta'sir etuvchi modda, Bog'bon Agromarket preparati va 100 l suv / 1 ga sarf me'yori"]
       }
     ],
     "agrotexnik_usullar": [
-      "1-agrotexnik tadbir (sug'orish rejimi, shamollatish, zararlangan barg/novdalarni olib tashlash, almashlab ekish va h.k.)",
-      "2-agrotexnik tadbir",
-      "3-agrotexnik tadbir"
+      "1-amaliy agrotexnik tadbir (sug'orish, harorat, tuproq parvarishi)",
+      "2-amaliy agrotexnik tadbir"
     ],
-    "oziqlantirish_va_immunitet": "O'simlik immunitetini tiklash uchun ildizdan va bargdan beriladigan mineral/mikroo'g'itlar va aminokislotalar rejasi",
-    "agronom_tavsiyasi": "Takroriy ishlov muddati (necha kundan keyin), purkash vaqti, aralashtirish qoidalari va xavfsizlik bo'yicha yakuniy maslahat"
+    "uygunlashtirish_tartibi": "O'g'it, suyuq ozuqa va himoya vositalarini qaysi ketma-ketlikda va necha kun oraliq bilan qo'llash rejasi (bak aralashmasi mosligi haqida eslatma bilan)",
+    "agronom_xulosasi": "Javlon Kamolov nomidan qisqa, aniq yakuniy tavsiya"
   }
 }
-Mijoz izohi: ${userNote || 'Kiritilmagan'}`;
+`;
 
-    const parts = [{ text: systemPrompt }];
-    if (imageBase64) {
-      parts.push({ inline_data: { mime_type: mimeType || 'image/jpeg', data: imageBase64 } });
+    const parts = [];
+    if (prompt) {
+      parts.push({ text: `Dehqon izohi: ${prompt}` });
+    } else {
+      parts.push({ text: "Ushbu o'simlik rasmini to'liq kompleks tahlil qiling (kasallik, zararkunanda, oziqa yetishmovchiligi va stress omillari)." });
     }
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`,
+    if (imageBase64) {
+      parts.push({
+        inlineData: {
+          mimeType: mimeType || "image/jpeg",
+          data: imageBase64
+        }
+      });
+    }
+
+    const geminiResp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
       {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts }],
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts }],
           generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.3
+            temperature: 0.3,
+            responseMimeType: "application/json"
           }
         })
       }
     );
 
-    const geminiData = await geminiRes.json();
-    if (!geminiRes.ok) {
-      return res.status(500).json({ error: geminiData?.error?.message || 'Gemini API xatosi' });
+    const geminiData = await geminiResp.json();
+    if (!geminiResp.ok) {
+      return res.status(geminiResp.status).json({
+        error: geminiData?.error?.message || "Gemini API xatosi"
+      });
     }
 
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    const parsed = JSON.parse(rawText);
+    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const cleanJson = rawText.replace(/```json|```/gi, "").trim();
+    const parsed = JSON.parse(cleanJson);
 
-    // Telegramga to'liq hisobot va rasmni PARALLEL yuborish
-    if (TG_TOKEN && TG_CHAT) {
-      const t = parsed.tashxis || {};
-      const k = parsed.kurash_choralari || {};
-
-      const meds = (k.kimyoviy_ishlov || [])
-        .map(g => `<b>${g.turi}:</b>\n` + (g.preparatlar || []).map(p => `  • ${p}`).join('\n'))
-        .join('\n');
-
-      const agroSteps = (k.agrotexnik_usullar || [])
-        .map(s => `  • ${s}`)
-        .join('\n');
-
-      const googleImgLink = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent((t.lotincha_nomi || t.asosiy_muammo || '') + ' plant disease')}`;
-
-      const fullReport = [
-        `🌿 <b>YANGI BATAFSIL AI TASHXIS — Bog‘bon Agromarket</b>`,
-        ``,
-        `👤 <b>Mijoz:</b> ${clientName || '—'}`,
-        `📞 <b>Telefon:</b> ${clientPhone || '—'}`,
-        `🌱 <b>Ekin:</b> ${t.ekin_turi || '—'}`,
-        `⚠️ <b>Tashxis:</b> ${t.asosiy_muammo || '—'} <i>(${t.lotincha_nomi || ''})</i>`,
-        `📖 <b>Tavsif:</b> ${t.kasallik_haqida || '—'}`,
-        `📝 <b>Mijoz izohi:</b> ${userNote || 'Yo‘q'}`,
-        ``,
-        `🧪 <b>Kimyoviy kurash (Bog‘bon preparatlari):</b>`,
-        meds || '—',
-        ``,
-        `🚜 <b>Agrotexnik tadbirlar:</b>`,
-        agroSteps || '—',
-        ``,
-        `💧 <b>Oziqlantirish va immunitet:</b> ${k.oziqlantirish_va_immunitet || '—'}`,
-        `👨‍🌾 <b>Agronom xulosasi:</b> ${k.agronom_tavsiyasi || '—'}`,
-        `🖼️ <a href="${googleImgLink}">Kasallik rasmlarini internetda ko‘rish</a>`
-      ].join('\n');
-
-      const tgTasks = [
-        fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: TG_CHAT,
-            text: fullReport.slice(0, 4000),
-            parse_mode: 'HTML',
-            disable_web_page_preview: true
-          })
-        })
-      ];
-
-      if (imageBase64) {
-        const imgBuffer = Buffer.from(imageBase64, 'base64');
-        const formData = new FormData();
-        formData.append('chat_id', TG_CHAT);
-        formData.append('photo', new Blob([imgBuffer], { type: mimeType || 'image/jpeg' }), 'plant.jpg');
-        formData.append('caption', `📸 <b>${clientName || 'Mijoz'}</b> (${clientPhone || 'raqamsiz'}) — ${t.asosiy_muammo || ''}`);
-        formData.append('parse_mode', 'HTML');
-
-        tgTasks.push(
-          fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendPhoto`, {
-            method: 'POST',
-            body: formData
-          })
-        );
-      }
-
-      await Promise.allSettled(tgTasks);
+    // Telegramga avtomatik xabarnoma yuborish (sozlangan bo'lsa)
+    const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+    const tgChatId = process.env.TELEGRAM_CHAT_ID;
+    if (tgToken && tgChatId) {
+      const diagTitle = parsed?.tashxis?.asosiy_muammo || "AI Diagnostika";
+      const cropTitle = parsed?.tashxis?.ekin_turi || "Ekin";
+      const summaryMsg = `🌱 Yangi AI Kompleks Diagnostika!\n👤 Mijoz: ${clientName || "-"}\n📞 Tel: ${clientPhone || "-"}\n🌾 Ekin: ${cropTitle}\n🔍 Tashxis: ${diagTitle}\n📝 Izoh: ${prompt || "Rasm orqali"}`;
+      fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: tgChatId, text: summaryMsg })
+      }).catch(() => {});
     }
 
     return res.status(200).json(parsed);
   } catch (err) {
-    console.error('Diagnose error:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: err.message || "Server ichki xatosi" });
   }
 }
