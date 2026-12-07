@@ -2,6 +2,72 @@ let AGRO_NEWS_ITEMS = [];
 let NEWS_REGION_FILTER = 'all';
 let isNewsLoading = false;
 
+const DIRECT_RSS_SOURCES = [
+    {
+        name: 'World Agriculture (Google News)',
+        region: 'global',
+        rss: 'https://news.google.com/rss/search?q=agriculture+farming+crops+harvest&hl=en-US&gl=US&ceid=US:en',
+        img: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        name: 'The Guardian • Farming',
+        region: 'global',
+        rss: 'https://www.theguardian.com/environment/farming/rss',
+        img: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        name: 'AgFunderNews (AgTech)',
+        region: 'global',
+        rss: 'https://agfundernews.com/feed',
+        img: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        name: 'O‘zbekiston Agro-Xabarlar',
+        region: 'uz',
+        rss: 'https://news.google.com/rss/search?q=qishloq+xojaligi+fermer+bugdoy+sugorish&hl=uz&gl=UZ&ceid=UZ:uz',
+        img: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        name: 'Агроновости Мира и СНГ',
+        region: 'ru',
+        rss: 'https://news.google.com/rss/search?q=сельское+хозяйство+урожай+удобрения&hl=ru&gl=RU&ceid=RU:ru',
+        img: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80'
+    }
+];
+
+async function fetchViaBrowserRssFallback() {
+    const stripHtml = (s = '') => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const promises = DIRECT_RSS_SOURCES.map(async (src) => {
+        try {
+            const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.rss)}`;
+            const r = await fetch(apiUrl);
+            const j = await r.json();
+            if (j.status !== 'ok' || !Array.isArray(j.items)) return [];
+            return j.items.slice(0, 6).map((it, idx) => {
+                const ts = it.pubDate ? new Date(it.pubDate.replace(' ', 'T')).getTime() : Date.now() - idx * 60000;
+                const cleanDesc = stripHtml(it.description || it.content || it.title);
+                return {
+                    id: `fb_${src.region}_${ts}_${idx}`,
+                    source: src.name,
+                    region: src.region,
+                    title: stripHtml(it.title),
+                    summary: cleanDesc.slice(0, 240) + (cleanDesc.length > 240 ? '...' : ''),
+                    fullText: cleanDesc,
+                    link: it.link,
+                    image: (it.thumbnail && it.thumbnail.startsWith('http')) ? it.thumbnail : src.img,
+                    publishedAt: new Date(isNaN(ts) ? Date.now() : ts).toISOString(),
+                    timestamp: isNaN(ts) ? Date.now() : ts
+                };
+            });
+        } catch {
+            return [];
+        }
+    });
+
+    const merged = (await Promise.all(promises)).flat();
+    return merged.sort((a, b) => b.timestamp - a.timestamp).slice(0, 24);
+}
+
 async function loadAgroNews(force = false) {
     if (isNewsLoading) return;
     isNewsLoading = true;
@@ -20,41 +86,41 @@ async function loadAgroNews(force = false) {
             <div class="col-span-full py-12 text-center space-y-3">
                 <i class="fa-solid fa-earth-americas fa-spin text-3xl text-[#FF6400]"></i>
                 <p class="text-sm font-extrabold text-slate-700">Jahon va O‘zbekiston agro-manbalaridan jonli yangiliklar yuklanmoqda...</p>
-                <p class="text-xs text-slate-500">FAO • World Grain • Agriculture.com • AgFunderNews • O‘zbekiston</p>
+                <p class="text-xs text-slate-500">Global Agriculture • The Guardian Farming • AgFunderNews • O‘zbekiston</p>
             </div>
         `;
     }
 
     try {
-        const res = await fetch(`/api/news?t=${Date.now()}`, {
-            cache: 'no-store',
-            headers: { 'Cache-Control': 'no-cache' }
-        });
-        const data = await res.json();
+        let items = [];
+        try {
+            const res = await fetch(`/api/news?t=${Date.now()}`, { cache: 'no-store' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.ok && Array.isArray(data.items) && data.items.length > 0) {
+                    items = data.items;
+                }
+            }
+        } catch {}
 
-        if (data.ok && Array.isArray(data.items) && data.items.length > 0) {
-            AGRO_NEWS_ITEMS = data.items;
+        if (!items.length) {
+            items = await fetchViaBrowserRssFallback();
+        }
+
+        if (items.length > 0) {
+            AGRO_NEWS_ITEMS = items;
             const timeStr = new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             if (badge) {
                 badge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-emerald-500 animate-pulse"></i> ${timeStr} (${AGRO_NEWS_ITEMS.length} ta)`;
             }
             if (force && typeof showToast === 'function') {
-                showToast(`Yangilandi: ${AGRO_NEWS_ITEMS.length} ta so‘nggi agro-xabar yuklandi`);
+                showToast(`Yangilandi: ${AGRO_NEWS_ITEMS.length} ta jonli agro-xabar yuklandi`);
             }
         } else if (grid && !AGRO_NEWS_ITEMS.length) {
             grid.innerHTML = `
                 <div class="col-span-full py-10 text-center space-y-2">
                     <p class="text-sm font-extrabold text-rose-600">Hozircha RSS manbalaridan javob kelmadi.</p>
                     <button type="button" onclick="loadAgroNews(true)" class="px-4 py-2 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold">Qayta urinib ko‘rish</button>
-                </div>
-            `;
-        }
-    } catch (err) {
-        if (grid && !AGRO_NEWS_ITEMS.length) {
-            grid.innerHTML = `
-                <div class="col-span-full py-10 text-center space-y-2">
-                    <p class="text-sm font-extrabold text-rose-600">Tarmoq xatoligi: yangiliklarni yuklab bo‘lmadi.</p>
-                    <button type="button" onclick="loadAgroNews(true)" class="px-4 py-2 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold">Qayta yuklash</button>
                 </div>
             `;
         }
@@ -111,7 +177,7 @@ function renderAgroNews() {
             <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between group">
                 <div>
                     <div class="relative h-40 bg-slate-900 overflow-hidden">
-                        <img src="${item.image}" alt="${item.title.replace(/"/g, '&quot;')}" onerror="this.src='https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <img src="${item.image}" alt="" onerror="this.src='https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                         <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                             ${regionBadge}
                             <span class="px-2 py-0.5 rounded-md bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-sm">${item.source}</span>
