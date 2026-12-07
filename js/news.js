@@ -111,10 +111,17 @@ function closeNewsModal() {
     document.getElementById('newsDetailModal')?.classList.add('hidden');
 }
 
-function scrollToNewsSection(e) {
+function openNewsListModal(e) {
     if (e) e.preventDefault();
-    switchMainView('home');
-    setTimeout(() => {
-        document.getElementById('yangiliklar-section')?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
+    const modal = document.getElementById('newsListModal');
+    if (modal) modal.classList.remove('hidden');
+    if (!AGRO_NEWS_ITEMS.length) {
+        loadAgroNews(true);
+    } else {
+        renderAgroNews();
+    }
+}
+
+function closeNewsListModal() {
+    document.getElementById('newsListModal')?.classList.add('hidden');
 }
