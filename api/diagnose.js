@@ -1,5 +1,57 @@
 import { getRelevantKnowledgeBase } from "./knowledge-base.js";
 
+async function fetchBogbonCatalogFromSupabase() {
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    return "";
+  }
+
+  const candidateTables = ["products", "catalog", "mahsulotlar", "items"];
+
+  for (const table of candidateTables) {
+    try {
+      const resp = await fetch(
+        `${supabaseUrl.replace(/\/$/, "")}/rest/v1/${table}?select=*&limit=300`,
+        {
+          headers: {
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+
+      if (!resp.ok) continue;
+      const rows = await resp.json();
+      if (!Array.isArray(rows) || rows.length === 0) continue;
+
+      return rows
+        .map((p) => {
+          const name = p.name || p.title || p.nomi || p.product_name || "";
+          if (!name) return null;
+          const cat = p.category || p.kategoriya || p.type || p.turi || "";
+          const active = p.active_ingredient || p.tarkibi || p.formula || p.substance || "";
+          const dose = p.dosage || p.doza || p.norma || p.application_rate || "";
+          const desc = p.description || p.tavsif || p.usage || "";
+          const stock = p.in_stock === false || p.stock === 0 ? " (omborda tugagan)" : "";
+
+          return `• ${name}${cat ? ` [${cat}]` : ""}${active ? ` — Tarkibi: ${active}` : ""}${dose ? ` | Doza: ${dose}` : ""}${desc ? ` | Izoh: ${String(desc).slice(0, 120)}` : ""}${stock}`;
+        })
+        .filter(Boolean)
+        .join("\n");
+    } catch (e) {
+      // Keyingi jadval nomini tekshiradi
+    }
+  }
+
+  return "";
+}
+
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -26,7 +78,11 @@ export default async function handler(req, res) {
         ? "ingliz tilida"
         : "o'zbek tilida (lotin alifbosida)";
 
-    const relevantKB = getRelevantKnowledgeBase(prompt);
+    const [relevantKB, bogbonCatalogText] = await Promise.all([
+      Promise.resolve(getRelevantKnowledgeBase(prompt)),
+      fetchBogbonCatalogFromSupabase()
+    ]);
+
     const kbCompactText = relevantKB
       .map(
         (r) =>
@@ -34,9 +90,25 @@ export default async function handler(req, res) {
       )
       .join("\n");
 
+    const catalogInstruction = bogbonCatalogText
+      ? `
+BOG'BON AGROMARKET OMBRIDAGI MAVJUD PREPARAT VA O'G'ITLAR KATALOGI:
+${bogbonCatalogText}
+
+MAHSULOT TAVSIYA QILISH QOIDASI (JUDA MUHIM):
+- "himoya_vositalari" va "ugitlash_va_suyuq_ozuqalar" bo'limlarida BIRINCHI NAVBATDA yuqoridagi "BOG'BON AGROMARKET KATALOGI" dagi aniq savdo nomli preparat va o'g'itlarni tanlab tavsiya qil!
+- Har bir tavsiya qilingan mahsulot yonida uning savdo nomi (masalan, "Bog'bon Agromarket: [Mahsulot nomi]"), ta'sir etuvchi moddasi / tarkibi va qo'llash dozasini yoz.
+- Agar muammo uchun aynan mos preparat katalogda topilmasa, avval kerakli ta'sir etuvchi moddani ko'rsatib, katalogdagi eng yaqin muqobil Bog'bon mahsulotini taklif qil.
+- "(omborda tugagan)" deb belgilangan mahsulotlarni tavsiya qilma, o'rniga katalogdagi mavjud muqobilini ber.
+`
+      : `
+MAHSULOT TAVSIYA QILISH QOIDASI:
+- Himoya vositalari va o'g'itlar bo'limida ta'sir etuvchi moddalar (FRAC/IRAC) va NPK/mikroelement formulalari bilan birga "Bog'bon Agromarket assortimentidan tanlanadi" deb aniq doza va qo'llash tartibini ko'rsat.
+`;
+
     const systemInstruction = `
-Sen "Bog'bon Agromarket" (Samarqand, O'zbekiston) tajribali bosh agronomi va fitopatolog-agrokimyogar ekspertisan.
-Senda Bog'bon Agromarketning rasmiy 199 ta muammodan iborat AGRONOMIK DIAGNOSTIKA BAZASI mavjud.
+Sen "Bog'bon Agromarket" (Jomboy, Samarqand, O'zbekiston) tajribali bosh agronomi va fitopatolog-agrokimyogar ekspertisan.
+Senda Bog'bon Agromarketning rasmiy 199 ta muammodan iborat AGRONOMIK DIAGNOSTIKA BAZASI hamda do'konning mahsulotlar katalogi mavjud.
 
 ISHLASH TARTIBI (IKKI BOSQICHLI AQLLI TIZIM):
 1-BOSQICH (BAZA BILAN SOLISHTIRISH):
@@ -47,10 +119,12 @@ ISHLASH TARTIBI (IKKI BOSQICHLI AQLLI TIZIM):
 - Agar rasm yoki izoh bazadagi ro'yxatga kirmasa (yoki noyob holat bo'lsa), o'z ilmiy-agronomik biliming asosida mustaqil differensial diagnostika qil va "baza_manbasi": "Gemini AI mustaqil tahlili" deb ko'rsat.
 
 MUVOZANATLI DIFFERENSIAL DIAGNOSTIKA QOIDALARI:
-- Zamburug' yoki bakterial kasallik bo'lsa (asimmetrik dog'lar, halqalar, mog'or, chirish): uni "ozuqa yetishmovchiligi" bilan aralashtirma. Avval tegishli fungitsid/bakteritsid va agrotexnikani yoz; o'g'it qismida esa kasallik paytida azot (N) ni to'xtatishni va faqat immunitetni tiklovchi K/P yoki aminokislotani qo'shimcha yordam sifatida ber.
-- Zararkunanda bo'lsa (teshiklar, kemirilish, o'rgimchak ipi, so'rilish): entomologik muammo sifatida aniq insektitsid/akaritsid va biologik usulni ber.
-- Sof ozuqa yetishmovchiligi yoki tuproq-suv muammosi bo'lsa: keraksiz kimyoviy zahar yozma ("Kimyoviy zahar talab etilmaydi"), asosiy urg'uni yetishmayotgan elementli o'g'it, tuproq-suv melioratsiyasi va agrotexnikaga qarat.
-- Virus kasalliklari (TYLCV, TMV, TSWV va b.) bo'lsa: davolovchi kimyoviy dori yo'qligini ochiq ayt, kasal o'simlikni chiqarish, sanitariya va tashuvchi hasharot (vektor) nazoratini yoz.
+- Zamburug' yoki bakterial kasallik bo'lsa (asimmetrik dog'lar, halqalar, mog'or, chirish): uni "ozuqa yetishmovchiligi" bilan aralashtirma. Avval Bog'bon katalogidagi tegishli fungitsid/bakteritsid va agrotexnikani yoz; o'g'it qismida esa kasallik paytida azot (N) ni to'xtatishni va faqat immunitetni tiklovchi K/P yoki aminokislotali Bog'bon mahsulotini qo'shimcha yordam sifatida ber.
+- Zararkunanda bo'lsa (teshiklar, kemirilish, o'rgimchak ipi, so'rilish): entomologik muammo sifatida Bog'bon katalogidagi aniq insektitsid/akaritsid va biologik usulni ber.
+- Sof ozuqa yetishmovchiligi yoki tuproq-suv muammosi bo'lsa: keraksiz kimyoviy zahar yozma ("Kimyoviy zahar talab etilmaydi"), asosiy urg'uni Bog'bon katalogidagi yetishmayotgan elementli o'g'it, suvda eruvchan NPK/xelatlar va agrotexnikaga qarat.
+- Virus kasalliklari (TYLCV, TMV, TSWV va b.) bo'lsa: davolovchi kimyoviy dori yo'qligini ochiq ayt, kasal o'simlikni chiqarish, sanitariya va tashuvchi hasharot (vektor) ga qarshi Bog'bon katalogidagi insektitsidni yoz.
+
+${catalogInstruction}
 
 AGRONOMIK DIAGNOSTIKA BAZASI:
 ${kbCompactText}
@@ -70,13 +144,13 @@ Javobni faqat ${targetLang} va qat'iy quyidagi JSON formatida qaytar (markdown \
     "himoya_vositalari": [
       {
         "turi": "Fungitsid / Insektitsid / Akaritsid / Biopreparat (yoki Kimyoviy zahar talab etilmaydi)",
-        "preparatlar": ["Boshqarish / kurash yo'nalishi, ta'sir etuvchi modda (FRAC/IRAC almashinuvi) va qo'llash qoidasi"]
+        "preparatlar": ["Bog'bon Agromarket preparati nomi, ta'sir etuvchi moddasi (FRAC/IRAC) va qo'llash dozasi"]
       }
     ],
     "ugitlash_va_suyuq_ozuqalar": [
       {
         "bosqich": "Oziqlantirish va immunitetni tiklash rejasi",
-        "vositalar": ["Mineral/suyuq o'g'it yoki biostimulyator tavsiyasi (kasalliklarda N ni cheklash eslatmasi bilan)"]
+        "vositalar": ["Bog'bon Agromarket mineral/suyuq o'g'iti yoki biostimulyatori nomi, tarkibi va dozasi"]
       }
     ],
     "agrotexnik_usullar": [
@@ -84,7 +158,7 @@ Javobni faqat ${targetLang} va qat'iy quyidagi JSON formatida qaytar (markdown \
       "Oldini olish va agrotexnik tadbir 2"
     ],
     "uygunlashtirish_tartibi": "Preparatlar va agrotexnik choralarni qo'llash ketma-ketligi",
-    "agronom_xulosasi": "Agronom Javlon Kamolov nomidan aniq yakuniy tavsiya"
+    "agronom_xulosasi": "Agronom Javlon Kamolov nomidan Bog'bon Agromarket mahsulotlari asosidagi yakuniy tavsiya"
   }
 }
 `;
@@ -94,7 +168,7 @@ Javobni faqat ${targetLang} va qat'iy quyidagi JSON formatida qaytar (markdown \
       parts.push({ text: `Dehqon izohi: ${prompt}` });
     } else {
       parts.push({
-        text: "Ushbu o'simlik rasmini Bog'bon Agromarket diagnostika bazasi asosida differensial tahlil qiling."
+        text: "Ushbu o'simlik rasmini Bog'bon Agromarket diagnostika bazasi va do'kon katalogi asosida differensial tahlil qiling."
       });
     }
 
@@ -193,8 +267,8 @@ Javobni faqat ${targetLang} va qat'iy quyidagi JSON formatida qaytar (markdown \
         `🔬 DIAGNOSTIKA TAHLILI:`,
         `${t.sabablar_tahlili || "-"}`,
         belgilar ? `\n📋 KUZATILGAN BELGILAR:\n${belgilar}` : "",
-        himoya ? `\n🛡️ 1. HIMOYA VOSITALARI:\n${himoya}` : "",
-        ugitlar ? `\n🌿 2. O'G'ITLASH VA QO'SHIMCHA OZUQA:\n${ugitlar}` : "",
+        himoya ? `\n🛡️ 1. HIMOYA VOSITALARI (BOG'BON):\n${himoya}` : "",
+        ugitlar ? `\n🌿 2. O'G'ITLASH VA QO'SHIMCHA OZUQA (BOG'BON):\n${ugitlar}` : "",
         agro ? `\n🚜 3. AGROTEXNIK USULLAR:\n${agro}` : "",
         d.uygunlashtirish_tartibi ? `\n⚖️ QO'LLASH TARTIBI:\n${d.uygunlashtirish_tartibi}` : "",
         d.agronom_xulosasi ? `\n👨‍🌾 AGRONOM XULOSASI:\n${d.agronom_xulosasi}` : ""
