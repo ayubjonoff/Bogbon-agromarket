@@ -387,6 +387,7 @@ function setLanguage(lang) {
     renderCatalogCategories();
     renderCatalogGrid();
     renderCartDrawer();
+    if (typeof renderAgroNews === 'function') renderAgroNews();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -396,6 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncCartBadges();
     initBogbonMap();
     syncProductsFromSupabase(false);
+    if (typeof loadAgroNews === 'function') loadAgroNews();
     const searchInput = document.getElementById('catalogSearchInput');
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
@@ -405,6 +407,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
 window.addEventListener('load', () => {
     setTimeout(initBogbonMap, 350);
 });
