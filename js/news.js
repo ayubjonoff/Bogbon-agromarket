@@ -1,5 +1,4 @@
 let AGRO_NEWS_ITEMS = [];
-let NEWS_REGION_FILTER = 'all';
 let isNewsLoading = false;
 
 const UZ_CURATED_NEWS = [
@@ -125,68 +124,63 @@ const UZ_CURATED_NEWS = [
     }
 ];
 
-const FALLBACK_XML_FEEDS = [
+const STRICT_AGRO_REGEX = /(fermer|dehqon|qishloq\s*xo['‘’]jalig|agrosanoat|agroklaster|bug['‘’]doy|g['‘’]alla|paxta|sholi|sug['‘’]orish|tomchilatib|yomg['‘’]irlatib|mineral\s*o['‘’]g['‘’]it|selitra|ammofos|karbamid|urug['‘’]chilik|elita\s*urug['‘’]|issiqxona|bog['‘’]dorchilik|uzumchilik|meva-sabzavot|poliz|chorvachilik|pillachilik|hosildorlik|yer\s*melioratsiya|lazerli\s*tekislash|agrosug['‘’]urta)/i;
+
+const UZ_XML_FEEDS = [
     {
-        name: 'The Guardian • Farming',
-        region: 'global',
-        url: 'https://www.theguardian.com/environment/farming/rss',
-        img: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+        name: 'Kun.uz • Qishloq xo‘jaligi',
+        url: 'https://kun.uz/news/rss',
+        img: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80'
     },
     {
-        name: 'AgFunderNews (Global AgTech)',
-        region: 'global',
-        url: 'https://agfundernews.com/feed',
-        img: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80'
+        name: 'Gazeta.uz • Agrosanoat',
+        url: 'https://www.gazeta.uz/oz/rss/',
+        img: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=80'
     },
     {
-        name: 'Modern Farmer',
-        region: 'global',
-        url: 'https://modernfarmer.com/feed/',
+        name: 'Daryo.uz • Fermer va Dehqon',
+        url: 'https://daryo.uz/feed/',
         img: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'
-    },
-    {
-        name: 'Agroinvestor.ru',
-        region: 'ru',
-        url: 'https://www.agroinvestor.ru/rss/',
-        img: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80'
     }
 ];
 
-async function fetchXmlFallback() {
+async function fetchUzXmlFallback() {
     const strip = (s = '') => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-    const tasks = FALLBACK_XML_FEEDS.map(async (f) => {
+    const tasks = UZ_XML_FEEDS.map(async (f) => {
         try {
             const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(f.url)}&_=${Date.now()}`;
             const r = await fetch(proxyUrl);
             if (!r.ok) return [];
             const text = await r.text();
             const doc = new DOMParser().parseFromString(text, 'text/xml');
-            const nodes = Array.from(doc.querySelectorAll('item')).slice(0, 8);
+            const nodes = Array.from(doc.querySelectorAll('item')).slice(0, 50);
 
-            return nodes.map((node, idx) => {
-                const title = strip(node.querySelector('title')?.textContent || '');
-                const link = strip(node.querySelector('link')?.textContent || '');
-                const pub = strip(node.querySelector('pubDate')?.textContent || '');
-                const desc = strip(node.querySelector('description')?.textContent || title);
-                const d = pub ? new Date(pub) : new Date();
-                const ts = isNaN(d.getTime()) ? Date.now() - idx * 60000 : d.getTime();
-                const media = node.getElementsByTagName('media:content')[0]?.getAttribute('url')
-                    || node.querySelector('enclosure')?.getAttribute('url');
+            return nodes
+                .map((node, idx) => {
+                    const title = strip(node.querySelector('title')?.textContent || '');
+                    const link = strip(node.querySelector('link')?.textContent || '');
+                    const pub = strip(node.querySelector('pubDate')?.textContent || '');
+                    const desc = strip(node.querySelector('description')?.textContent || title);
+                    const d = pub ? new Date(pub) : new Date();
+                    const ts = isNaN(d.getTime()) ? Date.now() - idx * 60000 : d.getTime();
+                    const media = node.getElementsByTagName('media:content')[0]?.getAttribute('url')
+                        || node.querySelector('enclosure')?.getAttribute('url');
 
-                return {
-                    id: `xml_${f.region}_${ts}_${idx}`,
-                    source: f.name,
-                    region: f.region,
-                    title,
-                    summary: desc.slice(0, 230) + (desc.length > 230 ? '...' : ''),
-                    fullText: desc,
-                    link,
-                    image: (media && media.startsWith('http')) ? media : f.img,
-                    publishedAt: new Date(ts).toISOString(),
-                    timestamp: ts
-                };
-            }).filter(x => x.title && x.link);
+                    return {
+                        id: `uz_xml_${ts}_${idx}`,
+                        source: f.name,
+                        region: 'uz',
+                        title,
+                        summary: desc.slice(0, 230) + (desc.length > 230 ? '...' : ''),
+                        fullText: desc,
+                        link,
+                        image: (media && media.startsWith('http')) ? media : f.img,
+                        publishedAt: new Date(ts).toISOString(),
+                        timestamp: ts
+                    };
+                })
+                .filter(x => x.title && x.link && STRICT_AGRO_REGEX.test(`${x.title} ${x.summary}`));
         } catch {
             return [];
         }
@@ -211,8 +205,8 @@ async function loadAgroNews(force = false) {
     if (grid && (!AGRO_NEWS_ITEMS.length || force)) {
         grid.innerHTML = `
             <div class="col-span-full py-12 text-center space-y-3">
-                <i class="fa-solid fa-earth-americas fa-spin text-3xl text-[#FF6400]"></i>
-                <p class="text-sm font-extrabold text-slate-700">Jahon va O‘zbekiston agro-manbalaridan yangiliklar yuklanmoqda...</p>
+                <i class="fa-solid fa-wheat-awn fa-bounce text-3xl text-[#FF6400]"></i>
+                <p class="text-sm font-extrabold text-slate-700">O‘zbekiston qishloq xo‘jaligi yangiliklari yuklanmoqda...</p>
             </div>
         `;
     }
@@ -223,19 +217,20 @@ async function loadAgroNews(force = false) {
             const res = await fetch(`/api/news?t=${Date.now()}`, { cache: 'no-store' });
             if (res.ok) {
                 const data = await res.json();
-                if (data.ok && Array.isArray(data.items) && data.items.length > 0) {
-                    remoteItems = data.items;
+                if (data.ok && Array.isArray(data.items)) {
+                    remoteItems = data.items.filter(x => STRICT_AGRO_REGEX.test(`${x.title} ${x.summary || ''}`));
                 }
             }
         } catch {}
 
         if (!remoteItems.length) {
-            remoteItems = await fetchXmlFallback();
+            remoteItems = await fetchUzXmlFallback();
         }
 
         const seen = new Set();
-        const combined = [...UZ_CURATED_NEWS, ...remoteItems]
+        const combined = [...remoteItems, ...UZ_CURATED_NEWS]
             .filter(item => {
+                if (!STRICT_AGRO_REGEX.test(`${item.title} ${item.summary || ''}`)) return false;
                 const key = item.title.toLowerCase().slice(0, 55);
                 if (seen.has(key)) return false;
                 seen.add(key);
@@ -250,7 +245,7 @@ async function loadAgroNews(force = false) {
             badge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-emerald-500 animate-pulse"></i> ${timeStr} (${AGRO_NEWS_ITEMS.length} ta)`;
         }
         if (force && typeof showToast === 'function') {
-            showToast(`Yangilandi: ${AGRO_NEWS_ITEMS.length} ta agro-yangilik`);
+            showToast(`Yangilandi: ${AGRO_NEWS_ITEMS.length} ta O‘zbekiston agro-yangiligi`);
         }
     } finally {
         isNewsLoading = false;
@@ -262,45 +257,19 @@ async function loadAgroNews(force = false) {
     }
 }
 
-function setNewsRegionFilter(region) {
-    NEWS_REGION_FILTER = region;
-    ['all', 'global', 'uz', 'ru'].forEach(r => {
-        const btn = document.getElementById(`newsFilter_${r}`);
-        if (btn) {
-            btn.className = r === region
-                ? "px-3 py-1.5 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold transition"
-                : "px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:border-[#FF6400] text-xs font-bold transition";
-        }
-    });
-    renderAgroNews();
-}
-
 function renderAgroNews() {
     const grid = document.getElementById('agroNewsGrid');
     if (!grid) return;
 
     const list = AGRO_NEWS_ITEMS.length ? AGRO_NEWS_ITEMS : UZ_CURATED_NEWS;
-    const filtered = NEWS_REGION_FILTER === 'all'
-        ? list
-        : list.filter(item => item.region === NEWS_REGION_FILTER);
 
-    if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs font-bold text-slate-500">Ushbu bo‘limda hozircha yangilik topilmadi. "Barchasi" tugmasini bosing.</div>`;
-        return;
-    }
-
-    grid.innerHTML = filtered.map(item => {
+    grid.innerHTML = list.map(item => {
         const dateFormatted = new Date(item.publishedAt).toLocaleString('uz-UZ', {
             day: '2-digit',
             month: 'short',
             hour: '2-digit',
             minute: '2-digit'
         });
-        const regionBadge = item.region === 'global'
-            ? `<span class="px-2 py-0.5 rounded-md bg-sky-600/90 text-white text-[10px] font-extrabold">🌍 JAHON</span>`
-            : item.region === 'uz'
-                ? `<span class="px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-extrabold">🇺🇿 O‘ZBEKISTON</span>`
-                : `<span class="px-2 py-0.5 rounded-md bg-indigo-600/90 text-white text-[10px] font-extrabold">🌐 MINTAQAVIY</span>`;
 
         return `
             <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between group">
@@ -308,7 +277,7 @@ function renderAgroNews() {
                     <div class="relative h-40 bg-slate-900 overflow-hidden">
                         <img src="${item.image}" alt="" onerror="this.src='https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                         <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                            ${regionBadge}
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-600/95 text-white text-[10px] font-extrabold">🇺🇿 O‘ZBEKISTON AGRO</span>
                             <span class="px-2 py-0.5 rounded-md bg-slate-950/80 text-white text-[10px] font-bold backdrop-blur-sm">${item.source}</span>
                         </div>
                     </div>
