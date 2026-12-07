@@ -1548,8 +1548,13 @@ function addItemToCart(id, type) {
     showToast(`"${item.name}" savatga qo‘shildi`);
 }
 function syncCartBadges() {
-    document.getElementById('cartBadge').textContent = cart.reduce((sum, x) => sum + x.qty, 0);
+    const totalQty = cart.reduce((sum, x) => sum + x.qty, 0);
+    const badge = document.getElementById('cartBadge');
+    const countBadge = document.getElementById('cartCountBadge');
+    if (badge) badge.textContent = totalQty;
+    if (countBadge) countBadge.textContent = totalQty;
 }
+
 function clearCart() { cart = []; saveCart(); syncCartBadges(); renderCartDrawer(); }
 function removeCartItem(idx) { cart.splice(idx, 1); saveCart(); syncCartBadges(); renderCartDrawer(); }
 function updateCartQty(idx, delta) {
@@ -1557,14 +1562,20 @@ function updateCartQty(idx, delta) {
     if (cart[idx].qty <= 0) cart.splice(idx, 1);
     saveCart(); syncCartBadges(); renderCartDrawer();
 }
+
 function renderCartDrawer() {
     const container = document.getElementById('cartItemsContainer');
     let totalSum = 0, negCount = 0;
     cart.forEach(item => { if (item.priceNum > 0) totalSum += item.priceNum * item.qty; else negCount += item.qty; });
-    document.getElementById('cartPricedTotal').textContent = `${totalSum.toLocaleString('ru-RU')} so'm`;
-    document.getElementById('cartNegotiableCount').textContent = `${negCount} dona`;
+
+    const pricedTotalEl = document.getElementById('cartPricedTotal');
+    const negCountEl = document.getElementById('cartNegotiableCount');
+    if (pricedTotalEl) pricedTotalEl.textContent = `${totalSum.toLocaleString('ru-RU')} so'm`;
+    if (negCountEl) negCountEl.textContent = `${negCount} dona`;
+
+    if (!container) return;
     if (cart.length === 0) {
-        container.innerHTML = `<div class="text-center py-16 text-slate-400 text-xs font-semibold">Savat bo‘sh.</div>`;
+        container.innerHTML = `<div class="text-center py-16 text-slate-400 text-xs font-semibold">Savat bo'sh.</div>`;
         return;
     }
     container.innerHTML = cart.map((item, idx) => `
