@@ -1,5 +1,0 @@
-
-User-agent: *
-Allow: /
-
-Sitemap: https://bogbon3.vercel.app/sitemap.xml
