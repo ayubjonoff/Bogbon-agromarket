@@ -1,0 +1,68 @@
+body {
+    background-color: #F6EFE2 !important;
+    color: #1E1B16;
+}
+header {
+    background-color: #FBF8F1 !important;
+    border-bottom: 1.5px solid #EADCC5 !important;
+}
+.bg-white {
+    background-color: #FBF8F1 !important;
+}
+.bg-slate-50, .bg-gray-50 {
+    background-color: #F6EFE2 !important;
+}
+.bg-slate-100, .bg-gray-100 {
+    background-color: #EFE5D3 !important;
+}
+.border-slate-200, .border-slate-200\/90, .border-slate-100 {
+    border-color: #E5D6BE !important;
+}
+footer {
+    background-color: #FF6400 !important;
+    color: #FFFFFF !important;
+}
+footer * {
+    color: #FFFFFF !important;
+}
+
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scroll::-webkit-scrollbar-track { background: transparent; }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(181, 71, 8, 0.35); border-radius: 9999px; }
+
+@keyframes kenBurns {
+    0% { transform: scale(1) translate(0, 0); }
+    100% { transform: scale(1.07) translate(-1%, -1%); }
+}
+.animate-ken-burns { animation: kenBurns 8s ease-out forwards; }
+
+@keyframes heroTextIn {
+    0% { opacity: 0; transform: translateY(16px); filter: blur(4px); }
+    100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.animate-hero-text { animation: heroTextIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+.page-panel {
+    display: none;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page-panel.is-visible {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@keyframes modalIn {
+    from { opacity: 0; transform: scale(0.97) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-modal { animation: modalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+.bogbon-pin-wrapper { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.bogbon-pin-pulse { position: absolute; width: 44px; height: 44px; border-radius: 9999px; background: rgba(255, 100, 0, 0.45); animation: pinPulse 2s infinite ease-out; }
+.bogbon-pin-core { position: relative; width: 34px; height: 34px; border-radius: 10px; background: #FF6400; border: 2.5px solid #F7F2EA; color: #F7F2EA; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); font-weight: 900; font-size: 16px; }
+@keyframes pinPulse { 0% { transform: scale(0.75); opacity: 0.9; } 100% { transform: scale(1.85); opacity: 0; } }
