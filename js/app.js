@@ -12,7 +12,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Mineral o‘g‘itlar katalogi", ru: "Каталог удобрений", en: "Fertilizers Catalog" },
         ctaTab: "fertilizers",
         ctaIcon: "fa-cubes-stacked",
-        image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=85"
+        image: "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1600&q=85"
     },
     {
         badge: "TIMIRYAZEVKA 150 • GRAF • ALEKSEYVICH • YELANCHIK",
@@ -33,8 +33,8 @@ const HERO_SLIDES = [
             ru: "Снижайте затраты с современными водосберегающими технологиями!",
             en: "Reduce costs with modern water-saving irrigation systems!"
         },
-        ctaLabel: { uz: "Sug‘orish tizimlari katalogi", ru: "Каталог систем орошения", en: "Irrigation Catalog" },
-        ctaTab: "irrigation",
+        ctaLabel: { uz: "Suv kalkulyatori", ru: "Калькулятор полива", en: "Irrigation Calculator" },
+        ctaAction: "calculator",
         ctaIcon: "fa-droplet",
         image: "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=1600&q=85"
     },
@@ -48,7 +48,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Bog‘bon gullari", ru: "Цветы Bog'bon", en: "Bog'bon Flowers" },
         ctaTab: "flowers",
         ctaIcon: "fa-spa",
-        image: "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=1600&q=85"
+        image: "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1600&q=85"
     }
 ];
 let currentSlideIdx = 0;
