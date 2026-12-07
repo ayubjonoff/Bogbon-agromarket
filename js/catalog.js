@@ -1,0 +1,440 @@
+// =========================================================================
+// 3. MAHSULOTLAR BAZASI, SUPABASE SINXRONIZATSIYA, KATALOG VA SAVAT
+// =========================================================================
+const SEEDS_DATA = [
+    { id: "sd1", category: "Karam", name: "Aggressor F1", origin: "Syngenta", weight: "2500 urug‘", priceNum: 0, desc: "Fuzariozga chidamli, har qanday ob-havoda yuqori hosil beruvchi oqbosh karam." },
+    { id: "sd18", category: "Pomidor", name: "Madera / Modera (Uniseed)", origin: "Uniseed", weight: "100 gr banka", priceNum: 250000, desc: "Yumaloq-qizil, zich etli, uzoq masofaga tashishga chidamli pomidor navi." },
+    { id: "sd45", category: "Piyoz", name: "Champion (Bioseeds)", origin: "Italiya", weight: "1 kg", priceNum: 1450000, desc: "Italiya gibrid piyoz urug‘i, unuvchanligi 85%, tozaligi 99%." },
+    { id: "sd89", category: "Bug‘doy va don", name: "Graf (Elita kuzgi bug‘doy)", origin: "Rossiya (Krasnodar)", weight: "Elita urug‘", priceNum: 0, desc: "Yuqori kleykovinali kuchli bug‘doy, hosildorligi 80-95 s/ga." },
+    { id: "sd90", category: "Bug‘doy va don", name: "Alekseyvich (Elita kuzgi bug‘doy)", origin: "Rossiya (Lukyanenko)", weight: "Elita urug‘", priceNum: 0, desc: "Qurg‘oqchilik va sovuqqa o‘ta chidamli, 90-100 s/ga gacha hosil beruvchi nav." },
+    { id: "sd91", category: "Bug‘doy va don", name: "Yelanchik (Elita kuzgi bug‘doy)", origin: "Rossiya (Elita)", weight: "Elita urug‘", priceNum: 0, desc: "Yuqori don sifati va unuvchanlikka ega elita kuzgi bug‘doy." },
+    { id: "sd92", category: "Bug‘doy va don", name: "Timiryazevka 150 (Elita kuzgi bug‘doy)", origin: "Rossiya (Krasnodar)", weight: "Elita urug‘", priceNum: 0, desc: "Erta-o‘rta pishar, yuqori oqsil va kleykovinali intensiv elita bug‘doy navi." }
+];
+
+const FERTILIZERS_DATA = [
+    { id: "ft_min_1", category: "Mineral o‘g‘itlar", name: "Ammofos", composition: "11% N + 52% P₂O₅", brand: "Mineral o‘g‘it", priceNum: 0, desc: "Ildiz tizimi va dastlabki o‘sishni rivojlantiruvchi azot-fosforli o‘g‘it." },
+    { id: "ft_min_3", category: "Mineral o‘g‘itlar", name: "Monokaliy fosfat (MKP)", composition: "0-52-34 (N-P₂O₅-K₂O)", brand: "Suvda eruvchan", priceNum: 0, desc: "Gullash, meva tugish va hosil sifatini oshiruvchi suvda eruvchan o‘g‘it." },
+    { id: "ft_min_4", category: "Mineral o‘g‘itlar", name: "Monoammoniy fosfat (MAP)", composition: "12% N + 61% P₂O₅", brand: "Suvda eruvchan", priceNum: 0, desc: "Tomchilatib sug‘orish va ildiz oziqlanishi uchun yuqori konsentratsiyali fosforli o‘g‘it." },
+    { id: "ft_liq_1", category: "Suyuq o‘g‘itlar", name: "IZABION (Syngenta, 5 litr)", composition: "62,5% aminokislotalar va peptidlar", brand: "Syngenta", priceNum: 0, desc: "O‘simlikning fiziologik faolligi va stressdan tiklanishini tezlashtiruvchi biostimulyator." }
+];
+
+const CHEMICALS_DATA = [
+    { id: "ch_granat_main", name: "Granat VDG (750 g/kg)", category: "Gerbitsid", brand: "Shchelkovo Agrohim", priceNum: 574000, desc: "Kuzgi bug‘doydagi keng bargli begona o‘tlarga qarshi samarali gerbitsid." },
+    { id: "ch_fego_main", name: "Fego 15%", category: "Insektitsid", brand: "Shchelkovo Agrohim", priceNum: 700000, desc: "Zararli hasharotlarga qarshi yuqori samarali insektitsid preparati." }
+];
+
+const IRRIGATION_DATA = [
+    { id: "ir_1", category: "Tomchilatib sug‘orish", name: "Tomizg‘ichli lenta (Drip Tape 16mm, 20 sm)", brand: "Bog‘bon Sug‘orish", priceNum: 0, desc: "Sabzavot va poliz ekinlari uchun yuqori aniqlikdagi tomizg‘ichli sug‘orish lentasi." },
+    { id: "ir_2", category: "Tomchilatib sug‘orish", name: "Ko‘p yillik tomchilatib sug‘orish trubkasi (16 mm)", brand: "Bog‘bon Sug‘orish", priceNum: 0, desc: "Intensiv bog‘lar va uzumzorlar uchun 5–8 yil xizmat qiluvchi bosim kompensatsiyali quvur." }
+];
+
+const FLOWERS_DATA = [
+    { id: "fl_1", category: "Xona va manzarali gullar", name: "Orxideya Phalaenopsis (Elita nav)", brand: "Bog‘bon Gullari", priceNum: 0, desc: "Uzoq muddat gullab turuvchi nafis va chidamli xona guli." },
+    { id: "fl_3", category: "Ko‘chatlar va butalar", name: "Gollandiya atirgullari (Turli ranglar)", brand: "Bog‘bon Gullari", priceNum: 0, desc: "Hovli va gulzorlar uchun xushbo‘y va sovuqqa chidamli atirgul ko‘chatlari." }
+];
+
+const AGROGOODS_DATA = [
+    { id: "ag_1", category: "Bog‘dorchilik asboblari", name: "Professional bog‘ sekatori (Po‘lat tig‘li)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "Mevali daraxt va uzum novdalarini tekis kesish uchun ergonomik sekator." },
+    { id: "ag_3", category: "Purkagichlar va jihozlar", name: "Akkumulyatorli yelka purkagich (16 L / 20 L)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "O‘simliklarga dori va barg o‘g‘itlarini mayda tuman qilib sepuvchi zamonaviy purkagich." }
+];
+
+let catalogTab = 'fertilizers';
+let catalogCategory = 'Barchasi';
+let catalogSearch = '';
+let sortMode = 'default';
+let visibleLimit = PAGE_SIZE;
+let cart = JSON.parse(localStorage.getItem('bogbon_cart_v2') || '[]');
+
+function normalizeName(str) {
+    return (str || '').toLowerCase().replace(/[^a-z0-9а-яёўқғҳ]+/gi, '');
+}
+
+async function syncProductsFromSupabase(notify = false) {
+    const badge = document.getElementById('dbSyncBadge');
+    try {
+        const { data, error } = await window.supabaseClient
+            .from('products')
+            .select('*');
+
+        if (error) throw error;
+
+        if (Array.isArray(data) && data.length > 0) {
+            const allLocalArrays = [
+                { key: 'fertilizers', arr: FERTILIZERS_DATA },
+                { key: 'chem', arr: CHEMICALS_DATA },
+                { key: 'seeds', arr: SEEDS_DATA },
+                { key: 'irrigation', arr: IRRIGATION_DATA },
+                { key: 'flowers', arr: FLOWERS_DATA },
+                { key: 'agrogoods', arr: AGROGOODS_DATA }
+            ];
+
+            data.forEach(row => {
+                const dbId = String(row.id || '');
+                const dbName = String(row.name || row.title || '').trim();
+                const dbNameRu = String(row.name_ru || '').trim();
+                const dbNameEn = String(row.name_en || '').trim();
+                const dbPrice = Number(row.price ?? row.priceNum ?? 0);
+                const dbDesc = row.description || row.desc || '';
+                const dbDescRu = row.description_ru || '';
+                const dbDescEn = row.description_en || '';
+                const dbCat = row.category || '';
+                const dbBrand = row.brand || row.origin || '';
+                const dbSection = String(row.section || '').toLowerCase();
+
+                let matched = false;
+                for (const group of allLocalArrays) {
+                    const found = group.arr.find(item =>
+                        (dbId && String(item.id) === dbId) ||
+                        (dbName && normalizeName(item.name) === normalizeName(dbName))
+                    );
+                    if (found) {
+                        found.priceNum = dbPrice;
+                        if (dbNameRu) found.name_ru = dbNameRu;
+                        if (dbNameEn) found.name_en = dbNameEn;
+                        if (dbDesc) found.desc = dbDesc;
+                        if (dbDescRu) found.desc_ru = dbDescRu;
+                        if (dbDescEn) found.desc_en = dbDescEn;
+                        if (dbBrand) found.brand = dbBrand;
+                        if (dbCat) found.category = dbCat;
+                        matched = true;
+                    }
+                }
+
+                if (!matched && dbName) {
+                    let targetArr = FERTILIZERS_DATA;
+                    if (dbSection.includes('seed') || dbId.startsWith('sd')) targetArr = SEEDS_DATA;
+                    else if (dbSection.includes('chem') || dbId.startsWith('ch')) targetArr = CHEMICALS_DATA;
+                    else if (dbSection.includes('irr') || dbId.startsWith('ir')) targetArr = IRRIGATION_DATA;
+                    else if (dbSection.includes('flow') || dbId.startsWith('fl')) targetArr = FLOWERS_DATA;
+                    else if (dbSection.includes('agro') || dbId.startsWith('ag')) targetArr = AGROGOODS_DATA;
+
+                    targetArr.push({
+                        id: dbId || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        category: dbCat || "Boshqa",
+                        name: dbName,
+                        name_ru: dbNameRu,
+                        name_en: dbNameEn,
+                        brand: dbBrand || "Bog‘bon",
+                        priceNum: dbPrice,
+                        desc: dbDesc || "Bog‘bon Agromarketi mahsuloti.",
+                        desc_ru: dbDescRu,
+                        desc_en: dbDescEn
+                    });
+                }
+            });
+
+            const dict = I18N[currentLang] || I18N.uz;
+            const fertEl = document.getElementById('metricFertCount');
+            const chemEl = document.getElementById('metricChemCount');
+            const seedsEl = document.getElementById('metricSeedsCount');
+            if (fertEl) fertEl.textContent = `${FERTILIZERS_DATA.length} ${dict.types_word}`;
+            if (chemEl) chemEl.textContent = `${CHEMICALS_DATA.length} ${dict.types_word}`;
+            if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
+
+            renderCatalogCategories();
+            renderCatalogGrid();
+        }
+
+        if (badge) {
+            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${data ? data.length : 0})`;
+        }
+        if (notify) showToast("Ma'lumotlar Supabase bazasidan yangilandi!");
+    } catch (err) {
+        console.error("Supabase sync xatosi:", err);
+        if (badge) {
+            badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Lokal rejim`;
+        }
+    }
+}
+
+function getActiveDataSource(tab = catalogTab) {
+    const map = {
+        fertilizers: FERTILIZERS_DATA,
+        chem: CHEMICALS_DATA,
+        seeds: SEEDS_DATA,
+        irrigation: IRRIGATION_DATA,
+        flowers: FLOWERS_DATA,
+        agrogoods: AGROGOODS_DATA
+    };
+    return map[tab] || FERTILIZERS_DATA;
+}
+
+function getLocalizedItemName(item) {
+    if (currentLang === 'ru' && item.name_ru) return item.name_ru;
+    if (currentLang === 'en' && item.name_en) return item.name_en;
+    return item.name;
+}
+
+function getLocalizedItemDesc(item) {
+    if (currentLang === 'ru' && item.desc_ru) return item.desc_ru;
+    if (currentLang === 'en' && item.desc_en) return item.desc_en;
+    return item.desc;
+}
+
+function switchCatalogTab(tab, subCategory = 'Barchasi') {
+    catalogTab = tab;
+    catalogCategory = subCategory;
+    visibleLimit = PAGE_SIZE;
+
+    const dict = I18N[currentLang] || I18N.uz;
+    const titleEl = document.getElementById('catalogViewTitle');
+    if (titleEl) titleEl.textContent = dict[`title_${tab}`] || "Katalog";
+
+    const tabBtns = {
+        fertilizers: 'tabBtnFert', chem: 'tabBtnChem', seeds: 'tabBtnSeeds',
+        irrigation: 'tabBtnIrr', flowers: 'tabBtnFlow', agrogoods: 'tabBtnGoods'
+    };
+    Object.entries(tabBtns).forEach(([key, btnId]) => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.className = key === tab
+            ? "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#FF6400] text-white shadow-sm transition"
+            : "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+    });
+
+    renderCatalogCategories();
+    renderCatalogGrid();
+}
+
+function renderCatalogCategories() {
+    const bar = document.getElementById('catalogCategoryBar');
+    if (!bar) return;
+    const source = getActiveDataSource();
+    const counts = {};
+    source.forEach(item => { counts[item.category] = (counts[item.category] || 0) + 1; });
+
+    const cats = ['Barchasi', ...Object.keys(counts)];
+    bar.innerHTML = cats.map(cat => {
+        const count = cat === 'Barchasi' ? source.length : counts[cat];
+        const active = catalogCategory === cat;
+        const label = translateCategory(cat);
+        return `
+            <button type="button" data-cat="${escapeHTML(cat)}" onclick="selectCatalogCategory(this.dataset.cat)"
+                    class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 ${
+                        active ? 'bg-[#FF6400] text-white border-[#FF6400]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#FF6400]'
+                    }">
+                <span>${escapeHTML(label)}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] ${active ? 'bg-white/20 text-white' : 'bg-white text-slate-600'}">${count}</span>
+            </button>
+        `;
+    }).join('');
+}
+
+function selectCatalogCategory(cat) {
+    catalogCategory = cat;
+    visibleLimit = PAGE_SIZE;
+    renderCatalogCategories();
+    renderCatalogGrid();
+}
+
+function clearSearch() {
+    catalogSearch = '';
+    document.getElementById('catalogSearchInput').value = '';
+    document.getElementById('clearSearchBtn').classList.add('hidden');
+    renderCatalogGrid();
+}
+
+function applySortFilter() {
+    sortMode = document.getElementById('priceFilterSelect').value;
+    renderCatalogGrid();
+}
+
+function resetCatalogFilters() {
+    catalogCategory = 'Barchasi';
+    catalogSearch = '';
+    sortMode = 'default';
+    document.getElementById('catalogSearchInput').value = '';
+    document.getElementById('priceFilterSelect').value = 'default';
+    document.getElementById('clearSearchBtn').classList.add('hidden');
+    renderCatalogCategories();
+    renderCatalogGrid();
+}
+
+function loadMoreProducts() {
+    visibleLimit += PAGE_SIZE;
+    renderCatalogGrid();
+}
+
+function renderCatalogGrid() {
+    const grid = document.getElementById('catalogProductGrid');
+    const empty = document.getElementById('catalogEmptyState');
+    const counter = document.getElementById('resultCounterText');
+    const resetLink = document.getElementById('resetFilterLink');
+    const loadMoreWrap = document.getElementById('loadMoreWrapper');
+    if (!grid) return;
+
+    const dict = I18N[currentLang] || I18N.uz;
+    const source = getActiveDataSource();
+    let filtered = source.filter(item => {
+        const okCat = catalogCategory === 'Barchasi' || item.category === catalogCategory;
+        const localizedName = getLocalizedItemName(item).toLowerCase();
+        const localizedDesc = getLocalizedItemDesc(item).toLowerCase();
+        const okSearch = !catalogSearch || item.name.toLowerCase().includes(catalogSearch) || localizedName.includes(catalogSearch) || localizedDesc.includes(catalogSearch) || (item.composition && item.composition.toLowerCase().includes(catalogSearch));
+        const okPrice = sortMode !== 'priced_only' || item.priceNum > 0;
+        return okCat && okSearch && okPrice;
+    });
+
+    if (sortMode === 'price_asc') filtered = [...filtered].sort((a, b) => (a.priceNum || 999999999) - (b.priceNum || 999999999));
+    else if (sortMode === 'price_desc') filtered = [...filtered].sort((a, b) => b.priceNum - a.priceNum);
+
+    if (resetLink) resetLink.classList.toggle('hidden', catalogCategory === 'Barchasi' && !catalogSearch && sortMode === 'default');
+
+    const visibleItems = filtered.slice(0, visibleLimit);
+    const remaining = filtered.length - visibleItems.length;
+    if (counter) counter.textContent = `${dict.showing_text}: ${visibleItems.length} / ${filtered.length} ${dict.items_word}`;
+
+    if (loadMoreWrap) {
+        if (remaining > 0) {
+            loadMoreWrap.classList.remove('hidden');
+            const remText = document.getElementById('remainingCountText');
+            if (remText) remText.textContent = remaining;
+        } else {
+            loadMoreWrap.classList.add('hidden');
+        }
+    }
+
+    if (filtered.length === 0) {
+        grid.innerHTML = '';
+        if (empty) empty.classList.remove('hidden');
+        return;
+    }
+    if (empty) empty.classList.add('hidden');
+
+    grid.innerHTML = visibleItems.map(item => {
+        const displayName = getLocalizedItemName(item);
+        const displayDesc = getLocalizedItemDesc(item);
+        const displayCat = translateCategory(item.category);
+        const displayPrice = getLocalizedPriceLabel(item);
+        const tgAskUrl = `https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti narxi va mavjudligi bo‘yicha ma'lumot bera olasizmi?`)}`;
+        return `
+            <article class="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-[#FF6400] transition overflow-hidden flex flex-col justify-between group">
+                <div onclick="openProductDetail('${item.id}', '${catalogTab}')" class="cursor-pointer">
+                    <div class="h-12 bg-gradient-to-r from-[#B54708] to-[#FF6400] px-3.5 flex items-center justify-between text-white">
+                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-extrabold">${escapeHTML(displayCat)}</span>
+                        <span class="text-[10px] font-semibold text-orange-100">${escapeHTML(item.brand || item.origin || '')}</span>
+                    </div>
+                    <div class="p-4 space-y-1.5">
+                        <h3 class="font-extrabold text-slate-900 text-sm leading-snug group-hover:text-[#FF6400] transition">${escapeHTML(displayName)}</h3>
+                        ${item.composition ? `<div class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100 text-[11px] font-bold text-[#7C2D12] truncate">${escapeHTML(item.composition)}</div>` : ''}
+                        <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${escapeHTML(displayDesc)}</p>
+                    </div>
+                </div>
+                <div class="px-4 pb-3.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                    <span class="text-xs font-extrabold ${item.priceNum > 0 ? 'text-[#D95500]' : 'text-slate-600'}">${escapeHTML(displayPrice)}</span>
+                    <div class="flex items-center gap-1.5">
+                        <a href="${tgAskUrl}" target="_blank" rel="noopener" title="Telegram" class="w-8 h-8 rounded-xl bg-sky-50 hover:bg-sky-500 text-sky-600 hover:text-white border border-sky-200 flex items-center justify-center transition"><i class="fa-brands fa-telegram text-xs"></i></a>
+                        <button type="button" onclick="addItemToCart('${item.id}', '${catalogTab}')" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white border border-[#FDBA74] text-xs font-extrabold transition flex items-center gap-1">
+                            <i class="fa-solid fa-cart-plus"></i> ${escapeHTML(dict.add_to_cart)}
+                        </button>
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
+function openProductDetail(id, type) {
+    const item = getActiveDataSource(type).find(x => x.id === id);
+    if (!item) return;
+    const dict = I18N[currentLang] || I18N.uz;
+    const displayName = getLocalizedItemName(item);
+    const displayDesc = getLocalizedItemDesc(item);
+    const displayCat = translateCategory(item.category);
+    const displayPrice = getLocalizedPriceLabel(item);
+
+    const modal = document.getElementById('productDetailModal');
+    const box = document.getElementById('productDetailContent');
+    box.innerHTML = `
+        <div class="h-20 bg-gradient-to-r from-[#7C2D12] to-[#FF6400] flex items-center justify-between px-6 text-white">
+            <div>
+                <span class="text-xs uppercase font-bold text-orange-200">${escapeHTML(item.brand || item.origin || 'Bog‘bon')}</span>
+                <h4 class="font-extrabold text-base">${escapeHTML(displayCat)}</h4>
+            </div>
+            <button type="button" onclick="closeProductDetail()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-6 space-y-4">
+            <h3 class="text-xl font-extrabold text-slate-900">${escapeHTML(displayName)}</h3>
+            ${item.composition ? `<p class="p-3 rounded-xl bg-orange-50 text-xs font-bold text-[#7C2D12]">${escapeHTML(dict.comp_label)} ${escapeHTML(item.composition)}</p>` : ''}
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHTML(displayDesc)}</p>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500">${escapeHTML(dict.price_label)}</span>
+                <span class="text-base font-extrabold text-[#D95500]">${escapeHTML(displayPrice)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="addItemToCart('${item.id}', '${type}'); closeProductDetail();" class="py-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-cart-plus"></i> ${escapeHTML(dict.add_to_cart)}
+                </button>
+                <a href="https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti bo‘yicha ma'lumot olmoqchi edim.`)}" target="_blank" rel="noopener" class="py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-brands fa-telegram"></i> ${escapeHTML(dict.ask_agronom)}
+                </a>
+            </div>
+        </div>
+    `;
+    modal.classList.remove('hidden');
+}
+function closeProductDetail() { document.getElementById('productDetailModal').classList.add('hidden'); }
+
+function saveCart() { localStorage.setItem('bogbon_cart_v2', JSON.stringify(cart)); }
+function addItemToCart(id, type) {
+    const item = getActiveDataSource(type).find(x => x.id === id);
+    if (!item) return;
+    const existing = cart.find(c => c.id === id);
+    if (existing) existing.qty += 1;
+    else cart.push({ ...item, qty: 1 });
+    saveCart();
+    syncCartBadges();
+    showToast(`"${getLocalizedItemName(item)}" +1`);
+}
+function syncCartBadges() {
+    const totalQty = cart.reduce((sum, x) => sum + x.qty, 0);
+    const countBadge = document.getElementById('cartCountBadge');
+    if (countBadge) countBadge.textContent = totalQty;
+}
+function clearCart() { cart = []; saveCart(); syncCartBadges(); renderCartDrawer(); }
+function removeCartItem(idx) { cart.splice(idx, 1); saveCart(); syncCartBadges(); renderCartDrawer(); }
+function updateCartQty(idx, delta) {
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    saveCart(); syncCartBadges(); renderCartDrawer();
+}
+function renderCartDrawer() {
+    const container = document.getElementById('cartItemsContainer');
+    const dict = I18N[currentLang] || I18N.uz;
+    let totalSum = 0, negCount = 0;
+    cart.forEach(item => { if (item.priceNum > 0) totalSum += item.priceNum * item.qty; else negCount += item.qty; });
+
+    const pricedTotalEl = document.getElementById('cartPricedTotal');
+    const negCountEl = document.getElementById('cartNegotiableCount');
+    if (pricedTotalEl) pricedTotalEl.textContent = `${totalSum.toLocaleString('ru-RU')} so'm`;
+    if (negCountEl) negCountEl.textContent = `${negCount}`;
+
+    if (!container) return;
+    if (cart.length === 0) {
+        container.innerHTML = `<div class="text-center py-16 text-slate-400 text-xs font-semibold">${escapeHTML(dict.cart_empty)}</div>`;
+        return;
+    }
+    container.innerHTML = cart.map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="min-w-0 flex-1">
+                <p class="font-extrabold text-slate-900 text-xs truncate">${escapeHTML(getLocalizedItemName(item))}</p>
+                <p class="text-[11px] text-slate-500">${escapeHTML(translateCategory(item.category))} • <strong class="text-agro-700">${escapeHTML(getLocalizedPriceLabel(item))}</strong></p>
+            </div>
+            <div class="flex items-center gap-1">
+                <button type="button" onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">-</button>
+                <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
+                <button type="button" onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">+</button>
+                <button type="button" onclick="removeCartItem(${idx})" class="ml-1 w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs flex items-center justify-center"><i class="fa-solid fa-trash-can"></i></button>
+            </div>
+        </div>
+    `).join('');
+}
+function checkoutTelegram() {
+    if (cart.length === 0) return showToast("Avval savatga mahsulot qo‘shing");
+    const name = document.getElementById('custName').value.trim() || "Mijoz";
+    const phone = document.getElementById('custPhone').value.trim() || "Ko‘rsatilmagan";
+    const itemsText = cart.map((x, i) => `${i + 1}. ${x.name} (${x.category}) — ${x.qty} dona`).join('\n');
+    const msg = `Assalomu alaykum, Javlon Kamolov!\nBog‘bon Agromarket saytidan yangi buyurtma:\nMijoz: ${name}\nTelefon: ${phone}\n\nMahsulotlar:\n${itemsText}`;
+    window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
+}
+function openCartModal() { renderCartDrawer(); document.getElementById('cartModal').classList.remove('hidden'); }
+function closeCartModal() { document.getElementById('cartModal').classList.add('hidden'); }
