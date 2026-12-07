@@ -1,45 +1,87 @@
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
 
-    if (req.method === 'OPTIONS') return res.status(200).end();
+    if (req.method === 'OPTIONS') {
+        return res.status(200).end();
+    }
 
     const FEEDS = [
+        // JAHON QISHLOQ XO'JALIGI
         {
-            name: 'Google News • World Agriculture',
+            name: 'The Guardian • Farming',
             region: 'global',
-            url: 'https://news.google.com/rss/search?q=agriculture+farming+crops+harvest&hl=en-US&gl=US&ceid=US:en',
-            fallbackImg: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'
+            url: 'https://www.theguardian.com/environment/farming/rss',
+            img: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80',
+            filterUz: false
         },
         {
             name: 'AgFunderNews (Global AgTech)',
             region: 'global',
             url: 'https://agfundernews.com/feed',
-            fallbackImg: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80'
+            img: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80',
+            filterUz: false
         },
         {
-            name: 'The Guardian • Farming',
+            name: 'Modern Farmer',
             region: 'global',
-            url: 'https://www.theguardian.com/environment/farming/rss',
-            fallbackImg: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+            url: 'https://modernfarmer.com/feed/',
+            img: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80',
+            filterUz: false
         },
         {
-            name: 'Google News • O‘zbekiston Agro',
+            name: 'Civil Eats • Food & Farming',
+            region: 'global',
+            url: 'https://civileats.com/feed/',
+            img: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=80',
+            filterUz: false
+        },
+
+        // O'ZBEKISTON QISHLOQ XO'JALIGI (Jonli mahalliy RSS + agro filtr)
+        {
+            name: 'Kun.uz • Qishloq xo‘jaligi',
             region: 'uz',
-            url: 'https://news.google.com/rss/search?q=qishloq+xojaligi+fermer+bugdoy+sugorish&hl=uz&gl=UZ&ceid=UZ:uz',
-            fallbackImg: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80'
+            url: 'https://kun.uz/news/rss',
+            img: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80',
+            filterUz: true
         },
         {
-            name: 'Google News • Агроновости',
+            name: 'Gazeta.uz • Agro & Ekologiya',
+            region: 'uz',
+            url: 'https://www.gazeta.uz/oz/rss/',
+            img: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=80',
+            filterUz: true
+        },
+        {
+            name: 'Daryo.uz • Agrosanoat',
+            region: 'uz',
+            url: 'https://daryo.uz/feed/',
+            img: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=900&q=80',
+            filterUz: true
+        },
+
+        // MINTAQAVIY (RU)
+        {
+            name: 'Agroinvestor.ru',
             region: 'ru',
-            url: 'https://news.google.com/rss/search?q=сельское+хозяйство+урожай+удобрения&hl=ru&gl=RU&ceid=RU:ru',
-            fallbackImg: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80'
+            url: 'https://www.agroinvestor.ru/rss/',
+            img: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80',
+            filterUz: false
+        },
+        {
+            name: 'Gazeta.uz (RU) • Сельское хозяйство',
+            region: 'ru',
+            url: 'https://www.gazeta.uz/ru/rss/',
+            img: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80',
+            filterUz: true
         }
     ];
 
-    const clean = (str = '') =>
-        str
+    const AGRO_KEYWORDS = /(qishloq|fermer|dehqon|hosil|bug['‘’]doy|g['‘’]alla|paxta|sug['‘’]orish|tomchilatib|o['‘’]g['‘’]it|urug['‘’]|bog['‘’]|issiqxona|chorva|tuproq|suv|agro|meva|sabzavot|сельск|фермер|урожай|пшениц|хлопок|орошен|удобрен|семен|почв|агро|сад|теплиц)/i;
+
+    const cleanText = (str = '') =>
+        String(str)
             .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
             .replace(/<[^>]+>/g, ' ')
             .replace(/&amp;/g, '&')
@@ -51,73 +93,100 @@ module.exports = async function handler(req, res) {
             .replace(/\s+/g, ' ')
             .trim();
 
-    const getTag = (xml, tag) => {
-        const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
-        return m ? clean(m[1]) : '';
+    const extractTag = (xml, tag) => {
+        const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i');
+        const m = xml.match(re);
+        return m ? cleanText(m[1]) : '';
     };
 
-    const getImg = (xml, fallback) => {
-        const m = xml.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["']/i);
-        if (m && m[1] && m[1].startsWith('http')) return m[1];
-        const img = xml.match(/<img[^>]+src=["']([^"']+)["']/i);
-        if (img && img[1] && img[1].startsWith('http')) return img[1];
+    const extractImage = (xml, fallback) => {
+        const m1 = xml.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["']/i);
+        if (m1 && m1[1] && m1[1].startsWith('http')) return m1[1];
+        const m2 = xml.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (m2 && m2[1] && m2[1].startsWith('http')) return m2[1];
         return fallback;
     };
 
-    async function loadOneFeed(feed) {
+    async function fetchFeed(feed) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 7000);
+        const timeout = setTimeout(() => controller.abort(), 6500);
         try {
-            const resp = await fetch(feed.url, {
+            const response = await fetch(feed.url, {
                 signal: controller.signal,
                 headers: {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36',
+                    'User-Agent': 'Mozilla/5.0 (compatible; BogbonAgroNews/3.0)',
                     'Accept': 'application/rss+xml, application/xml, text/xml, */*'
                 }
             });
-            clearTimeout(timer);
-            if (!resp.ok) return [];
-            const xml = await resp.text();
-            const blocks = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
+            clearTimeout(timeout);
+            if (!response.ok) return [];
 
-            return blocks.slice(0, 7).map((b, i) => {
-                const title = getTag(b, 'title');
-                const link = getTag(b, 'link');
-                const pubDate = getTag(b, 'pubDate');
-                const desc = getTag(b, 'description') || title;
+            const xml = await response.text();
+            const rawItems = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
+
+            const parsed = rawItems.slice(0, 35).map((block, index) => {
+                const title = getSafeTitle(block);
+                const link = extractTag(block, 'link');
+                const pubDate = extractTag(block, 'pubDate');
+                const desc = extractTag(block, 'description') || title;
                 const d = pubDate ? new Date(pubDate) : new Date();
-                const ts = isNaN(d.getTime()) ? Date.now() - i * 60000 : d.getTime();
+                const ts = isNaN(d.getTime()) ? Date.now() - index * 60000 : d.getTime();
 
                 return {
-                    id: `${feed.region}_${ts}_${i}`,
+                    id: `${feed.region}_${ts}_${index}_${Math.random().toString(36).slice(2, 6)}`,
                     source: feed.name,
                     region: feed.region,
                     title,
-                    summary: desc.slice(0, 240) + (desc.length > 240 ? '...' : ''),
+                    summary: desc.slice(0, 230) + (desc.length > 230 ? '...' : ''),
                     fullText: desc,
                     link,
-                    image: getImg(b, feed.fallbackImg),
+                    image: extractImage(block, feed.img),
                     publishedAt: new Date(ts).toISOString(),
                     timestamp: ts
                 };
-            }).filter(x => x.title && x.link);
+            }).filter(item => item.title && item.link);
+
+            if (feed.filterUz) {
+                const agroOnly = parsed.filter(it => AGRO_KEYWORDS.test(`${it.title} ${it.summary}`));
+                return (agroOnly.length > 0 ? agroOnly : parsed).slice(0, 5);
+            }
+
+            return parsed.slice(0, 6);
         } catch {
-            clearTimeout(timer);
+            clearTimeout(timeout);
             return [];
         }
     }
 
-    const all = (await Promise.all(FEEDS.map(loadOneFeed))).flat();
-    const seen = new Set();
-    const items = all
-        .filter(x => {
-            const k = x.title.toLowerCase().slice(0, 50);
-            if (seen.has(k)) return false;
-            seen.add(k);
-            return true;
-        })
-        .sort((a, b) => b.timestamp - a.timestamp)
-        .slice(0, 25);
+    function getSafeTitle(block) {
+        return extractTag(block, 'title');
+    }
 
-    return res.status(200).json({ ok: items.length > 0, count: items.length, items });
-};
+    try {
+        const results = await Promise.all(FEEDS.map(fetchFeed));
+        const seen = new Set();
+        const items = results
+            .flat()
+            .filter(item => {
+                const key = item.title.toLowerCase().slice(0, 55);
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            })
+            .sort((a, b) => b.timestamp - a.timestamp)
+            .slice(0, 30);
+
+        return res.status(200).json({
+            ok: items.length > 0,
+            updatedAt: new Date().toISOString(),
+            count: items.length,
+            items
+        });
+    } catch (error) {
+        return res.status(200).json({
+            ok: false,
+            error: String(error && error.message ? error.message : error),
+            items: []
+        });
+    }
+}
