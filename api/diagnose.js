@@ -84,34 +84,43 @@ MUHIM QOIDALAR:
       });
     }
 
-    const geminiResp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: "user", parts }],
-          generationConfig: {
-            temperature: 0.3,
-            responseMimeType: "application/json"
-          }
-        })
-      }
-    );
+    const models = ["gemini-3.5-flash-lite", "gemini-3-flash-preview"];
+    let geminiData = null;
+    let lastError = "Gemini API xatosi";
 
-    const geminiData = await geminiResp.json();
-    if (!geminiResp.ok) {
-      return res.status(geminiResp.status).json({
-        error: geminiData?.error?.message || "Gemini API xatosi"
-      });
+    for (const modelName of models) {
+      const geminiResp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: "user", parts }],
+            generationConfig: {
+              temperature: 0.3,
+              responseMimeType: "application/json"
+            }
+          })
+        }
+      );
+
+      const data = await geminiResp.json();
+      if (geminiResp.ok) {
+        geminiData = data;
+        break;
+      }
+      lastError = data?.error?.message || lastError;
+    }
+
+    if (!geminiData) {
+      return res.status(502).json({ error: lastError });
     }
 
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
     const cleanJson = rawText.replace(/```json|```/gi, "").trim();
     const parsed = JSON.parse(cleanJson);
 
-    // Telegramga avtomatik xabarnoma yuborish (sozlangan bo'lsa)
     const tgToken = process.env.TELEGRAM_BOT_TOKEN;
     const tgChatId = process.env.TELEGRAM_CHAT_ID;
     if (tgToken && tgChatId) {
