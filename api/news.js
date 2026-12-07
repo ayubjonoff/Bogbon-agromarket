@@ -1,119 +1,123 @@
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
 
-    const RSS_FEEDS = [
-        { source: "Agro.uz", url: "https://www.agro.uz/uz/rss/" },
-        { source: "Kun.uz", url: "https://kun.uz/uz/news/rss" },
-        { source: "Gazeta.uz", url: "https://www.gazeta.uz/uz/rss/" }
-    ];
+    if (req.method === 'OPTIONS') return res.status(200).end();
 
-    const AGRO_KEYWORDS = [
-        "qishloq xo", "fermer", "dehqon", "hosil", "bug‘doy", "bug'doy",
-        "paxta", "o‘g‘it", "o'g'it", "sug‘orish", "sug'orish", "tomchilatib",
-        "urug‘", "urug'", "bog‘", "bog'", "issiqxona", "agrar", "agro",
-        "chorva", "g‘alla", "g'alla", "meva", "sabzavot", "suv xo"
-    ];
-
-    const FALLBACK_NEWS = [
+    const FEEDS = [
         {
-            id: "fb-1",
-            title: "Tomchilatib va yomg‘irlatib sug‘orish tizimlarini joriy etgan fermerlarga subsidiyalar ajratish tartibi yangilandi",
-            summary: "Suv tejovchi texnologiyalarni joriy qilgan qishloq xo‘jaligi ishlab chiqaruvchilariga har bir gektar uchun bazaviy hisoblash miqdorida subsidiya va imtiyozli kreditlar taqdim etilmoqda.",
-            source: "Bog‘bon Agro-Tahlil",
-            date: new Date().toISOString(),
-            url: "https://www.agro.uz",
-            image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=800&q=80"
+            name: 'Google News • World Agriculture',
+            region: 'global',
+            url: 'https://news.google.com/rss/search?q=agriculture+farming+crops+harvest&hl=en-US&gl=US&ceid=US:en',
+            fallbackImg: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'
         },
         {
-            id: "fb-2",
-            title: "Kuzgi boshoqli don ekinlarini mineral o‘g‘itlar bilan oziqlantirish va begona o‘tlarga qarshi kurashish tavsiyalari",
-            summary: "Elita navli bug‘doy maydonlarida yuqori hosil olish uchun azot-fosfor balansini saqlash hamda selektiv gerbitsidlarni o‘z vaqtida qo‘llash bo‘yicha agrotexnik ko‘rsatmalar.",
-            source: "Bog‘bon Agronom",
-            date: new Date(Date.now() - 86400000).toISOString(),
-            url: "https://www.agro.uz",
-            image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80"
+            name: 'AgFunderNews (Global AgTech)',
+            region: 'global',
+            url: 'https://agfundernews.com/feed',
+            fallbackImg: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80'
         },
         {
-            id: "fb-3",
-            title: "Issiqxona va intensiv bog‘larda tuproq unumdorligini oshirishda xelat mikroo‘g‘itlar va aminokislotalarning o‘rni",
-            summary: "Stress omillariga chidamlilikni oshirish va meva sifatini yaxshilash uchun bargdan oziqlantirish dasturlari samadorligi tahlil qilindi.",
-            source: "Agro-Ilm",
-            date: new Date(Date.now() - 172800000).toISOString(),
-            url: "https://www.agro.uz",
-            image: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80"
+            name: 'The Guardian • Farming',
+            region: 'global',
+            url: 'https://www.theguardian.com/environment/farming/rss',
+            fallbackImg: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+        },
+        {
+            name: 'Google News • O‘zbekiston Agro',
+            region: 'uz',
+            url: 'https://news.google.com/rss/search?q=qishloq+xojaligi+fermer+bugdoy+sugorish&hl=uz&gl=UZ&ceid=UZ:uz',
+            fallbackImg: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80'
+        },
+        {
+            name: 'Google News • Агроновости',
+            region: 'ru',
+            url: 'https://news.google.com/rss/search?q=сельское+хозяйство+урожай+удобрения&hl=ru&gl=RU&ceid=RU:ru',
+            fallbackImg: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80'
         }
     ];
 
-    function parseRssItems(xml, sourceName) {
-        const items = [];
-        const itemBlocks = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
-        for (const block of itemBlocks) {
-            const titleMatch = block.match(/<title><!\[CDATA\[([\s\S]*?)\]\]><\/title>|<title>([\s\S]*?)<\/title>/i);
-            const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/i);
-            const descMatch = block.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>|<description>([\s\S]*?)<\/description>/i);
-            const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
-            const imgMatch = block.match(/url=["'](https?:\/\/[^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/i);
+    const clean = (str = '') =>
+        str
+            .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/&nbsp;/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
 
-            const title = (titleMatch?.[1] || titleMatch?.[2] || '').replace(/<[^>]+>/g, '').trim();
-            const summary = (descMatch?.[1] || descMatch?.[2] || '').replace(/<[^>]+>/g, '').trim().slice(0, 220);
-            const url = (linkMatch?.[1] || '').trim();
-            const pubDate = dateMatch?.[1] ? new Date(dateMatch[1]).toISOString() : new Date().toISOString();
+    const getTag = (xml, tag) => {
+        const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+        return m ? clean(m[1]) : '';
+    };
 
-            if (!title) continue;
+    const getImg = (xml, fallback) => {
+        const m = xml.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["']/i);
+        if (m && m[1] && m[1].startsWith('http')) return m[1];
+        const img = xml.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (img && img[1] && img[1].startsWith('http')) return img[1];
+        return fallback;
+    };
 
-            const fullText = `${title} ${summary}`.toLowerCase();
-            const isAgro = sourceName === "Agro.uz" || AGRO_KEYWORDS.some(k => fullText.includes(k));
-            if (isAgro) {
-                items.push({
-                    id: Buffer.from(url || title).toString('base64').slice(0, 16),
-                    title,
-                    summary: summary || title,
-                    source: sourceName,
-                    date: pubDate,
-                    url: url || "https://www.agro.uz",
-                    image: imgMatch?.[1] || "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80"
-                });
-            }
-        }
-        return items;
-    }
-
-    try {
-        const collected = [];
-        await Promise.allSettled(
-            RSS_FEEDS.map(async (feed) => {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 5000);
-                try {
-                    const resp = await fetch(feed.url, {
-                        signal: controller.signal,
-                        headers: { 'User-Agent': 'BogbonAgromarketBot/1.0' }
-                    });
-                    if (resp.ok) {
-                        const xml = await resp.text();
-                        collected.push(...parseRssItems(xml, feed.source));
-                    }
-                } finally {
-                    clearTimeout(timer);
+    async function loadOneFeed(feed) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        try {
+            const resp = await fetch(feed.url, {
+                signal: controller.signal,
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36',
+                    'Accept': 'application/rss+xml, application/xml, text/xml, */*'
                 }
-            })
-        );
+            });
+            clearTimeout(timer);
+            if (!resp.ok) return [];
+            const xml = await resp.text();
+            const blocks = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
 
-        // Dublikatlarni tozalash va sanasi bo'yicha saralash
-        const unique = [];
-        const seen = new Set();
-        for (const item of collected.sort((a, b) => new Date(b.date) - new Date(a.date))) {
-            const key = item.title.toLowerCase().slice(0, 45);
-            if (!seen.has(key)) {
-                seen.add(key);
-                unique.push(item);
-            }
+            return blocks.slice(0, 7).map((b, i) => {
+                const title = getTag(b, 'title');
+                const link = getTag(b, 'link');
+                const pubDate = getTag(b, 'pubDate');
+                const desc = getTag(b, 'description') || title;
+                const d = pubDate ? new Date(pubDate) : new Date();
+                const ts = isNaN(d.getTime()) ? Date.now() - i * 60000 : d.getTime();
+
+                return {
+                    id: `${feed.region}_${ts}_${i}`,
+                    source: feed.name,
+                    region: feed.region,
+                    title,
+                    summary: desc.slice(0, 240) + (desc.length > 240 ? '...' : ''),
+                    fullText: desc,
+                    link,
+                    image: getImg(b, feed.fallbackImg),
+                    publishedAt: new Date(ts).toISOString(),
+                    timestamp: ts
+                };
+            }).filter(x => x.title && x.link);
+        } catch {
+            clearTimeout(timer);
+            return [];
         }
-
-        const finalNews = unique.length >= 3 ? unique.slice(0, 9) : [...unique, ...FALLBACK_NEWS].slice(0, 6);
-        return res.status(200).json({ updatedAt: new Date().toISOString(), items: finalNews });
-    } catch (err) {
-        return res.status(200).json({ updatedAt: new Date().toISOString(), items: FALLBACK_NEWS });
     }
-}
+
+    const all = (await Promise.all(FEEDS.map(loadOneFeed))).flat();
+    const seen = new Set();
+    const items = all
+        .filter(x => {
+            const k = x.title.toLowerCase().slice(0, 50);
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+        })
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, 25);
+
+    return res.status(200).json({ ok: items.length > 0, count: items.length, items });
+};
