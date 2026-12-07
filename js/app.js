@@ -24,7 +24,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Elita urug‘lar katalogi", ru: "Каталог элитных семян", en: "Elite Seeds Catalog" },
         ctaTab: "seeds",
         ctaIcon: "fa-wheat-awn",
-        image: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=1600&q=85"
+        image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=1600&q=85"
     },
     {
         badge: "TOMCHILATIB VA YOMG‘IRLATIB SUG‘ORISH TIZIMLARI",
@@ -33,10 +33,10 @@ const HERO_SLIDES = [
             ru: "Снижайте затраты с современными водосберегающими технологиями!",
             en: "Reduce costs with modern water-saving irrigation systems!"
         },
-        ctaLabel: { uz: "Suv kalkulyatori", ru: "Калькулятор полива", en: "Irrigation Calculator" },
-        ctaAction: "calculator",
+        ctaLabel: { uz: "Sug‘orish tizimlari katalogi", ru: "Каталог систем орошения", en: "Irrigation Catalog" },
+        ctaTab: "irrigation",
         ctaIcon: "fa-droplet",
-        image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=1600&q=85"
+        image: "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=1600&q=85"
     },
     {
         badge: "BOG‘BON GULLARI VA QISHLOQ XO‘JALIGI TOVARLARI",
@@ -51,7 +51,6 @@ const HERO_SLIDES = [
         image: "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=1600&q=85"
     }
 ];
-
 let currentSlideIdx = 0;
 let slideInterval = null;
 
@@ -353,12 +352,12 @@ function setLanguage(lang) {
     currentLang = lang;
     localStorage.setItem('bogbon_lang', lang);
 
-    ['uz', 'ru', 'en'].forEach(code => {
+   ['uz', 'ru', 'en'].forEach(code => {
         const btn = document.getElementById(`langBtn${code.charAt(0).toUpperCase() + code.slice(1)}`);
         if (btn) {
             btn.className = code === lang
-                ? "px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#FF6400] text-white transition"
-                : "px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white/80 hover:text-white transition";
+                ? "px-2 py-1 rounded-lg text-[11px] font-extrabold bg-[#FF6400] text-white transition"
+                : "px-2 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-slate-900 transition";
         }
     });
 
