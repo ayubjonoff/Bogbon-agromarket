@@ -10,10 +10,10 @@
     <link rel="canonical" href="https://bogbon3.vercel.app/" />
     <meta name="robots" content="index, follow" />
     <meta name="description" content="Bog‘bon Agromarketi (Samarqand, Bogbon Agrokompleks) — Sertifikatlangan elita bug‘doy urug‘lari (Timiryazevka 150, Yelanchik, Alekseyvich, Graf), sabzavot va poliz urug‘lari, mineral va suyuq o‘g‘itlar, o‘simlik himoya vositalari, tomchilatib sug‘orish tizimlari va Bog‘bon gullari." />
-    <meta name="keywords" content="Timiryazevka 150, Yelanchik bugdoy urug'i, Alekseyvich bugdoy, Graf elita bugdoy urug'lari, Bog'bon Agromarketi, Bogbon Agrokompleks, bogbonagro, Samarqand urug'chilik, elita urug'lar, mineral o'g'itlar, suyuq o'g'itlar, o'simlik himoya vositalari, tomchilatib sug'orish kalkulyatori, Bog'bon gullari, Kamolov Javlon" />
+    <meta name="keywords" content="Timiryazevka 150, Yelanchik bugdoy urug'i, Alekseyvich bugdoy, Graf elita bugdoy urug'lari, Bog'bon Agromarketi, Bogbon Agrokompleks, bogbonagro, Samarqand urug'chilik, elita urug'lar, mineral o'g'itlar, suyuq o'g'itlar, o'simlik himoya vositalari, tomchilatib sug'orish kalkulyatori, Bog'bon gullari, Javlon Kamolov" />
 
-    <!-- Bog'bon Agromarket Emblem Favicon -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23B54708'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23ffffff' stroke-opacity='0.28' stroke-width='2'/%3E%3Cpath d='M32 49V25M32 35c-9-1-15-8-14-16 8-1 15 5 14 16ZM32 29c9-1 15-8 14-16-8-1-15 5-14 16Z' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' fill='%23ffffff' fill-opacity='0.2'/%3E%3C/svg%3E" />
+    <!-- Bog'bon Agromarket Official "B" Emblem Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23FF6400'/%3E%3Cpath d='M32 28h20c8.5 0 14 4.8 14 11.8 0 4.6-2.5 8.1-6.5 9.8 5 1.6 8 5.6 8 10.9C67.5 68 61.5 73 52.5 73H32V28zm9.5 8.2v9.5h9c3.5 0 5.6-1.8 5.6-4.8s-2.1-4.7-5.6-4.7h-9zm0 17.3v11.2h10c3.9 0 6.2-2 6.2-5.6 0-3.5-2.3-5.6-6.2-5.6h-10z' fill='%23F7F2EA'/%3E%3C/svg%3E" />
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,8 +40,8 @@
                             200: '#FED7AA',
                             400: '#FB923C',
                             500: '#F97316',
-                            600: '#F36800',
-                            700: '#D95B00',
+                            600: '#FF6400',
+                            700: '#D95500',
                             800: '#B54708',
                             900: '#7C2D12',
                             950: '#431407'
@@ -78,7 +78,7 @@
             border-color: #E5D6BE !important;
         }
         footer {
-            background-color: #F36800 !important;
+            background-color: #FF6400 !important;
             color: #FFFFFF !important;
         }
         footer * {
@@ -122,32 +122,32 @@
         .animate-modal { animation: modalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
         .bogbon-pin-wrapper { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-        .bogbon-pin-pulse { position: absolute; width: 44px; height: 44px; border-radius: 9999px; background: rgba(243, 104, 0, 0.45); animation: pinPulse 2s infinite ease-out; }
-        .bogbon-pin-core { position: relative; width: 34px; height: 34px; border-radius: 9999px; background: linear-gradient(135deg, #F97316, #D95B00); border: 3px solid #ffffff; color: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); font-size: 14px; }
+        .bogbon-pin-pulse { position: absolute; width: 44px; height: 44px; border-radius: 9999px; background: rgba(255, 100, 0, 0.45); animation: pinPulse 2s infinite ease-out; }
+        .bogbon-pin-core { position: relative; width: 34px; height: 34px; border-radius: 10px; background: #FF6400; border: 2.5px solid #F7F2EA; color: #F7F2EA; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); font-weight: 900; font-size: 16px; }
         @keyframes pinPulse { 0% { transform: scale(0.75); opacity: 0.9; } 100% { transform: scale(1.85); opacity: 0; } }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#F6EFE2] text-slate-900 antialiased selection:bg-[#F36800] selection:text-white">
+<body class="min-h-screen flex flex-col bg-[#F6EFE2] text-slate-900 antialiased selection:bg-[#FF6400] selection:text-white">
 
     <!-- =================================================================== -->
     <!-- 1. YUQORI NAVIGATSIYA PANELI                                        -->
     <!-- =================================================================== -->
     <header class="sticky top-0 z-40 w-full shadow-md bg-[#FBF8F1] border-b border-[#EADCC5]">
         <!-- Eng tepa aloqa va til paneli -->
-        <div class="bg-[#431407] text-white/95 text-xs py-2 px-4 sm:px-6 border-b border-white/10">
+        <div class="bg-[#431407] text-white/95 text-xs py-1.5 px-4 sm:px-6 border-b border-white/10">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-3 sm:gap-5">
                     <a href="#manzil-section" onclick="scrollToBogbonMap(event)" class="flex items-center gap-1.5 text-[#FB923C] hover:text-white font-semibold transition">
-                        <i class="fa-solid fa-location-dot text-[#F36800]"></i> Bogbon Agrokompleks
+                        <i class="fa-solid fa-location-dot text-[#FF6400]"></i> Bogbon Agrokompleks
                     </a>
                     <a href="tel:+998915582323" class="hover:text-[#FB923C] transition flex items-center gap-1 font-semibold">
-                        <i class="fa-solid fa-phone text-[#F36800]"></i> +998 91 558 23 23
+                        <i class="fa-solid fa-phone text-[#FF6400]"></i> +998 91 558 23 23
                     </a>
                     <a href="tel:+998557062323" class="hidden md:flex hover:text-[#FB923C] transition items-center gap-1 font-semibold">
-                        <i class="fa-solid fa-phone text-[#F36800]"></i> +998 55 706 23 23
+                        <i class="fa-solid fa-phone text-[#FF6400]"></i> +998 55 706 23 23
                     </a>
                     <a href="tel:+998938898808" class="hidden lg:flex hover:text-[#FB923C] transition items-center gap-1 font-semibold">
-                        <i class="fa-solid fa-user-tie text-[#F36800]"></i> +998 93 889 88 08
+                        <i class="fa-solid fa-user-tie text-[#FF6400]"></i> +998 93 889 88 08 (Agronom: Javlon Kamolov)
                     </a>
                 </div>
 
@@ -164,7 +164,7 @@
 
                     <!-- Til tanlash (UZ / RU / EN) -->
                     <div class="flex items-center bg-white/10 rounded-lg p-0.5 border border-white/15 ml-1">
-                        <button type="button" id="langBtnUz" onclick="setLanguage('uz')" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#F36800] text-white transition">UZ</button>
+                        <button type="button" id="langBtnUz" onclick="setLanguage('uz')" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#FF6400] text-white transition">UZ</button>
                         <button type="button" id="langBtnRu" onclick="setLanguage('ru')" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white/80 hover:text-white transition">RU</button>
                         <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white/80 hover:text-white transition">EN</button>
                     </div>
@@ -173,41 +173,47 @@
         </div>
 
         <!-- Asosiy yirik emblema va navigatsiya paneli -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-            <!-- YIRIK BOG'BON AGROMARKET EMBLEMASI -->
-            <a href="#" onclick="switchMainView('home'); return false;" class="flex items-center gap-3.5 sm:gap-4 group shrink-0 bg-[#FFF3E6] hover:bg-[#FFEDD5] px-4 py-2.5 rounded-2xl border-2 border-[#FDBA74] shadow-sm transition">
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-[#F97316] via-[#F36800] to-[#B54708] text-white flex items-center justify-center shadow-lg shadow-[#F36800]/30 group-hover:scale-105 transition shrink-0 relative">
-                    <!-- Bog'bon Instagram & Telegram rasmiy uslubidagi nihol/barg emblemasi -->
-                    <svg class="w-9 h-9 sm:w-10 sm:h-10" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="32" cy="32" r="27" stroke="white" stroke-opacity="0.32" stroke-width="2.2"/>
-                        <path d="M32 50V25" stroke="white" stroke-width="3.6" stroke-linecap="round"/>
-                        <path d="M32 36C22.5 35 16 28 17 19.5C25.5 18.5 32.5 24.5 32 36Z" fill="white" fill-opacity="0.25" stroke="white" stroke-width="3" stroke-linejoin="round"/>
-                        <path d="M32 29C41.5 28 48 21 47 12.5C38.5 11.5 31.5 17.5 32 29Z" fill="white" fill-opacity="0.25" stroke="white" stroke-width="3" stroke-linejoin="round"/>
-                        <path d="M23 50H41" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- YIRIK BOG'BON AGROMARKET EMBLEMASI (image_83b6ff.png uslubida) -->
+            <a href="#" onclick="switchMainView('home'); return false;" class="flex items-center gap-3.5 group shrink-0 bg-[#FFF3E6] hover:bg-[#FFEDD5] px-3.5 py-2 rounded-2xl border-2 border-[#FF6400] shadow-sm transition">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#FF6400] flex items-center justify-center shadow-md shadow-[#FF6400]/30 group-hover:scale-105 transition shrink-0 overflow-hidden">
+                    <!-- Rasmiy Bog'bon "B" logotipi -->
+                    <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="100" height="100" fill="#FF6400"/>
+                        <!-- Tashqi B konturi -->
+                        <path d="M31 27H53C62.2 27 68 32 68 39.6C68 44.6 65.2 48.3 60.8 50C66.2 51.7 69.5 56 69.5 61.8C69.5 70 63.2 75 53.5 75H31V27Z" stroke="#F7F2EA" stroke-width="5.2" stroke-linejoin="miter"/>
+                        <!-- Ichki B konturi -->
+                        <path d="M40.5 35.5H51.5C55.8 35.5 58.5 37.8 58.5 41.2C58.5 44.6 55.8 46.8 51.5 46.8H40.5V35.5Z" stroke="#F7F2EA" stroke-width="4.5" stroke-linejoin="miter"/>
+                        <path d="M40.5 54H52.5C57.2 54 60 56.4 60 60.2C60 64 57.2 66.5 52.5 66.5H40.5V54Z" stroke="#F7F2EA" stroke-width="4.5" stroke-linejoin="miter"/>
                     </svg>
                 </div>
                 <div class="leading-tight">
                     <span class="block text-xl sm:text-2xl font-black tracking-tight text-[#431407]">BOG‘BON</span>
-                    <span class="block text-xs sm:text-sm font-extrabold tracking-[0.2em] text-[#F36800]">AGROMARKET</span>
-                    <span class="hidden sm:block text-[10px] font-bold text-[#9A3412] mt-0.5" data-i18n="brand_sub">Samarqand • Agrokompleks</span>
+                    <span class="block text-xs sm:text-sm font-extrabold tracking-[0.2em] text-[#FF6400]">AGROMARKET</span>
+                    <span class="hidden sm:block text-[10px] font-bold text-[#9A3412]" data-i18n="brand_sub">Samarqand • Agrokompleks</span>
                 </div>
             </a>
 
             <!-- Navigatsiya tugmalari -->
-            <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-end">
-                <button type="button" onclick="openScannerModal()" class="px-4 py-2.5 rounded-xl bg-[#F36800] hover:bg-[#D95B00] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-sm transition">
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+                <button type="button" onclick="openScannerModal()" class="px-3.5 py-2.5 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm transition">
                     <i class="fa-solid fa-robot"></i> <span data-i18n="nav_ai">AI Agronom</span>
                 </button>
 
-                <a href="#biz-haqimizda-section" onclick="scrollToAboutSection(event)" class="px-3.5 py-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] border border-[#FDBA74] text-[#9A3412] hover:text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                <!-- SUV KALKULYATORI IKONKA TUGMASI -->
+                <button type="button" onclick="openCalcModal()" class="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                    <i class="fa-solid fa-droplet"></i> <span data-i18n="nav_calc">Suv kalkulyatori</span>
+                </button>
+
+                <a href="#biz-haqimizda-section" onclick="scrollToAboutSection(event)" class="px-3 py-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] border border-[#FDBA74] text-[#9A3412] hover:text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-circle-info"></i> <span data-i18n="nav_about">Biz haqimizda</span>
                 </a>
 
-                <a href="#manzil-section" onclick="scrollToBogbonMap(event)" class="px-3.5 py-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] border border-[#FDBA74] text-[#9A3412] hover:text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                <a href="#manzil-section" onclick="scrollToBogbonMap(event)" class="px-3 py-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] border border-[#FDBA74] text-[#9A3412] hover:text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-location-dot"></i> <span data-i18n="nav_location">Manzil</span>
                 </a>
 
-                <button type="button" onclick="openAgronomModal()" class="px-3.5 py-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] border border-[#FDBA74] text-[#9A3412] hover:text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                <button type="button" onclick="openAgronomModal()" class="px-3 py-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] border border-[#FDBA74] text-[#9A3412] hover:text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-headset"></i> <span data-i18n="nav_contact">Aloqa</span>
                 </button>
 
@@ -219,10 +225,10 @@
                     <i class="fa-brands fa-telegram text-base"></i>
                 </a>
 
-                <button type="button" onclick="openCartModal()" class="px-4 py-2.5 rounded-xl bg-[#431407] hover:bg-[#7C2D12] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-sm transition">
+                <button type="button" onclick="openCartModal()" class="px-3.5 py-2.5 rounded-xl bg-[#431407] hover:bg-[#7C2D12] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-sm transition">
                     <i class="fa-solid fa-cart-shopping text-[#FB923C]"></i>
                     <span data-i18n="nav_cart">Savat</span>
-                    <span id="cartCountBadge" class="px-2 py-0.5 text-xs rounded-full bg-[#F36800] text-white font-black">0</span>
+                    <span id="cartCountBadge" class="px-2 py-0.5 text-xs rounded-full bg-[#FF6400] text-white font-black">0</span>
                 </button>
             </div>
         </div>
@@ -234,18 +240,18 @@
     <main class="flex-1">
         <!-- BOSH SAHIFA -->
         <div id="homeStageView" class="page-panel is-visible">
-            <!-- Hero Banner -->
-            <section class="relative h-[370px] sm:h-[430px] bg-slate-950 overflow-hidden flex flex-col justify-between">
+            <!-- BUTUN OYNANI EGALLAYDIGAN HERO BANNER (faqat tepada menyu qoladi) -->
+            <section class="relative min-h-[560px] h-[calc(100vh-128px)] bg-slate-950 overflow-hidden flex flex-col justify-between">
                 <div id="heroSlidesWrapper" class="absolute inset-0 z-0"></div>
-                <div class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 flex flex-col justify-center">
-                    <div id="heroTextContainer" class="max-w-4xl space-y-3 sm:space-y-4"></div>
-                    <div class="flex items-center justify-between mt-6">
+                <div class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 flex flex-col justify-center pb-12">
+                    <div id="heroTextContainer" class="max-w-4xl space-y-4 sm:space-y-5"></div>
+                    <div class="flex items-center justify-between mt-8">
                         <div id="heroDots" class="flex items-center gap-2"></div>
                         <div class="flex items-center gap-2">
-                            <button type="button" onclick="prevSlide()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition">
+                            <button type="button" onclick="prevSlide()" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/30 backdrop-blur-md border border-white/25 text-white flex items-center justify-center transition">
                                 <i class="fa-solid fa-chevron-left text-xs"></i>
                             </button>
-                            <button type="button" onclick="nextSlide()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition">
+                            <button type="button" onclick="nextSlide()" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/30 backdrop-blur-md border border-white/25 text-white flex items-center justify-center transition">
                                 <i class="fa-solid fa-chevron-right text-xs"></i>
                             </button>
                         </div>
@@ -254,128 +260,48 @@
             </section>
 
             <!-- 6 TA KATEGORIYA KARTOCHKASI -->
-            <section class="max-w-7xl mx-auto px-4 sm:px-6 -mt-10 relative z-20">
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 -mt-12 relative z-20">
                 <div id="quickCategoryCards" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                    <button type="button" onclick="switchMainView('fertilizers')" class="text-left bg-[#FFF3E6] hover:bg-[#F36800] rounded-2xl p-4 shadow-lg border-2 border-[#F36800] transition group">
-                        <span class="w-10 h-10 rounded-xl bg-[#F36800] group-hover:bg-white text-white group-hover:text-[#F36800] flex items-center justify-center text-lg transition"><i class="fa-solid fa-cubes-stacked"></i></span>
+                    <button type="button" onclick="switchMainView('fertilizers')" class="text-left bg-[#FFF3E6] hover:bg-[#FF6400] rounded-2xl p-4 shadow-lg border-2 border-[#FF6400] transition group">
+                        <span class="w-10 h-10 rounded-xl bg-[#FF6400] group-hover:bg-white text-white group-hover:text-[#FF6400] flex items-center justify-center text-lg transition"><i class="fa-solid fa-cubes-stacked"></i></span>
                         <p id="metricFertCount" class="text-base font-extrabold text-slate-900 group-hover:text-white mt-2.5">59 xil</p>
                         <p class="text-xs font-bold text-slate-700 group-hover:text-white/95" data-i18n="cat_fert">Mineral o‘g‘itlar →</p>
                     </button>
 
-                    <button type="button" onclick="switchMainView('chem')" class="text-left bg-[#FFF3E6] hover:bg-[#F36800] rounded-2xl p-4 shadow-lg border-2 border-[#F36800] transition group">
-                        <span class="w-10 h-10 rounded-xl bg-[#F36800] group-hover:bg-white text-white group-hover:text-[#F36800] flex items-center justify-center text-lg transition"><i class="fa-solid fa-shield-virus"></i></span>
+                    <button type="button" onclick="switchMainView('chem')" class="text-left bg-[#FFF3E6] hover:bg-[#FF6400] rounded-2xl p-4 shadow-lg border-2 border-[#FF6400] transition group">
+                        <span class="w-10 h-10 rounded-xl bg-[#FF6400] group-hover:bg-white text-white group-hover:text-[#FF6400] flex items-center justify-center text-lg transition"><i class="fa-solid fa-shield-virus"></i></span>
                         <p id="metricChemCount" class="text-base font-extrabold text-slate-900 group-hover:text-white mt-2.5">153 xil</p>
                         <p class="text-xs font-bold text-slate-700 group-hover:text-white/95" data-i18n="cat_chem">Himoya vositalari →</p>
                     </button>
 
-                    <button type="button" onclick="switchMainView('seeds')" class="text-left bg-[#FFF3E6] hover:bg-[#F36800] rounded-2xl p-4 shadow-lg border-2 border-[#F36800] transition group">
-                        <span class="w-10 h-10 rounded-xl bg-[#F36800] group-hover:bg-white text-white group-hover:text-[#F36800] flex items-center justify-center text-lg transition"><i class="fa-solid fa-wheat-awn"></i></span>
+                    <button type="button" onclick="switchMainView('seeds')" class="text-left bg-[#FFF3E6] hover:bg-[#FF6400] rounded-2xl p-4 shadow-lg border-2 border-[#FF6400] transition group">
+                        <span class="w-10 h-10 rounded-xl bg-[#FF6400] group-hover:bg-white text-white group-hover:text-[#FF6400] flex items-center justify-center text-lg transition"><i class="fa-solid fa-wheat-awn"></i></span>
                         <p id="metricSeedsCount" class="text-base font-extrabold text-slate-900 group-hover:text-white mt-2.5">107 xil</p>
                         <p class="text-xs font-bold text-slate-700 group-hover:text-white/95" data-i18n="cat_seeds">Elita urug‘lar →</p>
                     </button>
 
-                    <button type="button" onclick="openIrrigationSection()" class="text-left bg-[#FFF3E6] hover:bg-[#F36800] rounded-2xl p-4 shadow-lg border-2 border-[#F36800] transition group">
-                        <span class="w-10 h-10 rounded-xl bg-[#F36800] group-hover:bg-white text-white group-hover:text-[#F36800] flex items-center justify-center text-lg transition"><i class="fa-solid fa-droplet"></i></span>
+                    <button type="button" onclick="openCalcModal()" class="text-left bg-[#FFF3E6] hover:bg-[#FF6400] rounded-2xl p-4 shadow-lg border-2 border-[#FF6400] transition group">
+                        <span class="w-10 h-10 rounded-xl bg-[#FF6400] group-hover:bg-white text-white group-hover:text-[#FF6400] flex items-center justify-center text-lg transition"><i class="fa-solid fa-droplet"></i></span>
                         <p class="text-base font-extrabold text-slate-900 group-hover:text-white mt-2.5" data-i18n="cat_irr_title">Sug‘orish</p>
                         <p class="text-xs font-bold text-slate-700 group-hover:text-white/95" data-i18n="cat_irr">Tizimlar & Kalkulyator →</p>
                     </button>
 
-                    <button type="button" onclick="switchMainView('flowers')" class="text-left bg-[#FFF3E6] hover:bg-[#F36800] rounded-2xl p-4 shadow-lg border-2 border-[#F36800] transition group">
-                        <span class="w-10 h-10 rounded-xl bg-[#F36800] group-hover:bg-white text-white group-hover:text-[#F36800] flex items-center justify-center text-lg transition"><i class="fa-solid fa-spa"></i></span>
+                    <button type="button" onclick="switchMainView('flowers')" class="text-left bg-[#FFF3E6] hover:bg-[#FF6400] rounded-2xl p-4 shadow-lg border-2 border-[#FF6400] transition group">
+                        <span class="w-10 h-10 rounded-xl bg-[#FF6400] group-hover:bg-white text-white group-hover:text-[#FF6400] flex items-center justify-center text-lg transition"><i class="fa-solid fa-spa"></i></span>
                         <p class="text-base font-extrabold text-slate-900 group-hover:text-white mt-2.5" data-i18n="cat_flow_title">Bog‘bon gullari</p>
                         <p class="text-xs font-bold text-slate-700 group-hover:text-white/95" data-i18n="cat_flow">Gullar & Ko‘chatlar →</p>
                     </button>
 
-                    <button type="button" onclick="switchMainView('agrogoods')" class="text-left bg-[#FFF3E6] hover:bg-[#F36800] rounded-2xl p-4 shadow-lg border-2 border-[#F36800] transition group">
-                        <span class="w-10 h-10 rounded-xl bg-[#F36800] group-hover:bg-white text-white group-hover:text-[#F36800] flex items-center justify-center text-lg transition"><i class="fa-solid fa-tractor"></i></span>
+                    <button type="button" onclick="switchMainView('agrogoods')" class="text-left bg-[#FFF3E6] hover:bg-[#FF6400] rounded-2xl p-4 shadow-lg border-2 border-[#FF6400] transition group">
+                        <span class="w-10 h-10 rounded-xl bg-[#FF6400] group-hover:bg-white text-white group-hover:text-[#FF6400] flex items-center justify-center text-lg transition"><i class="fa-solid fa-tractor"></i></span>
                         <p class="text-base font-extrabold text-slate-900 group-hover:text-white mt-2.5" data-i18n="cat_goods_title">Q/X tovarlari</p>
                         <p class="text-xs font-bold text-slate-700 group-hover:text-white/95" data-i18n="cat_goods">Jihoz va asboblar →</p>
                     </button>
                 </div>
             </section>
 
-            <!-- SUG'ORISH KALKULYATORI -->
-            <section id="kalkulyator-section" class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-8">
-                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/40 p-6 sm:p-10">
-                    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-6 mb-6">
-                        <div>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold uppercase tracking-wider">
-                                <i class="fa-solid fa-droplet"></i> <span data-i18n="calc_badge">Sug‘orish Texnologiyalari Kalkulyatori</span>
-                            </span>
-                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2" data-i18n="calc_title">
-                                Suv tejovchi texnologiyalar xarajatini hisoblash
-                            </h2>
-                            <p class="text-xs sm:text-sm text-slate-500 mt-1" data-i18n="calc_desc">
-                                Sug‘orish turini, ekin nomini va gektar maydonni kiriting — tizim taxminiy mablag‘ va jihozlar tarkibini chiqarib beradi.
-                            </p>
-                        </div>
-                        <button type="button" onclick="switchMainView('irrigation')" class="px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-extrabold transition" data-i18n="calc_catalog_btn">
-                            Sug‘orish jihozlari katalogini ko‘rish →
-                        </button>
-                    </div>
-
-                    <div class="grid lg:grid-cols-12 gap-8">
-                        <div class="lg:col-span-7 space-y-5">
-                            <div>
-                                <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_step1">1. Sug‘orish texnologiyasi turi</label>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <button type="button" id="calcBtnTomchi" onclick="setCalcSystem('tomchilatib')" class="p-3.5 rounded-2xl border-2 border-agro-600 bg-agro-50/70 text-left transition">
-                                        <span class="block text-sm font-extrabold text-agro-950" data-i18n="calc_drip">💧 Tomchilatib sug‘orish</span>
-                                        <span class="block text-xs text-agro-700 font-semibold mt-0.5" data-i18n="calc_drip_sub">Suv tejalishi: 45–55%</span>
-                                    </button>
-                                    <button type="button" id="calcBtnYomgir" onclick="setCalcSystem('yomgirlatib')" class="p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-300 bg-white text-left transition">
-                                        <span class="block text-sm font-extrabold text-slate-800" data-i18n="calc_sprinkler">🌧️ Yomg‘irlatib sug‘orish</span>
-                                        <span class="block text-xs text-slate-500 font-semibold mt-0.5" data-i18n="calc_sprinkler_sub">Suv tejalishi: 35–45%</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_step2">2. O‘simlik (ekin) turini tanlang</label>
-                                <select id="calcCropSelect" onchange="recalculateIrrigation()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white text-sm font-bold text-slate-800 outline-none focus:border-agro-600">
-                                    <option value="bog">Bog‘dorchilik (olxo‘ri, olma, uzum, gilos — ko‘p yillik trubka)</option>
-                                    <option value="sabzavot">Sabzavot va poliz (pomidor, bodring, qovun — mavsumiy lenta)</option>
-                                    <option value="galla">G‘alla va texnik ekinlar (bug‘doy, paxta, makkajo‘xori)</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <div class="flex items-center justify-between mb-2">
-                                    <label class="text-xs font-extrabold text-slate-700 uppercase tracking-wider" data-i18n="calc_step3">3. Yer maydoni (Gektar)</label>
-                                    <span id="calcHectareBadge" class="px-3 py-0.5 rounded-lg bg-agro-100 text-agro-900 text-xs font-extrabold">5 ga</span>
-                                </div>
-                                <div class="flex items-center gap-4">
-                                    <input type="range" id="calcHectareRange" min="1" max="100" value="5" oninput="syncCalcHectares(this.value)" class="w-full accent-[#F36800] cursor-pointer">
-                                    <input type="number" id="calcHectareInput" min="0.5" step="0.5" value="5" oninput="syncCalcHectares(this.value)" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-center text-sm font-extrabold text-slate-900">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-6 border border-slate-200/80 flex flex-col justify-between">
-                            <div>
-                                <span class="text-xs font-bold text-slate-500" data-i18n="calc_est_label">Taxminiy umumiy loyiha qiymati:</span>
-                                <p id="calcTotalOutput" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">122 500 000 so'm</p>
-                                <p id="calcPerHaOutput" class="text-xs font-semibold text-agro-700 mt-1">1 gektar uchun o‘rtacha: 24 500 000 so'm</p>
-                                <hr class="my-4 border-slate-200">
-                                <p class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_eq_title">Smetaga kiruvchi asosiy jihozlar:</p>
-                                <ul id="calcEquipmentList" class="space-y-1.5 text-xs text-slate-600 font-medium"></ul>
-                            </div>
-
-                            <div class="mt-6 pt-4 border-t border-slate-200 space-y-2">
-                                <button type="button" onclick="sendCalcToTelegram()" class="w-full py-3 px-4 rounded-xl bg-agro-600 hover:bg-agro-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
-                                    <i class="fa-brands fa-telegram text-base"></i> <span data-i18n="calc_send_btn">Aniq smeta uchun agronomga yuborish</span>
-                                </button>
-                                <p class="text-[11px] text-slate-400 leading-snug" data-i18n="calc_note">
-                                    * Ko‘rsatilgan summa taxminiy orientir bo‘lib, dala shakli va suv manbai masofasiga qarab mutaxassis tomonidan aniqlashtiriladi.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
             <!-- BIZ HAQIMIZDA -->
-            <section id="biz-haqimizda-section" class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+            <section id="biz-haqimizda-section" class="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-10">
                 <div class="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-10 shadow-sm">
                     <div class="max-w-3xl">
                         <span class="text-xs font-extrabold uppercase tracking-wider text-agro-700" data-i18n="about_badge">Biz haqimizda</span>
@@ -383,66 +309,66 @@
                             Bog‘bon Agromarket — hosildorlik va zamonaviy dehqonchilik markazi
                         </h2>
                         <p class="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed" data-i18n="about_text">
-                            <strong>Bog‘bon</strong> — yer bilan ishlaydigan, bog‘ yaratadigan va yuqori hosil yetishtiradigan fermer hamda dehqon xo‘jaliklari uchun ixtisoslashgan agromarketlar tarmog‘i. Biz mijozlarimizni ishonchli jahon brendlarining sertifikatlangan elita urug‘lari, mineral va suspenziyali o‘g‘itlari, o‘simliklarni himoya qilish vositalari hamda zamonaviy suv tejovchi sug‘orish tizimlari bilan ta’minlab, tajribali agronom-konsultantlarning professional maslahatlarini taqdim etamiz.
+                            Bog‘bon — yer bilan ishlaydigan, bog‘ yaratadigan va yuqori hosil yetishtiradigan fermer hamda dehqon xo‘jaliklari uchun ixtisoslashgan agromarketlar tarmog‘i. Biz mijozlarimizni ishonchli jahon brendlarining sertifikatlangan elita urug‘lari, mineral va suspenziyali o‘g‘itlari, o‘simliklarni himoya qilish vositalari hamda zamonaviy suv tejovchi sug‘orish tizimlari bilan ta’minlab, tajribali agronom-konsultantlarning professional maslahatlarini taqdim etamiz.
                         </p>
                     </div>
 
                     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
                             <div class="w-9 h-9 rounded-xl bg-orange-100 text-agro-700 flex items-center justify-center mb-2.5"><i class="fa-solid fa-cubes-stacked"></i></div>
-                            <h3 class="font-extrabold text-slate-900 text-sm">Mineral va suspenziyali o‘g‘itlar</h3>
-                            <p class="text-xs text-slate-600 mt-1">O‘simliklarning har bir o‘sish fazasiga mos yuqori samarali makro va xelat mikroo‘g‘itlar.</p>
+                            <h3 class="font-extrabold text-slate-900 text-sm" data-i18n="ab_c1_t">Mineral va suspenziyali o‘g‘itlar</h3>
+                            <p class="text-xs text-slate-600 mt-1" data-i18n="ab_c1_d">O‘simliklarning har bir o‘sish fazasiga mos yuqori samarali makro va xelat mikroo‘g‘itlar.</p>
                         </div>
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
                             <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center mb-2.5"><i class="fa-solid fa-shield-virus"></i></div>
-                            <h3 class="font-extrabold text-slate-900 text-sm">Kimyoviy himoya vositalari</h3>
-                            <p class="text-xs text-slate-600 mt-1">Begona o‘tlar, zararkunandalar va kasalliklarga qarshi kafolatlangan original preparatlar.</p>
+                            <h3 class="font-extrabold text-slate-900 text-sm" data-i18n="ab_c2_t">Kimyoviy himoya vositalari</h3>
+                            <p class="text-xs text-slate-600 mt-1" data-i18n="ab_c2_d">Begona o‘tlar, zararkunandalar va kasalliklarga qarshi kafolatlangan original preparatlar.</p>
                         </div>
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
                             <div class="w-9 h-9 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center mb-2.5"><i class="fa-solid fa-droplet"></i></div>
-                            <h3 class="font-extrabold text-slate-900 text-sm">Tomchilatib sug‘orish tizimlari</h3>
-                            <p class="text-xs text-slate-600 mt-1">Suv tejovchi texnologiyalarni loyihalash, butlovchi qismlar bilan ta’minlash va o‘rnatish.</p>
+                            <h3 class="font-extrabold text-slate-900 text-sm" data-i18n="ab_c3_t">Tomchilatib sug‘orish tizimlari</h3>
+                            <p class="text-xs text-slate-600 mt-1" data-i18n="ab_c3_d">Suv tejovchi texnologiyalarni loyihalash, butlovchi qismlar bilan ta’minlash va o‘rnatish.</p>
                         </div>
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
                             <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-2.5"><i class="fa-solid fa-wheat-awn"></i></div>
-                            <h3 class="font-extrabold text-slate-900 text-sm">Yuqori hosildor elita urug‘lar</h3>
-                            <p class="text-xs text-slate-600 mt-1">Iqlimga chidamli sara bug‘doy (Timiryazevka 150, Graf, Alekseyvich) va sabzavot urug‘lari.</p>
+                            <h3 class="font-extrabold text-slate-900 text-sm" data-i18n="ab_c4_t">Yuqori hosildor elita urug‘lar</h3>
+                            <p class="text-xs text-slate-600 mt-1" data-i18n="ab_c4_d">Iqlimga chidamli sara bug‘doy (Timiryazevka 150, Graf, Alekseyvich) va sabzavot urug‘lari.</p>
                         </div>
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
                             <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mb-2.5"><i class="fa-solid fa-spa"></i></div>
-                            <h3 class="font-extrabold text-slate-900 text-sm">Bog‘bon gullari va ko‘chatlar</h3>
-                            <p class="text-xs text-slate-600 mt-1">Manzarali xona gullari, ko‘chatlar, maxsus ozuqaviy substratlar va gul o‘g‘itlari.</p>
+                            <h3 class="font-extrabold text-slate-900 text-sm" data-i18n="ab_c5_t">Bog‘bon gullari va ko‘chatlar</h3>
+                            <p class="text-xs text-slate-600 mt-1" data-i18n="ab_c5_d">Manzarali xona gullari, ko‘chatlar, maxsus ozuqaviy substratlar va gul o‘g‘itlari.</p>
                         </div>
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
                             <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center mb-2.5"><i class="fa-solid fa-wrench"></i></div>
-                            <h3 class="font-extrabold text-slate-900 text-sm">Bog‘dorchilik asbob-uskunalari</h3>
-                            <p class="text-xs text-slate-600 mt-1">Professional sekatorlar, payvandlash pichoqlari, purkagichlar va issiqxona jihozlari.</p>
+                            <h3 class="font-extrabold text-slate-900 text-sm" data-i18n="ab_c6_t">Bog‘dorchilik asbob-uskunalari</h3>
+                            <p class="text-xs text-slate-600 mt-1" data-i18n="ab_c6_d">Professional sekatorlar, payvandlash pichoqlari, purkagichlar va issiqxona jihozlari.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- MANZIL VA KUCHAYTIRILGAN ALOQA BO'LIMI -->
+            <!-- MANZIL VA ALOQA BO'LIMI -->
             <section id="manzil-section" class="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
                 <div class="grid lg:grid-cols-12 gap-6 items-stretch">
                     <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-5">
                         <div>
                             <div class="flex items-center gap-3 mb-3">
-                                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F97316] to-[#B54708] text-white flex items-center justify-center shadow">
-                                    <i class="fa-solid fa-seedling text-lg"></i>
+                                <div class="w-11 h-11 rounded-xl bg-[#FF6400] text-[#F7F2EA] flex items-center justify-center shadow font-black text-xl border-2 border-[#F7F2EA]">
+                                    B
                                 </div>
                                 <div>
                                     <span class="text-[11px] font-extrabold uppercase tracking-wider text-agro-700" data-i18n="contact_badge">Manzil va Aloqa Markazi</span>
                                     <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Bog‘bon Agromarketi</h3>
                                 </div>
                             </div>
-                            <p class="text-xs text-slate-600">Bosh agronom: <strong>Kamolov Javlon</strong></p>
+                            <p class="text-xs text-slate-700 font-bold"><span data-i18n="agronom_role">Agronom</span>: <strong>Javlon Kamolov</strong></p>
 
-                            <div class="space-y-3.5 mt-5">
+                            <div class="space-y-3.5 mt-4">
                                 <div class="flex items-start gap-3">
                                     <div class="w-9 h-9 rounded-xl bg-agro-50 text-agro-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-location-dot"></i></div>
                                     <div>
-                                        <span class="block text-[10px] font-extrabold uppercase text-slate-400">Manzil</span>
+                                        <span class="block text-[10px] font-extrabold uppercase text-slate-400" data-i18n="addr_label">Manzil</span>
                                         <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
                                             Bogbon Agrokompleks (Samarqand, 39.706947, 67.081367)
                                         </p>
@@ -452,19 +378,19 @@
                                 <div class="flex items-start gap-3">
                                     <div class="w-9 h-9 rounded-xl bg-agro-50 text-agro-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-phone-volume"></i></div>
                                     <div class="w-full">
-                                        <span class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Aloqa telefonlari (qo‘ng‘iroq qilish uchun bosing)</span>
+                                        <span class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1" data-i18n="phones_label">Aloqa telefonlari</span>
                                         <div class="grid grid-cols-1 gap-1.5 text-xs sm:text-sm font-extrabold text-slate-800">
-                                            <a href="tel:+998915582323" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] text-[#9A3412] hover:text-white transition flex items-center justify-between">
+                                            <a href="tel:+998915582323" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white transition flex items-center justify-between">
                                                 <span>+998 91 558 23 23</span>
-                                                <span class="text-[10px] opacity-80">Savdo bo‘limi</span>
+                                                <span class="text-[10px] opacity-85" data-i18n="dept_sales">Savdo bo‘limi</span>
                                             </a>
-                                            <a href="tel:+998557062323" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] text-[#9A3412] hover:text-white transition flex items-center justify-between">
+                                            <a href="tel:+998557062323" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white transition flex items-center justify-between">
                                                 <span>+998 55 706 23 23</span>
-                                                <span class="text-[10px] opacity-80">Ofis / Agromarket</span>
+                                                <span class="text-[10px] opacity-85">Agromarket</span>
                                             </a>
-                                            <a href="tel:+998938898808" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] text-[#9A3412] hover:text-white transition flex items-center justify-between">
+                                            <a href="tel:+998938898808" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white transition flex items-center justify-between">
                                                 <span>+998 93 889 88 08</span>
-                                                <span class="text-[10px] opacity-80">Bosh agronom</span>
+                                                <span class="text-[10px] opacity-90">Agronom: Javlon Kamolov</span>
                                             </a>
                                         </div>
                                     </div>
@@ -472,7 +398,7 @@
 
                                 <!-- IJTIMOIY TARMOQLAR (TELEGRAM VA INSTAGRAM) -->
                                 <div class="pt-1">
-                                    <span class="block text-[10px] font-extrabold uppercase text-slate-400 mb-2">Rasmiy sahifalarimiz</span>
+                                    <span class="block text-[10px] font-extrabold uppercase text-slate-400 mb-2" data-i18n="socials_label">Rasmiy sahifalarimiz</span>
                                     <div class="grid grid-cols-2 gap-2">
                                         <a href="https://t.me/bogbon_agromarket" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
                                             <i class="fa-brands fa-telegram text-base"></i> @bogbon_agromarket
@@ -486,19 +412,19 @@
                                 <div class="flex items-start gap-3">
                                     <div class="w-9 h-9 rounded-xl bg-agro-50 text-agro-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-clock"></i></div>
                                     <div>
-                                        <span class="block text-[10px] font-extrabold uppercase text-slate-400">Ish vaqti</span>
-                                        <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">Har kuni: 08:00 — 18:00 (Dam olish kunlarisiz)</p>
+                                        <span class="block text-[10px] font-extrabold uppercase text-slate-400" data-i18n="hours_label">Ish vaqti</span>
+                                        <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5" data-i18n="hours_val">Har kuni: 08:00 — 18:00 (Dam olish kunlarisiz)</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2.5 pt-4 border-t border-slate-100">
-                            <button type="button" onclick="openAgronomModal()" class="py-2.5 px-3 rounded-xl bg-[#F36800] hover:bg-[#D95B00] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                                <i class="fa-solid fa-paper-plane"></i> Xabar qoldirish
+                            <button type="button" onclick="openAgronomModal()" class="py-2.5 px-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                                <i class="fa-solid fa-paper-plane"></i> <span data-i18n="send_msg_btn">Xabar qoldirish</span>
                             </button>
                             <a href="https://www.bing.com/maps?&mepi=0~~Embedded~Address_Link&ty=18&q=Bogbon%20Agrokompleks&ss=ypid.YN1CCB56ADC3D41D1C&ppois=39.706947326660156_67.08136749267578_Bogbon%20Agrokompleks_YN1CCB56ADC3D41D1C~&cp=39.706947~67.081367&v=2&sV=1&FORM=MPSRPL" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-[#EFE5D3] hover:bg-[#E5D6BE] text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                                <i class="fa-solid fa-route text-[#F36800]"></i> Yo‘nalishni olish
+                                <i class="fa-solid fa-route text-[#FF6400]"></i> <span data-i18n="get_dir_btn">Yo‘nalishni olish</span>
                             </a>
                         </div>
                     </div>
@@ -506,11 +432,11 @@
                     <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-2.5 shadow-sm min-h-[430px] relative overflow-hidden">
                         <div class="absolute top-5 left-5 right-5 z-[500] flex flex-wrap items-center justify-between gap-2 pointer-events-none">
                             <span class="pointer-events-auto px-3 py-1.5 rounded-xl bg-slate-900/90 text-white text-xs font-extrabold backdrop-blur-md">
-                                <i class="fa-solid fa-location-dot text-[#F36800] mr-1"></i> Bogbon Agrokompleks
+                                <i class="fa-solid fa-location-dot text-[#FF6400] mr-1"></i> Bogbon Agrokompleks
                             </span>
                             <div class="pointer-events-auto flex items-center bg-slate-900/90 rounded-xl p-1">
-                                <button id="btnMapSat" type="button" onclick="setMapLayer('satellite')" class="px-2.5 py-1 rounded-lg bg-[#F36800] text-white text-[11px] font-extrabold">Sun'iy yo‘ldosh</button>
-                                <button id="btnMapStreet" type="button" onclick="setMapLayer('street')" class="px-2.5 py-1 rounded-lg text-white text-[11px] font-bold">Xarita</button>
+                                <button id="btnMapSat" type="button" onclick="setMapLayer('satellite')" class="px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[11px] font-extrabold" data-i18n="map_sat">Sun'iy yo‘ldosh</button>
+                                <button id="btnMapStreet" type="button" onclick="setMapLayer('street')" class="px-2.5 py-1 rounded-lg text-white text-[11px] font-bold" data-i18n="map_street">Xarita</button>
                             </div>
                         </div>
                         <div id="bogbonMap" style="height: 430px; width: 100%;" class="rounded-2xl z-10"></div>
@@ -531,12 +457,12 @@
                     </div>
 
                     <div class="flex flex-wrap gap-1.5">
-                        <button type="button" id="tabBtnFert" onclick="switchCatalogTab('fertilizers')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">Mineral o‘g‘itlar</button>
-                        <button type="button" id="tabBtnChem" onclick="switchCatalogTab('chem')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">Himoya vositalari</button>
-                        <button type="button" id="tabBtnSeeds" onclick="switchCatalogTab('seeds')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">Urug‘lar</button>
-                        <button type="button" id="tabBtnIrr" onclick="switchCatalogTab('irrigation')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">Sug‘orish</button>
-                        <button type="button" id="tabBtnFlow" onclick="switchCatalogTab('flowers')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">Bog‘bon gullari</button>
-                        <button type="button" id="tabBtnGoods" onclick="switchCatalogTab('agrogoods')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">Q/X tovarlari</button>
+                        <button type="button" id="tabBtnFert" onclick="switchCatalogTab('fertilizers')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition" data-i18n="tab_fert">Mineral o‘g‘itlar</button>
+                        <button type="button" id="tabBtnChem" onclick="switchCatalogTab('chem')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition" data-i18n="tab_chem">Himoya vositalari</button>
+                        <button type="button" id="tabBtnSeeds" onclick="switchCatalogTab('seeds')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition" data-i18n="tab_seeds">Urug‘lar</button>
+                        <button type="button" id="tabBtnIrr" onclick="switchCatalogTab('irrigation')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition" data-i18n="tab_irr">Sug‘orish</button>
+                        <button type="button" id="tabBtnFlow" onclick="switchCatalogTab('flowers')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition" data-i18n="tab_flow">Bog‘bon gullari</button>
+                        <button type="button" id="tabBtnGoods" onclick="switchCatalogTab('agrogoods')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition" data-i18n="tab_goods">Q/X tovarlari</button>
                     </div>
                 </div>
 
@@ -551,10 +477,10 @@
                     </div>
                     <div class="md:col-span-4">
                         <select id="priceFilterSelect" onchange="applySortFilter()" class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-agro-600">
-                            <option value="default">Saralash: Barcha mahsulotlar</option>
-                            <option value="priced_only">Faqat narxi ko‘rsatilganlar</option>
-                            <option value="price_asc">Narxi: Arzondan qimmatga</option>
-                            <option value="price_desc">Narxi: Qimmatdan arzonga</option>
+                            <option value="default" data-i18n="sort_all">Saralash: Barcha mahsulotlar</option>
+                            <option value="priced_only" data-i18n="sort_priced">Faqat narxi ko‘rsatilganlar</option>
+                            <option value="price_asc" data-i18n="sort_asc">Narxi: Arzondan qimmatga</option>
+                            <option value="price_desc" data-i18n="sort_desc">Narxi: Qimmatdan arzonga</option>
                         </select>
                     </div>
                 </div>
@@ -565,7 +491,7 @@
             <div class="flex items-center justify-between px-1">
                 <p id="resultCounterText" class="text-xs font-bold text-slate-500">Yuklanmoqda...</p>
                 <button type="button" onclick="resetCatalogFilters()" id="resetFilterLink" class="hidden text-xs font-extrabold text-agro-700 hover:underline">
-                    <i class="fa-solid fa-rotate-left mr-1"></i> Filtrlarni tozalash
+                    <i class="fa-solid fa-rotate-left mr-1"></i> <span data-i18n="reset_filters">Filtrlarni tozalash</span>
                 </button>
             </div>
 
@@ -573,13 +499,13 @@
 
             <div id="loadMoreWrapper" class="hidden text-center pt-4">
                 <button type="button" onclick="loadMoreProducts()" class="px-6 py-2.5 rounded-xl bg-white hover:bg-agro-50 text-agro-900 border border-slate-300 text-xs font-extrabold shadow-sm transition">
-                    Yana ko‘rsatish (<span id="remainingCountText">0</span> ta qoldi)
+                    <span data-i18n="load_more">Yana ko‘rsatish</span> (<span id="remainingCountText">0</span>)
                 </button>
             </div>
 
             <div id="catalogEmptyState" class="hidden bg-white rounded-3xl border border-slate-200 text-center py-12 px-4">
-                <h3 class="text-sm font-extrabold text-slate-800">So‘rovingiz bo‘yicha mahsulot topilmadi</h3>
-                <button type="button" onclick="resetCatalogFilters()" class="mt-3 px-4 py-2 rounded-xl bg-agro-600 text-white text-xs font-extrabold">Barchasini ko‘rsatish</button>
+                <h3 class="text-sm font-extrabold text-slate-800" data-i18n="empty_title">So‘rovingiz bo‘yicha mahsulot topilmadi</h3>
+                <button type="button" onclick="resetCatalogFilters()" class="mt-3 px-4 py-2 rounded-xl bg-agro-600 text-white text-xs font-extrabold" data-i18n="show_all">Barchasini ko‘rsatish</button>
             </div>
         </div>
     </main>
@@ -588,18 +514,18 @@
     <footer class="py-7 px-4 sm:px-6 mt-auto">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-bold">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
-                    <i class="fa-solid fa-seedling text-base"></i>
+                <div class="w-10 h-10 rounded-xl bg-[#FF6400] border-2 border-[#F7F2EA] flex items-center justify-center font-black text-lg text-[#F7F2EA]">
+                    B
                 </div>
                 <div>
                     <p class="font-extrabold text-sm">BOG‘BON AGROMARKETI</p>
-                    <p class="opacity-90 text-[11px]">© 2026 Bogbon Agrokompleks — Barcha huquqlar himoyalangan.</p>
+                    <p class="opacity-90 text-[11px]">© 2026 Bogbon Agrokompleks — Agronom: Javlon Kamolov</p>
                 </div>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-4">
                 <a href="tel:+998915582323" class="hover:underline">+998 91 558 23 23</a>
                 <a href="tel:+998557062323" class="hover:underline">+998 55 706 23 23</a>
-                <a href="tel:+998938898808" class="hover:underline">+998 93 889 88 08</a>
+                <a href="tel:+998938898808" class="hover:underline">+998 93 889 88 08 (Javlon Kamolov)</a>
                 <a href="https://t.me/bogbon_agromarket" target="_blank" rel="noopener" class="hover:underline"><i class="fa-brands fa-telegram"></i> @bogbon_agromarket</a>
                 <a href="https://instagram.com/bogbonagro" target="_blank" rel="noopener" class="hover:underline"><i class="fa-brands fa-instagram"></i> @bogbonagro</a>
             </div>
@@ -607,41 +533,116 @@
     </footer>
 
     <!-- MODALLAR -->
+    <!-- 0. SUV KALKULYATORI MODALI (TEPA MENYUDAN OCHILADI) -->
+    <div id="calcModal" onclick="if(event.target===this) closeCalcModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl animate-modal max-h-[92vh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-5">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold uppercase tracking-wider">
+                        <i class="fa-solid fa-droplet"></i> <span data-i18n="calc_badge">Sug‘orish Texnologiyalari Kalkulyatori</span>
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5" data-i18n="calc_title">
+                        Suv tejovchi texnologiyalar xarajatini hisoblash
+                    </h2>
+                </div>
+                <button type="button" onclick="closeCalcModal()" class="w-9 h-9 rounded-xl hover:bg-slate-200 flex items-center justify-center text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 space-y-4">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_step1">1. Sug‘orish texnologiyasi turi</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" id="calcBtnTomchi" onclick="setCalcSystem('tomchilatib')" class="p-3.5 rounded-2xl border-2 border-agro-600 bg-agro-50/70 text-left transition">
+                                <span class="block text-sm font-extrabold text-agro-950" data-i18n="calc_drip">💧 Tomchilatib sug‘orish</span>
+                                <span class="block text-xs text-agro-700 font-semibold mt-0.5" data-i18n="calc_drip_sub">Suv tejalishi: 45–55%</span>
+                            </button>
+                            <button type="button" id="calcBtnYomgir" onclick="setCalcSystem('yomgirlatib')" class="p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-300 bg-white text-left transition">
+                                <span class="block text-sm font-extrabold text-slate-800" data-i18n="calc_sprinkler">🌧️ Yomg‘irlatib sug‘orish</span>
+                                <span class="block text-xs text-slate-500 font-semibold mt-0.5" data-i18n="calc_sprinkler_sub">Suv tejalishi: 35–45%</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_step2">2. O‘simlik (ekin) turini tanlang</label>
+                        <select id="calcCropSelect" onchange="recalculateIrrigation()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white text-sm font-bold text-slate-800 outline-none focus:border-agro-600">
+                            <option value="bog">Bog‘dorchilik (olxo‘ri, olma, uzum, gilos — ko‘p yillik trubka)</option>
+                            <option value="sabzavot">Sabzavot va poliz (pomidor, bodring, qovun — mavsumiy lenta)</option>
+                            <option value="galla">G‘alla va texnik ekinlar (bug‘doy, paxta, makkajo‘xori)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs font-extrabold text-slate-700 uppercase tracking-wider" data-i18n="calc_step3">3. Yer maydoni (Gektar)</label>
+                            <span id="calcHectareBadge" class="px-3 py-0.5 rounded-lg bg-agro-100 text-agro-900 text-xs font-extrabold">5 ga</span>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <input type="range" id="calcHectareRange" min="1" max="100" value="5" oninput="syncCalcHectares(this.value)" class="w-full accent-[#FF6400] cursor-pointer">
+                            <input type="number" id="calcHectareInput" min="0.5" step="0.5" value="5" oninput="syncCalcHectares(this.value)" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-center text-sm font-extrabold text-slate-900">
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="closeCalcModal(); switchMainView('irrigation');" class="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-extrabold transition" data-i18n="calc_catalog_btn">
+                        Sug‘orish jihozlari katalogini ko‘rish →
+                    </button>
+                </div>
+
+                <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-5 border border-slate-200/80 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500" data-i18n="calc_est_label">Taxminiy umumiy loyiha qiymati:</span>
+                        <p id="calcTotalOutput" class="text-2xl font-extrabold text-slate-900 mt-1">122 500 000 so'm</p>
+                        <p id="calcPerHaOutput" class="text-xs font-semibold text-agro-700 mt-1">1 gektar uchun o‘rtacha: 24 500 000 so'm</p>
+                        <hr class="my-3.5 border-slate-200">
+                        <p class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_eq_title">Smetaga kiruvchi asosiy jihozlar:</p>
+                        <ul id="calcEquipmentList" class="space-y-1.5 text-xs text-slate-600 font-medium"></ul>
+                    </div>
+
+                    <div class="mt-5 pt-3.5 border-t border-slate-200 space-y-2">
+                        <button type="button" onclick="sendCalcToTelegram()" class="w-full py-3 px-4 rounded-xl bg-agro-600 hover:bg-agro-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                            <i class="fa-brands fa-telegram text-base"></i> <span data-i18n="calc_send_btn">Aniq smeta uchun agronomga yuborish</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 1. Kengaytirilgan Aloqa va Agronomga Xabar Modali -->
     <div id="agronomContactModal" onclick="if(event.target===this) closeAgronomModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-modal space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-[#F36800] text-white flex items-center justify-center shadow">
+                    <div class="w-11 h-11 rounded-2xl bg-[#FF6400] text-white flex items-center justify-center shadow">
                         <i class="fa-solid fa-headset text-lg"></i>
                     </div>
                     <div>
                         <h3 class="font-extrabold text-slate-900 text-base">Bog‘bon Agromarketi — Aloqa</h3>
-                        <p class="text-xs text-slate-500">Bosh agronom: Kamolov Javlon</p>
+                        <p class="text-xs text-slate-600 font-bold">Agronom: Javlon Kamolov (+998 93 889 88 08)</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeAgronomModal()" class="w-8 h-8 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <!-- Tezkor qo'ng'iroq va ijtimoiy tarmoqlar -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <a href="tel:+998915582323" class="p-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] text-[#9A3412] hover:text-white text-center transition">
+                <a href="tel:+998915582323" class="p-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white text-center transition">
                     <span class="block text-[10px] font-bold opacity-80">Savdo bo‘limi</span>
                     <span class="text-xs font-extrabold">+998 91 558 23 23</span>
                 </a>
-                <a href="tel:+998557062323" class="p-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] text-[#9A3412] hover:text-white text-center transition">
+                <a href="tel:+998557062323" class="p-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white text-center transition">
                     <span class="block text-[10px] font-bold opacity-80">Agromarket</span>
                     <span class="text-xs font-extrabold">+998 55 706 23 23</span>
                 </a>
-                <a href="tel:+998938898808" class="p-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] text-[#9A3412] hover:text-white text-center transition">
-                    <span class="block text-[10px] font-bold opacity-80">Bosh agronom</span>
+                <a href="tel:+998938898808" class="p-2.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white text-center transition">
+                    <span class="block text-[10px] font-bold opacity-85">Agronom: Javlon Kamolov</span>
                     <span class="text-xs font-extrabold">+998 93 889 88 08</span>
                 </a>
             </div>
 
             <div class="grid grid-cols-2 gap-2">
                 <a href="https://t.me/bogbon_agromarket" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition">
-                    <i class="fa-brands fa-telegram text-base"></i> Telegram Kanal
+                    <i class="fa-brands fa-telegram text-base"></i> @bogbon_agromarket
                 </a>
                 <a href="https://instagram.com/bogbonagro" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition">
                     <i class="fa-brands fa-instagram text-base"></i> @bogbonagro
@@ -649,7 +650,7 @@
             </div>
 
             <div class="space-y-2.5 pt-2 border-t border-slate-100">
-                <p class="text-xs font-extrabold text-slate-700">Agronomga onlayn xabar yuborish:</p>
+                <p class="text-xs font-extrabold text-slate-700">Agronom Javlon Kamolovga onlayn xabar yuborish:</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input type="text" id="agroMsgName" placeholder="Ismingiz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold outline-none focus:border-agro-600">
                     <input type="tel" id="agroMsgPhone" placeholder="Telefon (+998...)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold outline-none focus:border-agro-600">
@@ -675,7 +676,7 @@
                     <i class="fa-solid fa-cart-shopping text-agro-600"></i> <span data-i18n="cart_title">Buyurtmalar Savati</span>
                 </h3>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="clearCart()" class="text-xs font-bold text-rose-600 hover:underline px-2">Tozalash</button>
+                    <button type="button" onclick="clearCart()" class="text-xs font-bold text-rose-600 hover:underline px-2" data-i18n="cart_clear">Tozalash</button>
                     <button type="button" onclick="closeCartModal()" class="w-9 h-9 rounded-xl hover:bg-slate-200 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             </div>
@@ -683,11 +684,11 @@
             <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-3">
                 <div class="space-y-1 text-xs">
                     <div class="flex justify-between font-semibold text-slate-600">
-                        <span>Aniq narxli mahsulotlar:</span>
+                        <span data-i18n="cart_priced_lbl">Aniq narxli mahsulotlar:</span>
                         <strong id="cartPricedTotal" class="text-slate-900 text-sm">0 so'm</strong>
                     </div>
                     <div class="flex justify-between font-semibold text-slate-500">
-                        <span>Kelishiladigan mahsulotlar:</span>
+                        <span data-i18n="cart_neg_lbl">Kelishiladigan mahsulotlar:</span>
                         <span id="cartNegotiableCount">0 dona</span>
                     </div>
                 </div>
@@ -696,7 +697,7 @@
                     <input type="tel" id="custPhone" placeholder="+998 90 123 45 67" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
                 </div>
                 <button type="button" onclick="checkoutTelegram()" class="w-full py-3.5 rounded-2xl bg-agro-600 hover:bg-agro-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition">
-                    <i class="fa-brands fa-telegram text-lg"></i> Buyurtmani Telegramga yuborish
+                    <i class="fa-brands fa-telegram text-lg"></i> <span data-i18n="cart_checkout">Buyurtmani Telegramga yuborish</span>
                 </button>
             </div>
         </div>
@@ -737,7 +738,7 @@
                 <label class="block text-xs font-bold text-slate-700">2. Ekin nomi va kuzatilayotgan holatni yozing (ixtiyoriy):</label>
                 <textarea id="aiUserNotes" rows="2" placeholder="Masalan: Issiqxonadagi pomidor barglarida sariq dog‘lar paydo bo‘lib, pastki barglar quriyapti..." class="w-full p-3 rounded-2xl border border-slate-300 text-xs font-semibold outline-none focus:border-agro-600 resize-none"></textarea>
             </div>
-            <button type="button" id="aiAnalyzeBtn" onclick="analyzePlantAI()" class="w-full py-3.5 rounded-2xl bg-[#F36800] hover:bg-[#D95B00] text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+            <button type="button" id="aiAnalyzeBtn" onclick="analyzePlantAI()" class="w-full py-3.5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-wand-magic-sparkles"></i> Gemini AI Orqali Tahlil Qilish
             </button>
             <div id="aiDiagnosisOutput" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-3"></div>
@@ -752,7 +753,7 @@
 
 <script>
 // =========================================================================
-// 0. SUPABASE VA TIL TIZIMI (UZ / RU / EN)
+// 0. SUPABASE VA TO'LIQ 3 TILLI TARJIMA TIZIMI (UZ / RU / EN)
 // =========================================================================
 const SUPABASE_URL = "https://alacbszhbnddzfzwtbuy.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c";
@@ -768,6 +769,7 @@ const I18N = {
     uz: {
         brand_sub: "Samarqand • Agrokompleks",
         nav_ai: "AI Agronom",
+        nav_calc: "Suv kalkulyatori",
         nav_about: "Biz haqimizda",
         nav_location: "Manzil",
         nav_contact: "Aloqa",
@@ -781,9 +783,38 @@ const I18N = {
         cat_flow: "Gullar & Ko‘chatlar →",
         cat_goods_title: "Q/X tovarlari",
         cat_goods: "Jihoz va asboblar →",
+        tab_fert: "Mineral o‘g‘itlar",
+        tab_chem: "Himoya vositalari",
+        tab_seeds: "Urug‘lar",
+        tab_irr: "Sug‘orish",
+        tab_flow: "Bog‘bon gullari",
+        tab_goods: "Q/X tovarlari",
+        title_fertilizers: "Mineral, Mikro va Suyuq O‘g‘itlar",
+        title_chem: "O‘simliklarni Himoya Qilish Vositalari",
+        title_seeds: "Elita Urug‘lar va Duragaylar",
+        title_irrigation: "Tomchilatib va Yomg‘irlatib Sug‘orish Tizimlari",
+        title_flowers: "Bog‘bon Gullari va Manzarali Ko‘chatlar",
+        title_agrogoods: "Qishloq Xo‘jaligi Tovarlari va Jihozlari",
+        search_placeholder: "Mahsulot nomi, tarkibi yoki ekin turini qidiring...",
+        sort_all: "Saralash: Barcha mahsulotlar",
+        sort_priced: "Faqat narxi ko‘rsatilganlar",
+        sort_asc: "Narxi: Arzondan qimmatga",
+        sort_desc: "Narxi: Qimmatdan arzonga",
+        reset_filters: "Filtrlarni tozalash",
+        load_more: "Yana ko‘rsatish",
+        empty_title: "So‘rovingiz bo‘yicha mahsulot topilmadi",
+        show_all: "Barchasini ko‘rsatish",
+        negotiable: "Narxi kelishiladi",
+        add_to_cart: "Savatga",
+        ask_agronom: "Agronomdan so‘rash",
+        price_label: "Narxi:",
+        comp_label: "Tarkibi:",
+        showing_text: "Ko‘rsatilmoqda",
+        items_word: "ta mahsulot",
+        types_word: "xil",
+        all_cat: "Barchasi",
         calc_badge: "Sug‘orish Texnologiyalari Kalkulyatori",
         calc_title: "Suv tejovchi texnologiyalar xarajatini hisoblash",
-        calc_desc: "Sug‘orish turini, ekin nomini va gektar maydonni kiriting — tizim taxminiy mablag‘ va jihozlar tarkibini chiqarib beradi.",
         calc_catalog_btn: "Sug‘orish jihozlari katalogini ko‘rish →",
         calc_step1: "1. Sug‘orish texnologiyasi turi",
         calc_drip: "💧 Tomchilatib sug‘orish",
@@ -795,16 +826,45 @@ const I18N = {
         calc_est_label: "Taxminiy umumiy loyiha qiymati:",
         calc_eq_title: "Smetaga kiruvchi asosiy jihozlar:",
         calc_send_btn: "Aniq smeta uchun agronomga yuborish",
-        calc_note: "* Ko‘rsatilgan summa taxminiy orientir bo‘lib, dala shakli va suv manbai masofasiga qarab mutaxassis tomonidan aniqlashtiriladi.",
         about_badge: "Biz haqimizda",
         about_title: "Bog‘bon Agromarket — hosildorlik va zamonaviy dehqonchilik markazi",
+        about_text: "Bog‘bon — yer bilan ishlaydigan, bog‘ yaratadigan va yuqori hosil yetishtiradigan fermer hamda dehqon xo‘jaliklari uchun ixtisoslashgan agromarketlar tarmog‘i. Biz mijozlarimizni ishonchli jahon brendlarining sertifikatlangan elita urug‘lari, mineral va suspenziyali o‘g‘itlari, o‘simliklarni himoya qilish vositalari hamda zamonaviy suv tejovchi sug‘orish tizimlari bilan ta’minlab, tajribali agronom-konsultantlarning professional maslahatlarini taqdim etamiz.",
+        ab_c1_t: "Mineral va suspenziyali o‘g‘itlar",
+        ab_c1_d: "O‘simliklarning har bir o‘sish fazasiga mos yuqori samarali makro va xelat mikroo‘g‘itlar.",
+        ab_c2_t: "Kimyoviy himoya vositalari",
+        ab_c2_d: "Begona o‘tlar, zararkunandalar va kasalliklarga qarshi kafolatlangan original preparatlar.",
+        ab_c3_t: "Tomchilatib sug‘orish tizimlari",
+        ab_c3_d: "Suv tejovchi texnologiyalarni loyihalash, butlovchi qismlar bilan ta’minlash va o‘rnatish.",
+        ab_c4_t: "Yuqori hosildor elita urug‘lar",
+        ab_c4_d: "Iqlimga chidamli sara bug‘doy (Timiryazevka 150, Graf, Alekseyvich) va sabzavot urug‘lari.",
+        ab_c5_t: "Bog‘bon gullari va ko‘chatlar",
+        ab_c5_d: "Manzarali xona gullari, ko‘chatlar, maxsus ozuqaviy substratlar va gul o‘g‘itlari.",
+        ab_c6_t: "Bog‘dorchilik asbob-uskunalari",
+        ab_c6_d: "Professional sekatorlar, payvandlash pichoqlari, purkagichlar va issiqxona jihozlari.",
         contact_badge: "Manzil va Aloqa Markazi",
+        agronom_role: "Agronom",
+        addr_label: "Manzil",
+        phones_label: "Aloqa telefonlari",
+        dept_sales: "Savdo bo‘limi",
+        socials_label: "Rasmiy sahifalarimiz",
+        hours_label: "Ish vaqti",
+        hours_val: "Har kuni: 08:00 — 18:00 (Dam olish kunlarisiz)",
+        send_msg_btn: "Xabar qoldirish",
+        get_dir_btn: "Yo‘nalishni olish",
+        map_sat: "Sun'iy yo‘ldosh",
+        map_street: "Xarita",
         back_home: "Bosh sahifa",
-        cart_title: "Buyurtmalar Savati"
+        cart_title: "Buyurtmalar Savati",
+        cart_clear: "Tozalash",
+        cart_priced_lbl: "Aniq narxli mahsulotlar:",
+        cart_neg_lbl: "Kelishiladigan mahsulotlar:",
+        cart_checkout: "Buyurtmani Telegramga yuborish",
+        cart_empty: "Savat bo'sh."
     },
     ru: {
         brand_sub: "Самарканд • Агрокомплекс",
         nav_ai: "AI Агроном",
+        nav_calc: "Калькулятор полива",
         nav_about: "О нас",
         nav_location: "Адрес",
         nav_contact: "Контакты",
@@ -818,9 +878,38 @@ const I18N = {
         cat_flow: "Цветы и саженцы →",
         cat_goods_title: "Сельхозтовары",
         cat_goods: "Инвентарь и техника →",
+        tab_fert: "Минеральные удобрения",
+        tab_chem: "Средства защиты",
+        tab_seeds: "Семена",
+        tab_irr: "Орошение",
+        tab_flow: "Цветы Bog'bon",
+        tab_goods: "Сельхозтовары",
+        title_fertilizers: "Минеральные, микро- и жидкие удобрения",
+        title_chem: "Средства защиты растений",
+        title_seeds: "Элитные семена и гибриды",
+        title_irrigation: "Системы капельного и дождевального орошения",
+        title_flowers: "Цветы Bog‘bon и декоративные саженцы",
+        title_agrogoods: "Сельскохозяйственные товары и инвентарь",
+        search_placeholder: "Поиск по названию, составу или культуре...",
+        sort_all: "Сортировка: Все товары",
+        sort_priced: "Только с указанной ценой",
+        sort_asc: "Цена: по возрастанию",
+        sort_desc: "Цена: по убыванию",
+        reset_filters: "Сбросить фильтры",
+        load_more: "Показать ещё",
+        empty_title: "По вашему запросу товары не найдены",
+        show_all: "Показать все",
+        negotiable: "Цена договорная",
+        add_to_cart: "В корзину",
+        ask_agronom: "Спросить агронома",
+        price_label: "Цена:",
+        comp_label: "Состав:",
+        showing_text: "Показано",
+        items_word: "товаров",
+        types_word: "видов",
+        all_cat: "Все",
         calc_badge: "Калькулятор систем орошения",
         calc_title: "Расчёт стоимости водосберегающих технологий",
-        calc_desc: "Выберите тип орошения, культуру и площадь в гектарах — система рассчитает ориентировочную смету и состав оборудования.",
         calc_catalog_btn: "Открыть каталог оборудования для полива →",
         calc_step1: "1. Тип системы орошения",
         calc_drip: "💧 Капельное орошение",
@@ -832,16 +921,45 @@ const I18N = {
         calc_est_label: "Ориентировочная стоимость проекта:",
         calc_eq_title: "Основное оборудование в смете:",
         calc_send_btn: "Отправить агроному для точной сметы",
-        calc_note: "* Указанная сумма является ориентировочной и уточняется специалистом с учётом рельефа поля и источника воды.",
         about_badge: "О компании",
         about_title: "Bog‘bon Agromarket — центр урожайности и современного земледелия",
+        about_text: "Bog‘bon — специализированная сеть агромаркетов для фермерских и дехканских хозяйств. Мы обеспечиваем клиентов сертифицированными элитными семенами мировых брендов, минеральными и суспензионными удобрениями, средствами защиты растений и современными водосберегающими системами орошения с профессиональной поддержкой опытных агрономов.",
+        ab_c1_t: "Минеральные и жидкие удобрения",
+        ab_c1_d: "Высокоэффективные макро- и хелатные микроудобрения для каждой фазы роста растений.",
+        ab_c2_t: "Химические средства защиты",
+        ab_c2_d: "Оригинальные препараты против сорняков, вредителей и болезней растений.",
+        ab_c3_t: "Системы капельного орошения",
+        ab_c3_d: "Проектирование, поставка комплектующих и монтаж водосберегающих технологий.",
+        ab_c4_t: "Высокоурожайные элитные семена",
+        ab_c4_d: "Устойчивые сорта пшеницы (Тимирязевка 150, Граф, Алексеевич) и овощных культур.",
+        ab_c5_t: "Цветы и саженцы Bog'bon",
+        ab_c5_d: "Декоративные комнатные цветы, саженцы, питательные субстраты и удобрения.",
+        ab_c6_t: "Садовый инвентарь и оборудование",
+        ab_c6_d: "Профессиональные секаторы, прививочные ножи, опрыскиватели и тепличные материалы.",
         contact_badge: "Адрес и Контакт-центр",
+        agronom_role: "Агроном",
+        addr_label: "Адрес",
+        phones_label: "Контактные телефоны",
+        dept_sales: "Отдел продаж",
+        socials_label: "Наши официальные страницы",
+        hours_label: "Режим работы",
+        hours_val: "Ежедневно: 08:00 — 18:00 (Без выходных)",
+        send_msg_btn: "Оставить сообщение",
+        get_dir_btn: "Построить маршрут",
+        map_sat: "Спутник",
+        map_street: "Карта",
         back_home: "На главную",
-        cart_title: "Корзина заказов"
+        cart_title: "Корзина заказов",
+        cart_clear: "Очистить",
+        cart_priced_lbl: "Товары с точной ценой:",
+        cart_neg_lbl: "Товары с договорной ценой:",
+        cart_checkout: "Отправить заказ в Telegram",
+        cart_empty: "Корзина пуста."
     },
     en: {
         brand_sub: "Samarkand • Agrocomplex",
         nav_ai: "AI Agronomist",
+        nav_calc: "Irrigation Calc",
         nav_about: "About Us",
         nav_location: "Location",
         nav_contact: "Contact",
@@ -855,9 +973,38 @@ const I18N = {
         cat_flow: "Flowers & Seedlings →",
         cat_goods_title: "Agro Goods",
         cat_goods: "Tools & Equipment →",
+        tab_fert: "Mineral Fertilizers",
+        tab_chem: "Crop Protection",
+        tab_seeds: "Seeds",
+        tab_irr: "Irrigation",
+        tab_flow: "Bog'bon Flowers",
+        tab_goods: "Agro Goods",
+        title_fertilizers: "Mineral, Micro & Liquid Fertilizers",
+        title_chem: "Plant Protection Products",
+        title_seeds: "Elite Seeds & Hybrids",
+        title_irrigation: "Drip & Sprinkler Irrigation Systems",
+        title_flowers: "Bog‘bon Flowers & Ornamental Seedlings",
+        title_agrogoods: "Agricultural Goods & Equipment",
+        search_placeholder: "Search by product name, composition, or crop...",
+        sort_all: "Sort: All products",
+        sort_priced: "Priced items only",
+        sort_asc: "Price: Low to High",
+        sort_desc: "Price: High to Low",
+        reset_filters: "Reset filters",
+        load_more: "Load more",
+        empty_title: "No products found matching your query",
+        show_all: "Show all",
+        negotiable: "Price negotiable",
+        add_to_cart: "Add to cart",
+        ask_agronom: "Ask agronomist",
+        price_label: "Price:",
+        comp_label: "Composition:",
+        showing_text: "Showing",
+        items_word: "products",
+        types_word: "items",
+        all_cat: "All",
         calc_badge: "Irrigation Technologies Calculator",
         calc_title: "Calculate Water-Saving Irrigation Costs",
-        calc_desc: "Select irrigation method, crop type, and field area in hectares to get an estimated budget and equipment list.",
         calc_catalog_btn: "View irrigation equipment catalog →",
         calc_step1: "1. Irrigation System Type",
         calc_drip: "💧 Drip Irrigation",
@@ -869,14 +1016,87 @@ const I18N = {
         calc_est_label: "Estimated Total Project Cost:",
         calc_eq_title: "Key Equipment Included:",
         calc_send_btn: "Send to Agronomist for Exact Quote",
-        calc_note: "* Estimated cost is indicative and will be finalized by an agronomist based on field geometry and water source.",
         about_badge: "About Us",
         about_title: "Bog‘bon Agromarket — Hub of High Yield & Modern Farming",
+        about_text: "Bog‘bon is a specialized agromarket network serving farmers and agricultural enterprises. We supply certified elite seeds from leading global brands, mineral and suspension fertilizers, crop protection chemicals, and modern water-saving irrigation systems backed by professional agronomy consulting.",
+        ab_c1_t: "Mineral & Suspension Fertilizers",
+        ab_c1_d: "High-efficiency macro and chelated micro-fertilizers tailored for every plant growth stage.",
+        ab_c2_t: "Chemical Crop Protection",
+        ab_c2_d: "Guaranteed original preparations against weeds, pests, and plant diseases.",
+        ab_c3_t: "Drip Irrigation Systems",
+        ab_c3_d: "Design, component supply, and installation of water-saving irrigation technologies.",
+        ab_c4_t: "High-Yield Elite Seeds",
+        ab_c4_d: "Climate-resilient wheat varieties (Timiryazevka 150, Graf, Alekseyvich) and vegetable seeds.",
+        ab_c5_t: "Bog'bon Flowers & Seedlings",
+        ab_c5_d: "Ornamental indoor plants, seedlings, nutrient substrates, and flower fertilizers.",
+        ab_c6_t: "Horticultural Tools & Equipment",
+        ab_c6_d: "Professional secateurs, grafting knives, sprayers, and greenhouse materials.",
         contact_badge: "Location & Contact Center",
+        agronom_role: "Agronomist",
+        addr_label: "Address",
+        phones_label: "Contact Phones",
+        dept_sales: "Sales Dept",
+        socials_label: "Official Social Channels",
+        hours_label: "Working Hours",
+        hours_val: "Daily: 08:00 — 18:00 (Open 7 days)",
+        send_msg_btn: "Send Message",
+        get_dir_btn: "Get Directions",
+        map_sat: "Satellite",
+        map_street: "Map",
         back_home: "Home",
-        cart_title: "Shopping Cart"
+        cart_title: "Shopping Cart",
+        cart_clear: "Clear",
+        cart_priced_lbl: "Fixed-price items:",
+        cart_neg_lbl: "Negotiable items:",
+        cart_checkout: "Send Order via Telegram",
+        cart_empty: "Your cart is empty."
     }
 };
+
+// Kategoriya nomlari uchun 3 tilli lug'at
+const CAT_DICT = {
+    "Barchasi": { uz: "Barchasi", ru: "Все", en: "All" },
+    "Mineral o‘g‘itlar": { uz: "Mineral o‘g‘itlar", ru: "Минеральные удобрения", en: "Mineral Fertilizers" },
+    "Mikroo‘g‘itlar": { uz: "Mikroo‘g‘itlar", ru: "Микроудобрения", en: "Micro-fertilizers" },
+    "Suyuq o‘g‘itlar": { uz: "Suyuq o‘g‘itlar", ru: "Жидкие удобрения", en: "Liquid Fertilizers" },
+    "NPK o‘g‘itlar": { uz: "NPK o‘g‘itlar", ru: "NPK удобрения", en: "NPK Fertilizers" },
+    "Gerbitsid": { uz: "Gerbitsid", ru: "Гербициды", en: "Herbicides" },
+    "Insektitsid": { uz: "Insektitsid", ru: "Инсектициды", en: "Insecticides" },
+    "Fungitsid": { uz: "Fungitsid", ru: "Фунгициды", en: "Fungicides" },
+    "Akaritsid": { uz: "Akaritsid", ru: "Акарициды", en: "Acaricides" },
+    "Urug‘ dorilagich": { uz: "Urug‘ dorilagich", ru: "Протравители семян", en: "Seed Treatments" },
+    "O‘sish regulyatori": { uz: "O‘sish regulyatori", ru: "Регуляторы роста", en: "Growth Regulators" },
+    "Karam": { uz: "Karam", ru: "Капуста", en: "Cabbage" },
+    "Pomidor": { uz: "Pomidor", ru: "Томаты", en: "Tomato" },
+    "Bodring": { uz: "Bodring", ru: "Огурцы", en: "Cucumber" },
+    "Piyoz": { uz: "Piyoz", ru: "Лук", en: "Onion" },
+    "Qovun va Tarvuz": { uz: "Qovun va Tarvuz", ru: "Дыня и Арбуз", en: "Melon & Watermelon" },
+    "Ko‘katlar va Rediska": { uz: "Ko‘katlar va Rediska", ru: "Зелень и Редис", en: "Greens & Radish" },
+    "Bug‘doy va don": { uz: "Bug‘doy va don", ru: "Пшеница и зерновые", en: "Wheat & Grains" },
+    "Beda va yem-xashak": { uz: "Beda va yem-xashak", ru: "Люцерна и корма", en: "Alfalfa & Forage" },
+    "Tomchilatib sug‘orish": { uz: "Tomchilatib sug‘orish", ru: "Капельное орошение", en: "Drip Irrigation" },
+    "Yomg‘irlatib sug‘orish": { uz: "Yomg‘irlatib sug‘orish", ru: "Дождевальное орошение", en: "Sprinkler Irrigation" },
+    "Xona va manzarali gullar": { uz: "Xona va manzarali gullar", ru: "Комнатные и декоративные цветы", en: "Indoor & Ornamental Flowers" },
+    "Ko‘chatlar va butalar": { uz: "Ko‘chatlar va butalar", ru: "Саженцы и кустарники", en: "Seedlings & Shrubs" },
+    "Gul o‘g‘itlari va tuvaklar": { uz: "Gul o‘g‘itlari va tuvaklar", ru: "Удобрения и горшки для цветов", en: "Flower Fertilizers & Pots" },
+    "Bog‘dorchilik asboblari": { uz: "Bog‘dorchilik asboblari", ru: "Садовые инструменты", en: "Gardening Tools" },
+    "Purkagichlar va jihozlar": { uz: "Purkagichlar va jihozlar", ru: "Опрыскиватели и инвентарь", en: "Sprayers & Equipment" },
+    "Issiqxona materiallari": { uz: "Issiqxona materiallari", ru: "Тепличные материалы", en: "Greenhouse Materials" },
+    "Boshqa": { uz: "Boshqa", ru: "Прочее", en: "Other" }
+};
+
+function translateCategory(cat) {
+    if (CAT_DICT[cat] && CAT_DICT[cat][currentLang]) return CAT_DICT[cat][currentLang];
+    return cat;
+}
+
+function getLocalizedPriceLabel(item) {
+    if (item.priceNum > 0) {
+        const unit = currentLang === 'ru' ? 'сум' : (currentLang === 'en' ? 'UZS' : "so'm");
+        return `${item.priceNum.toLocaleString('ru-RU')} ${unit}`;
+    }
+    return I18N[currentLang]?.negotiable || "Narxi kelishiladi";
+}
 
 function setLanguage(lang) {
     if (!I18N[lang]) return;
@@ -887,7 +1107,7 @@ function setLanguage(lang) {
         const btn = document.getElementById(`langBtn${code.charAt(0).toUpperCase() + code.slice(1)}`);
         if (btn) {
             btn.className = code === lang
-                ? "px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#F36800] text-white transition"
+                ? "px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-[#FF6400] text-white transition"
                 : "px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white/80 hover:text-white transition";
         }
     });
@@ -897,7 +1117,27 @@ function setLanguage(lang) {
         const key = el.getAttribute('data-i18n');
         if (dict[key]) el.textContent = dict[key];
     });
+
+    const searchInput = document.getElementById('catalogSearchInput');
+    if (searchInput && dict.search_placeholder) searchInput.placeholder = dict.search_placeholder;
+
+    // Katalog sarlavhasi, kategoriyalar va kartochkalarni ham darhol tanlangan tilga yangilash
+    const titleEl = document.getElementById('catalogViewTitle');
+    if (titleEl && dict[`title_${catalogTab}`]) {
+        titleEl.textContent = dict[`title_${catalogTab}`];
+    }
+
+    const fertEl = document.getElementById('metricFertCount');
+    const chemEl = document.getElementById('metricChemCount');
+    const seedsEl = document.getElementById('metricSeedsCount');
+    if (fertEl) fertEl.textContent = `${FERTILIZERS_DATA.length} ${dict.types_word}`;
+    if (chemEl) chemEl.textContent = `${CHEMICALS_DATA.length} ${dict.types_word}`;
+    if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
+
     renderHeroText();
+    renderCatalogCategories();
+    renderCatalogGrid();
+    renderCartDrawer();
 }
 
 function escapeHTML(str) {
@@ -940,7 +1180,7 @@ const HERO_SLIDES = [
             ru: "Снижайте затраты с современными водосберегающими технологиями!",
             en: "Reduce costs with modern water-saving irrigation systems!"
         },
-        ctaLabel: { uz: "Sug‘orish kalkulyatori", ru: "Калькулятор орошения", en: "Irrigation Calculator" },
+        ctaLabel: { uz: "Suv kalkulyatori", ru: "Калькулятор полива", en: "Irrigation Calculator" },
         ctaAction: "calculator",
         ctaIcon: "fa-droplet",
         image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=1600&q=85"
@@ -970,7 +1210,7 @@ function initHeroCarousel() {
     wrapper.innerHTML = HERO_SLIDES.map((s, i) => `
         <div class="hero-slide absolute inset-0 transition-opacity duration-1000 ease-in-out ${i === 0 ? 'opacity-100' : 'opacity-0'}">
             <img src="${s.image}" alt="Bog'bon Agromarket" class="hero-img w-full h-full object-cover ${i === 0 ? 'animate-ken-burns' : ''}">
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-slate-950/40"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/30"></div>
         </div>
     `).join('');
 
@@ -986,24 +1226,24 @@ function renderHeroText() {
     const s = HERO_SLIDES[currentSlideIdx];
     const container = document.getElementById('heroTextContainer');
     if (!container) return;
-    const btnAction = s.ctaAction === 'calculator' ? `openIrrigationSection()` : `switchMainView('${s.ctaTab}')`;
+    const btnAction = s.ctaAction === 'calculator' ? `openCalcModal()` : `switchMainView('${s.ctaTab}')`;
     const sloganText = s.slogan[currentLang] || s.slogan.uz;
     const labelText = s.ctaLabel[currentLang] || s.ctaLabel.uz;
     const aiBtnLabel = I18N[currentLang]?.nav_ai || "AI Agronom";
 
     container.innerHTML = `
-        <div class="animate-hero-text space-y-3 sm:space-y-4">
-            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#F36800]/25 backdrop-blur-md text-orange-200 text-[10px] sm:text-xs font-extrabold uppercase tracking-widest border border-orange-400/30">
+        <div class="animate-hero-text space-y-4 sm:space-y-5">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FF6400]/30 backdrop-blur-md text-orange-200 text-xs font-extrabold uppercase tracking-widest border border-orange-400/40">
                 <i class="fa-solid fa-leaf"></i> ${s.badge}
             </span>
-            <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-[1.15] tracking-tight drop-shadow-lg">
+            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-[1.12] tracking-tight drop-shadow-xl">
                 “${sloganText}”
             </h1>
-            <div class="pt-1 flex flex-wrap items-center gap-2.5">
-                <button type="button" onclick="${btnAction}" class="px-5 sm:px-7 py-3 rounded-2xl bg-[#F36800] hover:bg-[#D95B00] text-white font-extrabold text-xs sm:text-sm transition shadow-xl flex items-center gap-2">
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+                <button type="button" onclick="${btnAction}" class="px-6 sm:px-8 py-3.5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-sm sm:text-base transition shadow-xl flex items-center gap-2">
                     <i class="fa-solid ${s.ctaIcon}"></i> ${labelText}
                 </button>
-                <button type="button" onclick="openScannerModal()" class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-extrabold text-xs sm:text-sm transition border border-white/25 flex items-center gap-2">
+                <button type="button" onclick="openScannerModal()" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-extrabold text-sm sm:text-base transition border border-white/30 flex items-center gap-2">
                     <i class="fa-solid fa-microscope text-amber-400"></i> ${aiBtnLabel}
                 </button>
             </div>
@@ -1035,7 +1275,7 @@ function updateHeroSlide() {
 }
 
 // =========================================================================
-// 2. SUG'ORISH KALKULYATORI
+// 2. SUG'ORISH KALKULYATORI (MODAL)
 // =========================================================================
 const CALC_DATA = {
     tomchilatib: {
@@ -1057,6 +1297,14 @@ const CALC_DATA = {
 };
 
 let calcSystem = 'tomchilatib';
+
+function openCalcModal() {
+    recalculateIrrigation();
+    document.getElementById('calcModal').classList.remove('hidden');
+}
+function closeCalcModal() {
+    document.getElementById('calcModal').classList.add('hidden');
+}
 
 function setCalcSystem(sys) {
     calcSystem = sys;
@@ -1098,15 +1346,8 @@ function sendCalcToTelegram() {
     const ha = Math.max(0.5, Number(document.getElementById('calcHectareInput').value) || 1);
     const info = CALC_DATA[calcSystem].crops[cropKey];
     const total = Math.round(info.rate * ha);
-    const msg = `Assalomu alaykum, Kamolov Javlon!\nSug‘orish kalkulyatori orqali hisob-kitob:\n• Texnologiya: ${CALC_DATA[calcSystem].label}\n• Ekin turi: ${info.name}\n• Maydon: ${ha} gektar\n• Taxminiy smeta: ${total.toLocaleString('ru-RU')} so'm\n\nAniq loyiha va narxlar bo‘yicha maslahat olmoqchi edim.`;
+    const msg = `Assalomu alaykum, Javlon Kamolov!\nSug‘orish kalkulyatori orqali hisob-kitob:\n• Texnologiya: ${CALC_DATA[calcSystem].label}\n• Ekin turi: ${info.name}\n• Maydon: ${ha} gektar\n• Taxminiy smeta: ${total.toLocaleString('ru-RU')} so'm\n\nAniq loyiha va narxlar bo‘yicha maslahat olmoqchi edim.`;
     window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
-}
-
-function openIrrigationSection() {
-    switchMainView('home');
-    setTimeout(() => {
-        document.getElementById('kalkulyator-section')?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
 }
 
 function scrollToAboutSection(e) {
@@ -1121,46 +1362,41 @@ function scrollToAboutSection(e) {
 // 3. MAHSULOTLAR BAZASI (SUPABASE BILAN TO'LIQ SINXRON)
 // =========================================================================
 const SEEDS_DATA = [
-    { id: "sd1", category: "Karam", name: "Aggressor F1", origin: "Syngenta", weight: "2500 urug‘", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Fuzariozga chidamli, har qanday ob-havoda yuqori hosil beruvchi oqbosh karam." },
-    { id: "sd18", category: "Pomidor", name: "Madera / Modera (Uniseed)", origin: "Uniseed", weight: "100 gr banka", priceNum: 250000, priceLabel: "250 000 so'm", desc: "Yumaloq-qizil, zich etli, uzoq masofaga tashishga chidamli pomidor navi." },
-    { id: "sd45", category: "Piyoz", name: "Champion (Bioseeds)", origin: "Italiya", weight: "1 kg", priceNum: 1450000, priceLabel: "1 450 000 so'm", desc: "Italiya gibrid piyoz urug‘i, unuvchanligi 85%, tozaligi 99%." },
-    { id: "sd89", category: "Bug‘doy va don", name: "Graf (Elita kuzgi bug‘doy)", origin: "Rossiya (Krasnodar)", weight: "Elita urug‘", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Yuqori kleykovinali kuchli bug‘doy, hosildorligi 80-95 s/ga." },
-    { id: "sd90", category: "Bug‘doy va don", name: "Alekseyvich (Elita kuzgi bug‘doy)", origin: "Rossiya (Lukyanenko)", weight: "Elita urug‘", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Qurg‘oqchilik va sovuqqa o‘ta chidamli, 90-100 s/ga gacha hosil beruvchi nav." },
-    { id: "sd91", category: "Bug‘doy va don", name: "Yelanchik (Elita kuzgi bug‘doy)", origin: "Rossiya (Elita)", weight: "Elita urug‘", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Yuqori don sifati va unuvchanlikka ega elita kuzgi bug‘doy." },
-    { id: "sd92", category: "Bug‘doy va don", name: "Timiryazevka 150 (Elita kuzgi bug‘doy)", origin: "Rossiya (Krasnodar)", weight: "Elita urug‘", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Erta-o‘rta pishar, yuqori oqsil va kleykovinali intensiv elita bug‘doy navi." }
+    { id: "sd1", category: "Karam", name: "Aggressor F1", origin: "Syngenta", weight: "2500 urug‘", priceNum: 0, desc: "Fuzariozga chidamli, har qanday ob-havoda yuqori hosil beruvchi oqbosh karam." },
+    { id: "sd18", category: "Pomidor", name: "Madera / Modera (Uniseed)", origin: "Uniseed", weight: "100 gr banka", priceNum: 250000, desc: "Yumaloq-qizil, zich etli, uzoq masofaga tashishga chidamli pomidor navi." },
+    { id: "sd45", category: "Piyoz", name: "Champion (Bioseeds)", origin: "Italiya", weight: "1 kg", priceNum: 1450000, desc: "Italiya gibrid piyoz urug‘i, unuvchanligi 85%, tozaligi 99%." },
+    { id: "sd89", category: "Bug‘doy va don", name: "Graf (Elita kuzgi bug‘doy)", origin: "Rossiya (Krasnodar)", weight: "Elita urug‘", priceNum: 0, desc: "Yuqori kleykovinali kuchli bug‘doy, hosildorligi 80-95 s/ga." },
+    { id: "sd90", category: "Bug‘doy va don", name: "Alekseyvich (Elita kuzgi bug‘doy)", origin: "Rossiya (Lukyanenko)", weight: "Elita urug‘", priceNum: 0, desc: "Qurg‘oqchilik va sovuqqa o‘ta chidamli, 90-100 s/ga gacha hosil beruvchi nav." },
+    { id: "sd91", category: "Bug‘doy va don", name: "Yelanchik (Elita kuzgi bug‘doy)", origin: "Rossiya (Elita)", weight: "Elita urug‘", priceNum: 0, desc: "Yuqori don sifati va unuvchanlikka ega elita kuzgi bug‘doy." },
+    { id: "sd92", category: "Bug‘doy va don", name: "Timiryazevka 150 (Elita kuzgi bug‘doy)", origin: "Rossiya (Krasnodar)", weight: "Elita urug‘", priceNum: 0, desc: "Erta-o‘rta pishar, yuqori oqsil va kleykovinali intensiv elita bug‘doy navi." }
 ];
 
 const FERTILIZERS_DATA = [
-    { id: "ft_min_1", category: "Mineral o‘g‘itlar", name: "Ammofos", composition: "11% N + 52% P₂O₅", brand: "Mineral o‘g‘it", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Ildiz tizimi va dastlabki o‘sishni rivojlantiruvchi azot-fosforli o‘g‘it." },
-    { id: "ft_min_3", category: "Mineral o‘g‘itlar", name: "Monokaliy fosfat (MKP)", composition: "0-52-34 (N-P₂O₅-K₂O)", brand: "Suvda eruvchan", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Gullash, meva tugish va hosil sifatini oshiruvchi suvda eruvchan o‘g‘it." },
-    { id: "ft_min_4", category: "Mineral o‘g‘itlar", name: "Monoammoniy fosfat (MAP)", composition: "12% N + 61% P₂O₅", brand: "Suvda eruvchan", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Tomchilatib sug‘orish va ildiz oziqlanishi uchun yuqori konsentratsiyali fosforli o‘g‘it." },
-    { id: "ft_liq_1", category: "Suyuq o‘g‘itlar", name: "IZABION (Syngenta, 5 litr)", composition: "62,5% aminokislotalar va peptidlar", brand: "Syngenta", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "O‘simlikning fiziologik faolligi va stressdan tiklanishini tezlashtiruvchi biostimulyator." }
+    { id: "ft_min_1", category: "Mineral o‘g‘itlar", name: "Ammofos", composition: "11% N + 52% P₂O₅", brand: "Mineral o‘g‘it", priceNum: 0, desc: "Ildiz tizimi va dastlabki o‘sishni rivojlantiruvchi azot-fosforli o‘g‘it." },
+    { id: "ft_min_3", category: "Mineral o‘g‘itlar", name: "Monokaliy fosfat (MKP)", composition: "0-52-34 (N-P₂O₅-K₂O)", brand: "Suvda eruvchan", priceNum: 0, desc: "Gullash, meva tugish va hosil sifatini oshiruvchi suvda eruvchan o‘g‘it." },
+    { id: "ft_min_4", category: "Mineral o‘g‘itlar", name: "Monoammoniy fosfat (MAP)", composition: "12% N + 61% P₂O₅", brand: "Suvda eruvchan", priceNum: 0, desc: "Tomchilatib sug‘orish va ildiz oziqlanishi uchun yuqori konsentratsiyali fosforli o‘g‘it." },
+    { id: "ft_liq_1", category: "Suyuq o‘g‘itlar", name: "IZABION (Syngenta, 5 litr)", composition: "62,5% aminokislotalar va peptidlar", brand: "Syngenta", priceNum: 0, desc: "O‘simlikning fiziologik faolligi va stressdan tiklanishini tezlashtiruvchi biostimulyator." }
 ];
 
 const CHEMICALS_DATA = [
-    { id: "ch_granat_main", name: "Granat VDG (750 g/kg)", category: "Gerbitsid", brand: "Shchelkovo Agrohim", priceNum: 574000, priceLabel: "574 000 so'm", desc: "Kuzgi bug‘doydagi keng bargli begona o‘tlarga qarshi samarali gerbitsid." },
-    { id: "ch_fego_main", name: "Fego 15%", category: "Insektitsid", brand: "Shchelkovo Agrohim", priceNum: 700000, priceLabel: "700 000 so'm", desc: "Zararli hasharotlarga qarshi yuqori samarali insektitsid preparati." }
+    { id: "ch_granat_main", name: "Granat VDG (750 g/kg)", category: "Gerbitsid", brand: "Shchelkovo Agrohim", priceNum: 574000, desc: "Kuzgi bug‘doydagi keng bargli begona o‘tlarga qarshi samarali gerbitsid." },
+    { id: "ch_fego_main", name: "Fego 15%", category: "Insektitsid", brand: "Shchelkovo Agrohim", priceNum: 700000, desc: "Zararli hasharotlarga qarshi yuqori samarali insektitsid preparati." }
 ];
 
 const IRRIGATION_DATA = [
-    { id: "ir_1", category: "Tomchilatib sug‘orish", name: "Tomizg‘ichli lenta (Drip Tape 16mm, 20 sm)", brand: "Bog‘bon Sug‘orish", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Sabzavot va poliz ekinlari uchun yuqori aniqlikdagi tomizg‘ichli sug‘orish lentasi." },
-    { id: "ir_2", category: "Tomchilatib sug‘orish", name: "Ko‘p yillik tomchilatib sug‘orish trubkasi (16 mm)", brand: "Bog‘bon Sug‘orish", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Intensiv bog‘lar va uzumzorlar uchun 5–8 yil xizmat qiluvchi bosim kompensatsiyali quvur." }
+    { id: "ir_1", category: "Tomchilatib sug‘orish", name: "Tomizg‘ichli lenta (Drip Tape 16mm, 20 sm)", brand: "Bog‘bon Sug‘orish", priceNum: 0, desc: "Sabzavot va poliz ekinlari uchun yuqori aniqlikdagi tomizg‘ichli sug‘orish lentasi." },
+    { id: "ir_2", category: "Tomchilatib sug‘orish", name: "Ko‘p yillik tomchilatib sug‘orish trubkasi (16 mm)", brand: "Bog‘bon Sug‘orish", priceNum: 0, desc: "Intensiv bog‘lar va uzumzorlar uchun 5–8 yil xizmat qiluvchi bosim kompensatsiyali quvur." }
 ];
 
 const FLOWERS_DATA = [
-    { id: "fl_1", category: "Xona va manzarali gullar", name: "Orxideya Phalaenopsis (Elita nav)", brand: "Bog‘bon Gullari", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Uzoq muddat gullab turuvchi nafis va chidamli xona guli." },
-    { id: "fl_3", category: "Ko‘chatlar va butalar", name: "Gollandiya atirgullari (Turli ranglar)", brand: "Bog‘bon Gullari", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Hovli va gulzorlar uchun xushbo‘y va sovuqqa chidamli atirgul ko‘chatlari." }
+    { id: "fl_1", category: "Xona va manzarali gullar", name: "Orxideya Phalaenopsis (Elita nav)", brand: "Bog‘bon Gullari", priceNum: 0, desc: "Uzoq muddat gullab turuvchi nafis va chidamli xona guli." },
+    { id: "fl_3", category: "Ko‘chatlar va butalar", name: "Gollandiya atirgullari (Turli ranglar)", brand: "Bog‘bon Gullari", priceNum: 0, desc: "Hovli va gulzorlar uchun xushbo‘y va sovuqqa chidamli atirgul ko‘chatlari." }
 ];
 
 const AGROGOODS_DATA = [
-    { id: "ag_1", category: "Bog‘dorchilik asboblari", name: "Professional bog‘ sekatori (Po‘lat tig‘li)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "Mevali daraxt va uzum novdalarini tekis kesish uchun ergonomik sekator." },
-    { id: "ag_3", category: "Purkagichlar va jihozlar", name: "Akkumulyatorli yelka purkagich (16 L / 20 L)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, priceLabel: "Narxi kelishiladi", desc: "O‘simliklarga dori va barg o‘g‘itlarini mayda tuman qilib sepuvchi zamonaviy purkagich." }
+    { id: "ag_1", category: "Bog‘dorchilik asboblari", name: "Professional bog‘ sekatori (Po‘lat tig‘li)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "Mevali daraxt va uzum novdalarini tekis kesish uchun ergonomik sekator." },
+    { id: "ag_3", category: "Purkagichlar va jihozlar", name: "Akkumulyatorli yelka purkagich (16 L / 20 L)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "O‘simliklarga dori va barg o‘g‘itlarini mayda tuman qilib sepuvchi zamonaviy purkagich." }
 ];
-
-function formatUzPrice(val) {
-    const num = Number(val) || 0;
-    return num > 0 ? `${num.toLocaleString('ru-RU')} so'm` : "Narxi kelishiladi";
-}
 
 function normalizeName(str) {
     return (str || '').toLowerCase().replace(/[^a-z0-9а-яёўқғҳ]+/gi, '');
@@ -1188,8 +1424,12 @@ async function syncProductsFromSupabase(notify = false) {
             data.forEach(row => {
                 const dbId = String(row.id || '');
                 const dbName = String(row.name || row.title || '').trim();
+                const dbNameRu = String(row.name_ru || '').trim();
+                const dbNameEn = String(row.name_en || '').trim();
                 const dbPrice = Number(row.price ?? row.priceNum ?? 0);
                 const dbDesc = row.description || row.desc || '';
+                const dbDescRu = row.description_ru || '';
+                const dbDescEn = row.description_en || '';
                 const dbCat = row.category || '';
                 const dbBrand = row.brand || row.origin || '';
                 const dbSection = String(row.section || '').toLowerCase();
@@ -1202,8 +1442,11 @@ async function syncProductsFromSupabase(notify = false) {
                     );
                     if (found) {
                         found.priceNum = dbPrice;
-                        found.priceLabel = formatUzPrice(dbPrice);
+                        if (dbNameRu) found.name_ru = dbNameRu;
+                        if (dbNameEn) found.name_en = dbNameEn;
                         if (dbDesc) found.desc = dbDesc;
+                        if (dbDescRu) found.desc_ru = dbDescRu;
+                        if (dbDescEn) found.desc_en = dbDescEn;
                         if (dbBrand) found.brand = dbBrand;
                         if (dbCat) found.category = dbCat;
                         matched = true;
@@ -1222,20 +1465,24 @@ async function syncProductsFromSupabase(notify = false) {
                         id: dbId || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                         category: dbCat || "Boshqa",
                         name: dbName,
+                        name_ru: dbNameRu,
+                        name_en: dbNameEn,
                         brand: dbBrand || "Bog‘bon",
                         priceNum: dbPrice,
-                        priceLabel: formatUzPrice(dbPrice),
-                        desc: dbDesc || "Bog‘bon Agromarketi mahsuloti."
+                        desc: dbDesc || "Bog‘bon Agromarketi mahsuloti.",
+                        desc_ru: dbDescRu,
+                        desc_en: dbDescEn
                     });
                 }
             });
 
+            const dict = I18N[currentLang] || I18N.uz;
             const fertEl = document.getElementById('metricFertCount');
             const chemEl = document.getElementById('metricChemCount');
             const seedsEl = document.getElementById('metricSeedsCount');
-            if (fertEl) fertEl.textContent = `${FERTILIZERS_DATA.length} xil`;
-            if (chemEl) chemEl.textContent = `${CHEMICALS_DATA.length} xil`;
-            if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} xil`;
+            if (fertEl) fertEl.textContent = `${FERTILIZERS_DATA.length} ${dict.types_word}`;
+            if (chemEl) chemEl.textContent = `${CHEMICALS_DATA.length} ${dict.types_word}`;
+            if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
 
             renderCatalogCategories();
             renderCatalogGrid();
@@ -1275,6 +1522,18 @@ function getActiveDataSource(tab = catalogTab) {
     return map[tab] || FERTILIZERS_DATA;
 }
 
+function getLocalizedItemName(item) {
+    if (currentLang === 'ru' && item.name_ru) return item.name_ru;
+    if (currentLang === 'en' && item.name_en) return item.name_en;
+    return item.name;
+}
+
+function getLocalizedItemDesc(item) {
+    if (currentLang === 'ru' && item.desc_ru) return item.desc_ru;
+    if (currentLang === 'en' && item.desc_en) return item.desc_en;
+    return item.desc;
+}
+
 function switchMainView(view, subCategory = 'Barchasi') {
     const homePanel = document.getElementById('homeStageView');
     const catPanel = document.getElementById('catalogStageView');
@@ -1298,16 +1557,9 @@ function switchCatalogTab(tab, subCategory = 'Barchasi') {
     catalogCategory = subCategory;
     visibleLimit = PAGE_SIZE;
 
-    const titles = {
-        fertilizers: "Mineral, Mikro va Suyuq O‘g‘itlar",
-        chem: "O‘simliklarni Himoya Qilish Vositalari",
-        seeds: "Elita Urug‘lar va Duragaylar",
-        irrigation: "Tomchilatib va Yomg‘irlatib Sug‘orish Tizimlari",
-        flowers: "Bog‘bon Gullari va Manzarali Ko‘chatlar",
-        agrogoods: "Qishloq Xo‘jaligi Tovarlari va Jihozlari"
-    };
+    const dict = I18N[currentLang] || I18N.uz;
     const titleEl = document.getElementById('catalogViewTitle');
-    if (titleEl) titleEl.textContent = titles[tab] || "Katalog";
+    if (titleEl) titleEl.textContent = dict[`title_${tab}`] || "Katalog";
 
     const tabBtns = {
         fertilizers: 'tabBtnFert', chem: 'tabBtnChem', seeds: 'tabBtnSeeds',
@@ -1317,7 +1569,7 @@ function switchCatalogTab(tab, subCategory = 'Barchasi') {
         const btn = document.getElementById(btnId);
         if (!btn) return;
         btn.className = key === tab
-            ? "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#F36800] text-white shadow-sm transition"
+            ? "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#FF6400] text-white shadow-sm transition"
             : "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
     });
 
@@ -1336,12 +1588,13 @@ function renderCatalogCategories() {
     bar.innerHTML = cats.map(cat => {
         const count = cat === 'Barchasi' ? source.length : counts[cat];
         const active = catalogCategory === cat;
+        const label = translateCategory(cat);
         return `
             <button type="button" data-cat="${escapeHTML(cat)}" onclick="selectCatalogCategory(this.dataset.cat)"
                     class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 ${
-                        active ? 'bg-[#F36800] text-white border-[#F36800]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#F36800]'
+                        active ? 'bg-[#FF6400] text-white border-[#FF6400]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#FF6400]'
                     }">
-                <span>${escapeHTML(cat)}</span>
+                <span>${escapeHTML(label)}</span>
                 <span class="px-1.5 py-0.5 rounded-md text-[10px] ${active ? 'bg-white/20 text-white' : 'bg-white text-slate-600'}">${count}</span>
             </button>
         `;
@@ -1391,10 +1644,13 @@ function renderCatalogGrid() {
     const loadMoreWrap = document.getElementById('loadMoreWrapper');
     if (!grid) return;
 
+    const dict = I18N[currentLang] || I18N.uz;
     const source = getActiveDataSource();
     let filtered = source.filter(item => {
         const okCat = catalogCategory === 'Barchasi' || item.category === catalogCategory;
-        const okSearch = !catalogSearch || item.name.toLowerCase().includes(catalogSearch) || item.desc.toLowerCase().includes(catalogSearch) || (item.composition && item.composition.toLowerCase().includes(catalogSearch));
+        const localizedName = getLocalizedItemName(item).toLowerCase();
+        const localizedDesc = getLocalizedItemDesc(item).toLowerCase();
+        const okSearch = !catalogSearch || item.name.toLowerCase().includes(catalogSearch) || localizedName.includes(catalogSearch) || localizedDesc.includes(catalogSearch) || (item.composition && item.composition.toLowerCase().includes(catalogSearch));
         const okPrice = sortMode !== 'priced_only' || item.priceNum > 0;
         return okCat && okSearch && okPrice;
     });
@@ -1406,7 +1662,7 @@ function renderCatalogGrid() {
 
     const visibleItems = filtered.slice(0, visibleLimit);
     const remaining = filtered.length - visibleItems.length;
-    if (counter) counter.textContent = `Ko‘rsatilmoqda: ${visibleItems.length} / ${filtered.length} ta mahsulot`;
+    if (counter) counter.textContent = `${dict.showing_text}: ${visibleItems.length} / ${filtered.length} ${dict.items_word}`;
 
     if (loadMoreWrap) {
         if (remaining > 0) {
@@ -1426,26 +1682,30 @@ function renderCatalogGrid() {
     if (empty) empty.classList.add('hidden');
 
     grid.innerHTML = visibleItems.map(item => {
-        const tgAskUrl = `https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum! "${item.name}" mahsuloti narxi va mavjudligi bo‘yicha ma'lumot bera olasizmi?`)}`;
+        const displayName = getLocalizedItemName(item);
+        const displayDesc = getLocalizedItemDesc(item);
+        const displayCat = translateCategory(item.category);
+        const displayPrice = getLocalizedPriceLabel(item);
+        const tgAskUrl = `https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti narxi va mavjudligi bo‘yicha ma'lumot bera olasizmi?`)}`;
         return `
-            <article class="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-[#F36800] transition overflow-hidden flex flex-col justify-between group">
+            <article class="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-[#FF6400] transition overflow-hidden flex flex-col justify-between group">
                 <div onclick="openProductDetail('${item.id}', '${catalogTab}')" class="cursor-pointer">
-                    <div class="h-12 bg-gradient-to-r from-[#B54708] to-[#F36800] px-3.5 flex items-center justify-between text-white">
-                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-extrabold">${escapeHTML(item.category)}</span>
+                    <div class="h-12 bg-gradient-to-r from-[#B54708] to-[#FF6400] px-3.5 flex items-center justify-between text-white">
+                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-extrabold">${escapeHTML(displayCat)}</span>
                         <span class="text-[10px] font-semibold text-orange-100">${escapeHTML(item.brand || item.origin || '')}</span>
                     </div>
                     <div class="p-4 space-y-1.5">
-                        <h3 class="font-extrabold text-slate-900 text-sm leading-snug group-hover:text-[#F36800] transition">${escapeHTML(item.name)}</h3>
+                        <h3 class="font-extrabold text-slate-900 text-sm leading-snug group-hover:text-[#FF6400] transition">${escapeHTML(displayName)}</h3>
                         ${item.composition ? `<div class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100 text-[11px] font-bold text-[#7C2D12] truncate">${escapeHTML(item.composition)}</div>` : ''}
-                        <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${escapeHTML(item.desc)}</p>
+                        <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${escapeHTML(displayDesc)}</p>
                     </div>
                 </div>
                 <div class="px-4 pb-3.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
-                    <span class="text-xs font-extrabold ${item.priceNum > 0 ? 'text-[#D95B00]' : 'text-slate-600'}">${escapeHTML(item.priceLabel)}</span>
+                    <span class="text-xs font-extrabold ${item.priceNum > 0 ? 'text-[#D95500]' : 'text-slate-600'}">${escapeHTML(displayPrice)}</span>
                     <div class="flex items-center gap-1.5">
-                        <a href="${tgAskUrl}" target="_blank" rel="noopener" title="Telegramda so‘rash" class="w-8 h-8 rounded-xl bg-sky-50 hover:bg-sky-500 text-sky-600 hover:text-white border border-sky-200 flex items-center justify-center transition"><i class="fa-brands fa-telegram text-xs"></i></a>
-                        <button type="button" onclick="addItemToCart('${item.id}', '${catalogTab}')" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#F36800] text-[#9A3412] hover:text-white border border-[#FDBA74] text-xs font-extrabold transition flex items-center gap-1">
-                            <i class="fa-solid fa-cart-plus"></i> Savatga
+                        <a href="${tgAskUrl}" target="_blank" rel="noopener" title="Telegram" class="w-8 h-8 rounded-xl bg-sky-50 hover:bg-sky-500 text-sky-600 hover:text-white border border-sky-200 flex items-center justify-center transition"><i class="fa-brands fa-telegram text-xs"></i></a>
+                        <button type="button" onclick="addItemToCart('${item.id}', '${catalogTab}')" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white border border-[#FDBA74] text-xs font-extrabold transition flex items-center gap-1">
+                            <i class="fa-solid fa-cart-plus"></i> ${escapeHTML(dict.add_to_cart)}
                         </button>
                     </div>
                 </div>
@@ -1462,7 +1722,7 @@ function sendDirectAgronomMessage() {
     const phone = document.getElementById('agroMsgPhone').value.trim() || "Ko‘rsatilmagan";
     const text = document.getElementById('agroMsgText').value.trim();
     if (!text) return showToast("Iltimos, xabar matnini yozing!");
-    const msg = `Assalomu alaykum, Kamolov Javlon!\nSayt orqali agronomga murojaat:\n• Ism: ${name}\n• Tel: ${phone}\n• Savol: ${text}`;
+    const msg = `Assalomu alaykum, Javlon Kamolov!\nSayt orqali agronomga murojaat:\n• Ism: ${name}\n• Tel: ${phone}\n• Savol: ${text}`;
     window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
     closeAgronomModal();
 }
@@ -1471,30 +1731,36 @@ function sendDirectAgronomMessage() {
 function openProductDetail(id, type) {
     const item = getActiveDataSource(type).find(x => x.id === id);
     if (!item) return;
+    const dict = I18N[currentLang] || I18N.uz;
+    const displayName = getLocalizedItemName(item);
+    const displayDesc = getLocalizedItemDesc(item);
+    const displayCat = translateCategory(item.category);
+    const displayPrice = getLocalizedPriceLabel(item);
+
     const modal = document.getElementById('productDetailModal');
     const box = document.getElementById('productDetailContent');
     box.innerHTML = `
-        <div class="h-20 bg-gradient-to-r from-[#7C2D12] to-[#F36800] flex items-center justify-between px-6 text-white">
+        <div class="h-20 bg-gradient-to-r from-[#7C2D12] to-[#FF6400] flex items-center justify-between px-6 text-white">
             <div>
                 <span class="text-xs uppercase font-bold text-orange-200">${escapeHTML(item.brand || item.origin || 'Bog‘bon')}</span>
-                <h4 class="font-extrabold text-base">${escapeHTML(item.category)}</h4>
+                <h4 class="font-extrabold text-base">${escapeHTML(displayCat)}</h4>
             </div>
             <button type="button" onclick="closeProductDetail()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="p-6 space-y-4">
-            <h3 class="text-xl font-extrabold text-slate-900">${escapeHTML(item.name)}</h3>
-            ${item.composition ? `<p class="p-3 rounded-xl bg-orange-50 text-xs font-bold text-[#7C2D12]">Tarkibi: ${escapeHTML(item.composition)}</p>` : ''}
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHTML(item.desc)}</p>
+            <h3 class="text-xl font-extrabold text-slate-900">${escapeHTML(displayName)}</h3>
+            ${item.composition ? `<p class="p-3 rounded-xl bg-orange-50 text-xs font-bold text-[#7C2D12]">${escapeHTML(dict.comp_label)} ${escapeHTML(item.composition)}</p>` : ''}
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHTML(displayDesc)}</p>
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-500">Narxi:</span>
-                <span class="text-base font-extrabold text-[#D95B00]">${escapeHTML(item.priceLabel)}</span>
+                <span class="text-xs font-bold text-slate-500">${escapeHTML(dict.price_label)}</span>
+                <span class="text-base font-extrabold text-[#D95500]">${escapeHTML(displayPrice)}</span>
             </div>
             <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="addItemToCart('${item.id}', '${type}'); closeProductDetail();" class="py-3 rounded-xl bg-[#F36800] hover:bg-[#D95B00] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-cart-plus"></i> Savatga qo‘shish
+                <button type="button" onclick="addItemToCart('${item.id}', '${type}'); closeProductDetail();" class="py-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-cart-plus"></i> ${escapeHTML(dict.add_to_cart)}
                 </button>
-                <a href="https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum! "${item.name}" mahsuloti bo‘yicha ma'lumot olmoqchi edim.`)}" target="_blank" rel="noopener" class="py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
-                    <i class="fa-brands fa-telegram"></i> Agronomdan so‘rash
+                <a href="https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti bo‘yicha ma'lumot olmoqchi edim.`)}" target="_blank" rel="noopener" class="py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-brands fa-telegram"></i> ${escapeHTML(dict.ask_agronom)}
                 </a>
             </div>
         </div>
@@ -1513,7 +1779,7 @@ function addItemToCart(id, type) {
     else cart.push({ ...item, qty: 1 });
     saveCart();
     syncCartBadges();
-    showToast(`"${item.name}" savatga qo‘shildi`);
+    showToast(`"${getLocalizedItemName(item)}" +1`);
 }
 function syncCartBadges() {
     const totalQty = cart.reduce((sum, x) => sum + x.qty, 0);
@@ -1529,24 +1795,25 @@ function updateCartQty(idx, delta) {
 }
 function renderCartDrawer() {
     const container = document.getElementById('cartItemsContainer');
+    const dict = I18N[currentLang] || I18N.uz;
     let totalSum = 0, negCount = 0;
     cart.forEach(item => { if (item.priceNum > 0) totalSum += item.priceNum * item.qty; else negCount += item.qty; });
 
     const pricedTotalEl = document.getElementById('cartPricedTotal');
     const negCountEl = document.getElementById('cartNegotiableCount');
     if (pricedTotalEl) pricedTotalEl.textContent = `${totalSum.toLocaleString('ru-RU')} so'm`;
-    if (negCountEl) negCountEl.textContent = `${negCount} dona`;
+    if (negCountEl) negCountEl.textContent = `${negCount}`;
 
     if (!container) return;
     if (cart.length === 0) {
-        container.innerHTML = `<div class="text-center py-16 text-slate-400 text-xs font-semibold">Savat bo'sh.</div>`;
+        container.innerHTML = `<div class="text-center py-16 text-slate-400 text-xs font-semibold">${escapeHTML(dict.cart_empty)}</div>`;
         return;
     }
     container.innerHTML = cart.map((item, idx) => `
         <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
             <div class="min-w-0 flex-1">
-                <p class="font-extrabold text-slate-900 text-xs truncate">${escapeHTML(item.name)}</p>
-                <p class="text-[11px] text-slate-500">${escapeHTML(item.category)} • <strong class="text-agro-700">${escapeHTML(item.priceLabel)}</strong></p>
+                <p class="font-extrabold text-slate-900 text-xs truncate">${escapeHTML(getLocalizedItemName(item))}</p>
+                <p class="text-[11px] text-slate-500">${escapeHTML(translateCategory(item.category))} • <strong class="text-agro-700">${escapeHTML(getLocalizedPriceLabel(item))}</strong></p>
             </div>
             <div class="flex items-center gap-1">
                 <button type="button" onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">-</button>
@@ -1562,7 +1829,7 @@ function checkoutTelegram() {
     const name = document.getElementById('custName').value.trim() || "Mijoz";
     const phone = document.getElementById('custPhone').value.trim() || "Ko‘rsatilmagan";
     const itemsText = cart.map((x, i) => `${i + 1}. ${x.name} (${x.category}) — ${x.qty} dona`).join('\n');
-    const msg = `Assalomu alaykum, Kamolov Javlon!\nBog‘bon Agromarket saytidan yangi buyurtma:\nMijoz: ${name}\nTelefon: ${phone}\n\nMahsulotlar:\n${itemsText}`;
+    const msg = `Assalomu alaykum, Javlon Kamolov!\nBog‘bon Agromarket saytidan yangi buyurtma:\nMijoz: ${name}\nTelefon: ${phone}\n\nMahsulotlar:\n${itemsText}`;
     window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
 }
 function openCartModal() { renderCartDrawer(); document.getElementById('cartModal').classList.remove('hidden'); }
@@ -1613,7 +1880,7 @@ function initBogbonMap() {
 
     const icon = L.divIcon({
         className: 'custom-bogbon-marker',
-        html: '<div class="bogbon-pin-wrapper"><div class="bogbon-pin-pulse"></div><div class="bogbon-pin-core"><i class="fa-solid fa-seedling"></i></div></div>',
+        html: '<div class="bogbon-pin-wrapper"><div class="bogbon-pin-pulse"></div><div class="bogbon-pin-core">B</div></div>',
         iconSize: [44, 44],
         iconAnchor: [22, 22]
     });
@@ -1622,9 +1889,9 @@ function initBogbonMap() {
     bogbonMarker.bindPopup(
         '<div style="text-align:center; padding:2px;">' +
             '<strong style="font-size:13px;">Bogbon Agrokompleks</strong><br>' +
-            '<span style="font-size:11px; color:#475569;">39.706947, 67.081367</span><br>' +
+            '<span style="font-size:11px; color:#475569;">Agronom: Javlon Kamolov</span><br>' +
             '<a href="' + BOGBON_GOOGLE_MAPS_URL + '" target="_blank" rel="noopener" ' +
-               'style="display:inline-block;margin-top:6px;padding:5px 12px;background:#F36800;color:#fff;border-radius:8px;font-weight:700;font-size:11px;text-decoration:none;">' +
+               'style="display:inline-block;margin-top:6px;padding:5px 12px;background:#FF6400;color:#fff;border-radius:8px;font-weight:700;font-size:11px;text-decoration:none;">' +
                'Xaritada ochish ↗' +
             '</a>' +
         '</div>'
@@ -1664,14 +1931,14 @@ window.setMapLayer = function(mode) {
         bogbonMapInstance.removeLayer(streetTileLayer);
         satelliteTileLayer.addTo(bogbonMapInstance);
         if (btnSat && btnStreet) {
-            btnSat.className = "px-2.5 py-1 rounded-lg bg-[#F36800] text-white text-[11px] font-extrabold";
+            btnSat.className = "px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[11px] font-extrabold";
             btnStreet.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
         }
     } else {
         bogbonMapInstance.removeLayer(satelliteTileLayer);
         streetTileLayer.addTo(bogbonMapInstance);
         if (btnSat && btnStreet) {
-            btnStreet.className = "px-2.5 py-1 rounded-lg bg-[#F36800] text-white text-[11px] font-extrabold";
+            btnStreet.className = "px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[11px] font-extrabold";
             btnSat.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
         }
     }
@@ -1754,7 +2021,7 @@ async function analyzePlantAI() {
                         ${t.lotincha_nomi ? `<p class="text-[11px] italic text-slate-500">${escapeHTML(t.lotincha_nomi)}</p>` : ''}
                     </div>
                     <a href="${googleImgUrl}" target="_blank" rel="noopener"
-                       class="px-3 py-1.5 rounded-xl bg-[#F36800] hover:bg-[#D95B00] text-white text-[11px] font-extrabold inline-flex items-center gap-1.5">
+                       class="px-3 py-1.5 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-[11px] font-extrabold inline-flex items-center gap-1.5">
                         <i class="fa-solid fa-images"></i> Internetdan rasmlarini ko‘rish
                     </a>
                 </div>
@@ -1795,7 +2062,7 @@ async function analyzePlantAI() {
                 </p>` : ''}
 
                 <p class="text-[11px] text-orange-700 font-semibold flex items-center gap-1.5 pt-1">
-                    <i class="fa-solid fa-circle-check"></i> Batafsil tashxis va rasm Bog‘bon Agromarket agronomiga avtomatik yuborildi.
+                    <i class="fa-solid fa-circle-check"></i> Batafsil tashxis va rasm Agronom Javlon Kamolovga avtomatik yuborildi.
                 </p>
             </div>
         `;
