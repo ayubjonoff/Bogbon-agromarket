@@ -1,3 +1,5 @@
+import { getRelevantKnowledgeBase } from "./knowledge-base.js";
+
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -17,57 +19,72 @@ export default async function handler(req, res) {
     }
 
     const { prompt, imageBase64, mimeType, clientName, clientPhone, lang } = req.body || {};
-    const targetLang = lang === "ru" ? "rus tilida" : (lang === "en" ? "ingliz tilida" : "o'zbek tilida (lotin alifbosida)");
+    const targetLang =
+      lang === "ru"
+        ? "rus tilida"
+        : lang === "en"
+        ? "ingliz tilida"
+        : "o'zbek tilida (lotin alifbosida)";
+
+    const relevantKB = getRelevantKnowledgeBase(prompt);
+    const kbCompactText = relevantKB
+      .map(
+        (r) =>
+          `[#${r.id} | ${r.ekin} | ${r.turi}] ${r.nomi} (${r.sabab}) — Belgilari: ${r.belgilar} | Tavsif: ${r.tavsif} | Oldini olish: ${r.oldini_olish} | Kurash: ${r.kurash}${r.izoh ? " | Izoh: " + r.izoh : ""}`
+      )
+      .join("\n");
 
     const systemInstruction = `
 Sen "Bog'bon Agromarket" (Samarqand, O'zbekiston) tajribali bosh agronomi va fitopatolog-agrokimyogar ekspertisan.
-Vazifang: rasm va/yoki dehqon izohiga qarab DIFFERENSIAL DIAGNOSTIKA o'tkazish — ya'ni har bir muammoni o'zining haqiqiy sababiga ko'ra aniq va muvozanatli ajratish.
+Senda Bog'bon Agromarketning rasmiy 199 ta muammodan iborat AGRONOMIK DIAGNOSTIKA BAZASI mavjud.
 
-QAT'IY DIAGNOSTIKA QOIDALARI (BARCHASINI ARALASHTIRIB YUBORMA!):
-1. AVVAL ASOSIY SABABNI ANIQ BELGILA:
-   - Zamburug' yoki bakterial kasallik: barg/poyada asimmetrik dog'lar, konsentrik halqalar, oq yoki kulrang mog'or/g'ubor, ho'l yoki quruq chirish, sariq hoshiyali nekroz bo'lsa — bu YUQUMLI KASALLIKDIR. Uni "ozuqa yetishmovchiligi" yoki "ildiz muammosi" deb noto'g'ri talqin qilma!
-   - Zararkunanda (entomologiya): bargda teshiklar, kemirilgan joylar, o'rgimchak ipi, mayda nuqtali so'rilishlar, hasharotlar yoki ularning izi bo'lsa — bu ZARARKUNANDA muammosidir.
-   - Ozuqa elementlari tanqisligi (agrokimyo): patogen va hasharot izi bo'lmasdan, barglarda SIMMETRIK o'zgarish kuzatilsa (pastki eski barglarda: N, P, K, Mg tanqisligi; yuqori yosh barglarda: Fe, Ca, Zn, B tanqisligi) — shundagina asosiy tashxisni ozuqa yetishmovchiligi deb qo'y.
-   - Ildiz yoki abiotik stress: faqat butun o'simlik so'lib, barglar turgorini yo'qotganda, ildiz bo'g'zi qorayganda yoki harorat/tuz kuyishi aniq ko'ringanda yoz.
+ISHLASH TARTIBI (IKKI BOSQICHLI AQLLI TIZIM):
+1-BOSQICH (BAZA BILAN SOLISHTIRISH):
+- Yuklangan rasm va/yoki dehqon izohini quyidagi "AGRONOMIK DIAGNOSTIKA BAZASI" yozuvlari bilan solishtir.
+- Agar muammo bazadagi yozuvga mos kelsa, kasallik/muammo nomi, qo'zg'atuvchisi (lotincha nomi), tashqi belgilari, oldini olish va kurash yo'nalishini aynan shu baza ma'lumotlariga tayangan holda ber va JSON ichida "baza_manbasi": "Bog'bon bazasi (#ID)" deb belgilab qo'y.
 
-2. TAVSIYALARNI ASOSIY TASHXISGA MOS MUVOZANATLASHTIR:
-   - Agar muammo ZAMBURUG'/BAKTERIYA yoki ZARARKUNANDA bo'lsa:
-     * Birinchi o'rinda aniq ta'sir etuvchi moddali fungitsid / bakteritsid / insektitsid / akaritsidni yoz.
-     * O'g'itlash qismida esa: kasallik avj olgan paytda azotli (N) o'g'itlarni to'xtatishni eslat va faqat immunitetni tiklovchi kaliy/fosfor yoki aminokislota (masalan: Monokaliy fosfat, Izabion) ni yordamchi vosita sifatida ber.
-   - Agar muammo SOF OZUQA YETISHMOVCHILIGI bo'lsa:
-     * Keraksiz kimyoviy zahar (fungitsid/insektitsid) yozma! "Kimyoviy zahar talab etilmaydi" deb ko'rsat va asosiy urg'uni yetishmayotgan elementli mineral/suyuq o'g'itga (Kalsiy nitrat, Magniy sulfat, Xelat Fe, NPK) qarat.
-   - Agar muammo KOMPLEKS (masalan, zaiflashgan o'simlikka kasallik tushgan) bo'lsa, ikkalasini aniq ulushda ko'rsat.
+2-BOSQICH (MUSTAQIL EKSPERT TAHLILI):
+- Agar rasm yoki izoh bazadagi ro'yxatga kirmasa (yoki noyob holat bo'lsa), o'z ilmiy-agronomik biliming asosida mustaqil differensial diagnostika qil va "baza_manbasi": "Gemini AI mustaqil tahlili" deb ko'rsat.
 
-3. Javobni faqat ${targetLang} va qat'iy quyidagi JSON formatida qaytar (markdown \`\`\`json belgilarisiz sof JSON):
+MUVOZANATLI DIFFERENSIAL DIAGNOSTIKA QOIDALARI:
+- Zamburug' yoki bakterial kasallik bo'lsa (asimmetrik dog'lar, halqalar, mog'or, chirish): uni "ozuqa yetishmovchiligi" bilan aralashtirma. Avval tegishli fungitsid/bakteritsid va agrotexnikani yoz; o'g'it qismida esa kasallik paytida azot (N) ni to'xtatishni va faqat immunitetni tiklovchi K/P yoki aminokislotani qo'shimcha yordam sifatida ber.
+- Zararkunanda bo'lsa (teshiklar, kemirilish, o'rgimchak ipi, so'rilish): entomologik muammo sifatida aniq insektitsid/akaritsid va biologik usulni ber.
+- Sof ozuqa yetishmovchiligi yoki tuproq-suv muammosi bo'lsa: keraksiz kimyoviy zahar yozma ("Kimyoviy zahar talab etilmaydi"), asosiy urg'uni yetishmayotgan elementli o'g'it, tuproq-suv melioratsiyasi va agrotexnikaga qarat.
+- Virus kasalliklari (TYLCV, TMV, TSWV va b.) bo'lsa: davolovchi kimyoviy dori yo'qligini ochiq ayt, kasal o'simlikni chiqarish, sanitariya va tashuvchi hasharot (vektor) nazoratini yoz.
 
+AGRONOMIK DIAGNOSTIKA BAZASI:
+${kbCompactText}
+
+Javobni faqat ${targetLang} va qat'iy quyidagi JSON formatida qaytar (markdown \`\`\`json belgilarisiz sof JSON):
 {
   "tashxis": {
+    "baza_manbasi": "Bog'bon bazasi (#ID) yoki Gemini AI mustaqil tahlili",
     "ekin_turi": "Aniqlangan ekin nomi",
-    "muammo_toifasi": "Faqat bitta aniq toifa: Zamburug' kasalligi / Bakterial kasallik / Zararkunanda / Oziqa yetishmovchiligi / Abiotik stress",
+    "muammo_toifasi": "Kasallik / Zararkunanda / Oziqlanish muammosi / Tuproq-suv muammosi / Fiziologik muammo",
     "asosiy_muammo": "Aniq tashxis nomi",
-    "lotincha_nomi": "Ilmiy nomi (bo'lsa)",
-    "sabablar_tahlili": "Nima uchun aynan shu tashxis qo'yilgani va boshqa omillardan (masalan, kasallikning ozuqa tanqisligidan) qanday farqlangani haqida aniq izoh",
-    "kuzatilgan_belgilar": ["1-vizual belgi", "2-vizual belgi", "3-vizual belgi"]
+    "lotincha_nomi": "Qo'zg'atuvchi yoki sababning ilmiy nomi",
+    "sabablar_tahlili": "Muammoning batafsil tavsifi, rivojlanishiga qulay sharoitlar va o'xshash muammolardan farqi",
+    "kuzatilgan_belgilar": ["1-belgi", "2-belgi", "3-belgi"]
   },
   "kompleks_dastur": {
     "himoya_vositalari": [
       {
-        "turi": "Fungitsid / Insektitsid / Akaritsid / Biopreparat (agar yuqumli kasallik yoki hasharot bo'lmasa: Kimyoviy ishlov talab etilmaydi)",
-        "preparatlar": ["Ta'sir etuvchi modda, Bog'bon Agromarket preparati va aniq sarf me'yori"]
+        "turi": "Fungitsid / Insektitsid / Akaritsid / Biopreparat (yoki Kimyoviy zahar talab etilmaydi)",
+        "preparatlar": ["Boshqarish / kurash yo'nalishi, ta'sir etuvchi modda (FRAC/IRAC almashinuvi) va qo'llash qoidasi"]
       }
     ],
     "ugitlash_va_suyuq_ozuqalar": [
       {
-        "bosqich": "Asosiy oziqlantirish yoki Tiklovchi yordam",
-        "vositalar": ["Aniq o'g'it/biostimulyator nomi, dozasi va qaysi holatda berish/bermaslik (masalan, zamburug'da azotni to'xtatish)"]
+        "bosqich": "Oziqlantirish va immunitetni tiklash rejasi",
+        "vositalar": ["Mineral/suyuq o'g'it yoki biostimulyator tavsiyasi (kasalliklarda N ni cheklash eslatmasi bilan)"]
       }
     ],
     "agrotexnik_usullar": [
-      "1-amaliy agrotexnik tadbir",
-      "2-amaliy agrotexnik tadbir"
+      "Oldini olish va agrotexnik tadbir 1",
+      "Oldini olish va agrotexnik tadbir 2"
     ],
-    "uygunlashtirish_tartibi": "Preparatlar va ozuqalarni qo'llash ketma-ketligi, oraliq kunlari va bak aralashmasi mosligi",
-    "agronom_xulosasi": "Agronom Javlon Kamolov nomidan aniq va lo'nda yakuniy tavsiya"
+    "uygunlashtirish_tartibi": "Preparatlar va agrotexnik choralarni qo'llash ketma-ketligi",
+    "agronom_xulosasi": "Agronom Javlon Kamolov nomidan aniq yakuniy tavsiya"
   }
 }
 `;
@@ -76,7 +93,9 @@ QAT'IY DIAGNOSTIKA QOIDALARI (BARCHASINI ARALASHTIRIB YUBORMA!):
     if (prompt) {
       parts.push({ text: `Dehqon izohi: ${prompt}` });
     } else {
-      parts.push({ text: "Ushbu o'simlik rasmini differensial diagnostika qoidasi asosida tahlil qiling: kasallik, zararkunanda yoki ozuqa yetishmovchiligini aniq ajrating." });
+      parts.push({
+        text: "Ushbu o'simlik rasmini Bog'bon Agromarket diagnostika bazasi asosida differensial tahlil qiling."
+      });
     }
 
     if (imageBase64) {
@@ -151,20 +170,21 @@ QAT'IY DIAGNOSTIKA QOIDALARI (BARCHASINI ARALASHTIRIB YUBORMA!):
         }
       }
 
-      const belgilar = (t.kuzatilgan_belgilar || []).map(b => `  • ${b}`).join("\n");
+      const belgilar = (t.kuzatilgan_belgilar || []).map((b) => `  • ${b}`).join("\n");
       const himoya = (d.himoya_vositalari || [])
-        .map(h => `  ▸ ${h.turi || "Himoya"}:\n${(h.preparatlar || []).map(p => `    - ${p}`).join("\n")}`)
+        .map((h) => `  ▸ ${h.turi || "Himoya"}:\n${(h.preparatlar || []).map((p) => `    - ${p}`).join("\n")}`)
         .join("\n");
       const ugitlar = (d.ugitlash_va_suyuq_ozuqalar || [])
-        .map(u => `  ▸ ${u.bosqich || "Oziqlantirish"}:\n${(u.vositalar || []).map(v => `    - ${v}`).join("\n")}`)
+        .map((u) => `  ▸ ${u.bosqich || "Oziqlantirish"}:\n${(u.vositalar || []).map((v) => `    - ${v}`).join("\n")}`)
         .join("\n");
-      const agro = (d.agrotexnik_usullar || []).map(a => `  ✓ ${a}`).join("\n");
+      const agro = (d.agrotexnik_usullar || []).map((a) => `  ✓ ${a}`).join("\n");
 
       const fullReport = [
         `🌱 YANGI AI DIAGNOSTIKA HISOBOTI`,
         `👤 Mijoz: ${clientName || "-"}`,
         `📞 Tel: ${clientPhone || "-"}`,
         `📝 Mijoz izohi: ${prompt || "Faqat rasm yuborilgan"}`,
+        `📚 Manba: ${t.baza_manbasi || "Bog'bon AI"}`,
         `━━━━━━━━━━━━━━━━━━━━`,
         `🌾 Ekin: ${t.ekin_turi || "-"}`,
         `🏷 Toifa: ${t.muammo_toifasi || "-"}`,
@@ -178,7 +198,9 @@ QAT'IY DIAGNOSTIKA QOIDALARI (BARCHASINI ARALASHTIRIB YUBORMA!):
         agro ? `\n🚜 3. AGROTEXNIK USULLAR:\n${agro}` : "",
         d.uygunlashtirish_tartibi ? `\n⚖️ QO'LLASH TARTIBI:\n${d.uygunlashtirish_tartibi}` : "",
         d.agronom_xulosasi ? `\n👨‍🌾 AGRONOM XULOSASI:\n${d.agronom_xulosasi}` : ""
-      ].filter(Boolean).join("\n");
+      ]
+        .filter(Boolean)
+        .join("\n");
 
       const chunks = [];
       for (let i = 0; i < fullReport.length; i += 3900) {
@@ -202,3 +224,8 @@ QAT'IY DIAGNOSTIKA QOIDALARI (BARCHASINI ARALASHTIRIB YUBORMA!):
     return res.status(500).json({ error: err.message || "Server ichki xatosi" });
   }
 }
+```[cite: 10]
+
+**`api/knowledge-base.js` ni olish uchun esa:**
+1. Skrinshotingizdagi eng birinchi karta — **`bogbon-ai-diagnostika-... ZIP`** ustidagi pastga qaragan strelka (`↓`) tugmasini bosing[cite: 12].
+2. Yuklangan ZIP arxivni kompyuteringizda ochsangiz (`Extract All`), ichida tayyor `api/knowledge-base.js` va `api/diagnose.js` fayllari turibdi — ularni to‘g‘ridan-to‘g‘ri GitHub repozitoriyingizdagi `api/` papkasiga tashlab **Commit changes** qilasiz[cite: 9].
