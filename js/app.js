@@ -127,79 +127,981 @@ function updateHeroSlide() {
 }
 
 // =========================================================================
-// 2. SUG'ORISH KALKULYATORI (MODAL)
+// 2. KO'P BOSQICHLI SUG'ORISH VA HOVUZ KALKULYATORI (MODAL)
 // =========================================================================
-const CALC_DATA = {
-    tomchilatib: {
-        label: "Tomchilatib sug'orish",
-        crops: {
-            bog: { name: "Bog'dorchilik (olxo'ri, olma, uzum, gilos)", rate: 24500000, eq: ["Magistral va tarqatuvchi PE/PVX quvurlar", "Ko'p yillik tomizg'ichli shlanglar (16 mm)", "Diskli va gidrotsiklon filtr stansiyasi", "O'g'itlash tuguni (Venturi injektori)", "Bosim regulyatorlari va krantlar"] },
-            sabzavot: { name: "Sabzavot va poliz (pomidor, bodring, qovun)", rate: 16800000, eq: ["Layflat egiluvchan magistral shlang", "Mavsumiy tomizg'ichli lenta (drip tape)", "Qum-shag'al va diskli filtr bloki", "Mini-krantlar va ulagichlar to'plami", "O'g'it eritish idishi va injektor"] },
-            galla: { name: "G'alla va texnik ekinlar (bug'doy, paxta, makkajo'xori)", rate: 19200000, eq: ["Magistral quvurlar tarmog'i", "Qalin devorli tomizg'ichli lenta", "Avtomatik yuviluvchi filtr tizimi", "Bosim nazorat datchiklari"] }
-        }
-    },
-    yomgirlatib: {
-        label: "Yomg'irlatib sug'orish",
-        crops: {
-            bog: { name: "Ko'chatzor va intensiv bog'lar (mikro-sprinkler)", rate: 26500000, eq: ["Mikro-yomg'irlatgich (mikro-sprinkler) purkagichlar", "Bosim kompensatsiyali klapanlar", "Ikki bosqichli filtr va o'g'itlash tuguni"] },
-            sabzavot: { name: "Sabzavot va kartoshka maydonlari", rate: 23000000, eq: ["Mayda dispersiyali sprinkler nasadkalar", "Yuqori bosimli magistral quvurlar", "Filtr stansiyasi va bosim manometrlari"] },
-            galla: { name: "Boshoqli don ekinlari (bug'doy, arpa) va beda", rate: 21500000, eq: ["Yuqori bosimli magistral quvurlar", "Aylanuvchi sprinkler purkagichlar va shtativlar", "Bosimni barqarorlashtiruvchi klapanlar", "Filtrlash bloki"] }
-        }
+const CALC_STATE = {
+    view: 'menu',
+    history: [],
+    selectedMethod: null,
+    selectedCrop: null,
+    hectares: 1,
+    lastDripCalc: null,
+    lastSprinklerCalc: null,
+    lastSimpleCalc: null,
+    pond: {
+        length: 12,
+        width: 10,
+        depth: 2,
+        topL: '12.0',
+        botL: '9.6',
+        topW: '10.0',
+        botW: '7.6',
+        geoPrice: 15000,
+        textilePrice: 17000,
+        calculated: false,
+        geoArea: 0,
+        concreteVolume: 0,
+        waterVolume: 0,
+        geoCost: 0,
+        textileCost: 0,
+        totalCost: 0
     }
 };
 
-let calcSystem = 'tomchilatib';
-
-function openCalcModal() {
-    recalculateIrrigation();
-    document.getElementById('calcModal').classList.remove('hidden');
-}
-function closeCalcModal() {
-    document.getElementById('calcModal').classList.add('hidden');
-}
-
-function setCalcSystem(sys) {
-    calcSystem = sys;
-    const bTomchi = document.getElementById('calcBtnTomchi');
-    const bYomgir = document.getElementById('calcBtnYomgir');
-    if (sys === 'tomchilatib') {
-        bTomchi.className = "p-3.5 rounded-2xl border-2 border-agro-600 bg-agro-50/70 text-left transition";
-        bYomgir.className = "p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-300 bg-white text-left transition";
-    } else {
-        bYomgir.className = "p-3.5 rounded-2xl border-2 border-sky-600 bg-sky-50/70 text-left transition";
-        bTomchi.className = "p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-300 bg-white text-left transition";
+const CALC_METHODS = [
+    {
+        id: 'tomchilatib',
+        title: 'Tomchilatib sug‘orish tizimi',
+        badge: '45–55% suv tejaladi',
+        desc: 'Tomchilatgichli lenta va quvurlar orqali ildiz zonasiga aniq namlik va oziqa yetkazish.',
+        image: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'yomgirlatib',
+        title: 'Yomg‘irlatib sug‘orish tizimi',
+        badge: '35–45% suv tejaladi',
+        desc: 'Sprinkler va yomg‘irlatish moslamalari yordamida dalani tabiiy yomg‘ir kabi sug‘orish.',
+        image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'egiluvchan',
+        title: 'Egiluvchan quvur orqali sug‘orish',
+        badge: 'Tezkor o‘tkazish',
+        desc: 'Yengil yig‘iladigan egiluvchan quvurlar (layflat) bilan suvni dala bo‘ylab yo‘naltirish.',
+        image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'plyonka',
+        title: 'Plyonka to‘shab sug‘orish tizimi',
+        badge: 'Namlik va harorat nazorati',
+        desc: 'Mulchalovchi plyonka ostida sug‘orish orqali begona o‘t o‘sishi va bug‘lanishni kamaytirish.',
+        image: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'suv_tejash',
+        title: 'Suv tejash va ildiz namligi',
+        badge: 'Agro-tejamkorlik',
+        desc: 'Ildiz tizimi chuqurligi va tuproq namligiga mos sug‘orish me’yorlarini rejalashtirish.',
+        image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'hovuz',
+        title: 'Hovuz qurish va hisob-kitob',
+        badge: 'Geomembrana • Beton • Hajm',
+        desc: 'Suv zaxira hovuzi o‘lchamlari (A, A1, B, B1), hajmi, geomembrana va geotekstil smetasi.',
+        image: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=80'
     }
-    recalculateIrrigation();
+];
+
+const DRIP_CROPS = [
+    {
+        id: 'paxta',
+        name: 'Texnik ekinlar (Paxta)',
+        ratePerHa: 18965610,
+        pipes: 1899450,
+        hoses: 3885000,
+        collectorPipes: 114000,
+        headworks: 3500000,
+        construction: 8429160,
+        otherCosts: 1138000,
+        image: 'https://images.unsplash.com/photo-1599940824399-b87987ceb72a?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'ozuqabop_drip',
+        name: 'Ozuqabop ekinlar',
+        ratePerHa: 17450000,
+        pipes: 1750000,
+        hoses: 3420000,
+        collectorPipes: 120000,
+        headworks: 3400000,
+        construction: 7780000,
+        otherCosts: 1000000,
+        image: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'poliz_drip',
+        name: 'Poliz ekinlari (Qovun, Tarvuz)',
+        ratePerHa: 16800000,
+        pipes: 1620000,
+        hoses: 3250000,
+        collectorPipes: 110000,
+        headworks: 3300000,
+        construction: 7570000,
+        otherCosts: 950000,
+        image: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'sabzavot_drip',
+        name: 'Sabzavot ekinlari',
+        ratePerHa: 19600000,
+        pipes: 1950000,
+        hoses: 4100000,
+        collectorPipes: 130000,
+        headworks: 3600000,
+        construction: 8620000,
+        otherCosts: 1200000,
+        image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'bog_drip',
+        name: 'Mevali bog‘ (Olxo‘ri, Olma, Uzum)',
+        ratePerHa: 22400000,
+        pipes: 2450000,
+        hoses: 4650000,
+        collectorPipes: 160000,
+        headworks: 4100000,
+        construction: 9740000,
+        otherCosts: 1300000,
+        image: 'https://images.unsplash.com/photo-1559181567-c3190ca9959b?auto=format&fit=crop&w=900&q=80'
+    }
+];
+
+const SPRINKLER_CATS = [
+    {
+        id: 'donli',
+        name: 'Donli ekinlar',
+        ratePerHa: 26500000,
+        pipes: 4200000,
+        fittings: 340000,
+        sprinklers: 4800000,
+        headworks: 5600000,
+        construction: 10760000,
+        otherCosts: 800000,
+        image: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'ozuqabop_spr',
+        name: 'Ozuqabop ekinlar',
+        ratePerHa: 25800000,
+        pipes: 4050000,
+        fittings: 320000,
+        sprinklers: 4650000,
+        headworks: 5480000,
+        construction: 10520000,
+        otherCosts: 780000,
+        image: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80'
+    },
+    {
+        id: 'sabzavot_spr',
+        name: 'Sabzavot',
+        ratePerHa: 30329280,
+        pipes: 4600000,
+        fittings: 364000,
+        sprinklers: 5040000,
+        headworks: 6000000,
+        construction: 13479680,
+        otherCosts: 845600,
+        image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=900&q=80'
+    }
+];
+
+const SPRINKLER_VEGGIES = [
+    { id: 'achchiq_qalampir', name: 'Achchiq qalampir', image: 'https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=800&q=80' },
+    { id: 'bulgar_qalampir', name: 'Bulgar qalampir', image: 'https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?auto=format&fit=crop&w=800&q=80' },
+    { id: 'baqlajon', name: 'Baqlajon', image: 'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=800&q=80' },
+    { id: 'turp', name: 'Turp', image: 'https://images.unsplash.com/photo-1590868309235-ea34bed7bd7f?auto=format&fit=crop&w=800&q=80' },
+    { id: 'sholgom', name: 'Sholg‘om', image: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=800&q=80' },
+    { id: 'piyoz', name: 'Piyoz', image: 'https://images.unsplash.com/photo-1508747703725-719777637510?auto=format&fit=crop&w=800&q=80' },
+    { id: 'kartoshka', name: 'Kartoshka', image: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=800&q=80' },
+    { id: 'sabzi', name: 'Sabzi', image: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=800&q=80' }
+];
+
+function formatSum(num) {
+    const n = Math.round(Number(num) || 0);
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
 }
 
-function syncCalcHectares(val) {
-    const num = Math.max(0.5, Number(val) || 1);
-    document.getElementById('calcHectareRange').value = Math.min(100, num);
-    document.getElementById('calcHectareInput').value = num;
-    document.getElementById('calcHectareBadge').textContent = `${num} ga`;
-    recalculateIrrigation();
+function openCalcModal(presetView = 'menu') {
+    const modal = document.getElementById('calcModal');
+    if (!modal) return;
+    CALC_STATE.history = [];
+    CALC_STATE.view = presetView;
+    modal.classList.remove('hidden');
+    renderCalcStage();
 }
 
-function recalculateIrrigation() {
-    const cropKey = document.getElementById('calcCropSelect').value;
-    const ha = Math.max(0.5, Number(document.getElementById('calcHectareInput').value) || 1);
-    const info = CALC_DATA[calcSystem].crops[cropKey];
-    const total = Math.round(info.rate * ha);
-
-    document.getElementById('calcTotalOutput').textContent = `${total.toLocaleString('ru-RU')} so'm`;
-    document.getElementById('calcPerHaOutput').textContent = `1 gektar uchun o‘rtacha: ${info.rate.toLocaleString('ru-RU')} so'm`;
-    document.getElementById('calcEquipmentList').innerHTML = info.eq.map(item => `
-        <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-agro-600 mt-0.5"></i><span>${item}</span></li>
-    `).join('');
+function closeCalcModal() {
+    document.getElementById('calcModal')?.classList.add('hidden');
 }
 
-function sendCalcToTelegram() {
-    const cropKey = document.getElementById('calcCropSelect').value;
-    const ha = Math.max(0.5, Number(document.getElementById('calcHectareInput').value) || 1);
-    const info = CALC_DATA[calcSystem].crops[cropKey];
-    const total = Math.round(info.rate * ha);
-    const msg = `Assalomu alaykum, Javlon Kamolov!\nSug‘orish kalkulyatori orqali hisob-kitob:\n• Texnologiya: ${CALC_DATA[calcSystem].label}\n• Ekin turi: ${info.name}\n• Maydon: ${ha} gektar\n• Taxminiy smeta: ${total.toLocaleString('ru-RU')} so'm\n\nAniq loyiha va narxlar bo‘yicha maslahat olmoqchi edim.`;
-    window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
+function calcNavigateTo(nextView) {
+    CALC_STATE.history.push(CALC_STATE.view);
+    CALC_STATE.view = nextView;
+    renderCalcStage();
+}
+
+function calcGoBack() {
+    if (CALC_STATE.history.length > 0) {
+        CALC_STATE.view = CALC_STATE.history.pop();
+        renderCalcStage();
+    } else {
+        calcResetToMenu();
+    }
+}
+
+function calcResetToMenu() {
+    CALC_STATE.history = [];
+    CALC_STATE.view = 'menu';
+    renderCalcStage();
+}
+
+function calcSelectMethod(methodId) {
+    const method = CALC_METHODS.find(m => m.id === methodId);
+    if (!method) return;
+    CALC_STATE.selectedMethod = method;
+
+    if (methodId === 'tomchilatib') {
+        calcNavigateTo('drip_crops');
+    } else if (methodId === 'yomgirlatib') {
+        calcNavigateTo('sprinkler_cats');
+    } else if (methodId === 'hovuz') {
+        calcNavigateTo('pond_form');
+    } else {
+        CALC_STATE.selectedCrop = {
+            id: method.id,
+            name: method.title,
+            category: method.badge,
+            ratePerHa: methodId === 'egiluvchan' ? 11500000 : methodId === 'plyonka' ? 14200000 : 9800000,
+            image: method.image
+        };
+        calcNavigateTo('simple_form');
+    }
+}
+
+function calcSelectDripCrop(cropId) {
+    const crop = DRIP_CROPS.find(c => c.id === cropId);
+    if (!crop) return;
+    CALC_STATE.selectedCrop = crop;
+    calcNavigateTo('drip_form');
+}
+
+function calcComputeDrip() {
+    const inputEl = document.getElementById('dripHectaresInput');
+    const ha = parseFloat(inputEl ? inputEl.value : CALC_STATE.hectares);
+    if (!ha || ha <= 0) {
+        if (typeof showToast === 'function') showToast('Iltimos, maydonni (gektarda) kiriting!');
+        inputEl?.focus();
+        return;
+    }
+    CALC_STATE.hectares = ha;
+    const c = CALC_STATE.selectedCrop;
+    const pipes = Math.round(c.pipes * ha);
+    const hoses = Math.round(c.hoses * ha);
+    const collectorPipes = Math.round(c.collectorPipes * ha);
+    const headworks = Math.round(c.headworks * ha);
+    const construction = Math.round(c.construction * ha);
+    const otherCosts = Math.round(c.otherCosts * ha);
+    const total = pipes + hoses + collectorPipes + headworks + construction + otherCosts;
+
+    CALC_STATE.lastDripCalc = {
+        cropName: c.name,
+        ha,
+        pipes,
+        hoses,
+        collectorPipes,
+        headworks,
+        construction,
+        otherCosts,
+        total,
+        subsidyInfo: null
+    };
+    calcNavigateTo('drip_result');
+}
+
+function calcShowDripSubsidy() {
+    if (!CALC_STATE.lastDripCalc) return;
+    const subAmount = Math.round(CALC_STATE.lastDripCalc.total * 0.25);
+    CALC_STATE.lastDripCalc.subsidyInfo = `Davlat subsidiyasi (taxminan 25%): ${formatSum(subAmount)} gacha (maydon va tasdiqlangan loyiha hujjatlariga muvofiq).`;
+    renderCalcStage();
+}
+
+function calcSelectSprinklerCat(catId) {
+    const cat = SPRINKLER_CATS.find(c => c.id === catId);
+    if (!cat) return;
+    CALC_STATE.selectedCrop = cat;
+    if (catId === 'sabzavot_spr') {
+        calcNavigateTo('sprinkler_veggies');
+    } else {
+        calcNavigateTo('sprinkler_form');
+    }
+}
+
+function calcSelectSprinklerVeggie(veggieId) {
+    const veg = SPRINKLER_VEGGIES.find(v => v.id === veggieId);
+    const base = SPRINKLER_CATS.find(c => c.id === 'sabzavot_spr');
+    if (!veg || !base) return;
+    CALC_STATE.selectedCrop = {
+        ...base,
+        name: `${veg.name} (Sabzavot)`,
+        image: veg.image
+    };
+    calcNavigateTo('sprinkler_form');
+}
+
+function calcComputeSprinkler() {
+    const inputEl = document.getElementById('sprinklerHectaresInput');
+    const ha = parseFloat(inputEl ? inputEl.value : CALC_STATE.hectares);
+    if (!ha || ha <= 0) {
+        if (typeof showToast === 'function') showToast('Iltimos, maydonni (gektarda) kiriting!');
+        inputEl?.focus();
+        return;
+    }
+    CALC_STATE.hectares = ha;
+    const c = CALC_STATE.selectedCrop;
+    const pipes = Math.round(c.pipes * ha);
+    const fittings = Math.round(c.fittings * ha);
+    const sprinklers = Math.round(c.sprinklers * ha);
+    const headworks = Math.round(c.headworks * ha);
+    const construction = Math.round(c.construction * ha);
+    const otherCosts = Math.round(c.otherCosts * ha);
+    const total = pipes + fittings + sprinklers + headworks + construction + otherCosts;
+
+    CALC_STATE.lastSprinklerCalc = {
+        cropName: c.name,
+        ha,
+        pipes,
+        fittings,
+        sprinklers,
+        headworks,
+        construction,
+        otherCosts,
+        total,
+        subsidyText: null
+    };
+    calcNavigateTo('sprinkler_result');
+}
+
+function calcShowSprinklerSubsidy(type) {
+    if (!CALC_STATE.lastSprinklerCalc) return;
+    const t = CALC_STATE.lastSprinklerCalc.total;
+    if (type === 'comprehensive') {
+        CALC_STATE.lastSprinklerCalc.subsidyText = `Keng qamrovli subsidiya: ${formatSum(t * 0.25)} gacha.`;
+    } else if (type === 'sprinkler') {
+        CALC_STATE.lastSprinklerCalc.subsidyText = `Sprinkler uskunasi subsidiyasi: ${formatSum(t * 0.20)} gacha.`;
+    } else {
+        CALC_STATE.lastSprinklerCalc.subsidyText = `Mobil sug‘orish subsidiyasi: ${formatSum(t * 0.15)} gacha.`;
+    }
+    renderCalcStage();
+}
+
+function calcComputeSimple() {
+    const inputEl = document.getElementById('simpleHectaresInput');
+    const ha = parseFloat(inputEl ? inputEl.value : CALC_STATE.hectares);
+    if (!ha || ha <= 0) {
+        if (typeof showToast === 'function') showToast('Iltimos, maydonni (gektarda) kiriting!');
+        inputEl?.focus();
+        return;
+    }
+    CALC_STATE.hectares = ha;
+    const item = CALC_STATE.selectedCrop;
+    const total = Math.round(item.ratePerHa * ha);
+    CALC_STATE.lastSimpleCalc = {
+        methodTitle: item.name,
+        ha,
+        total
+    };
+    calcNavigateTo('simple_result');
+}
+
+function calcComputePondGeometry() {
+    const L = parseFloat(document.getElementById('pondLengthInput')?.value);
+    const W = parseFloat(document.getElementById('pondWidthInput')?.value);
+    const H = parseFloat(document.getElementById('pondDepthInput')?.value);
+
+    if (!L || !W || !H || L <= 0 || W <= 0 || H <= 0) {
+        if (typeof showToast === 'function') showToast('Hovuz uzunligi, kengligi va chuqurligini kiriting!');
+        return;
+    }
+
+    const slopeInset = Math.min(H * 1.2, L * 0.25, W * 0.25);
+    const topL = L;
+    const topW = W;
+    const botL = Math.max(1, L - slopeInset * 2);
+    const botW = Math.max(1, W - slopeInset * 2);
+
+    const topArea = topL * topW;
+    const botArea = botL * botW;
+    const waterVolume = Math.round(((topArea + botArea + Math.sqrt(topArea * botArea)) / 3) * H * 10) / 10;
+
+    const sideSlope = Math.sqrt(Math.pow(slopeInset, 2) + Math.pow(H, 2));
+    const avgPerim = (topL + topW + botL + botW);
+    const geoArea = Math.round(botArea + (avgPerim / 2) * sideSlope + avgPerim * 0.5);
+    const concreteVolume = Math.round((botArea + (avgPerim / 2) * sideSlope) * 0.14 * 10) / 10;
+
+    CALC_STATE.pond.length = L;
+    CALC_STATE.pond.width = W;
+    CALC_STATE.pond.depth = H;
+    CALC_STATE.pond.topL = topL.toFixed(1);
+    CALC_STATE.pond.botL = botL.toFixed(1);
+    CALC_STATE.pond.topW = topW.toFixed(1);
+    CALC_STATE.pond.botW = botW.toFixed(1);
+    CALC_STATE.pond.geoArea = geoArea;
+    CALC_STATE.pond.concreteVolume = concreteVolume;
+    CALC_STATE.pond.waterVolume = waterVolume;
+    CALC_STATE.pond.calculated = true;
+
+    calcComputePondPrices(false);
+}
+
+function calcComputePondPrices(showMsg = true) {
+    if (!CALC_STATE.pond.calculated) {
+        calcComputePondGeometry();
+        return;
+    }
+    const geoPrice = parseFloat(document.getElementById('pondGeoPriceInput')?.value ?? CALC_STATE.pond.geoPrice) || 0;
+    const textilePrice = parseFloat(document.getElementById('pondTextilePriceInput')?.value ?? CALC_STATE.pond.textilePrice) || 0;
+
+    CALC_STATE.pond.geoPrice = geoPrice;
+    CALC_STATE.pond.textilePrice = textilePrice;
+    CALC_STATE.pond.geoCost = Math.round(CALC_STATE.pond.geoArea * geoPrice);
+    CALC_STATE.pond.textileCost = Math.round(CALC_STATE.pond.geoArea * textilePrice);
+    CALC_STATE.pond.totalCost = CALC_STATE.pond.geoCost + CALC_STATE.pond.textileCost;
+
+    renderCalcStage();
+    if (showMsg && typeof showToast === 'function') {
+        showToast('Hovuz smetasi yangilandi!');
+    }
+}
+
+function calcSendEstimateToTelegram(summaryText) {
+    const phone = '+998938898808';
+    const text = encodeURIComponent(
+        `Assalomu alaykum! Bog‘bon Agromarket kalkulyatori orqali hisob-kitob:\n\n${summaryText}\n\nAgronom: Javlon Kamolov (${phone})`
+    );
+    window.open(`https://t.me/Mr_kamolov_571?text=${text}`, '_blank', 'noopener');
+}
+
+function renderCalcStage() {
+    const body = document.getElementById('calcStageBody');
+    const backBtn = document.getElementById('calcBackBtn');
+    const stepBadge = document.getElementById('calcStepBadge');
+    const titleEl = document.getElementById('calcModalTitle');
+    if (!body) return;
+
+    const v = CALC_STATE.view;
+    if (backBtn) {
+        backBtn.classList.toggle('hidden', v === 'menu');
+    }
+
+    const imgFallback = "this.onerror=null;this.src='https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'";
+
+    if (v === 'menu') {
+        if (stepBadge) stepBadge.textContent = 'Bog‘bon Agromarket • 1-bosqich';
+        if (titleEl) titleEl.textContent = 'Sug‘orish va hovuz kalkulyatori';
+
+        body.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${CALC_METHODS.map(m => `
+                    <button type="button" onclick="calcSelectMethod('${m.id}')" class="group text-left bg-white rounded-2xl border-2 border-[#EADCC5] hover:border-[#FF6400] overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col">
+                        <div class="relative h-36 w-full bg-slate-900 overflow-hidden">
+                            <img src="${m.image}" alt="${m.title}" onerror="${imgFallback}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <span class="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-[#431407]/90 text-[#FDBA74] text-[10px] font-extrabold backdrop-blur-sm">${m.badge}</span>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-black text-[#431407] group-hover:text-[#FF6400] text-sm sm:text-base leading-snug transition">${m.title}</h3>
+                                <p class="text-xs text-slate-600 mt-1 line-clamp-2">${m.desc}</p>
+                            </div>
+                            <span class="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FF6400]">
+                                Tanlash <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition"></i>
+                            </span>
+                        </div>
+                    </button>
+                `).join('')}
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'drip_crops') {
+        if (stepBadge) stepBadge.textContent = 'Tomchilatib sug‘orish • 2-bosqich';
+        if (titleEl) titleEl.textContent = 'Ekin turini tanlang';
+
+        body.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${DRIP_CROPS.map(c => `
+                    <button type="button" onclick="calcSelectDripCrop('${c.id}')" class="group text-left bg-white rounded-2xl border-2 border-[#EADCC5] hover:border-[#FF6400] overflow-hidden shadow-sm hover:shadow-lg transition">
+                        <div class="relative h-36 w-full bg-slate-900 overflow-hidden">
+                            <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        </div>
+                        <div class="p-3.5">
+                            <h4 class="font-extrabold text-[#431407] group-hover:text-[#FF6400] text-sm leading-snug">${c.name}</h4>
+                            <p class="text-[11px] font-bold text-[#9A3412] mt-1">1 ga taxminiy: ${formatSum(c.ratePerHa)}</p>
+                        </div>
+                    </button>
+                `).join('')}
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'drip_form') {
+        const c = CALC_STATE.selectedCrop || DRIP_CROPS[0];
+        if (stepBadge) stepBadge.textContent = 'Tomchilatib sug‘orish • 3-bosqich';
+        if (titleEl) titleEl.textContent = 'Maydon o‘lchamini kiriting';
+
+        body.innerHTML = `
+            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-extrabold text-sm shadow-sm">
+                    Tomchilatib sug‘orish tizimi
+                </div>
+                <div class="flex items-center justify-between gap-3 bg-[#FFF3E6] p-3.5 rounded-2xl border border-[#FDBA74]">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase text-[#9A3412]">Ekin turi:</span>
+                        <p class="text-base font-black text-[#431407]">${c.name}</p>
+                    </div>
+                    <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-16 h-16 rounded-xl object-cover border border-[#FF6400]/30 shrink-0">
+                </div>
+                <div>
+                    <label for="dripHectaresInput" class="block text-xs font-extrabold uppercase text-[#431407] mb-2">
+                        Ekin maydoni (GA)
+                    </label>
+                    <input id="dripHectaresInput" type="number" min="0.1" step="0.1" value="${CALC_STATE.hectares}" placeholder="Gektarni kiriting"
+                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-[#EADCC5] focus:border-[#FF6400] bg-[#FBF8F1] focus:bg-white text-base font-extrabold text-[#431407] outline-none transition">
+                </div>
+                <button type="button" onclick="calcComputeDrip()" class="w-full py-3.5 px-5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-calculator"></i> Hisoblash
+                </button>
+                <div class="rounded-2xl overflow-hidden border border-[#EADCC5] h-44 bg-slate-900">
+                    <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-full h-full object-cover">
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'drip_result' && CALC_STATE.lastDripCalc) {
+        const r = CALC_STATE.lastDripCalc;
+        if (stepBadge) stepBadge.textContent = 'Tomchilatib sug‘orish • Natija';
+        if (titleEl) titleEl.textContent = 'Hisoblash natijalari';
+
+        const summary = `Usul: Tomchilatib sug‘orish\nEkin turi: ${r.cropName}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nQuvurlar: ${formatSum(r.pipes)}\nShlanglar: ${formatSum(r.hoses)}\nUlovchi quvurlar: ${formatSum(r.collectorPipes)}\nBosh inshootlar: ${formatSum(r.headworks)}\nQurilish xarajatlari: ${formatSum(r.construction)}\nBoshqa xarajatlar: ${formatSum(r.otherCosts)}\nUmumiy narx: ${formatSum(r.total)}`;
+
+        body.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-black text-sm sm:text-base">
+                    Hisoblash natijalari
+                </div>
+
+                <div class="divide-y divide-[#EADCC5] border border-[#EADCC5] rounded-2xl overflow-hidden text-xs sm:text-sm">
+                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Ekin turi:</span>
+                        <strong class="font-black text-[#431407]">${r.cropName}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-white">
+                        <span class="font-bold text-slate-600">Maydon yuzasi (ga):</span>
+                        <strong class="font-black text-[#431407]">${r.ha.toFixed(1)} GA</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Quvurlar:</span>
+                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.pipes)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-white">
+                        <span class="font-bold text-slate-600">Shlanglar:</span>
+                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.hoses)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Ulovchi quvurlar:</span>
+                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.collectorPipes)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-white">
+                        <span class="font-bold text-slate-600">Bosh inshootlar:</span>
+                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.headworks)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Qurilish xarajatlari:</span>
+                        <strong class="font-extrabold text-[#431407]">${formatSum(r.construction)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-white">
+                        <span class="font-bold text-slate-600">Boshqa xarajatlar:</span>
+                        <strong class="font-extrabold text-[#431407]">${formatSum(r.otherCosts)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3.5 bg-[#FFF3E6]">
+                        <span class="font-black text-[#431407]">Umumiy narx:</span>
+                        <strong class="font-black text-[#FF6400] text-sm sm:text-base">${formatSum(r.total)}</strong>
+                    </div>
+                </div>
+
+                <button type="button" onclick="calcShowDripSubsidy()" class="w-full py-3 px-4 rounded-2xl bg-[#431407] hover:bg-[#7C2D12] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-percent text-[#FB923C]"></i> Subsidiya miqdorini hisoblash
+                </button>
+
+                ${r.subsidyInfo ? `
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-900">
+                        ${r.subsidyInfo}
+                    </div>
+                ` : ''}
+
+                <p class="text-xs text-slate-600 leading-relaxed bg-[#FBF8F1] p-3.5 rounded-2xl border border-[#EADCC5]">
+                    Bundan tashqari kredit foizining bir qismi davlat jamg‘armasi shartlarida qoplanishi mumkin. Ishlab chiqaruvchi va quruvchilarning real loyiha smetasi asosida aniqlashtiriladi. Batafsil maslahat uchun <strong>Bog‘bon Agromarketi</strong> agronomiga murojaat qiling.
+                </p>
+
+                <button type="button" onclick="calcSendEstimateToTelegram(\`${summary.replace(/`/g, '')}\`)" class="w-full py-3.5 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                    <i class="fa-brands fa-telegram text-base"></i> Aniq smeta uchun agronomga yuborish
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'sprinkler_cats') {
+        if (stepBadge) stepBadge.textContent = 'Yomg‘irlatib sug‘orish • 2-bosqich';
+        if (titleEl) titleEl.textContent = 'Ekin yo‘nalishini tanlang';
+
+        body.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${SPRINKLER_CATS.map(cat => `
+                    <button type="button" onclick="calcSelectSprinklerCat('${cat.id}')" class="group text-left bg-white rounded-2xl border-2 border-[#EADCC5] hover:border-[#FF6400] overflow-hidden shadow-sm hover:shadow-lg transition">
+                        <div class="relative h-36 w-full bg-slate-900 overflow-hidden">
+                            <img src="${cat.image}" alt="${cat.name}" onerror="${imgFallback}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        </div>
+                        <div class="p-3.5">
+                            <h4 class="font-extrabold text-[#431407] group-hover:text-[#FF6400] text-sm">${cat.name}</h4>
+                            <p class="text-[11px] font-bold text-[#9A3412] mt-1">1 ga taxminiy: ${formatSum(cat.ratePerHa)}</p>
+                        </div>
+                    </button>
+                `).join('')}
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'sprinkler_veggies') {
+        if (stepBadge) stepBadge.textContent = 'Yomg‘irlatib sug‘orish • Sabzavotlar';
+        if (titleEl) titleEl.textContent = 'Sabzavot turini tanlang';
+
+        body.innerHTML = `
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                ${SPRINKLER_VEGGIES.map(veg => `
+                    <button type="button" onclick="calcSelectSprinklerVeggie('${veg.id}')" class="group text-left bg-white rounded-2xl border-2 border-[#EADCC5] hover:border-[#FF6400] overflow-hidden shadow-sm hover:shadow-lg transition">
+                        <div class="relative h-32 w-full bg-slate-900 overflow-hidden">
+                            <img src="${veg.image}" alt="${veg.name}" onerror="${imgFallback}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        </div>
+                        <div class="p-3 text-center">
+                            <h4 class="font-extrabold text-[#431407] group-hover:text-[#FF6400] text-xs sm:text-sm">${veg.name}</h4>
+                        </div>
+                    </button>
+                `).join('')}
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'sprinkler_form') {
+        const c = CALC_STATE.selectedCrop || SPRINKLER_CATS[2];
+        if (stepBadge) stepBadge.textContent = 'Yomg‘irlatib sug‘orish • Maydon';
+        if (titleEl) titleEl.textContent = 'Maydon o‘lchamini kiriting';
+
+        body.innerHTML = `
+            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-extrabold text-sm">
+                    Yomg‘irlatib sug‘orish tizimi
+                </div>
+                <div class="flex items-center justify-between gap-3 bg-[#FFF3E6] p-3.5 rounded-2xl border border-[#FDBA74]">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase text-[#9A3412]">Ekin turi:</span>
+                        <p class="text-base font-black text-[#431407]">${c.name}</p>
+                    </div>
+                    <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-16 h-16 rounded-xl object-cover border border-[#FF6400]/30 shrink-0">
+                </div>
+                <div>
+                    <label for="sprinklerHectaresInput" class="block text-xs font-extrabold uppercase text-[#431407] mb-2">
+                        Ekin maydoni (GA)
+                    </label>
+                    <input id="sprinklerHectaresInput" type="number" min="0.1" step="0.1" value="${CALC_STATE.hectares}" placeholder="Gektarni kiriting"
+                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-[#EADCC5] focus:border-[#FF6400] bg-[#FBF8F1] focus:bg-white text-base font-extrabold text-[#431407] outline-none transition">
+                </div>
+                <button type="button" onclick="calcComputeSprinkler()" class="w-full py-3.5 px-5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-calculator"></i> Hisoblash
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'sprinkler_result' && CALC_STATE.lastSprinklerCalc) {
+        const r = CALC_STATE.lastSprinklerCalc;
+        if (stepBadge) stepBadge.textContent = 'Yomg‘irlatib sug‘orish • Natija';
+        if (titleEl) titleEl.textContent = 'Hisoblash natijalari';
+
+        const summary = `Usul: Yomg‘irlatib sug‘orish\nEkin turi: ${r.cropName}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nQuvurlar: ${formatSum(r.pipes)}\nUlovchi qismlar: ${formatSum(r.fittings)}\nYomg‘irlatish moslamasi: ${formatSum(r.sprinklers)}\nBosh inshootlar: ${formatSum(r.headworks)}\nQurilish xarajatlari: ${formatSum(r.construction)}\nBoshqa xarajatlar: ${formatSum(r.otherCosts)}\nUmumiy narx: ${formatSum(r.total)}`;
+
+        body.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-black text-sm sm:text-base">
+                    Hisoblash natijalari
+                </div>
+
+                <div class="divide-y divide-[#EADCC5] border border-[#EADCC5] rounded-2xl overflow-hidden text-xs sm:text-sm">
+                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Ekin turi:</span>
+                        <strong class="font-black text-[#431407]">${r.cropName}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-white">
+                        <span class="font-bold text-slate-600">Maydon yuzasi (ga):</span>
+                        <strong class="font-black text-[#431407]">${r.ha.toFixed(1)} GA</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Quvurlar:</span>
+                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.pipes)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-white">
+                        <span class="font-bold text-slate-600">Ulovchi qismlar:</span>
+                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.fittings)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Yomg‘irlatish moslamasi:</span>
+                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.sprinklers)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-white">
+                        <span class="font-bold text-slate-600">Bosh inshootlar:</span>
+                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.headworks)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Qurilish xarajatlari:</span>
+                        <strong class="font-extrabold text-[#431407]">${formatSum(r.construction)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3 bg-white">
+                        <span class="font-bold text-slate-600">Boshqa xarajatlar:</span>
+                        <strong class="font-extrabold text-[#431407]">${formatSum(r.otherCosts)}</strong>
+                    </div>
+                    <div class="flex justify-between items-center p-3.5 bg-[#FFF3E6]">
+                        <span class="font-black text-[#431407]">Umumiy narx:</span>
+                        <strong class="font-black text-[#FF6400] text-sm sm:text-base">${formatSum(r.total)}</strong>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button type="button" onclick="calcShowSprinklerSubsidy('comprehensive')" class="py-2.5 px-3 rounded-xl bg-[#431407] hover:bg-[#7C2D12] text-white text-xs font-extrabold transition">
+                        Keng qamrovli subsidiya
+                    </button>
+                    <button type="button" onclick="calcShowSprinklerSubsidy('sprinkler')" class="py-2.5 px-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-xs font-extrabold transition">
+                        Sprinkler subsidiya
+                    </button>
+                    <button type="button" onclick="calcShowSprinklerSubsidy('mobile')" class="py-2.5 px-3 rounded-xl bg-[#9A3412] hover:bg-[#7C2D12] text-white text-xs font-extrabold transition">
+                        Mobil subsidiya
+                    </button>
+                </div>
+
+                ${r.subsidyText ? `
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-900">
+                        ${r.subsidyText}
+                    </div>
+                ` : ''}
+
+                <p class="text-xs text-slate-600 leading-relaxed bg-[#FBF8F1] p-3.5 rounded-2xl border border-[#EADCC5]">
+                    Bundan tashqari kredit foizining bir qismi davlat jamg‘armasi shartlarida qoplanishi mumkin. Real xarajatlar loyiha-smeta hujjatlari asosida aniqlanadi.
+                </p>
+
+                <button type="button" onclick="calcSendEstimateToTelegram(\`${summary.replace(/`/g, '')}\`)" class="w-full py-3.5 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                    <i class="fa-brands fa-telegram text-base"></i> Smetani agronomga yuborish
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'simple_form') {
+        const item = CALC_STATE.selectedCrop;
+        if (stepBadge) stepBadge.textContent = `${item.name} • Maydon`;
+        if (titleEl) titleEl.textContent = 'Maydon o‘lchamini kiriting';
+
+        body.innerHTML = `
+            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-extrabold text-sm">
+                    ${item.name}
+                </div>
+                <div class="rounded-2xl overflow-hidden border border-[#EADCC5] h-40 bg-slate-900">
+                    <img src="${item.image}" alt="${item.name}" onerror="${imgFallback}" class="w-full h-full object-cover">
+                </div>
+                <div>
+                    <label for="simpleHectaresInput" class="block text-xs font-extrabold uppercase text-[#431407] mb-2">
+                        Ekin maydoni (GA)
+                    </label>
+                    <input id="simpleHectaresInput" type="number" min="0.1" step="0.1" value="${CALC_STATE.hectares}" placeholder="Gektarni kiriting"
+                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-[#EADCC5] focus:border-[#FF6400] bg-[#FBF8F1] focus:bg-white text-base font-extrabold text-[#431407] outline-none transition">
+                </div>
+                <button type="button" onclick="calcComputeSimple()" class="w-full py-3.5 px-5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-calculator"></i> Hisoblash
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'simple_result' && CALC_STATE.lastSimpleCalc) {
+        const r = CALC_STATE.lastSimpleCalc;
+        if (stepBadge) stepBadge.textContent = 'Hisob-kitob • Natija';
+        if (titleEl) titleEl.textContent = 'Hisoblash natijalari';
+
+        const summary = `Usul: ${r.methodTitle}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nTaxminiy umumiy narx: ${formatSum(r.total)}`;
+
+        body.innerHTML = `
+            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-black text-sm">
+                    Hisoblash natijalari
+                </div>
+                <div class="divide-y divide-[#EADCC5] border border-[#EADCC5] rounded-2xl overflow-hidden text-xs sm:text-sm">
+                    <div class="flex justify-between p-3 bg-[#FBF8F1]">
+                        <span class="font-bold text-slate-600">Tanlangan usul:</span>
+                        <strong class="font-black text-[#431407]">${r.methodTitle}</strong>
+                    </div>
+                    <div class="flex justify-between p-3 bg-white">
+                        <span class="font-bold text-slate-600">Maydon yuzasi (ga):</span>
+                        <strong class="font-black text-[#431407]">${r.ha.toFixed(1)} GA</strong>
+                    </div>
+                    <div class="flex justify-between p-3.5 bg-[#FFF3E6]">
+                        <span class="font-black text-[#431407]">Taxminiy umumiy narx:</span>
+                        <strong class="font-black text-[#FF6400] text-base">${formatSum(r.total)}</strong>
+                    </div>
+                </div>
+                <button type="button" onclick="calcSendEstimateToTelegram(\`${summary.replace(/`/g, '')}\`)" class="w-full py-3.5 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                    <i class="fa-brands fa-telegram text-base"></i> Agronomga yuborish
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    if (v === 'pond_form' || v === 'pond_result') {
+        const p = CALC_STATE.pond;
+        if (stepBadge) stepBadge.textContent = 'Hovuz kalkulyatori • Geometrik va moliyaviy smeta';
+        if (titleEl) titleEl.textContent = 'Hovuz hajmi va material hisob-kitobi';
+
+        const pondSummary = `Hovuz o‘lchamlari: ${p.length}m x ${p.width}m x chuqurlik ${p.depth}m\nGeomembrana miqdori: ${p.geoArea} m²\nBeton hajmi: ${p.concreteVolume} m³\nHovuz hajmi: ${p.waterVolume} m³\nGeomembrana summasi: ${formatSum(p.geoCost)}\nGeotekstil summasi: ${formatSum(p.textileCost)}\nUmumiy summa: ${formatSum(p.totalCost)}`;
+
+        body.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="bg-[#FBF8F1] rounded-2xl border border-[#EADCC5] p-4 space-y-3">
+                    <div class="flex items-center justify-between text-xs font-extrabold text-[#431407]">
+                        <span>Hovuz kesim va yuza sxemasi</span>
+                        <span class="text-[#FF6400]">L=${p.length}m • W=${p.width}m • H=${p.depth}m</span>
+                    </div>
+                    <svg viewBox="0 0 420 190" class="w-full h-40 bg-white rounded-xl border border-[#EADCC5]">
+                        <rect x="40" y="24" width="340" height="142" rx="6" fill="#FFF3E6" stroke="#431407" stroke-width="3"/>
+                        <rect x="85" y="52" width="250" height="86" rx="4" fill="#FFEDD5" stroke="#FF6400" stroke-width="2.5"/>
+                        <line x1="40" y1="24" x2="85" y2="52" stroke="#9A3412" stroke-width="1.8" stroke-dasharray="4 3"/>
+                        <line x1="380" y1="24" x2="335" y2="52" stroke="#9A3412" stroke-width="1.8" stroke-dasharray="4 3"/>
+                        <line x1="40" y1="166" x2="85" y2="138" stroke="#9A3412" stroke-width="1.8" stroke-dasharray="4 3"/>
+                        <line x1="380" y1="166" x2="335" y2="138" stroke="#9A3412" stroke-width="1.8" stroke-dasharray="4 3"/>
+
+                        <circle cx="210" cy="14" r="10" fill="#FF6400"/>
+                        <text x="210" y="18" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">A</text>
+
+                        <circle cx="210" cy="42" r="9" fill="#0284C7"/>
+                        <text x="210" y="45" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">A1</text>
+
+                        <circle cx="396" cy="95" r="10" fill="#431407"/>
+                        <text x="396" y="99" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">B</text>
+
+                        <circle cx="352" cy="95" r="9" fill="#059669"/>
+                        <text x="352" y="98" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">B1</text>
+                    </svg>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                        <div class="p-2 rounded-xl bg-white border border-[#EADCC5]">
+                            <span class="inline-block w-4 h-4 rounded-full bg-[#FF6400] text-white text-[10px] font-black">A</span>
+                            <strong class="ml-1 text-[#431407]">${p.topL} m</strong>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-[#EADCC5]">
+                            <span class="inline-block px-1.5 h-4 rounded-full bg-sky-600 text-white text-[10px] font-black">A1</span>
+                            <strong class="ml-1 text-[#431407]">${p.botL} m</strong>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-[#EADCC5]">
+                            <span class="inline-block w-4 h-4 rounded-full bg-[#431407] text-white text-[10px] font-black">B</span>
+                            <strong class="ml-1 text-[#431407]">${p.topW} m</strong>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-[#EADCC5]">
+                            <span class="inline-block px-1.5 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-black">B1</span>
+                            <strong class="ml-1 text-[#431407]">${p.botW} m</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Hovuz uzunligi (metr)</label>
+                        <input id="pondLengthInput" type="number" min="1" step="0.5" value="${p.length}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Hovuz kengligi (metr)</label>
+                        <input id="pondWidthInput" type="number" min="1" step="0.5" value="${p.width}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Hovuz chuqurligi (metr)</label>
+                        <input id="pondDepthInput" type="number" min="0.5" step="0.2" value="${p.depth}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                    </div>
+                </div>
+
+                <button type="button" onclick="calcComputePondGeometry()" class="w-full py-3 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-ruler-combined"></i> Hisoblash
+                </button>
+
+                ${p.calculated ? `
+                    <div class="divide-y divide-[#EADCC5] border-2 border-[#EADCC5] rounded-2xl overflow-hidden text-xs sm:text-sm">
+                        <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                            <span class="font-bold text-slate-600">Geomembrana miqdori:</span>
+                            <strong class="font-black text-[#431407]">${p.geoArea} m²</strong>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-white">
+                            <span class="font-bold text-slate-600">Beton hajmi:</span>
+                            <strong class="font-black text-[#431407]">${p.concreteVolume} m³</strong>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-[#FFF3E6]">
+                            <span class="font-extrabold text-[#9A3412]">Hovuz hajmi:</span>
+                            <strong class="font-black text-[#FF6400]">${p.waterVolume} m³</strong>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Geomembrana narxi (m²)</label>
+                            <input id="pondGeoPriceInput" type="number" min="0" step="500" value="${p.geoPrice}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Geotekstil narxi (m²)</label>
+                            <input id="pondTextilePriceInput" type="number" min="0" step="500" value="${p.textilePrice}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="calcComputePondPrices(true)" class="w-full py-3 px-4 rounded-2xl bg-[#431407] hover:bg-[#7C2D12] text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-coins text-[#FB923C]"></i> Summa
+                    </button>
+
+                    ${p.totalCost > 0 ? `
+                        <div class="divide-y divide-[#EADCC5] border-2 border-[#FF6400]/50 rounded-2xl overflow-hidden text-xs sm:text-sm">
+                            <div class="flex justify-between items-center p-3 bg-white">
+                                <span class="font-bold text-slate-600">Geomembrana summasi:</span>
+                                <strong class="font-extrabold text-[#431407]">${formatSum(p.geoCost)}</strong>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                                <span class="font-bold text-slate-600">Geotekstil summasi:</span>
+                                <strong class="font-extrabold text-[#431407]">${formatSum(p.textileCost)}</strong>
+                            </div>
+                            <div class="flex justify-between items-center p-3.5 bg-[#FFF3E6]">
+                                <span class="font-black text-[#431407]">Umumiy summa:</span>
+                                <strong class="font-black text-[#FF6400] text-base">${formatSum(p.totalCost)}</strong>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="calcSendEstimateToTelegram(\`${pondSummary.replace(/`/g, '')}\`)" class="w-full py-3.5 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                            <i class="fa-brands fa-telegram text-base"></i> Hovuz smetasini agronomga yuborish
+                        </button>
+                    ` : ''}
+                ` : ''}
+            </div>
+        `;
+    }
 }
 
 function scrollToAboutSection(e) {
@@ -392,7 +1294,7 @@ function setLanguage(lang) {
 document.addEventListener('DOMContentLoaded', () => {
     setLanguage(currentLang);
     initHeroCarousel();
-    recalculateIrrigation();
+    renderCalcStage();
     syncCartBadges();
     initBogbonMap();
     syncProductsFromSupabase(false);
