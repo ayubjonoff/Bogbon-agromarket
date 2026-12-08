@@ -80,6 +80,7 @@ async function syncProductsFromSupabase(notify = false) {
                 const dbCat = row.category || '';
                 const dbBrand = row.brand || row.origin || '';
                 const dbSection = String(row.section || '').toLowerCase();
+                const dbImage = String(row.image_url || row.image || '').trim();
 
                 let matched = false;
                 for (const group of allLocalArrays) {
@@ -96,6 +97,7 @@ async function syncProductsFromSupabase(notify = false) {
                         if (dbDescEn) found.desc_en = dbDescEn;
                         if (dbBrand) found.brand = dbBrand;
                         if (dbCat) found.category = dbCat;
+                        if (dbImage) found.image_url = dbImage;
                         matched = true;
                     }
                 }
@@ -118,7 +120,8 @@ async function syncProductsFromSupabase(notify = false) {
                         priceNum: dbPrice,
                         desc: dbDesc || "Bog‘bon Agromarketi mahsuloti.",
                         desc_ru: dbDescRu,
-                        desc_en: dbDescEn
+                        desc_en: dbDescEn,
+                        image_url: dbImage
                     });
                 }
             });
@@ -306,13 +309,23 @@ function renderCatalogGrid() {
         const displayCat = translateCategory(item.category);
         const displayPrice = getLocalizedPriceLabel(item);
         const tgAskUrl = `https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti narxi va mavjudligi bo‘yicha ma'lumot bera olasizmi?`)}`;
+        const imageBlock = item.image_url ? `
+            <div class="relative h-44 w-full bg-white border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden">
+                <img src="${escapeHTML(item.image_url)}"
+                     alt="${escapeHTML(displayName)}"
+                     loading="lazy"
+                     onerror="this.parentElement.style.display='none'"
+                     class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300">
+            </div>
+        ` : '';
         return `
             <article class="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-[#FF6400] transition overflow-hidden flex flex-col justify-between group">
                 <div onclick="openProductDetail('${item.id}', '${catalogTab}')" class="cursor-pointer">
-                    <div class="h-12 bg-gradient-to-r from-[#B54708] to-[#FF6400] px-3.5 flex items-center justify-between text-white">
-                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-extrabold">${escapeHTML(displayCat)}</span>
-                        <span class="text-[10px] font-semibold text-orange-100">${escapeHTML(item.brand || item.origin || '')}</span>
+                    <div class="h-11 bg-gradient-to-r from-[#B54708] to-[#FF6400] px-3.5 flex items-center justify-between text-white">
+                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-extrabold truncate max-w-[70%]">${escapeHTML(displayCat)}</span>
+                        <span class="text-[10px] font-semibold text-orange-100 truncate">${escapeHTML(item.brand || item.origin || '')}</span>
                     </div>
+                    ${imageBlock}
                     <div class="p-4 space-y-1.5">
                         <h3 class="font-extrabold text-slate-900 text-sm leading-snug group-hover:text-[#FF6400] transition">${escapeHTML(displayName)}</h3>
                         ${item.composition ? `<div class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100 text-[11px] font-bold text-[#7C2D12] truncate">${escapeHTML(item.composition)}</div>` : ''}
@@ -341,6 +354,14 @@ function openProductDetail(id, type) {
     const displayDesc = getLocalizedItemDesc(item);
     const displayCat = translateCategory(item.category);
     const displayPrice = getLocalizedPriceLabel(item);
+    const detailImage = item.image_url ? `
+        <div class="w-full h-56 bg-white border-b border-slate-100 flex items-center justify-center p-4">
+            <img src="${escapeHTML(item.image_url)}"
+                 alt="${escapeHTML(displayName)}"
+                 onerror="this.parentElement.style.display='none'"
+                 class="max-h-full max-w-full object-contain">
+        </div>
+    ` : '';
 
     const modal = document.getElementById('productDetailModal');
     const box = document.getElementById('productDetailContent');
@@ -352,6 +373,7 @@ function openProductDetail(id, type) {
             </div>
             <button type="button" onclick="closeProductDetail()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
         </div>
+        ${detailImage}
         <div class="p-6 space-y-4">
             <h3 class="text-xl font-extrabold text-slate-900">${escapeHTML(displayName)}</h3>
             ${item.composition ? `<p class="p-3 rounded-xl bg-orange-50 text-xs font-bold text-[#7C2D12]">${escapeHTML(dict.comp_label)} ${escapeHTML(item.composition)}</p>` : ''}
