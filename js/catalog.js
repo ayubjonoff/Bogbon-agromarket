@@ -23,10 +23,7 @@ const CHEMICALS_DATA = [
     { id: "ch_fego_main", name: "Fego 15%", category: "Insektitsid", brand: "Shchelkovo Agrohim", priceNum: 700000, desc: "Zararli hasharotlarga qarshi yuqori samarali insektitsid preparati." }
 ];
 
-const IRRIGATION_DATA = [
-    { id: "ir_1", category: "Tomchilatib sug‘orish", name: "Tomizg‘ichli lenta (Drip Tape 16mm, 20 sm)", brand: "Bog‘bon Sug‘orish", priceNum: 0, desc: "Sabzavot va poliz ekinlari uchun yuqori aniqlikdagi tomizg‘ichli sug‘orish lentasi." },
-    { id: "ir_2", category: "Tomchilatib sug‘orish", name: "Ko‘p yillik tomchilatib sug‘orish trubkasi (16 mm)", brand: "Bog‘bon Sug‘orish", priceNum: 0, desc: "Intensiv bog‘lar va uzumzorlar uchun 5–8 yil xizmat qiluvchi bosim kompensatsiyali quvur." }
-];
+const IRRIGATION_DATA = [];
 
 const FLOWERS_DATA = [
     { id: "fl_1", category: "Xona va manzarali gullar", name: "Orxideya Phalaenopsis (Elita nav)", brand: "Bog‘bon Gullari", priceNum: 0, desc: "Uzoq muddat gullab turuvchi nafis va chidamli xona guli." },
@@ -202,6 +199,7 @@ function switchCatalogTab(tab, subCategory = 'Barchasi') {
 function renderCatalogCategories() {
     const bar = document.getElementById('catalogCategoryBar');
     if (!bar) return;
+    bar.className = "flex flex-wrap items-center gap-1.5 pt-1";
     const source = getActiveDataSource();
     const counts = {};
     source.forEach(item => { counts[item.category] = (counts[item.category] || 0) + 1; });
@@ -213,7 +211,7 @@ function renderCatalogCategories() {
         const label = translateCategory(cat);
         return `
             <button type="button" data-cat="${escapeHTML(cat)}" onclick="selectCatalogCategory(this.dataset.cat)"
-                    class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 ${
+                    class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border transition inline-flex items-center gap-1.5 ${
                         active ? 'bg-[#FF6400] text-white border-[#FF6400]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#FF6400]'
                     }">
                 <span>${escapeHTML(label)}</span>
@@ -310,12 +308,12 @@ function renderCatalogGrid() {
         const displayPrice = getLocalizedPriceLabel(item);
         const tgAskUrl = `https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti narxi va mavjudligi bo‘yicha ma'lumot bera olasizmi?`)}`;
         const imageBlock = item.image_url ? `
-            <div class="relative h-44 w-full bg-white border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden">
+            <div class="relative h-44 w-full bg-white border-b border-slate-100 flex items-center justify-center p-1 overflow-hidden">
                 <img src="${escapeHTML(item.image_url)}"
                      alt="${escapeHTML(displayName)}"
                      loading="lazy"
                      onerror="this.parentElement.style.display='none'"
-                     class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300">
+                     class="max-h-full max-w-full object-contain scale-125 group-hover:scale-135 transition duration-300">
             </div>
         ` : '';
         return `
@@ -355,11 +353,11 @@ function openProductDetail(id, type) {
     const displayCat = translateCategory(item.category);
     const displayPrice = getLocalizedPriceLabel(item);
     const detailImage = item.image_url ? `
-        <div class="w-full h-56 bg-white border-b border-slate-100 flex items-center justify-center p-4">
+        <div class="w-full h-56 bg-white border-b border-slate-100 flex items-center justify-center p-2 overflow-hidden">
             <img src="${escapeHTML(item.image_url)}"
                  alt="${escapeHTML(displayName)}"
                  onerror="this.parentElement.style.display='none'"
-                 class="max-h-full max-w-full object-contain">
+                 class="max-h-full max-w-full object-contain scale-125">
         </div>
     ` : '';
 
