@@ -170,7 +170,7 @@
                         <p class="text-xs font-bold text-slate-700 group-hover:text-white/95" data-i18n="cat_seeds">Elita urug‘lar →</p>
                     </button>
 
-                    <button type="button" onclick="openCalcModal()" class="text-left bg-[#FFF3E6] hover:bg-[#FF6400] rounded-2xl p-4 shadow-lg border-2 border-[#FF6400] transition group">
+                    <button type="button" onclick="openIrrigationHubModal()" class="text-left bg-[#FFF3E6] hover:bg-[#FF6400] rounded-2xl p-4 shadow-lg border-2 border-[#FF6400] transition group">
                         <span class="w-10 h-10 rounded-xl bg-[#FF6400] group-hover:bg-white text-white group-hover:text-[#FF6400] flex items-center justify-center text-lg transition"><i class="fa-solid fa-droplet"></i></span>
                         <p class="text-base font-extrabold text-slate-900 group-hover:text-white mt-2.5" data-i18n="cat_irr_title">Sug‘orish</p>
                         <p class="text-xs font-bold text-slate-700 group-hover:text-white/95" data-i18n="cat_irr">Tizimlar & Kalkulyator →</p>
@@ -413,6 +413,58 @@
         </div>
     </footer>
 
+    <!-- SUG'ORISH BO'LIMI TANLOV MODALI (MAHSULOTLAR YOKI KALKULYATOR) -->
+    <div id="irrigationHubModal" onclick="if(event.target===this) closeIrrigationHubModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#FBF8F1] rounded-3xl max-w-xl w-full shadow-2xl border-2 border-[#EADCC5] overflow-hidden animate-modal">
+            <div class="px-6 py-4 bg-white border-b border-[#EADCC5] flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#FF6400]">Bog‘bon Agromarket</span>
+                    <h3 class="text-lg font-black text-[#431407]">Sug‘orish bo‘limi</h3>
+                </div>
+                <button type="button" onclick="closeIrrigationHubModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- 1. Sug'orish mahsulotlari -->
+                <button type="button" onclick="closeIrrigationHubModal(); switchMainView('irrigation');" class="group text-left bg-white hover:bg-[#FFF3E6] border-2 border-[#EADCC5] hover:border-[#FF6400] rounded-2xl p-5 transition shadow-sm hover:shadow-md flex flex-col justify-between gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-[#FFF3E6] group-hover:bg-[#FF6400] text-[#FF6400] group-hover:text-white flex items-center justify-center text-xl transition">
+                        <i class="fa-solid fa-faucet-drip"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-base font-black text-[#431407]">Sug‘orish mahsulotlari</h4>
+                            <span id="irrHubCountBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#FFF3E6] text-[#9A3412]">Katalog</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                            Layflat va poliflet shlanglar, lentalar, kranlar, filtrlar, sprinklerlar va barcha butlovchi qismlar.
+                        </p>
+                    </div>
+                    <span class="text-xs font-extrabold text-[#FF6400] group-hover:translate-x-1 transition inline-flex items-center gap-1">
+                        Mahsulotlarni ko‘rish <i class="fa-solid fa-arrow-right"></i>
+                    </span>
+                </button>
+
+                <!-- 2. Sug'orish kalkulyatori -->
+                <button type="button" onclick="closeIrrigationHubModal(); openCalcModal();" class="group text-left bg-white hover:bg-[#FFF3E6] border-2 border-[#EADCC5] hover:border-[#FF6400] rounded-2xl p-5 transition shadow-sm hover:shadow-md flex flex-col justify-between gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-[#FFF3E6] group-hover:bg-[#FF6400] text-[#FF6400] group-hover:text-white flex items-center justify-center text-xl transition">
+                        <i class="fa-solid fa-calculator"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-base font-black text-[#431407]">Sug‘orish kalkulyatori</h4>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                            Tomchilatib, yomg‘irlatib sug‘orish, egiluvchan quvur, subsidiya va suv hovuzi smetasini hisoblash.
+                        </p>
+                    </div>
+                    <span class="text-xs font-extrabold text-[#FF6400] group-hover:translate-x-1 transition inline-flex items-center gap-1">
+                        Hisoblashni boshlash <i class="fa-solid fa-arrow-right"></i>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
   <!-- SUG'ORISH VA HOVUZ KALKULYATORI MODALI (KO'P BOSQICHLI) -->
     <div id="calcModal" onclick="if(event.target===this) closeCalcModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
         <div class="bg-[#FBF8F1] rounded-3xl max-w-5xl w-full shadow-2xl animate-modal max-h-[92vh] flex flex-col overflow-hidden border-2 border-[#EADCC5]">
@@ -451,6 +503,7 @@
 
         </div>
     </div>
+
 <!-- Yangiliklar ro'yxati modali (Yig'iluvchi) -->
     <div id="newsListModal" onclick="if(event.target===this) closeNewsListModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-slate-50 rounded-3xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-modal">
@@ -476,10 +529,12 @@
             </div>
         </div>
     </div>
+
 <!-- Yangilik tafsiloti modali -->
 <div id="newsDetailModal" onclick="if(event.target===this) closeNewsModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div id="newsDetailContent" class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl animate-modal"></div>
 </div>
+
     <div id="agronomContactModal" onclick="if(event.target===this) closeAgronomModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-modal space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
