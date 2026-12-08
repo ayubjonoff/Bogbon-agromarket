@@ -413,69 +413,42 @@
         </div>
     </footer>
 
-    <!-- MODALLAR -->
-    <div id="calcModal" onclick="if(event.target===this) closeCalcModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl animate-modal max-h-[92vh] overflow-y-auto custom-scroll">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-5">
-                <div>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-extrabold uppercase tracking-wider">
-                        <i class="fa-solid fa-droplet"></i> <span data-i18n="calc_badge">Sug‘orish Texnologiyalari Kalkulyatori</span>
-                    </span>
-                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5" data-i18n="calc_title">Suv tejovchi texnologiyalar xarajatini hisoblash</h2>
+  <!-- SUG'ORISH VA HOVUZ KALKULYATORI MODALI (KO'P BOSQICHLI) -->
+    <div id="calcModal" onclick="if(event.target===this) closeCalcModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-[#FBF8F1] rounded-3xl max-w-5xl w-full shadow-2xl animate-modal max-h-[92vh] flex flex-col overflow-hidden border-2 border-[#EADCC5]">
+            
+            <!-- Modal yuqori paneli -->
+            <div class="px-5 py-4 bg-white border-b border-[#EADCC5] flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <button id="calcBackBtn" type="button" onclick="calcGoBack()" class="hidden px-3 py-2 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] border border-[#FDBA74] text-[#9A3412] hover:text-white text-xs font-extrabold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-chevron-left"></i> <span>Orqaga</span>
+                    </button>
+                    <div class="w-10 h-10 rounded-xl bg-[#FF6400] text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-solid fa-droplet text-base"></i>
+                    </div>
+                    <div>
+                        <span id="calcStepBadge" class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF6400] block">
+                            Bog‘bon Agromarket • 1-bosqich
+                        </span>
+                        <h2 id="calcModalTitle" class="text-base sm:text-xl font-black text-[#431407] leading-tight">
+                            Sug‘orish va hovuz kalkulyatori
+                        </h2>
+                    </div>
                 </div>
-                <button type="button" onclick="closeCalcModal()" class="w-9 h-9 rounded-xl hover:bg-slate-200 flex items-center justify-center text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="grid lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-7 space-y-4">
-                    <div>
-                        <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_step1">1. Sug‘orish texnologiyasi turi</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button type="button" id="calcBtnTomchi" onclick="setCalcSystem('tomchilatib')" class="p-3.5 rounded-2xl border-2 border-agro-600 bg-agro-50/70 text-left transition">
-                                <span class="block text-sm font-extrabold text-agro-950" data-i18n="calc_drip">💧 Tomchilatib sug‘orish</span>
-                                <span class="block text-xs text-agro-700 font-semibold mt-0.5" data-i18n="calc_drip_sub">Suv tejalishi: 45–55%</span>
-                            </button>
-                            <button type="button" id="calcBtnYomgir" onclick="setCalcSystem('yomgirlatib')" class="p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-300 bg-white text-left transition">
-                                <span class="block text-sm font-extrabold text-slate-800" data-i18n="calc_sprinkler">🌧️ Yomg‘irlatib sug‘orish</span>
-                                <span class="block text-xs text-slate-500 font-semibold mt-0.5" data-i18n="calc_sprinkler_sub">Suv tejalishi: 35–45%</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_step2">2. O‘simlik (ekin) turini tanlang</label>
-                        <select id="calcCropSelect" onchange="recalculateIrrigation()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 bg-slate-50 focus:bg-white text-sm font-bold text-slate-800 outline-none focus:border-agro-600">
-                            <option value="bog">Bog‘dorchilik (olxo‘ri, olma, uzum, gilos — ko‘p yillik trubka)</option>
-                            <option value="sabzavot">Sabzavot va poliz (pomidor, bodring, qovun — mavsumiy lenta)</option>
-                            <option value="galla">G‘alla va texnik ekinlar (bug‘doy, paxta, makkajo‘xori)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <label class="text-xs font-extrabold text-slate-700 uppercase tracking-wider" data-i18n="calc_step3">3. Yer maydoni (Gektar)</label>
-                            <span id="calcHectareBadge" class="px-3 py-0.5 rounded-lg bg-agro-100 text-agro-900 text-xs font-extrabold">5 ga</span>
-                        </div>
-                        <div class="flex items-center gap-4">
-                            <input type="range" id="calcHectareRange" min="1" max="100" value="5" oninput="syncCalcHectares(this.value)" class="w-full accent-[#FF6400] cursor-pointer">
-                            <input type="number" id="calcHectareInput" min="0.5" step="0.5" value="5" oninput="syncCalcHectares(this.value)" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-center text-sm font-extrabold text-slate-900">
-                        </div>
-                    </div>
-                    <button type="button" onclick="closeCalcModal(); switchMainView('irrigation');" class="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-extrabold transition" data-i18n="calc_catalog_btn">Sug‘orish jihozlari katalogini ko‘rish →</button>
-                </div>
-                <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-5 border border-slate-200/80 flex flex-col justify-between">
-                    <div>
-                        <span class="text-xs font-bold text-slate-500" data-i18n="calc_est_label">Taxminiy umumiy loyiha qiymati:</span>
-                        <p id="calcTotalOutput" class="text-2xl font-extrabold text-slate-900 mt-1">122 500 000 so'm</p>
-                        <p id="calcPerHaOutput" class="text-xs font-semibold text-agro-700 mt-1">1 gektar uchun o‘rtacha: 24 500 000 so'm</p>
-                        <hr class="my-3.5 border-slate-200">
-                        <p class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-2" data-i18n="calc_eq_title">Smetaga kiruvchi asosiy jihozlar:</p>
-                        <ul id="calcEquipmentList" class="space-y-1.5 text-xs text-slate-600 font-medium"></ul>
-                    </div>
-                    <div class="mt-5 pt-3.5 border-t border-slate-200 space-y-2">
-                        <button type="button" onclick="sendCalcToTelegram()" class="w-full py-3 px-4 rounded-xl bg-agro-600 hover:bg-agro-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
-                            <i class="fa-brands fa-telegram text-base"></i> <span data-i18n="calc_send_btn">Aniq smeta uchun agronomga yuborish</span>
-                        </button>
-                    </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="calcResetToMenu()" title="Bosh menyuga qaytish" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold items-center gap-1.5 transition">
+                        <i class="fa-solid fa-house"></i> Bosh menyu
+                    </button>
+                    <button type="button" onclick="closeCalcModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
             </div>
+
+            <!-- Dinamik bosqichlar konteyneri -->
+            <div id="calcStageBody" class="p-4 sm:p-6 overflow-y-auto custom-scroll flex-1 space-y-5"></div>
+
         </div>
     </div>
 <!-- Yangiliklar ro'yxati modali (Yig'iluvchi) -->
