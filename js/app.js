@@ -127,6 +127,31 @@ function updateHeroSlide() {
 }
 
 // =========================================================================
+// 1.5 SUG'ORISH BO'LIMI TANLOV MODALI (MAHSULOTLAR YOKI KALKULYATOR)
+// =========================================================================
+function openIrrigationHubModal() {
+    const modal = document.getElementById('irrigationHubModal');
+    if (!modal) return;
+
+    const badge = document.getElementById('irrHubCountBadge');
+    if (badge) {
+        let irrCount = 0;
+        if (typeof IRRIGATION_DATA !== 'undefined' && Array.isArray(IRRIGATION_DATA)) {
+            irrCount = IRRIGATION_DATA.length;
+        } else if (typeof ALL_PRODUCTS !== 'undefined' && Array.isArray(ALL_PRODUCTS)) {
+            irrCount = ALL_PRODUCTS.filter(p => p.section === 'irrigation').length;
+        }
+        badge.textContent = irrCount > 0 ? `${irrCount} xil` : 'Katalog';
+    }
+
+    modal.classList.remove('hidden');
+}
+
+function closeIrrigationHubModal() {
+    document.getElementById('irrigationHubModal')?.classList.add('hidden');
+}
+
+// =========================================================================
 // 2. KO'P BOSQICHLI SUG'ORISH VA HOVUZ KALKULYATORI (MODAL)
 // =========================================================================
 const CALC_STATE = {
@@ -1306,6 +1331,12 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('clearSearchBtn').classList.toggle('hidden', !catalogSearch);
             renderCatalogGrid();
         });
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        closeIrrigationHubModal();
     }
 });
 
