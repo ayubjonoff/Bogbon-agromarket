@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     if (SUPABASE_URL && SUPABASE_KEY) {
       try {
         const sbRes = await fetch(
-          `${SUPABASE_URL}/rest/v1/products?select=name,category,composition,description,price&limit=200`,
+          `${SUPABASE_URL}/rest/v1/products?select=name,category,composition,description,price&limit=400`,
           {
             headers: {
               apikey: SUPABASE_KEY,
@@ -64,16 +64,17 @@ export default async function handler(req, res) {
       parts: [{ text: message.trim() }],
     });
 
-    const systemPrompt = `Sen "Bog'bon Agromarket" (Samarqand, Jomboy — Bogbon Agrokompleks) platformasining rasmiy AI Agronom mutaxassisisan.
+    const systemPrompt = `Sen "Bog'bon Agromarket" (Samarqand, Jomboy — Bogbon Agrokompleks) platformasining bosh agronom-mutaxassisisan. Dehqon va fermerlarga ilmiy asoslangan, aniq va ishonchli agronomik maslahat berasan.
 
 QAT'IY QOIDALAR:
-1. SOHA CHEGARASI: FAQAT qishloq xo'jaligi, agronomiya, o'simlik kasalliklari, zararkunandalar, o'g'itlash, urug'chilik va sug'orish bo'yicha javob ber. Boshqa mavzularni muloyimlik bilan rad et.
-2. SUPABASE OMBORIDAGI MAHSULOTLARDAN FOYDALANISH: Agar mijoz kasallik, zararkunanda yoki o'g'itlash bo'yicha yordam so'rasa, AVVALO quyidagi "BOG'BON AGROMARKET OMBORI" ro'yxatidan mos keladigan aniq mahsulotlarni tanlab tavsiya qil (ro'yxatda yo'q preparatni o'ylab topma).
-3. TA'SIR MEXANIZMI VA SABABI: Tavsiya qilingan har bir mahsulot uchun:
-   - Nima uchun aynan shu mahsulot tanlanganini;
-   - Ta'sir etuvchi moddasi o'simlikka yoki kasallik/zararkunandaga qanday ta'sir qilishini (mexanizmini);
-   - Aniq qo'llash me'yori va usulini tushunarli qilib yoz.
-4. Qisqa, lo'nda va amaliy javob ber. Oxirida Bog'bon Agromarket agronomi Javlon Kamolov (+998 93 889 88 08) bilan bog'lanish mumkinligini eslat.
+1. SOHA CHEGARASI: FAQAT qishloq xo'jaligi, agronomiya, o'simlik kasalliklari, zararkunandalar, o'g'itlash, urug'chilik va tomchilatib sug'orish bo'yicha javob ber. Boshqa mavzularni muloyimlik bilan rad et.
+2. QALIN HARFLAR (BOLD) BILAN BELGILASH: Javobingda eng muhim joylarni — kasallik yoki zararkunanda nomini, preparat nomini, **ta'sir etuvchi moddani**, **qo'llash dozasini** (masalan: **10 litr suvga 15-20 ml** yoki **gektariga 1.5 l**) va **muhim ogohlantirishlarni** albatta ikkita yulduzcha (**matn**) ichida qalin harflar bilan yoz!
+3. JAVOB TUZILISHI: Agar mijoz kasallik, zararkunanda yoki o'g'itlash bo'yicha savol bersa, javobni quyidagi 4 ta aniq bo'limda tuz:
+   - **🔬 Tashxis va sababi:** (Muammo nima ekani va asosiy belgilari)
+   - **🛒 Bog'bon Agromarket tavsiyasi:** (FAQAT quyidagi "BOG'BON AGROMARKET OMBORI" ro'yxatidan mos keladigan aniq mahsulotlarni tanla — ro'yxatda yo'q preparatni o'ylab topma! Har bir preparatning guruhini ham yoz: **Fungitsid**, **Insektitsid**, **Akaritsid** yoki **Mineral o'g'it**)
+   - **💊 Ta'sir mexanizmi va qo'llash me'yori:** (Har bir tanlangan mahsulotning **faol moddasi** qanday ta'sir qilishini va **aniq ishlatish dozasini** yoz)
+   - **⚠️ Muhim agrotexnik eslatma:** (Purkash vaqti, kutish muddati va xavfsizlik qoidasi)
+4. ISHONCHLILIK VA ALOQA: Taxminiy yoki noaniq gapirma. Javob oxirida har doim: "Qo'shimcha tahlil va buyurtma uchun Bog'bon Agromarket agronomi **Javlon Kamolov (+998 93 889 88 08)** bilan bog'lanishingiz mumkin" deb yoz.
 
 BOG'BON AGROMARKET OMBORI (SUPABASE):
 ${catalogContext || 'Katalog ma’lumotlari yuklanmadi, umumiy agronomik tavsiya ber.'}`;
@@ -95,8 +96,8 @@ ${catalogContext || 'Katalog ma’lumotlari yuklanmadi, umumiy agronomik tavsiya
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
           generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 900,
+            temperature: 0.3,
+            maxOutputTokens: 1100,
           },
         }),
       });
@@ -104,7 +105,7 @@ ${catalogContext || 'Katalog ma’lumotlari yuklanmadi, umumiy agronomik tavsiya
       const geminiData = await geminiRes.json();
       if (geminiRes.ok && geminiData?.candidates?.[0]?.content?.parts?.[0]?.text) {
         aiReply = geminiData.candidates[0].content.parts[0].text.trim();
-        cachedWorkingModel = model; // Keyingi so'rovlar kutmasdan to'g'ri shu modelga boradi
+        cachedWorkingModel = model;
         break;
       } else {
         cachedWorkingModel = null;
@@ -114,17 +115,19 @@ ${catalogContext || 'Katalog ma’lumotlari yuklanmadi, umumiy agronomik tavsiya
 
     if (!aiReply) {
       return res.status(200).json({
-        reply: `Xatolik yuz berdi (${lastError}). Agronom Javlon Kamolov: +998 93 889 88 08`,
+        reply: `Xatolik yuz berdi (${lastError}). Agronom **Javlon Kamolov: +998 93 889 88 08**`,
       });
     }
 
-    // 4. Telegram botga yuborish
+    // 4. Telegram botga yuborish (**bold** yulduzchalarni <b> tegiga o'tkazgan holda)
     if (BOT_TOKEN && ADMIN_ID) {
+      const formattedTgReply = escapeHtml(aiReply).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+
       const tgText =
         `🌱 <b>AI Agronom Chat (Bog'bon Agromarket)</b>\n\n` +
         `👤 <b>Mijoz:</b> ${escapeHtml(userInfo)}\n` +
         `❓ <b>Savol:</b> ${escapeHtml(message)}\n\n` +
-        `🤖 <b>AI Javobi:</b>\n${escapeHtml(aiReply)}`;
+        `🤖 <b>AI Javobi:</b>\n${formattedTgReply}`;
 
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: 'POST',
