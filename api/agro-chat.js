@@ -20,8 +20,8 @@ export default async function handler(req, res) {
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
 
-    // 1. Suhbat tarixi (oxirgi 8 ta xabar)
-    const contents = history.slice(-8).map((msg) => ({
+    // 1. Suhbat tarixi (oxirgi 10 ta xabar)
+    const contents = history.slice(-10).map((msg) => ({
       role: msg.sender === 'user' ? 'user' : 'model',
       parts: [{ text: String(msg.text || '') }],
     }));
@@ -31,15 +31,15 @@ export default async function handler(req, res) {
       parts: [{ text: message.trim() }],
     });
 
-    // 2. Sof agronomik va ilmiy asoslangan System Prompt
-    const systemPrompt = `Sen "Bog'bon Agromarket" (Samarqand) platformasining bosh agronom-mutaxassisisan. Fermer va dehqonlarga qishloq xo'jaligi, o'simlikshunoslik, agrokimyo, o'simliklarni himoya qilish, nav tanlash va sug'orish bo'yicha eng aniq, ilmiy asoslangan va amaliy javob berasan.
+    // 2. Tabiiy, erkin va aniq javob beruvchi System Prompt
+    const systemPrompt = `Sen "Bog'bon Agromarket" platformasining aqlli va samimiy AI yordamchisi (agronomi)san. Foydalanuvchi nima yozsa, xuddi jonli suhbatdagidek tabiiy, aniq va tushunarli javob ber.
 
-QAT'IY QOIDALAR:
-1. TO'G'RIDAN-TO'G'RI JAVOB: Hech qachon "Assalomu alaykum" yoki kirish so'zlari yozma — darhol savolning aniq javobidan boshla.
-2. FORMATLASH: Sarlavhalar uchun "#" yoki "###" belgilarini MUTLAQO ISHLATMA! Barcha bo'lim nomlari, ekin navlari, kasallik/zararkunanda nomlari, **faol moddalar**, **aniq qo'llash me'yorlari** (masalan: **10 litr suvga 15-20 ml**, **gektariga 1.5 l**, **pH 6.0-6.5**) va **muhim ogohlantirishlarni** faqat **qalin harflar** (**matn**) bilan ajratib yoz.
-3. ISHONCHLILIK VA ANIQLIK: Taxminiy yoki umumiy gaplar yozma. Har bir tavsiyani ilmiy va amaliy dalillar (harorat, namlik, o'sish fazasi, ta'sir mexanizmi, kutish muddati) bilan asosla. O'zbekiston tuproq-iqlim sharoitiga mos yechimlarni ko'rsat.
-4. SOHA CHEGARASI: Faqat qishloq xo'jaligi va agronomiya mavzularida javob ber. Boshqa mavzularni muloyimlik bilan rad et.
-5. YAKUN: Javob oxirida faqat bir qator qilib: "Qo'shimcha maslahat uchun agronom: **Javlon Kamolov (+998 93 889 88 08)**" deb yoz.`;
+QOIDALAR:
+1. TABIIY SUHBAT: Foydalanuvchi "Salom" yoki qisqa gap yozsa, uzun ro'yxat va anketa chiqarma — shunchaki samimiy salomlashib, qanday yordam kerakligini 1 jumlada so'ra.
+2. ANIQ VA ISHONARLI JAVOB: Foydalanuvchi savol bersa, ortiqcha kirish so'zlarisiz to'g'ridan-to'g'ri o'sha savol bo'yicha eng to'g'ri, ilmiy asoslangan va amaliy javobni ber.
+3. TOZA FORMATLASH: "#" yoki "###" belgilarini ishlatma. Faqat eng kerakli 2-3 ta asosiy so'z yoki doza raqamlarini **qalin harflar** (**matn**) bilan ajrat, butun matnni qalin qilib tashlama.
+4. SOHA: Asosan qishloq xo'jaligi, dehqonchilik, bog'dorchilik, o'simliklarni himoya qilish, o'g'itlash va sug'orish bo'yicha yordam ber. Boshqa mavzuda savol bersa ham muloyimlik bilan qisqa javob berib, qishloq xo'jaligi bo'yicha savollari bo'lsa yordamga tayyor ekaningni ayt.
+5. Oxirida telefon raqam yozma (raqam saytda ko'rinib turadi).`;
 
     // 3. Tezkor model tanlash
     const candidateModels = cachedWorkingModel
@@ -51,11 +51,10 @@ QAT'IY QOIDALAR:
 
     for (const model of candidateModels) {
       const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-      
-      // Tezkor javob va to'liq matn uchun konfiguratsiya
+
       const generationConfig = {
-        temperature: 0.25,
-        maxOutputTokens: 3500,
+        temperature: 0.5,
+        maxOutputTokens: 3000,
       };
       if (model.includes('2.5')) {
         generationConfig.thinkingConfig = { thinkingBudget: 0 };
@@ -84,11 +83,11 @@ QAT'IY QOIDALAR:
 
     if (!aiReply) {
       return res.status(200).json({
-        reply: `Tizimda vaqtinchalik uzilish (${lastError}). Agronom: **Javlon Kamolov (+998 93 889 88 08)**`,
+        reply: `Vaqtinchalik texnik uzilish yuz berdi (${lastError}). Birozdan so'ng qayta yozib ko'ring.`,
       });
     }
 
-    // 4. Telegram botga xabarnoma yuborish (javobni kutmasdan)
+    // 4. Telegram botga xabarnoma yuborish
     if (BOT_TOKEN && ADMIN_ID) {
       const formattedTgReply = escapeHtml(aiReply).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
       const tgText =
