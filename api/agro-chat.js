@@ -1,13 +1,23 @@
 // api/agro-chat.js
 let cachedWorkingModel = null;
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Faqat POST so‘rov qabul qilinadi' });
   }
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    let body = req.body || {};
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body);
+      } catch (e) {
+        body = {};
+      }
+    }
+
     const { message, history = [], userInfo = 'Veb-sayt mijozi' } = body;
 
     if (!message || !String(message).trim()) {
@@ -21,14 +31,14 @@ module.exports = async function handler(req, res) {
 
     if (!GEMINI_API_KEY) {
       return res.status(200).json({
-        reply: 'Vercel sozlamalarida GEMINI_API_KEY topilmadi. Environment Variables bo‘limini tekshiring.',
+        reply: 'Vercel Environment Variables bo‘limida GEMINI_API_KEY topilmadi.',
       });
     }
 
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
 
-    // 1. Suhbat tarixi (oxirgi 10 ta xabar)
+    // 1. Suhbat tarixi
     const contents = (Array.isArray(history) ? history : []).slice(-10).map((msg) => ({
       role: msg.sender === 'user' ? 'user' : 'model',
       parts: [{ text: String(msg.text || '') }],
@@ -91,7 +101,7 @@ QOIDALAR:
 
     if (!aiReply) {
       return res.status(200).json({
-        reply: `Vaqtinchalik texnik uzilish yuz berdi (${lastError}). Birozdan so'ng qayta yozib ko'ring.`,
+        reply: `Vaqtinchalik texnik uzilish (${lastError}). Qayta urinib ko'ring.`,
       });
     }
 
@@ -118,10 +128,10 @@ QOIDALAR:
     return res.status(200).json({ reply: aiReply });
   } catch (error) {
     return res.status(200).json({
-      reply: `Server xatosi: ${error.message}`,
+      reply: `Server ichki xatosi: ${error.message}`,
     });
   }
-};
+}
 
 function escapeHtml(text) {
   return String(text || '')
