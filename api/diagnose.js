@@ -28,7 +28,7 @@ export default async function handler(req, res) {
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
 
-    // 1. Frontenddan kelgan 314 ta katalog mahsulotini matnga aylantirish
+    // 1. Frontenddan kelgan katalog mahsulotlarini matnga aylantirish
     let storeProductsList = '';
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       storeProductsList = catalogItems
@@ -39,29 +39,31 @@ export default async function handler(req, res) {
         .join('\n');
     }
 
-    // 2. Gemini uchun qat'iy ko'rsatma: ro'yxatdan tashqari dori yozish taqiqlanadi!
-    const promptText = `Sen "Bog'bon Agromarket" (Samarqand) bosh agronomi va fitopatologisan. Mijoz yuklagan o'simlik rasmini va izohini ("${notes}") tahlil qil.
+    // 2. Gemini uchun qat'iy ko'rsatma: muhim joylarni **bold** bilan belgilash va aniq tashxis
+    const promptText = `Sen "Bog'bon Agromarket" (Samarqand) bosh agronomi va fitopatologisan. Mijoz yuklagan o'simlik rasmini va izohini ("${notes}") chuqur tahlil qil.
 
 QAT'IY QOIDALAR:
 1. "products" massivida FAQAT quyidagi "BOG'BON AGROMARKET OMBORIDA MAVJUD MAHSULOTLAR" ro'yxatida yozilgan aniq nomlarni tanla! Ro'yxatda yo'q preparatni (masalan: Kendal va h.k.) MUTLAQO yozma!
-2. Har bir tanlangan mahsulot uchun "group" maydoniga uning aniq guruhini yoz (masalan: Fungitsid, Insektitsid, Akaritsid, Gerbitsid, Mineral o'g'it, Suyuq o'g'it, O'sish regulyatori, Substrat va h.k.).
-3. Har bir mahsulot uchun: nima uchun tanlanganini ("reason"), ta'sir etuvchi moddasi o'simlikka yoki kasallik/zararkunandaga qanday ta'sir qilishini ("mechanism") va qo'llash me'yorini ("dosage") batafsil tushuntir.
-4. Agar o'simlikda og'ir kasallik bo'lmasa ham, barg uchi qurishi, stress yoki oziqa yetishmovchiligini aniqlab, ombordan mos o'g'it yoki himoya vositasini tavsiya qil.
+2. "causes", "treatment", "reason", "mechanism" va "dosage" matnlari ichida eng muhim atamalar, kasallik qo'zg'atuvchisi, faol modda nomi, suv/doza nisbati va kritik ogohlantirishlarni albatta **qalin harflar** (**matn**) bilan belgilab yoz!
+3. Har bir tanlangan mahsulot uchun "group" maydoniga uning aniq guruhini yoz (Fungitsid, Insektitsid, Akaritsid, Gerbitsid, Mineral o'g'it, Suyuq o'g'it, O'sish regulyatori, Substrat va h.k.).
+4. "confidence" maydoniga rasm aniqligiga qarab tashxis ishonchliligini yoz (masalan: "Yuqori (aniq belgilar)" yoki "O'rta (qo'shimcha ko'rik tavsiya etiladi)").
+5. Agar o'simlikda og'ir kasallik bo'lmasa ham, barg uchi qurishi, stress yoki oziqa yetishmovchiligini aniqlab, ombordan mos o'g'it yoki himoya vositasini tavsiya qil.
 
 FAQAT quyidagi JSON formatda javob ber:
 {
-  "source": "AI Kompleks Diagnostika",
+  "source": "Bog'bon AI Kompleks Diagnostika",
+  "confidence": "Yuqori (aniq belgilar)",
   "crop": "O'simlik yoki ekin nomi",
-  "problem": "Aniqlangan muammo yoki tashxis",
-  "causes": "Kelib chiqish sabablari",
-  "treatment": "Parvarish va davolash rejasi",
+  "problem": "Aniqlangan muammo yoki tashxis (ilmiy nomi bilan)",
+  "causes": "Kelib chiqish sabablari (muhim joylari **qalin** qilingan holda)",
+  "treatment": "Parvarish va davolash rejasi (muhim qadamlar va dozalar **qalin** qilingan holda)",
   "products": [
     {
       "name": "Ro'yxatdagi aniq mahsulot nomi",
-      "group": "Guruhi (masalan: Fungitsid / Insektitsid / Mineral o'g'it / O'sish regulyatori)",
-      "reason": "Nima uchun aynan shu mahsulot tanlandi",
-      "mechanism": "Ta'sir etuvchi moddasining o'simlikka ta'sir mexanizmi",
-      "dosage": "Qo'llash me'yori va usuli"
+      "group": "Guruhi (Fungitsid / Insektitsid / Mineral o'g'it / O'sish regulyatori)",
+      "reason": "Nima uchun aynan shu mahsulot tanlandi (**muhim sababi** bilan)",
+      "mechanism": "**Ta'sir etuvchi moddasi** va uning o'simlikka ta'sir mexanizmi",
+      "dosage": "**Qo'llash me'yori** va ishlatish usuli"
     }
   ]
 }
@@ -131,7 +133,7 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
       return res.status(500).json({ error: `AI tahlil xatosi: ${lastErr}` });
     }
 
-    // Qo'shimcha himoya: Gemini ro'yxatda yo'q dori yozib yuborsa, katalogdan eng yaqinini yoki faqat bazada borlarini qoldirish
+    // Omborda bor mahsulotlarni filtrlash
     let productsArr = Array.isArray(parsedResult.products) ? parsedResult.products : [];
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       const validNames = catalogItems.map((c) => c.name.toLowerCase().trim());
@@ -141,13 +143,17 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
       });
     }
 
+    // Telegram uchun **bold** ni HTML <b> ga aylantirish
+    const toTgHtml = (str) =>
+      escapeHtml(str).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+
     const productsHtmlList = productsArr
       .map(
         (p, i) =>
           `${i + 1}. <b>${escapeHtml(p.name)}</b> [${escapeHtml(p.group || 'Agropreparat')}]\n` +
-          `   • <i>Nima uchun:</i> ${escapeHtml(p.reason)}\n` +
-          `   • <i>Ta'siri:</i> ${escapeHtml(p.mechanism)}\n` +
-          `   • <i>Me'yori:</i> ${escapeHtml(p.dosage)}`
+          `   • <i>Nima uchun:</i> ${toTgHtml(p.reason)}\n` +
+          `   • <i>Ta'siri:</i> ${toTgHtml(p.mechanism)}\n` +
+          `   • <i>Me'yori:</i> ${toTgHtml(p.dosage)}`
       )
       .join('\n\n');
 
@@ -159,6 +165,7 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
           `👤 <b>Mijoz:</b> ${escapeHtml(clientName || 'Ko‘rsatilmagan')} (${escapeHtml(clientPhone || '-')})\n` +
           `🌿 <b>O‘simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
           `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}\n` +
+          `📊 <b>Ishonchlilik:</b> ${escapeHtml(parsedResult.confidence || 'Yuqori')}\n` +
           `📝 <b>Mijoz izohi:</b> ${escapeHtml(notes || 'Yo‘q')}`;
 
         const imgBuffer = Buffer.from(cleanBase64, 'base64');
@@ -176,8 +183,8 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
 
         const fullDetailsMsg =
           `📋 <b>Batafsil tahlil va Bog'bon omboridan tavsiyalar:</b>\n\n` +
-          `⚠️ <b>Sabablari:</b> ${escapeHtml(parsedResult.causes)}\n\n` +
-          `💊 <b>Davolash rejasi:</b> ${escapeHtml(parsedResult.treatment)}\n\n` +
+          `⚠️ <b>Sabablari:</b> ${toTgHtml(parsedResult.causes)}\n\n` +
+          `💊 <b>Davolash rejasi:</b> ${toTgHtml(parsedResult.treatment)}\n\n` +
           `🛒 <b>Tavsiya etilgan mahsulotlar:</b>\n${productsHtmlList || 'Ombor mahsulotlari topilmadi'}`;
 
         await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
@@ -195,7 +202,8 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
     }
 
     return res.status(200).json({
-      source: parsedResult.source || 'AI Kompleks Diagnostika',
+      source: parsedResult.source || 'Bog‘bon AI Kompleks Diagnostika',
+      confidence: parsedResult.confidence || 'Yuqori',
       crop: parsedResult.crop,
       problem: parsedResult.problem,
       causes: parsedResult.causes,
