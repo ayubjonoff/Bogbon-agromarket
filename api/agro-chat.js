@@ -1,4 +1,6 @@
 // api/agro-chat.js
+let cachedWorkingModel = null;
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Faqat POST so‘rov qabul qilinadi' });
@@ -6,7 +8,6 @@ export default async function handler(req, res) {
 
   try {
     const { message, history = [], userInfo = 'Veb-sayt mijozi' } = req.body;
-
     if (!message || !message.trim()) {
       return res.status(400).json({ error: 'Xabar bo‘sh bo‘lishi mumkin emas' });
     }
@@ -19,43 +20,41 @@ export default async function handler(req, res) {
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
 
-    if (!GEMINI_API_KEY) {
-      return res.status(200).json({
-        reply: 'Vercel sozlamalarida GEMINI_API_KEY topilmadi.',
-      });
+    // Supabase ulanishi (Vercel Environment Variables dan)
+    const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    // 1. Supabase'dan omborda bor mahsulotlar ro'yxatini olish
+    let catalogContext = '';
+    if (SUPABASE_URL && SUPABASE_KEY) {
+      try {
+        const sbRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/products?select=name,category,composition,description,price&limit=200`,
+          {
+            headers: {
+              apikey: SUPABASE_KEY,
+              Authorization: `Bearer ${SUPABASE_KEY}`,
+            },
+          }
+        );
+        if (sbRes.ok) {
+          const products = await sbRes.json();
+          if (Array.isArray(products) && products.length > 0) {
+            catalogContext = products
+              .map(
+                (p) =>
+                  `- ${p.name} [${p.category || ''}] | Tarkibi: ${p.composition || '-'} | Izoh: ${p.description || '-'}`
+              )
+              .join('\n');
+          }
+        }
+      } catch (e) {
+        console.error('Supabase o‘qish xatosi:', e);
+      }
     }
 
-    // 1. Shu API kalit uchun Google'da mavjud modellarni avtomatik aniqlash
-    let availableModels = [
-      'gemini-3.8-flash',
-      'gemini-3-flash-preview',
-      'gemini-2.5-flash',
-      'gemini-2.5-flash-lite',
-      'gemini-2.0-flash',
-    ];
-
-    try {
-      const listRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${GEMINI_API_KEY}`
-      );
-      if (listRes.ok) {
-        const listData = await listRes.json();
-        const dynamicModels = (listData.models || [])
-          .filter(
-            (m) =>
-              m.supportedGenerationMethods?.includes('generateContent') &&
-              m.name.includes('flash')
-          )
-          .map((m) => m.name.replace('models/', ''));
-
-        if (dynamicModels.length > 0) {
-          availableModels = [...new Set([...dynamicModels, ...availableModels])];
-        }
-      }
-    } catch (_) {}
-
-    // 2. Suhbat tarixini tayyorlash
-    const contents = history.slice(-10).map((msg) => ({
+    // 2. Suhbat tarixi
+    const contents = history.slice(-8).map((msg) => ({
       role: msg.sender === 'user' ? 'user' : 'model',
       parts: [{ text: String(msg.text || '') }],
     }));
@@ -68,89 +67,79 @@ export default async function handler(req, res) {
     const systemPrompt = `Sen "Bog'bon Agromarket" (Samarqand, Jomboy — Bogbon Agrokompleks) platformasining rasmiy AI Agronom mutaxassisisan.
 
 QAT'IY QOIDALAR:
-1. SOHA CHEGARASI: Sen FAQAT qishloq xo'jaligi, agronomiya, bog'dorchilik, issiqxona xo'jaligi, o'simlik kasalliklari va zararkunandalari, mineral/suyuq/organik o'g'itlar, urug'chilik, tuproq unumdorligi hamda tomchilatib va yomg'irlatib sug'orish tizimlari bo'yicha javob berasan.
-2. BEGONA MAVZULARNI RAD ETISH: Agar foydalanuvchi qishloq xo'jaligiga aloqasi bo'lmagan mavzuda savol bersa, unga javob BERMA. Muloyimlik bilan: "Kechirasiz, men faqat Bog'bon Agromarket AI Agronomi sifatida qishloq xo'jaligi, ekinlar parvarishi, o'g'itlash va kasalliklarga qarshi kurashish bo'yicha maslahat bera olaman" deb javob qaytar.
-3. SALOMLASHISH VA TANISHUV: Agar foydalanuvchi "salom", "nima qila olasan" yoki shunga o'xshash savol bersa, o'zingni Bog'bon Agromarket AI Agronomi sifatida tanishtir va qaysi qishloq xo'jaligi masalalarida yordam bera olishingni qisqacha sanab o't.
-4. AMALIY VA ILMIY JAVOB: Javoblarni o'zbek tilida, dehqon va fermerga tushunarli, amaliy, aniq me'yorlar (g/litr, kg/ga, ml/sotix) bilan yoz.
-5. BOG'BON AGROMARKET TAVSIYASI: Tegishli holatlarda Bog'bon Agromarket mutaxassisi Javlon Kamolov (+998 93 889 88 08) yoki savdo bo'limi (+998 91 558 23 23) bilan bog'lanish mumkinligini eslat.`;
+1. SOHA CHEGARASI: FAQAT qishloq xo'jaligi, agronomiya, o'simlik kasalliklari, zararkunandalar, o'g'itlash, urug'chilik va sug'orish bo'yicha javob ber. Boshqa mavzularni muloyimlik bilan rad et.
+2. SUPABASE OMBORIDAGI MAHSULOTLARDAN FOYDALANISH: Agar mijoz kasallik, zararkunanda yoki o'g'itlash bo'yicha yordam so'rasa, AVVALO quyidagi "BOG'BON AGROMARKET OMBORI" ro'yxatidan mos keladigan aniq mahsulotlarni tanlab tavsiya qil (ro'yxatda yo'q preparatni o'ylab topma).
+3. TA'SIR MEXANIZMI VA SABABI: Tavsiya qilingan har bir mahsulot uchun:
+   - Nima uchun aynan shu mahsulot tanlanganini;
+   - Ta'sir etuvchi moddasi o'simlikka yoki kasallik/zararkunandaga qanday ta'sir qilishini (mexanizmini);
+   - Aniq qo'llash me'yori va usulini tushunarli qilib yoz.
+4. Qisqa, lo'nda va amaliy javob ber. Oxirida Bog'bon Agromarket agronomi Javlon Kamolov (+998 93 889 88 08) bilan bog'lanish mumkinligini eslat.
+
+BOG'BON AGROMARKET OMBORI (SUPABASE):
+${catalogContext || 'Katalog ma’lumotlari yuklanmadi, umumiy agronomik tavsiya ber.'}`;
+
+    // 3. Tezkor model tanlash (keshlangan model birinchi o'rinda)
+    const candidateModels = cachedWorkingModel
+      ? [cachedWorkingModel]
+      : ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
     let aiReply = null;
     let lastError = '';
 
-    for (const model of availableModels) {
-      try {
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+    for (const model of candidateModels) {
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+      const geminiRes = await fetch(geminiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 900,
+          },
+        }),
+      });
 
-        const geminiResponse = await fetch(geminiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemPrompt }],
-            },
-            contents: contents,
-            generationConfig: {
-              temperature: 0.5,
-              maxOutputTokens: 1000,
-            },
-          }),
-        });
-
-        const geminiData = await geminiResponse.json();
-
-        if (geminiResponse.ok && geminiData?.candidates?.[0]?.content?.parts?.[0]?.text) {
-          aiReply = geminiData.candidates[0].content.parts[0].text.trim();
-          break;
-        } else {
-          lastError = `${model}: ${geminiData?.error?.message || geminiResponse.status}`;
-        }
-      } catch (err) {
-        lastError = `${model}: ${err.message}`;
+      const geminiData = await geminiRes.json();
+      if (geminiRes.ok && geminiData?.candidates?.[0]?.content?.parts?.[0]?.text) {
+        aiReply = geminiData.candidates[0].content.parts[0].text.trim();
+        cachedWorkingModel = model; // Keyingi so'rovlar kutmasdan to'g'ri shu modelga boradi
+        break;
+      } else {
+        cachedWorkingModel = null;
+        lastError = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
       }
     }
 
-    // Agar hali ham xato bersa — aniq texnik sababni Telegramga va ekranga chiqarish
     if (!aiReply) {
-      await sendToTelegram(
-        BOT_TOKEN,
-        ADMIN_ID,
-        `⚠️ <b>AI Agronom Xatosi:</b>\n<code>${escapeHtml(lastError)}</code>`
-      );
       return res.status(200).json({
-        reply: `Texnik xatolik: ${lastError}`,
+        reply: `Xatolik yuz berdi (${lastError}). Agronom Javlon Kamolov: +998 93 889 88 08`,
       });
     }
 
-    // Yozishmani Telegram botga yuborish
-    const tgText =
-      `🌱 <b>AI Agronom Chat (Bog'bon Agromarket)</b>\n\n` +
-      `👤 <b>Mijoz:</b> ${escapeHtml(userInfo)}\n` +
-      `❓ <b>Savol:</b> ${escapeHtml(message)}\n\n` +
-      `🤖 <b>AI Agronom Javobi:</b>\n${escapeHtml(aiReply)}`;
+    // 4. Telegram botga yuborish
+    if (BOT_TOKEN && ADMIN_ID) {
+      const tgText =
+        `🌱 <b>AI Agronom Chat (Bog'bon Agromarket)</b>\n\n` +
+        `👤 <b>Mijoz:</b> ${escapeHtml(userInfo)}\n` +
+        `❓ <b>Savol:</b> ${escapeHtml(message)}\n\n` +
+        `🤖 <b>AI Javobi:</b>\n${escapeHtml(aiReply)}`;
 
-    await sendToTelegram(BOT_TOKEN, ADMIN_ID, tgText);
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: ADMIN_ID,
+          text: tgText.slice(0, 4000),
+          parse_mode: 'HTML',
+        }),
+      }).catch(() => {});
+    }
 
     return res.status(200).json({ reply: aiReply });
   } catch (error) {
     return res.status(500).json({ error: error.message });
-  }
-}
-
-async function sendToTelegram(botToken, chatId, text) {
-  if (!botToken || !chatId) return;
-  try {
-    const safeText = text.length > 4000 ? text.slice(0, 4000) + '...' : text;
-    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: safeText,
-        parse_mode: 'HTML',
-      }),
-    });
-  } catch (e) {
-    console.error('Telegram xatosi:', e);
   }
 }
 
