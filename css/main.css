@@ -1,15 +1,141 @@
-/* AI Diagnostika natijasi kartochkasi (Yangilangan) */
-.diag-card {
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border: 1px solid #bbf7d0;
-  border-left: 5px solid #16a34a;
+/* =========================================================
+   1. SAHIFALARNI ALMASHTIRISH VA UMUMIY STILLAR (MUHIM!)
+   ========================================================= */
+.page-panel,
+.page-panel:not(.is-visible),
+.page-panel.hidden {
+  display: none !important;
+}
+
+.page-panel.is-visible:not(.hidden) {
+  display: block !important;
+  animation: fadePanelIn 0.25s ease-out;
+}
+
+@keyframes fadePanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-modal {
+  animation: modalPopIn 0.22s ease-out;
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: #F6EFE2;
+  border-radius: 10px;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: #FDBA74;
+  border-radius: 10px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: #FF6400;
+}
+
+footer {
+  background-color: #431407;
+  color: #F7F2EA;
+}
+
+/* =========================================================
+   2. AI AGRONOM CHAT KARTOCHKASI VA QALIN HARFLAR
+   ========================================================= */
+.ai-chat-card {
+  background: #ffffff;
+  border: 1px solid #FED7AA;
+  border-left: 4px solid #FF6400;
   border-radius: 16px;
-  padding: 20px;
-  margin-top: 16px;
-  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.08);
+  border-bottom-left-radius: 4px;
+  padding: 13px 15px;
+  max-width: 92%;
+  box-shadow: 0 4px 14px rgba(67, 20, 7, 0.06);
+  color: #1e293b;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.ai-chat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #FFF3E6;
+  color: #9A3412;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+  border: 1px solid #FDBA74;
+}
+
+/* Muhim joylar uchun qalin (Bold) urg'u */
+.agro-bold {
+  font-weight: 800;
+  color: #431407;
+  background: #FFF3E6;
+  border-bottom: 1.5px solid #FB923C;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.ai-chat-footer {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #EADCC5;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* =========================================================
+   3. AI RASM DIAGNOSTIKA NATIJASI KARTOCHKASI
+   ========================================================= */
+.diag-card {
+  background: linear-gradient(180deg, #ffffff 0%, #FBF8F1 100%);
+  border: 1px solid #FDBA74;
+  border-left: 5px solid #FF6400;
+  border-radius: 16px;
+  padding: 18px;
+  margin-top: 12px;
+  box-shadow: 0 8px 24px rgba(67, 20, 7, 0.08);
   color: #1e293b;
   line-height: 1.7;
-  font-size: 15px;
+  font-size: 14px;
   transition: all 0.25s ease;
 }
 
@@ -21,35 +147,25 @@
   gap: 8px;
   margin-bottom: 14px;
   padding-bottom: 12px;
-  border-bottom: 1px dashed #cbd5e1;
+  border-bottom: 1px dashed #EADCC5;
 }
 
 .diag-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #dcfce7;
-  color: #15803d;
-  font-size: 12.5px;
+  background: #FFF3E6;
+  color: #9A3412;
+  border: 1px solid #FDBA74;
+  font-size: 12px;
   font-weight: 700;
-  padding: 5px 12px;
+  padding: 4px 11px;
   border-radius: 999px;
-  letter-spacing: 0.2px;
-}
-
-/* Muhim joylar uchun qalin (Bold) urg'u */
-.agro-bold {
-  font-weight: 700;
-  color: #064e3b;
-  background: #ecfdf5;
-  border-bottom: 1.5px solid #86efac;
-  padding: 1px 6px;
-  border-radius: 5px;
 }
 
 .diag-section {
   background: #ffffff;
-  border: 1px solid #f1f5f9;
+  border: 1px solid #EADCC5;
   border-radius: 10px;
   padding: 10px 14px;
   margin-bottom: 10px;
@@ -57,22 +173,22 @@
 
 .diag-prod-box {
   background: #ffffff;
-  border: 1px solid #d1fae5;
+  border: 1px solid #FDBA74;
   border-radius: 12px;
   padding: 14px 16px;
   margin-top: 10px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 2px 8px rgba(67, 20, 7, 0.04);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .diag-prod-box:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.1);
+  box-shadow: 0 6px 16px rgba(255, 100, 0, 0.12);
 }
 
 .diag-prod-group {
   display: inline-block;
-  background: #16a34a;
+  background: #FF6400;
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
@@ -85,7 +201,7 @@
 .diag-footer-note {
   margin-top: 14px;
   padding-top: 10px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #EADCC5;
   font-size: 12.5px;
   color: #475569;
   display: flex;
@@ -99,7 +215,7 @@
 @media (max-width: 600px) {
   .diag-card {
     padding: 14px;
-    font-size: 14px;
+    font-size: 13.5px;
   }
   .diag-section {
     padding: 8px 10px;
