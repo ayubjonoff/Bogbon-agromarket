@@ -1,4 +1,7 @@
 // api/diagnose.js
+import fs from 'fs';
+import path from 'path';
+
 let cachedScanModel = null;
 
 export default async function handler(req, res) {
@@ -34,7 +37,29 @@ export default async function handler(req, res) {
     const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
     const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    // 1. Supabase bazasidan ombordagi mahsulotlarni yuklash
+    // 1. 200 talik kasalliklar bazasini yuklash (agar fayl yoki Supabase jadvali mavjud bo'lsa)
+    let diseasesBaseContext = '';
+    try {
+      const possiblePaths = [
+        path.join(process.cwd(), 'data', 'diseases.json'),
+        path.join(process.cwd(), 'diseases.json'),
+        path.join(process.cwd(), 'js', 'diseases.json'),
+      ];
+      for (const filePath of possiblePaths) {
+        if (fs.existsSync(filePath)) {
+          const rawDb = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+          if (Array.isArray(rawDb) && rawDb.length > 0) {
+            diseasesBaseContext = rawDb
+              .slice(0, 200)
+              .map((d) => `- ${d.name || d.title}: ${d.symptoms || d.description || ''}`)
+              .join('\n');
+          }
+          break;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Supabase omboridagi mahsulotlarni yuklash
     let storeProductsList = '';
     if (SUPABASE_URL && SUPABASE_KEY) {
       try {
@@ -53,7 +78,7 @@ export default async function handler(req, res) {
             storeProductsList = items
               .map(
                 (p) =>
-                  `• ID:${p.id} | Nomi: ${p.name} | Bo‘lim: ${p.category || '-'} | Tarkibi: ${p.composition || '-'} | Tavsif: ${p.description || '-'} | Narxi: ${p.price || 'Kelishiladi'}`
+                  `• Nomi: ${p.name} | Bo‘lim: ${p.category || '-'} | Tarkibi: ${p.composition || '-'} | Tavsif: ${p.description || '-'}`
               )
               .join('\n');
           }
@@ -63,31 +88,36 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. Gemini uchun qat'iy agronomik ko'rsatma
-    const promptText = `Sen "Bog'bon Agromarket" (Samarqand) bosh agronomi va fitopatologisan. Mijoz yuklagan o'simlik rasmini va izohini ("${noteText}") chuqur tahlil qil.
+    // 3. Gibrid Prompt: Bazada bo'lsa bazadan, bazada yo'q bo'lsa Gemini mustaqil tahlil qiladi
+    const promptText = `Sen "Bog'bon Agromarket" (Samarqand) bosh agronomi va fitopatologisan. Mijoz yuklagan o'simlik rasmini va izohini ("${noteText}") tahlil qil.
 
-QAT'IY QOIDALAR:
-1. HECH QACHON "muammo yo'q" yoki "sog'lom" deb bo'sh qaytarma! Agar og'ir infeksiya ko'rinmasa ham, barg uchi qurishi, xloroz, oziqa elementlari (N, P, K, Fe, Mg, Ca) yetishmovchiligi, sug'orish stresi, ildiz bo'g'ilishi yoki profilaktika zarurligini albatta aniqlab yoz.
-2. "products" massivida ALBATTA 2-3 ta aniq mahsulot tavsiya qil! Ular FAQAT quyidagi "BOG'BON AGROMARKET SUPABASE OMBORI" ro'yxatidan olingan real mahsulotlar bo'lishi shart.
-3. Har bir mahsulot uchun: nima uchun tanlanganini, ta'sir etuvchi moddasi o'simlikka qanday ta'sir qilishini (ta'sir mexanizmi) va qo'llash me'yorini yoz.
+ISHLASH TARTIBI:
+1. Avval quyidagi "200 TALIK KASALLIKLAR BAZASI" ni tekshir. Agar o'simlikdagi muammo ushbu bazada mavjud bo'lsa, tashxisni bazadagi ma'lumotga asosla ("source": "Kasalliklar bazasi").
+2. AGAR BAZADA BU MUAMMO YO'Q BO'LSA (masalan: boshqa turdagi kasallik, xona gullari muammosi, fiziologik stress yoki mikroelement yetishmovchiligi) — HECH QACHON "bazada topilmadi" yoki "muammo yo'q" deb to'xtab qolma! O'zing mustaqil fitopatologik tahlil o'tkazib aniq tashxis qo'y ("source": "AI Mustaqil Tahlil").
+3. Har ikkala holatda ham yechim uchun ALBATTA "BOG'BON AGROMARKET SUPABASE OMBORI" ro'yxatidan 2-3 ta eng mos mahsulotni tanla. Har bir mahsulot uchun:
+   - Nima uchun aynan shu mahsulot tanlanganini;
+   - Ta'sir etuvchi moddasi o'simlikka qanday ta'sir qilishini (ta'sir mexanizmini);
+   - Aniq qo'llash me'yori va tartibini tushuntir.
 
-FAQAT quyidagi JSON formatda javob ber (boshqa matn yozma):
+FAQAT quyidagi JSON formatda javob ber:
 {
-  "has_issue": true,
-  "crop": "O'simlik yoki ekin nomi",
-  "problem": "Aniqlangan asosiy muammo yoki oziqa/parvarish yetishmovchiligi",
-  "severity": "O'rtacha / Yuqori / Boshlang'ich bosqich",
-  "causes": "Kelib chiqish sabablari batafsil",
-  "treatment": "Bosqichma-bosqich davolash va parvarish rejasi",
+  "source": "Kasalliklar bazasi yoki AI Mustaqil Tahlil",
+  "crop": "Aniqlangan o'simlik yoki ekin nomi",
+  "problem": "Aniq tashxis nomi",
+  "causes": "Kelib chiqish sabablari",
+  "treatment": "Umumiy parvarish va davolash rejasi",
   "products": [
     {
       "name": "Supabase omboridagi aniq mahsulot nomi",
-      "reason": "Nima uchun bu muammoga aynan shu mahsulot kerak",
+      "reason": "Nima uchun tanlandi",
       "mechanism": "Ta'sir etuvchi moddasining o'simlikka ta'sir mexanizmi",
       "dosage": "Qo'llash me'yori va usuli"
     }
   ]
 }
+
+200 TALIK KASALLIKLAR BAZASI:
+${diseasesBaseContext || 'Lokal baza fayli ulanmagan — to‘liq AI Mustaqil Tahlil rejimida ishla.'}
 
 BOG'BON AGROMARKET SUPABASE OMBORI:
 ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
@@ -99,7 +129,6 @@ ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
     let parsedResult = null;
     let lastErr = '';
 
-    // Base64 va MIME turini ajratish
     let detectedMime = mimeType;
     let cleanBase64 = rawImg;
     if (rawImg.startsWith('data:')) {
@@ -167,17 +196,16 @@ ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
       )
       .join('\n\n');
 
-    // 3. TELEGRAMGA RASM BILAN BIRGA YUBORISH (sendPhoto)
+    // Telegramga rasm + tashxis + tavsiyalar yuborish
     if (BOT_TOKEN && ADMIN_ID) {
       try {
         const shortCaption =
-          `🔬 <b>AI Rasm Diagnostika (Bog'bon Agromarket)</b>\n\n` +
+          `🔬 <b>AI Rasm Diagnostika (${escapeHtml(parsedResult.source || 'AI Tahlil')})</b>\n\n` +
           `👤 <b>Mijoz:</b> ${escapeHtml(clientName || 'Ko‘rsatilmagan')} (${escapeHtml(clientPhone || '-')})\n` +
           `🌿 <b>O‘simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
           `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}\n` +
           `📝 <b>Mijoz izohi:</b> ${escapeHtml(noteText || 'Yo‘q')}`;
 
-        // Base64 ni Blob ga aylantirib sendPhoto orqali yuborish
         const imgBuffer = Buffer.from(cleanBase64, 'base64');
         const imgBlob = new Blob([imgBuffer], { type: detectedMime });
         const formData = new FormData();
@@ -191,7 +219,6 @@ ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
           body: formData,
         });
 
-        // To'liq tashxis va Supabase mahsulotlarini darhol rasm tagidan matn qilib yuborish
         const fullDetailsMsg =
           `📋 <b>Batafsil tahlil va Bog'bon omboridan tavsiyalar:</b>\n\n` +
           `⚠️ <b>Sabablari:</b> ${escapeHtml(parsedResult.causes)}\n\n` +
@@ -208,24 +235,17 @@ ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
           }),
         });
       } catch (tgErr) {
-        console.error('Telegram rasm yuborishda xato:', tgErr);
+        console.error('Telegram yuborish xatosi:', tgErr);
       }
     }
 
-    // 4. Frontend (js/ai-scanner.js) uchun barcha kalitlarni birlashtirib qaytarish
     return res.status(200).json({
-      has_issue: true,
+      source: parsedResult.source || 'AI Mustaqil Tahlil',
       crop: parsedResult.crop,
-      plant: parsedResult.crop,
       problem: parsedResult.problem,
-      disease: parsedResult.problem,
-      disease_name: parsedResult.problem,
       causes: parsedResult.causes,
-      reason: parsedResult.causes,
       treatment: parsedResult.treatment,
-      solution: parsedResult.treatment,
       products: productsArr,
-      recommended_products: productsArr,
     });
   } catch (error) {
     return res.status(500).json({ error: error.message });
