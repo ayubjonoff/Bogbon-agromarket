@@ -427,7 +427,6 @@
             </div>
 
             <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- 1. Sug'orish mahsulotlari -->
                 <button type="button" onclick="closeIrrigationHubModal(); switchMainView('irrigation');" class="group text-left bg-white hover:bg-[#FFF3E6] border-2 border-[#EADCC5] hover:border-[#FF6400] rounded-2xl p-5 transition shadow-sm hover:shadow-md flex flex-col justify-between gap-4">
                     <div class="w-12 h-12 rounded-2xl bg-[#FFF3E6] group-hover:bg-[#FF6400] text-[#FF6400] group-hover:text-white flex items-center justify-center text-xl transition">
                         <i class="fa-solid fa-faucet-drip"></i>
@@ -446,7 +445,6 @@
                     </span>
                 </button>
 
-                <!-- 2. Sug'orish kalkulyatori -->
                 <button type="button" onclick="closeIrrigationHubModal(); openCalcModal();" class="group text-left bg-white hover:bg-[#FFF3E6] border-2 border-[#EADCC5] hover:border-[#FF6400] rounded-2xl p-5 transition shadow-sm hover:shadow-md flex flex-col justify-between gap-4">
                     <div class="w-12 h-12 rounded-2xl bg-[#FFF3E6] group-hover:bg-[#FF6400] text-[#FF6400] group-hover:text-white flex items-center justify-center text-xl transition">
                         <i class="fa-solid fa-calculator"></i>
@@ -468,8 +466,6 @@
   <!-- SUG'ORISH VA HOVUZ KALKULYATORI MODALI (KO'P BOSQICHLI) -->
     <div id="calcModal" onclick="if(event.target===this) closeCalcModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
         <div class="bg-[#FBF8F1] rounded-3xl max-w-5xl w-full shadow-2xl animate-modal max-h-[92vh] flex flex-col overflow-hidden border-2 border-[#EADCC5]">
-            
-            <!-- Modal yuqori paneli -->
             <div class="px-5 py-4 bg-white border-b border-[#EADCC5] flex items-center justify-between gap-3 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <button id="calcBackBtn" type="button" onclick="calcGoBack()" class="hidden px-3 py-2 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] border border-[#FDBA74] text-[#9A3412] hover:text-white text-xs font-extrabold flex items-center gap-1.5 transition">
@@ -497,10 +493,7 @@
                     </button>
                 </div>
             </div>
-
-            <!-- Dinamik bosqichlar konteyneri -->
             <div id="calcStageBody" class="p-4 sm:p-6 overflow-y-auto custom-scroll flex-1 space-y-5"></div>
-
         </div>
     </div>
 
@@ -605,40 +598,74 @@
         </div>
     </div>
 
+    <!-- AI AGRONOM MODALI (JONLI CHAT + RASM SKANERI) -->
     <div id="scannerModal" onclick="if(event.target===this) closeScannerModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl animate-modal space-y-4 max-h-[92vh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
-                    <h3 class="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2"><i class="fa-solid fa-microscope text-amber-500"></i> AI Kompleks Agro-Diagnostika</h3>
-                    <p class="text-[11px] text-slate-500 font-semibold">Kasallik • Zararkunanda • Oziqa yetishmovchiligi • Tuproq/Stress tahlili va Uyg‘unlashgan dastur</p>
+                    <h3 class="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2"><i class="fa-solid fa-robot text-[#FF6400]"></i> AI Agronom Markazi</h3>
+                    <p class="text-[11px] text-slate-500 font-semibold">Jonli maslahat chati • Kasallik diagnostikasi • O‘g‘itlash va sug‘orish dasturi</p>
                 </div>
                 <button type="button" onclick="closeScannerModal()" class="w-8 h-8 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-orange-50/70 p-3 rounded-2xl border border-orange-200">
+
+            <!-- Mijoz ma'lumotlari (Chat va Skaner uchun umumiy) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-[#FFF3E6] p-3 rounded-2xl border border-[#FDBA74]">
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Ismingiz <span class="text-rose-600">*</span></label>
-                    <input type="text" id="aiClientName" placeholder="Masalan: Sardor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-agro-600">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Ismingiz</label>
+                    <input type="text" id="aiClientName" placeholder="Masalan: Sardor" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-[#FF6400]">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Telefon raqamingiz <span class="text-rose-600">*</span></label>
-                    <input type="tel" id="aiClientPhone" placeholder="+998 90 123 45 67" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-agro-600">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Telefon raqamingiz</label>
+                    <input type="tel" id="aiClientPhone" placeholder="+998 90 123 45 67" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-[#FF6400]">
                 </div>
             </div>
-            <div class="space-y-1.5">
-                <label class="block text-xs font-bold text-slate-700">1. O‘simlik rasmini yuklang:</label>
-                <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-agro-500 rounded-2xl cursor-pointer bg-slate-50 transition overflow-hidden">
-                    <img id="leafPreviewImg" class="hidden max-h-44 rounded-xl mb-2 object-contain shadow" alt="Yuklangan rasm">
-                    <i id="leafUploadIcon" class="fa-solid fa-cloud-arrow-up text-2xl text-agro-600 mb-1"></i>
-                    <span id="leafFileName" class="text-xs font-bold text-slate-600 text-center">Rasm tanlash yoki kamera orqali suratga olish</span>
-                    <input type="file" accept="image/*" class="hidden" onchange="handleLeafUpload(this)">
-                </label>
+
+            <!-- Rejim tanlash tugmalari (Tablar) -->
+            <div class="grid grid-cols-2 gap-2 bg-[#F6EFE2] p-1 rounded-2xl border border-[#EADCC5]">
+                <button type="button" id="aiTabChatBtn" onclick="switchAiAgronomTab('chat')" class="py-2.5 px-3 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+                    <i class="fa-solid fa-comments"></i> AI Agronom Chat
+                </button>
+                <button type="button" id="aiTabScanBtn" onclick="switchAiAgronomTab('scan')" class="py-2.5 px-3 rounded-xl text-slate-700 hover:bg-white/60 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-camera"></i> Rasm orqali tahlil
+                </button>
             </div>
-            <div class="space-y-1.5">
-                <label class="block text-xs font-bold text-slate-700">2. Ekin nomi, tuproq/sug‘orish holati va belgilarni yozing (ixtiyoriy):</label>
-                <textarea id="aiUserNotes" rows="2" placeholder="Masalan: Issiqxonadagi pomidor barglari sarg‘ayib, o‘sishdan to‘xtagan, pastki barglari quriyapti..." class="w-full p-3 rounded-2xl border border-slate-300 text-xs font-semibold outline-none focus:border-agro-600 resize-none"></textarea>
+
+            <!-- 1. JONLI CHAT BO'LIMI -->
+            <div id="aiChatSection" class="space-y-3">
+                <div id="agroChatMessages" class="h-72 sm:h-80 overflow-y-auto custom-scroll p-3.5 rounded-2xl bg-[#FBF8F1] border border-[#EADCC5] flex flex-col gap-2.5">
+                    <div class="self-start bg-white text-slate-800 px-3.5 py-2.5 rounded-2xl rounded-bl-sm border border-slate-200 max-w-[85%] text-xs leading-relaxed shadow-sm">
+                        Assalomu alaykum! Men <strong>Bog‘bon Agromarket</strong> AI Agronomiman. Ekin kasalliklari, zararkunandalar, o‘g‘itlash me'yorlari yoki tomchilatib sug‘orish bo‘yicha savolingizni yozing.
+                    </div>
+                </div>
+
+                <form id="agroChatForm" class="flex items-center gap-2">
+                    <input type="text" id="agroChatInput" placeholder="Savolingizni yozing (masalan: Pomidor bargi sarg‘ayapti)..." required
+                           class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-[#FF6400]">
+                    <button type="submit" id="agroChatSendBtn" class="px-4 py-2.5 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition shrink-0">
+                        <span>Yuborish</span> <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
             </div>
-            <button type="button" id="aiAnalyzeBtn" onclick="analyzePlantAI()" class="w-full py-3.5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Kompleks Tahlil Qilish</button>
-            <div id="aiDiagnosisOutput" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-3"></div>
+
+            <!-- 2. RASM SKANERI BO'LIMI (Mavjud funksiya) -->
+            <div id="aiScanSection" class="hidden space-y-3">
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-700">1. O‘simlik rasmini yuklang:</label>
+                    <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-agro-500 rounded-2xl cursor-pointer bg-slate-50 transition overflow-hidden">
+                        <img id="leafPreviewImg" class="hidden max-h-44 rounded-xl mb-2 object-contain shadow" alt="Yuklangan rasm">
+                        <i id="leafUploadIcon" class="fa-solid fa-cloud-arrow-up text-2xl text-agro-600 mb-1"></i>
+                        <span id="leafFileName" class="text-xs font-bold text-slate-600 text-center">Rasm tanlash yoki kamera orqali suratga olish</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleLeafUpload(this)">
+                    </label>
+                </div>
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-700">2. Ekin nomi, tuproq/sug‘orish holati va belgilarni yozing (ixtiyoriy):</label>
+                    <textarea id="aiUserNotes" rows="2" placeholder="Masalan: Issiqxonadagi pomidor barglari sarg‘ayib, o‘sishdan to‘xtagan, pastki barglari quriyapti..." class="w-full p-3 rounded-2xl border border-slate-300 text-xs font-semibold outline-none focus:border-agro-600 resize-none"></textarea>
+                </div>
+                <button type="button" id="aiAnalyzeBtn" onclick="analyzePlantAI()" class="w-full py-3.5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Kompleks Tahlil Qilish</button>
+                <div id="aiDiagnosisOutput" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-3"></div>
+            </div>
         </div>
     </div>
 
@@ -653,5 +680,105 @@
     <script src="/js/ai-scanner.js"></script>
     <script src="/js/news.js"></script>
     <script src="/js/app.js"></script>
+
+    <!-- AI AGRONOM JONLI CHAT SKRIPTI -->
+    <script>
+        let agroChatHistory = [];
+
+        function switchAiAgronomTab(tab) {
+            const chatSec = document.getElementById('aiChatSection');
+            const scanSec = document.getElementById('aiScanSection');
+            const chatBtn = document.getElementById('aiTabChatBtn');
+            const scanBtn = document.getElementById('aiTabScanBtn');
+
+            if (tab === 'chat') {
+                chatSec.classList.remove('hidden');
+                scanSec.classList.add('hidden');
+                chatBtn.className = 'py-2.5 px-3 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition';
+                scanBtn.className = 'py-2.5 px-3 rounded-xl text-slate-700 hover:bg-white/60 text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
+            } else {
+                chatSec.classList.add('hidden');
+                scanSec.classList.remove('hidden');
+                scanBtn.className = 'py-2.5 px-3 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition';
+                chatBtn.className = 'py-2.5 px-3 rounded-xl text-slate-700 hover:bg-white/60 text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
+            }
+        }
+
+        function appendAgroChatMessage(text, sender) {
+            const box = document.getElementById('agroChatMessages');
+            const div = document.createElement('div');
+            const isUser = sender === 'user';
+
+            div.className = isUser
+                ? 'self-end bg-[#FF6400] text-white px-3.5 py-2.5 rounded-2xl rounded-br-sm max-w-[85%] text-xs leading-relaxed shadow-sm whitespace-pre-wrap font-medium'
+                : 'self-start bg-white text-slate-800 px-3.5 py-2.5 rounded-2xl rounded-bl-sm border border-slate-200 max-w-[85%] text-xs leading-relaxed shadow-sm whitespace-pre-wrap';
+
+            div.textContent = text;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        document.getElementById('agroChatForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('agroChatInput');
+            const sendBtn = document.getElementById('agroChatSendBtn');
+            const box = document.getElementById('agroChatMessages');
+            const userText = input.value.trim();
+            if (!userText) return;
+
+            appendAgroChatMessage(userText, 'user');
+            input.value = '';
+            sendBtn.disabled = true;
+            sendBtn.classList.add('opacity-60');
+
+            const typing = document.createElement('div');
+            typing.id = 'agroTypingIndicator';
+            typing.className = 'self-start text-[11px] font-bold text-slate-500 flex items-center gap-1.5 px-2';
+            typing.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-[#FF6400]"></i> AI Agronom javob yozmoqda...';
+            box.appendChild(typing);
+            box.scrollTop = box.scrollHeight;
+
+            try {
+                const nameVal = document.getElementById('aiClientName')?.value.trim();
+                const phoneVal = document.getElementById('aiClientPhone')?.value.trim();
+                const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+
+                let userInfo = 'Veb-sayt mijozi';
+                if (nameVal || phoneVal) {
+                    userInfo = `${nameVal || 'Mijoz'} (${phoneVal || 'raqamsiz'})`;
+                } else if (tgUser) {
+                    userInfo = `${tgUser.first_name} (@${tgUser.username || 'username_yoq'})`;
+                }
+
+                const res = await fetch('/api/agro-chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: userText,
+                        history: agroChatHistory,
+                        userInfo: userInfo
+                    })
+                });
+
+                const data = await res.json();
+                typing.remove();
+
+                if (data.reply) {
+                    appendAgroChatMessage(data.reply, 'model');
+                    agroChatHistory.push({ sender: 'user', text: userText });
+                    agroChatHistory.push({ sender: 'model', text: data.reply });
+                } else {
+                    appendAgroChatMessage('Uzr, javob olishda xatolik yuz berdi. Qayta urinib ko‘ring.', 'model');
+                }
+            } catch (err) {
+                typing.remove();
+                appendAgroChatMessage('Server bilan aloqa uzildi. Internetni tekshiring.', 'model');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.classList.remove('opacity-60');
+                input.focus();
+            }
+        });
+    </script>
 </body>
 </html>
