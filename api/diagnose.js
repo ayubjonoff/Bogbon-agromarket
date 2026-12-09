@@ -1,7 +1,4 @@
 // api/diagnose.js
-import fs from 'fs';
-import path from 'path';
-
 let cachedScanModel = null;
 
 export default async function handler(req, res) {
@@ -12,18 +9,14 @@ export default async function handler(req, res) {
   try {
     const {
       imageBase64,
-      image,
       mimeType = 'image/jpeg',
       notes = '',
-      userNotes = '',
       clientName = '',
       clientPhone = '',
+      catalogItems = [],
     } = req.body;
 
-    const rawImg = imageBase64 || image;
-    const noteText = notes || userNotes || '';
-
-    if (!rawImg) {
+    if (!imageBase64) {
       return res.status(400).json({ error: 'Rasm yuborilmadi' });
     }
 
@@ -34,93 +27,47 @@ export default async function handler(req, res) {
 
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
-    const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    // 1. 200 talik kasalliklar bazasini yuklash (agar fayl yoki Supabase jadvali mavjud bo'lsa)
-    let diseasesBaseContext = '';
-    try {
-      const possiblePaths = [
-        path.join(process.cwd(), 'data', 'diseases.json'),
-        path.join(process.cwd(), 'diseases.json'),
-        path.join(process.cwd(), 'js', 'diseases.json'),
-      ];
-      for (const filePath of possiblePaths) {
-        if (fs.existsSync(filePath)) {
-          const rawDb = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-          if (Array.isArray(rawDb) && rawDb.length > 0) {
-            diseasesBaseContext = rawDb
-              .slice(0, 200)
-              .map((d) => `- ${d.name || d.title}: ${d.symptoms || d.description || ''}`)
-              .join('\n');
-          }
-          break;
-        }
-      }
-    } catch (_) {}
-
-    // 2. Supabase omboridagi mahsulotlarni yuklash
+    // 1. Frontenddan kelgan 314 ta katalog mahsulotini matnga aylantirish
     let storeProductsList = '';
-    if (SUPABASE_URL && SUPABASE_KEY) {
-      try {
-        const sbRes = await fetch(
-          `${SUPABASE_URL}/rest/v1/products?select=id,name,category,composition,description,price&limit=300`,
-          {
-            headers: {
-              apikey: SUPABASE_KEY,
-              Authorization: `Bearer ${SUPABASE_KEY}`,
-            },
-          }
-        );
-        if (sbRes.ok) {
-          const items = await sbRes.json();
-          if (Array.isArray(items) && items.length > 0) {
-            storeProductsList = items
-              .map(
-                (p) =>
-                  `• Nomi: ${p.name} | Bo‘lim: ${p.category || '-'} | Tarkibi: ${p.composition || '-'} | Tavsif: ${p.description || '-'}`
-              )
-              .join('\n');
-          }
-        }
-      } catch (err) {
-        console.error('Supabase o‘qish xatosi:', err);
-      }
+    if (Array.isArray(catalogItems) && catalogItems.length > 0) {
+      storeProductsList = catalogItems
+        .map(
+          (p) =>
+            `• Nomi: "${p.name}" | Guruhi: "${p.group || 'Agropreparat'}" | Tarkibi: ${p.comp || '-'} | Izoh: ${p.desc || '-'}`
+        )
+        .join('\n');
     }
 
-    // 3. Gibrid Prompt: Bazada bo'lsa bazadan, bazada yo'q bo'lsa Gemini mustaqil tahlil qiladi
-    const promptText = `Sen "Bog'bon Agromarket" (Samarqand) bosh agronomi va fitopatologisan. Mijoz yuklagan o'simlik rasmini va izohini ("${noteText}") tahlil qil.
+    // 2. Gemini uchun qat'iy ko'rsatma: ro'yxatdan tashqari dori yozish taqiqlanadi!
+    const promptText = `Sen "Bog'bon Agromarket" (Samarqand) bosh agronomi va fitopatologisan. Mijoz yuklagan o'simlik rasmini va izohini ("${notes}") tahlil qil.
 
-ISHLASH TARTIBI:
-1. Avval quyidagi "200 TALIK KASALLIKLAR BAZASI" ni tekshir. Agar o'simlikdagi muammo ushbu bazada mavjud bo'lsa, tashxisni bazadagi ma'lumotga asosla ("source": "Kasalliklar bazasi").
-2. AGAR BAZADA BU MUAMMO YO'Q BO'LSA (masalan: boshqa turdagi kasallik, xona gullari muammosi, fiziologik stress yoki mikroelement yetishmovchiligi) — HECH QACHON "bazada topilmadi" yoki "muammo yo'q" deb to'xtab qolma! O'zing mustaqil fitopatologik tahlil o'tkazib aniq tashxis qo'y ("source": "AI Mustaqil Tahlil").
-3. Har ikkala holatda ham yechim uchun ALBATTA "BOG'BON AGROMARKET SUPABASE OMBORI" ro'yxatidan 2-3 ta eng mos mahsulotni tanla. Har bir mahsulot uchun:
-   - Nima uchun aynan shu mahsulot tanlanganini;
-   - Ta'sir etuvchi moddasi o'simlikka qanday ta'sir qilishini (ta'sir mexanizmini);
-   - Aniq qo'llash me'yori va tartibini tushuntir.
+QAT'IY QOIDALAR:
+1. "products" massivida FAQAT quyidagi "BOG'BON AGROMARKET OMBORIDA MAVJUD MAHSULOTLAR" ro'yxatida yozilgan aniq nomlarni tanla! Ro'yxatda yo'q preparatni (masalan: Kendal va h.k.) MUTLAQO yozma!
+2. Har bir tanlangan mahsulot uchun "group" maydoniga uning aniq guruhini yoz (masalan: Fungitsid, Insektitsid, Akaritsid, Gerbitsid, Mineral o'g'it, Suyuq o'g'it, O'sish regulyatori, Substrat va h.k.).
+3. Har bir mahsulot uchun: nima uchun tanlanganini ("reason"), ta'sir etuvchi moddasi o'simlikka yoki kasallik/zararkunandaga qanday ta'sir qilishini ("mechanism") va qo'llash me'yorini ("dosage") batafsil tushuntir.
+4. Agar o'simlikda og'ir kasallik bo'lmasa ham, barg uchi qurishi, stress yoki oziqa yetishmovchiligini aniqlab, ombordan mos o'g'it yoki himoya vositasini tavsiya qil.
 
 FAQAT quyidagi JSON formatda javob ber:
 {
-  "source": "Kasalliklar bazasi yoki AI Mustaqil Tahlil",
-  "crop": "Aniqlangan o'simlik yoki ekin nomi",
-  "problem": "Aniq tashxis nomi",
+  "source": "AI Kompleks Diagnostika",
+  "crop": "O'simlik yoki ekin nomi",
+  "problem": "Aniqlangan muammo yoki tashxis",
   "causes": "Kelib chiqish sabablari",
-  "treatment": "Umumiy parvarish va davolash rejasi",
+  "treatment": "Parvarish va davolash rejasi",
   "products": [
     {
-      "name": "Supabase omboridagi aniq mahsulot nomi",
-      "reason": "Nima uchun tanlandi",
+      "name": "Ro'yxatdagi aniq mahsulot nomi",
+      "group": "Guruhi (masalan: Fungitsid / Insektitsid / Mineral o'g'it / O'sish regulyatori)",
+      "reason": "Nima uchun aynan shu mahsulot tanlandi",
       "mechanism": "Ta'sir etuvchi moddasining o'simlikka ta'sir mexanizmi",
       "dosage": "Qo'llash me'yori va usuli"
     }
   ]
 }
 
-200 TALIK KASALLIKLAR BAZASI:
-${diseasesBaseContext || 'Lokal baza fayli ulanmagan — to‘liq AI Mustaqil Tahlil rejimida ishla.'}
-
-BOG'BON AGROMARKET SUPABASE OMBORI:
-${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
+BOG'BON AGROMARKET OMBORIDA MAVJUD MAHSULOTLAR (${catalogItems.length} ta):
+${storeProductsList || 'Ro‘yxat bo‘sh'}`;
 
     const models = cachedScanModel
       ? [cachedScanModel]
@@ -130,14 +77,14 @@ ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
     let lastErr = '';
 
     let detectedMime = mimeType;
-    let cleanBase64 = rawImg;
-    if (rawImg.startsWith('data:')) {
-      const match = rawImg.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.*)$/);
+    let cleanBase64 = imageBase64;
+    if (imageBase64.startsWith('data:')) {
+      const match = imageBase64.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.*)$/);
       if (match) {
         detectedMime = match[1];
         cleanBase64 = match[2];
       } else {
-        cleanBase64 = rawImg.split(',')[1] || rawImg;
+        cleanBase64 = imageBase64.split(',')[1] || imageBase64;
       }
     }
 
@@ -156,7 +103,7 @@ ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
             },
           ],
           generationConfig: {
-            temperature: 0.25,
+            temperature: 0.2,
             responseMimeType: 'application/json',
           },
         }),
@@ -184,27 +131,35 @@ ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
       return res.status(500).json({ error: `AI tahlil xatosi: ${lastErr}` });
     }
 
-    const productsArr = Array.isArray(parsedResult.products) ? parsedResult.products : [];
+    // Qo'shimcha himoya: Gemini ro'yxatda yo'q dori yozib yuborsa, katalogdan eng yaqinini yoki faqat bazada borlarini qoldirish
+    let productsArr = Array.isArray(parsedResult.products) ? parsedResult.products : [];
+    if (Array.isArray(catalogItems) && catalogItems.length > 0) {
+      const validNames = catalogItems.map((c) => c.name.toLowerCase().trim());
+      productsArr = productsArr.filter((p) => {
+        const pName = (p.name || '').toLowerCase().trim();
+        return validNames.some((v) => v.includes(pName) || pName.includes(v));
+      });
+    }
 
     const productsHtmlList = productsArr
       .map(
         (p, i) =>
-          `${i + 1}. <b>${escapeHtml(p.name)}</b>\n` +
+          `${i + 1}. <b>${escapeHtml(p.name)}</b> [${escapeHtml(p.group || 'Agropreparat')}]\n` +
           `   • <i>Nima uchun:</i> ${escapeHtml(p.reason)}\n` +
           `   • <i>Ta'siri:</i> ${escapeHtml(p.mechanism)}\n` +
           `   • <i>Me'yori:</i> ${escapeHtml(p.dosage)}`
       )
       .join('\n\n');
 
-    // Telegramga rasm + tashxis + tavsiyalar yuborish
+    // Telegramga RASM + TASHXIS + GURUHI BILAN MAHSULOTLARNI yuborish
     if (BOT_TOKEN && ADMIN_ID) {
       try {
         const shortCaption =
-          `🔬 <b>AI Rasm Diagnostika (${escapeHtml(parsedResult.source || 'AI Tahlil')})</b>\n\n` +
+          `🔬 <b>AI Rasm Diagnostika (Bog'bon Agromarket)</b>\n\n` +
           `👤 <b>Mijoz:</b> ${escapeHtml(clientName || 'Ko‘rsatilmagan')} (${escapeHtml(clientPhone || '-')})\n` +
           `🌿 <b>O‘simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
           `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}\n` +
-          `📝 <b>Mijoz izohi:</b> ${escapeHtml(noteText || 'Yo‘q')}`;
+          `📝 <b>Mijoz izohi:</b> ${escapeHtml(notes || 'Yo‘q')}`;
 
         const imgBuffer = Buffer.from(cleanBase64, 'base64');
         const imgBlob = new Blob([imgBuffer], { type: detectedMime });
@@ -240,7 +195,7 @@ ${storeProductsList || 'Ombor ro‘yxati yuklanmadi'}`;
     }
 
     return res.status(200).json({
-      source: parsedResult.source || 'AI Mustaqil Tahlil',
+      source: parsedResult.source || 'AI Kompleks Diagnostika',
       crop: parsedResult.crop,
       problem: parsedResult.problem,
       causes: parsedResult.causes,
