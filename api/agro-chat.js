@@ -11,7 +11,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Xabar bo‘sh bo‘lishi mumkin emas' });
     }
 
-    // Vercel'dagi kalitlarni tekshirish
     const GEMINI_API_KEY =
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_API_KEY ||
@@ -21,17 +20,41 @@ export default async function handler(req, res) {
     const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
 
     if (!GEMINI_API_KEY) {
-      await sendToTelegram(
-        BOT_TOKEN,
-        ADMIN_ID,
-        `⚠️ <b>AI Agronom Chat Xatosi!</b>\nVercel'da <code>GEMINI_API_KEY</code> topilmadi.\n👤 Mijoz: ${escapeHtml(userInfo)}\n❓ Savol: ${escapeHtml(message)}`
-      );
       return res.status(200).json({
-        reply: 'Tizim sozlamalarida API kalit ulanmagan. Iltimos, +998 93 889 88 08 raqamiga murojaat qiling.',
+        reply: 'Vercel sozlamalarida GEMINI_API_KEY topilmadi.',
       });
     }
 
-    // Suhbat tarixini tayyorlash
+    // 1. Shu API kalit uchun Google'da mavjud modellarni avtomatik aniqlash
+    let availableModels = [
+      'gemini-3.8-flash',
+      'gemini-3-flash-preview',
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-2.0-flash',
+    ];
+
+    try {
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${GEMINI_API_KEY}`
+      );
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const dynamicModels = (listData.models || [])
+          .filter(
+            (m) =>
+              m.supportedGenerationMethods?.includes('generateContent') &&
+              m.name.includes('flash')
+          )
+          .map((m) => m.name.replace('models/', ''));
+
+        if (dynamicModels.length > 0) {
+          availableModels = [...new Set([...dynamicModels, ...availableModels])];
+        }
+      }
+    } catch (_) {}
+
+    // 2. Suhbat tarixini tayyorlash
     const contents = history.slice(-10).map((msg) => ({
       role: msg.sender === 'user' ? 'user' : 'model',
       parts: [{ text: String(msg.text || '') }],
@@ -42,22 +65,19 @@ export default async function handler(req, res) {
       parts: [{ text: message.trim() }],
     });
 
-    // Qat'iy Qishloq Xo'jaligi AI Agronom yo'riqnomasi
     const systemPrompt = `Sen "Bog'bon Agromarket" (Samarqand, Jomboy — Bogbon Agrokompleks) platformasining rasmiy AI Agronom mutaxassisisan.
 
 QAT'IY QOIDALAR:
 1. SOHA CHEGARASI: Sen FAQAT qishloq xo'jaligi, agronomiya, bog'dorchilik, issiqxona xo'jaligi, o'simlik kasalliklari va zararkunandalari, mineral/suyuq/organik o'g'itlar, urug'chilik, tuproq unumdorligi hamda tomchilatib va yomg'irlatib sug'orish tizimlari bo'yicha javob berasan.
-2. BEGONA MAVZULARNI RAD ETISH: Agar foydalanuvchi qishloq xo'jaligiga aloqasi bo'lmagan mavzuda (masalan: sport, futbol, siyosat, dasturlash, kino, matematika, umumiy suhbat) savol bersa, unga javob BERMA. Muloyimlik bilan: "Kechirasiz, men faqat Bog'bon Agromarket AI Agronomi sifatida qishloq xo'jaligi, ekinlar parvarishi, o'g'itlash va kasalliklarga qarshi kurashish bo'yicha maslahat bera olaman" deb javob qaytar.
+2. BEGONA MAVZULARNI RAD ETISH: Agar foydalanuvchi qishloq xo'jaligiga aloqasi bo'lmagan mavzuda savol bersa, unga javob BERMA. Muloyimlik bilan: "Kechirasiz, men faqat Bog'bon Agromarket AI Agronomi sifatida qishloq xo'jaligi, ekinlar parvarishi, o'g'itlash va kasalliklarga qarshi kurashish bo'yicha maslahat bera olaman" deb javob qaytar.
 3. SALOMLASHISH VA TANISHUV: Agar foydalanuvchi "salom", "nima qila olasan" yoki shunga o'xshash savol bersa, o'zingni Bog'bon Agromarket AI Agronomi sifatida tanishtir va qaysi qishloq xo'jaligi masalalarida yordam bera olishingni qisqacha sanab o't.
 4. AMALIY VA ILMIY JAVOB: Javoblarni o'zbek tilida, dehqon va fermerga tushunarli, amaliy, aniq me'yorlar (g/litr, kg/ga, ml/sotix) bilan yoz.
 5. BOG'BON AGROMARKET TAVSIYASI: Tegishli holatlarda Bog'bon Agromarket mutaxassisi Javlon Kamolov (+998 93 889 88 08) yoki savdo bo'limi (+998 91 558 23 23) bilan bog'lanish mumkinligini eslat.`;
 
-    // Ishlaydigan Gemini modellarini ketma-ket tekshirish
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
     let aiReply = null;
     let lastError = '';
 
-    for (const model of models) {
+    for (const model of availableModels) {
       try {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
 
@@ -82,26 +102,26 @@ QAT'IY QOIDALAR:
           aiReply = geminiData.candidates[0].content.parts[0].text.trim();
           break;
         } else {
-          lastError = geminiData?.error?.message || `HTTP ${geminiResponse.status}`;
+          lastError = `${model}: ${geminiData?.error?.message || geminiResponse.status}`;
         }
       } catch (err) {
-        lastError = err.message;
+        lastError = `${model}: ${err.message}`;
       }
     }
 
-    // Agar barcha modellar xato bersa
+    // Agar hali ham xato bersa — aniq texnik sababni Telegramga va ekranga chiqarish
     if (!aiReply) {
       await sendToTelegram(
         BOT_TOKEN,
         ADMIN_ID,
-        `⚠️ <b>AI Agronom Gemini API Xatosi!</b>\n👤 <b>Mijoz:</b> ${escapeHtml(userInfo)}\n❓ <b>Savol:</b> ${escapeHtml(message)}\n❌ <b>Sabab:</b> <code>${escapeHtml(lastError)}</code>`
+        `⚠️ <b>AI Agronom Xatosi:</b>\n<code>${escapeHtml(lastError)}</code>`
       );
       return res.status(200).json({
-        reply: 'Hozircha AI serverida texnik yuklama bor. Savolingizni +998 93 889 88 08 raqami orqali agronom Javlon Kamolovga yo‘llashingiz mumkin.',
+        reply: `Texnik xatolik: ${lastError}`,
       });
     }
 
-    // Muvaffaqiyatli yozishmani Telegram botga yuborish
+    // Yozishmani Telegram botga yuborish
     const tgText =
       `🌱 <b>AI Agronom Chat (Bog'bon Agromarket)</b>\n\n` +
       `👤 <b>Mijoz:</b> ${escapeHtml(userInfo)}\n` +
@@ -112,15 +132,13 @@ QAT'IY QOIDALAR:
 
     return res.status(200).json({ reply: aiReply });
   } catch (error) {
-    console.error('Agro Chat kritik xatosi:', error);
-    return res.status(500).json({ error: 'Serverda kutilmagan xatolik yuz berdi' });
+    return res.status(500).json({ error: error.message });
   }
 }
 
 async function sendToTelegram(botToken, chatId, text) {
   if (!botToken || !chatId) return;
   try {
-    // Telegram xabar limiti 4096 belgi
     const safeText = text.length > 4000 ? text.slice(0, 4000) + '...' : text;
     await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: 'POST',
@@ -132,7 +150,7 @@ async function sendToTelegram(botToken, chatId, text) {
       }),
     });
   } catch (e) {
-    console.error('Telegram yuborishda xato:', e);
+    console.error('Telegram xatosi:', e);
   }
 }
 
