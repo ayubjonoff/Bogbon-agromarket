@@ -35,6 +35,30 @@ function handleLeafUpload(input) {
   reader.readAsDataURL(file);
 }
 
+// Saytga yuklangan barcha Supabase katalog ma'lumotlarini yig'ish
+function collectBogbonCatalogItems() {
+  const list = [];
+  const addItems = (arr, defaultSection) => {
+    if (!Array.isArray(arr)) return;
+    arr.forEach((item) => {
+      const name = item.name || item.title || '';
+      if (!name) return;
+      const group = item.subCategory || item.subcategory || item.group || item.category || defaultSection;
+      const comp = item.composition || item.active_ingredient || '';
+      const desc = item.description || item.usage || '';
+      list.push({ name, group, comp, desc });
+    });
+  };
+
+  if (typeof CHEMICALS_DATA !== 'undefined') addItems(CHEMICALS_DATA, 'Himoya vositalari');
+  if (typeof FERTILIZERS_DATA !== 'undefined') addItems(FERTILIZERS_DATA, 'Mineral o‘g‘it');
+  if (typeof SEEDS_DATA !== 'undefined') addItems(SEEDS_DATA, 'Urug‘lar');
+  if (typeof FLOWERS_DATA !== 'undefined') addItems(FLOWERS_DATA, 'Bog‘bon gullari');
+  if (typeof AGROGOODS_DATA !== 'undefined') addItems(AGROGOODS_DATA, 'Q/X tovarlari');
+
+  return list;
+}
+
 async function analyzePlantAI() {
   const btn = document.getElementById('aiAnalyzeBtn');
   const output = document.getElementById('aiDiagnosisOutput');
@@ -53,11 +77,13 @@ async function analyzePlantAI() {
   output.innerHTML = `
     <div class="flex items-center justify-center gap-2 py-6 text-slate-600 font-bold">
       <i class="fa-solid fa-microscope fa-bounce text-[#FF6400] text-lg"></i>
-      <span>AI Agronom rasmni va Bog‘bon omborini tahlil qilmoqda...</span>
+      <span>AI Agronom rasmni va Bog‘bon omboridagi 314 ta mahsulotni tekshirmoqda...</span>
     </div>
   `;
 
   try {
+    const availableCatalog = collectBogbonCatalogItems();
+
     const res = await fetch('/api/diagnose', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -67,6 +93,7 @@ async function analyzePlantAI() {
         notes: notes,
         clientName: clientName,
         clientPhone: clientPhone,
+        catalogItems: availableCatalog,
       }),
     });
 
@@ -76,26 +103,31 @@ async function analyzePlantAI() {
       throw new Error(data.error || 'Server xatosi');
     }
 
-    const cropName = data.crop || data.plant || 'Aniqlangan o‘simlik';
-    const problemTitle = data.problem || data.disease || 'Agro-diagnostika xulosasi';
-    const causesText = data.causes || data.reason || '';
-    const treatmentText = data.treatment || data.solution || '';
+    const cropName = data.crop || 'Aniqlangan o‘simlik';
+    const problemTitle = data.problem || 'Agro-diagnostika xulosasi';
+    const causesText = data.causes || '';
+    const treatmentText = data.treatment || '';
     const products = Array.isArray(data.products) ? data.products : [];
 
-    // Tavsiya etilgan mahsulotlar HTML bloki
+    // Tavsiya etilgan mahsulotlar + GURUHI (Fungitsid, Insektitsid, Mineral o'g'it va h.k.)
     const productsHtml =
       products.length > 0
         ? products
             .map(
               (p, idx) => `
           <div class="p-3.5 rounded-2xl bg-white border-2 border-[#FDBA74] shadow-sm space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs sm:text-sm font-black text-[#431407]">${idx + 1}. ${escapeScannerHtml(p.name)}</span>
-              <span class="px-2 py-0.5 rounded-full bg-[#FFF3E6] text-[#FF6400] text-[10px] font-extrabold shrink-0">Bog‘bon ombori</span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-black text-[#431407]">${idx + 1}. ${escapeScannerHtml(p.name)}</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">
+                  ${escapeScannerHtml(p.group || 'Agropreparat')}
+                </span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-[#FFF3E6] text-[#FF6400] text-[10px] font-extrabold shrink-0">Bog‘bon omborida bor</span>
             </div>
             ${p.reason ? `<p class="text-[11px] text-slate-700"><strong>Nima uchun tanlandi:</strong> ${escapeScannerHtml(p.reason)}</p>` : ''}
             ${p.mechanism ? `<p class="text-[11px] text-slate-700"><strong>Ta’sir mexanizmi:</strong> ${escapeScannerHtml(p.mechanism)}</p>` : ''}
-            ${p.dosage ? `<p class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg inline-block"><strong>Qo‘llash me’yori:</strong> ${escapeScannerHtml(p.dosage)}</p>` : ''}
+            ${p.dosage ? `<p class="text-[11px] font-bold text-sky-800 bg-sky-50 px-2.5 py-1 rounded-lg inline-block"><strong>Qo‘llash me’yori:</strong> ${escapeScannerHtml(p.dosage)}</p>` : ''}
           </div>
         `
             )
@@ -104,11 +136,10 @@ async function analyzePlantAI() {
 
     output.innerHTML = `
       <div class="space-y-3">
-        <!-- Sarlavha va Ekin -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <span class="px-2.5 py-1 rounded-lg bg-[#FFF3E6] text-[#9A3412] text-[11px] font-extrabold uppercase">${escapeScannerHtml(cropName)}</span>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">Kompleks agro-tahlil</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">${escapeScannerHtml(data.source || 'Kompleks agro-tahlil')}</span>
           </div>
           <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(cropName + ' ' + problemTitle)}" target="_blank" rel="noopener"
              class="px-3 py-1.5 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-[11px] font-extrabold flex items-center gap-1.5 transition">
@@ -116,13 +147,11 @@ async function analyzePlantAI() {
           </a>
         </div>
 
-        <!-- Asosiy Tashxis -->
         <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
           <span class="block text-[10px] font-extrabold uppercase text-rose-600">Aniqlangan muammo / Tashxis</span>
           <h4 class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${escapeScannerHtml(problemTitle)}</h4>
         </div>
 
-        <!-- Kelib chiqish sabablari -->
         ${
           causesText
             ? `<div class="p-3.5 rounded-2xl bg-white border border-slate-200">
@@ -132,7 +161,6 @@ async function analyzePlantAI() {
             : ''
         }
 
-        <!-- Bog'bon omboridan tavsiya etilgan mahsulotlar -->
         <div class="space-y-2">
           <span class="block text-xs font-black text-[#431407] uppercase tracking-wide">
             🛒 Bog‘bon Agromarket omboridan tavsiya etiladigan yechimlar:
@@ -140,7 +168,6 @@ async function analyzePlantAI() {
           ${productsHtml}
         </div>
 
-        <!-- Davolash va parvarish rejasi -->
         ${
           treatmentText
             ? `<div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
