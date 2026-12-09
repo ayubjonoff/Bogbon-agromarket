@@ -1,0 +1,134 @@
+name: Exceldan Sug'orish Mahsulotlarini Yuklash
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Нархлар 2025 (2).xlsx'
+
+jobs:
+  import-to-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kod va Excelni olish
+        uses: actions/checkout@v4
+
+      - name: Python sozlash
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Kutubxonalarni o'rnatish
+        run: |
+          sudo apt-get update && sudo apt-get install -y libreoffice
+          pip install pandas openpyxl pillow
+
+      - name: Rasmlar va mahsulotlarni Supabase'ga yuklash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          python -c "
+          import os, re, json, zipfile, subprocess, urllib.request
+          import xml.etree.ElementTree as ET
+          import pandas as pd
+
+          URL = os.environ['SUPABASE_URL']
+          KEY = os.environ['SUPABASE_KEY']
+          BUCKET = 'irrigation'
+          EXCEL = 'Нархлар 2025 (2).xlsx'
+
+          def req(u, m='GET', d=None, h=None):
+              r = urllib.request.Request(u, data=d, headers=h or {}, method=m)
+              with urllib.request.urlopen(r) as resp:
+                  return resp.read().decode('utf-8')
+
+          # 1. Public bucket yaratish (agar yo'q bo'lsa)
+          try:
+              req(f'{URL}/storage/v1/bucket', 'POST',
+                  json.dumps({'id': BUCKET, 'name': BUCKET, 'public': True}).encode(),
+                  {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'application/json'})
+          except Exception:
+              pass
+
+          os.makedirs('media', exist_ok=True)
+          urls = {}
+          with zipfile.ZipFile(EXCEL, 'r') as z:
+              for mf in [f for f in z.namelist() if f.startswith('xl/media/')]:
+                  bn = os.path.basename(mf)
+                  p = os.path.join('media', bn)
+                  open(p, 'wb').write(z.read(mf))
+                  if bn.lower().endswith('.emf'):
+                      subprocess.run(['libreoffice', '--headless', '--convert-to', 'png', p, '--outdir', 'media'], check=True)
+                      bn_up = os.path.splitext(bn)[0] + '.png'
+                      p_up = os.path.join('media', bn_up)
+                      mime = 'image/png'
+                  else:
+                      bn_up, p_up, mime = bn, p, 'image/jpeg'
+                  req(f'{URL}/storage/v1/object/{BUCKET}/{bn_up}', 'POST', open(p_up, 'rb').read(),
+                      {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': mime, 'x-upsert': 'true'})
+                  urls[bn] = f'{URL}/storage/v1/object/public/{BUCKET}/{bn_up}'
+
+              wb = ET.fromstring(z.read('xl/workbook.xml'))
+              rels = {r.attrib['Id']: r.attrib['Target'] for r in ET.fromstring(z.read('xl/_rels/workbook.xml.rels'))}
+              anchors = {}
+              for sh in wb.findall('.//{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet'):
+                  nm = sh.attrib['name']
+                  t = rels[sh.attrib['{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id']]
+                  t = t if t.startswith('xl/') else 'xl/' + t
+                  d, f = t.rsplit('/', 1)
+                  rp = f'{d}/_rels/{f}.rels'
+                  rm = {}
+                  if rp in z.namelist():
+                      for rel in ET.fromstring(z.read(rp)):
+                          if 'drawing' in rel.attrib['Type']:
+                              dt = rel.attrib['Target'].replace('../', 'xl/')
+                              dd, df = dt.rsplit('/', 1)
+                              dm = {r.attrib['Id']: os.path.basename(r.attrib['Target']) for r in ET.fromstring(z.read(f'{dd}/_rels/{df}.rels'))}
+                              dx = ET.fromstring(z.read(dt))
+                              for anc in dx.findall('.//{http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing}twoCellAnchor') + dx.findall('.//{http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing}oneCellAnchor'):
+                                  ri = int(anc.find('{http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing}from/{http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing}row').text)
+                                  bl = anc.find('.//{http://schemas.openxmlformats.org/drawingml/2006/main}blip')
+                                  rm[ri] = dm.get(bl.attrib.get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed'), '')
+                  anchors[nm] = rm
+
+          xls = pd.ExcelFile(EXCEL)
+          rows = []
+          df1 = pd.read_excel(xls, sheet_name='Томчилатиб', header=None)
+          for i, r in df1.iterrows():
+              v = [str(x).strip() if pd.notna(x) else '' for x in r]
+              if i < 3 or not any(v): continue
+              rn = v[1] if v[2] == '' else v[2]
+              if not rn: continue
+              nm = re.sub(r'\s+', ' ', rn.replace('lentaФ', 'lenta Ф').replace('Ф', 'Ø').replace('см', ' sm').replace('мил', ' mil').replace('Layflet', 'Layflat').replace('adabtor', 'adaptor')).strip()
+              ik = anchors['Томчилатиб'].get(i) or (anchors['Томчилатиб'].get(3) if i <= 8 else (anchors['Томчилатиб'].get(9) if i <= 15 else ''))
+              rows.append({'name': nm, 'category': 'irrigation', 'sub_category': 'Tomchilatish tizimi', 'price': float(v[5]) if v[5] else 0, 'description': f'Artikul: {v[1]}' if v[2] else '', 'image': urls.get(ik, '')})
+
+          cyr = [(r'Темир козик адаптори', 'Temir qoziq adaptori'), (r'Кран Ф32', 'Kran Ø 32'), (r'Мондал отвод', 'Mandal otvod'), (r'Мондал переход', 'Mandal perexod'), (r'Мондал иставроз', 'Mandal istavroz'), (r'Мондал те', 'Mandal uchlik'), (r'Мотопомп', 'Motopompa ulagichi'), (r'эркак', '(tashqi / erkak)'), (r'айол', '(ichki / ayol)'), (r'Мандал Салник', 'Mandal salnik'), (r'Мандал\s+Галовка', 'Mandal galovka'), (r'Мандал\s+Заглушка', 'Mandal zaglushka'), (r'метр', 'metr'), (r'Ф\s*(\d+)', r'Ø \1')]
+          df2 = pd.read_excel(xls, sheet_name='Ёмгирлатиб', header=None)
+          li = ''
+          for i, r in df2.iterrows():
+              v = [str(x).strip() if pd.notna(x) else '' for x in r]
+              if i == 0 or not any(v): continue
+              if anchors['Ёмгирлатиб'].get(i): li = anchors['Ёмгирлатиб'][i]
+              nm = re.sub(r'\s+', ' ', v[1]).strip()
+              for p, rp in cyr: nm = re.sub(p, rp, nm)
+              rows.append({'name': nm, 'category': 'irrigation', 'sub_category': 'Yomg‘irlatib sug‘orish', 'price': float(v[4]) if v[4] else 0, 'description': 'Yomg‘irlatib sug‘orish tizimi', 'image': urls.get(li, '')})
+
+          pmap = {'6 МТ PVC Труба PN6': 'PVC quvur (6 m, PN6)', 'PVC Solvent Cement  45° Elbow': 'PVC tirsak 45°', 'PVC Solvent Cement  90° Elbow': 'PVC tirsak 90°', 'PVC Solvent Cement Tee': 'PVC uchlik (T-ulagich)', 'PVC Solvent Cement Reducing Tee': 'PVC qisqartiruvchi uchlik', 'PVC Solvent Cement End Cap': 'PVC zaglushka', 'PVC Solvent Cement Double Socket': 'PVC ikki tomonlama mufta', 'PVC Solvent Cement Reducing': 'PVC perexod', 'PVC Solvent Cement Flange Adaptor': 'PVC flanes adaptori', 'PVC  Flange': 'PVC flanes', 'PVC  Male Threaded Reducer Adaptor': 'PVC tashqi rezbali adaptor', 'PVC One Side  Female Threaded Reducer Adaptor': 'PVC ichki rezbali adaptor', 'PVC Union': 'PVC amerika (Union)', 'PVC Solvent Cement Ball Valve': 'PVC sharli kran', 'PVC Solvent Cement  90° Cross': 'PVC krestovina 90°'}
+          df3 = pd.read_excel(xls, sheet_name='ПВС', header=None)
+          cg, ci = '', ''
+          for i, r in df3.iterrows():
+              v = [str(x).strip() if pd.notna(x) else '' for x in r]
+              if not any(v): continue
+              if v[1]:
+                  cg = v[1]
+                  ci = next((anchors['ПВС'][i + o] for o in range(5) if (i + o) in anchors['ПВС']), '')
+                  continue
+              if v[4] in ['Ф', 'Ф(мм)'] or not v[4]: continue
+              rows.append({'name': f'{pmap.get(cg, cg)} Ø {v[4].replace(\"*\", \"x\")}', 'category': 'irrigation', 'sub_category': 'PVC quvur va fittinglar', 'price': float(v[5]) if v[5] else 0, 'description': 'PVC bosimli quvur va fittinglar', 'image': urls.get(ci, '')})
+
+          req(f'{URL}/rest/v1/products', 'POST', json.dumps(rows, ensure_ascii=False).encode(),
+              {'apikey': KEY, 'Authorization': f'Bearer {KEY}', 'Content-Type': 'application/json', 'Prefer': 'return=minimal'})
+          print('Yuklangan mahsulotlar soni:', len(rows))
+          "
