@@ -57,6 +57,127 @@
         }
     </script>
     <link rel="stylesheet" href="/css/main.css">
+
+    <!-- AI AGRONOM CHAT VA DIAGNOSTIKA UCHUN YANGILANGAN STILLAR -->
+    <style>
+        .ai-chat-card {
+            background: #ffffff;
+            border: 1px solid #FED7AA;
+            border-left: 4px solid #FF6400;
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            padding: 13px 15px;
+            max-width: 92%;
+            box-shadow: 0 4px 14px rgba(67, 20, 7, 0.06);
+            color: #1e293b;
+            font-size: 13px;
+            line-height: 1.65;
+        }
+
+        .ai-chat-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #FFF3E6;
+            color: #9A3412;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+            border: 1px solid #FDBA74;
+        }
+
+        /* Muhim joylar uchun qalin (Bold) urg'u */
+        .agro-bold {
+            font-weight: 800;
+            color: #431407;
+            background: #FFF3E6;
+            border-bottom: 1.5px solid #FB923C;
+            padding: 0 5px;
+            border-radius: 4px;
+        }
+
+        .ai-chat-footer {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #EADCC5;
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        /* Rasm diagnostika natija kartochkasi */
+        .diag-card {
+            background: linear-gradient(180deg, #ffffff 0%, #FBF8F1 100%);
+            border: 1px solid #FDBA74;
+            border-left: 5px solid #FF6400;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 8px 24px rgba(67, 20, 7, 0.07);
+            color: #1e293b;
+            line-height: 1.65;
+            font-size: 13px;
+        }
+
+        .diag-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #EADCC5;
+        }
+
+        .diag-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #FFF3E6;
+            color: #9A3412;
+            border: 1px solid #FDBA74;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .diag-section {
+            background: #ffffff;
+            border: 1px solid #EADCC5;
+            border-radius: 10px;
+            padding: 9px 12px;
+            margin-bottom: 8px;
+        }
+
+        .diag-prod-box {
+            background: #ffffff;
+            border: 1px solid #FDBA74;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-top: 8px;
+            box-shadow: 0 2px 8px rgba(67, 20, 7, 0.04);
+        }
+
+        .diag-prod-group {
+            display: inline-block;
+            background: #FF6400;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 6px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+    </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#F6EFE2] text-slate-900 antialiased selection:bg-[#FF6400] selection:text-white">
 
@@ -633,9 +754,12 @@
 
             <!-- 1. JONLI CHAT BO'LIMI -->
             <div id="aiChatSection" class="space-y-3">
-                <div id="agroChatMessages" class="h-72 sm:h-80 overflow-y-auto custom-scroll p-3.5 rounded-2xl bg-[#FBF8F1] border border-[#EADCC5] flex flex-col gap-2.5">
-                    <div class="self-start bg-white text-slate-800 px-3.5 py-2.5 rounded-2xl rounded-bl-sm border border-slate-200 max-w-[85%] text-xs leading-relaxed shadow-sm">
-                        Assalomu alaykum! Men <strong>Bog‘bon Agromarket</strong> AI Agronomiman. Ekin kasalliklari, zararkunandalar, o‘g‘itlash me'yorlari yoki tomchilatib sug‘orish bo‘yicha savolingizni yozing.
+                <div id="agroChatMessages" class="h-72 sm:h-80 overflow-y-auto custom-scroll p-3.5 rounded-2xl bg-[#FBF8F1] border border-[#EADCC5] flex flex-col gap-3">
+                    <div class="self-start ai-chat-card">
+                        <div class="ai-chat-badge"><i class="fa-solid fa-circle-check text-[#FF6400]"></i> Bog‘bon AI Agronom • Tayyor</div>
+                        <div>
+                            Assalomu alaykum! Men <strong class="agro-bold">Bog‘bon Agromarket</strong> AI Agronomiman. <strong class="agro-bold">Ekin kasalliklari</strong>, <strong class="agro-bold">zararkunandalar</strong>, <strong class="agro-bold">o‘g‘itlash me'yorlari</strong> yoki <strong class="agro-bold">tomchilatib sug‘orish</strong> bo‘yicha savolingizni yozing.
+                        </div>
                     </div>
                 </div>
 
@@ -664,7 +788,7 @@
                     <textarea id="aiUserNotes" rows="2" placeholder="Masalan: Issiqxonadagi pomidor barglari sarg‘ayib, o‘sishdan to‘xtagan, pastki barglari quriyapti..." class="w-full p-3 rounded-2xl border border-slate-300 text-xs font-semibold outline-none focus:border-agro-600 resize-none"></textarea>
                 </div>
                 <button type="button" id="aiAnalyzeBtn" onclick="analyzePlantAI()" class="w-full py-3.5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Kompleks Tahlil Qilish</button>
-                <div id="aiDiagnosisOutput" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-3"></div>
+                <div id="aiDiagnosisOutput" class="hidden p-2 rounded-2xl bg-transparent text-xs space-y-3"></div>
             </div>
         </div>
     </div>
@@ -681,9 +805,68 @@
     <script src="/js/news.js"></script>
     <script src="/js/app.js"></script>
 
-    <!-- AI AGRONOM JONLI CHAT SKRIPTI -->
+    <!-- AI AGRONOM JONLI CHAT VA QALIN FORMATLASH SKRIPTI -->
     <script>
         let agroChatHistory = [];
+
+        // **qalin matnlarni** xavfsiz HTML va .agro-bold klassiga o'tkazuvchi funksiya
+        function formatAgroBold(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\*\*(.*?)\*\*/g, '<strong class="agro-bold">$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/^\s*[-•]\s+/gm, '• ')
+                .replace(/\n/g, '<br>');
+        }
+
+        // Rasm diagnostika natijasini ishonchli kartochka ko'rinishida chiqarish (ai-scanner.js uchun global)
+        window.renderDiagnosisResult = function(data, containerElement) {
+            if (!containerElement) return;
+            containerElement.classList.remove('hidden');
+
+            const productsHTML = (data.products || [])
+                .map(
+                    (p) => `
+                    <div class="diag-prod-box">
+                        <div>
+                            <strong style="font-size: 14px; color: #9A3412;">🛒 ${formatAgroBold(p.name)}</strong>
+                            <span class="diag-prod-group">${formatAgroBold(p.group || 'Agropreparat')}</span>
+                        </div>
+                        <div style="margin-top: 6px;">• <b>Nima uchun:</b> ${formatAgroBold(p.reason)}</div>
+                        <div style="margin-top: 3px;">• <b>Ta'sir mexanizmi:</b> ${formatAgroBold(p.mechanism)}</div>
+                        <div style="margin-top: 3px;">• <b>Qo'llash me'yori:</b> ${formatAgroBold(p.dosage)}</div>
+                    </div>
+                `
+                )
+                .join('');
+
+            containerElement.innerHTML = `
+                <div class="diag-card">
+                    <div class="diag-header">
+                        <span class="diag-badge">✓ ${formatAgroBold(data.source || "Bog'bon AI Kompleks Diagnostika")}</span>
+                        <span class="diag-badge">📊 Ishonchlilik: ${formatAgroBold(data.confidence || 'Yuqori')}</span>
+                    </div>
+
+                    <div class="diag-section">🌿 <b>Ekin / O'simlik:</b> ${formatAgroBold(data.crop)}</div>
+                    <div class="diag-section">🔍 <b>Tashxis:</b> ${formatAgroBold(data.problem)}</div>
+                    <div class="diag-section">⚠️ <b>Sabablari:</b> ${formatAgroBold(data.causes)}</div>
+                    <div class="diag-section">💊 <b>Davolash rejasi:</b> ${formatAgroBold(data.treatment)}</div>
+
+                    <div style="margin-top: 12px;">
+                        <strong style="color: #431407;">📦 Bog'bon Agromarket tavsiya etgan vositalar:</strong>
+                        ${productsHTML || '<div style="color:#64748b; margin-top:6px;">Ombordan mos mahsulot topilmadi. Mutaxassis bilan bog‘laning: <b>+998 93 889 88 08</b></div>'}
+                    </div>
+
+                    <div class="ai-chat-footer">
+                        <span>Bog'bon Agromarket katalogi asosida</span>
+                        <span>Agronom: <strong>+998 93 889 88 08</strong></span>
+                    </div>
+                </div>
+            `;
+        };
 
         function switchAiAgronomTab(tab) {
             const chatSec = document.getElementById('aiChatSection');
@@ -709,11 +892,23 @@
             const div = document.createElement('div');
             const isUser = sender === 'user';
 
-            div.className = isUser
-                ? 'self-end bg-[#FF6400] text-white px-3.5 py-2.5 rounded-2xl rounded-br-sm max-w-[85%] text-xs leading-relaxed shadow-sm whitespace-pre-wrap font-medium'
-                : 'self-start bg-white text-slate-800 px-3.5 py-2.5 rounded-2xl rounded-bl-sm border border-slate-200 max-w-[85%] text-xs leading-relaxed shadow-sm whitespace-pre-wrap';
+            if (isUser) {
+                div.className = 'self-end bg-[#FF6400] text-white px-3.5 py-2.5 rounded-2xl rounded-br-sm max-w-[85%] text-xs leading-relaxed shadow-sm whitespace-pre-wrap font-medium';
+                div.textContent = text;
+            } else {
+                div.className = 'self-start ai-chat-card';
+                div.innerHTML = `
+                    <div class="ai-chat-badge">
+                        <i class="fa-solid fa-circle-check text-[#FF6400]"></i> Bog‘bon AI Agronom • Tasdiqlangan tahlil
+                    </div>
+                    <div>${formatAgroBold(text)}</div>
+                    <div class="ai-chat-footer">
+                        <span>Bog‘bon Agromarket bazasi</span>
+                        <span>Mutaxassis: <strong>+998 93 889 88 08</strong></span>
+                    </div>
+                `;
+            }
 
-            div.textContent = text;
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         }
@@ -734,7 +929,7 @@
             const typing = document.createElement('div');
             typing.id = 'agroTypingIndicator';
             typing.className = 'self-start text-[11px] font-bold text-slate-500 flex items-center gap-1.5 px-2';
-            typing.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-[#FF6400]"></i> AI Agronom javob yozmoqda...';
+            typing.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-[#FF6400]"></i> AI Agronom tahlil qilmoqda...';
             box.appendChild(typing);
             box.scrollTop = box.scrollHeight;
 
