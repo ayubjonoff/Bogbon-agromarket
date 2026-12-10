@@ -585,3 +585,15 @@ window.injectCatalogProductSchema = function(products) {
 
     document.head.appendChild(schemaScript);
 };
+// Mahsulotlar bazasini global oynaga ulash
+setTimeout(() => {
+    window.FERTILIZERS_DATA = typeof FERTILIZERS_DATA !== 'undefined' ? FERTILIZERS_DATA : (window.FERTILIZERS_DATA || []);
+    window.CHEMICALS_DATA   = typeof CHEMICALS_DATA !== 'undefined' ? CHEMICALS_DATA : (window.CHEMICALS_DATA || []);
+    window.SEEDS_DATA       = typeof SEEDS_DATA !== 'undefined' ? SEEDS_DATA : (window.SEEDS_DATA || []);
+    window.IRRIGATION_DATA  = typeof IRRIGATION_DATA !== 'undefined' ? IRRIGATION_DATA : (window.IRRIGATION_DATA || []);
+    window.FLOWERS_DATA     = typeof FLOWERS_DATA !== 'undefined' ? FLOWERS_DATA : (window.FLOWERS_DATA || []);
+    window.AGROGOODS_DATA   = typeof AGROGOODS_DATA !== 'undefined' ? AGROGOODS_DATA : (window.AGROGOODS_DATA || []);
+    if (typeof window.setSpatialCategory === 'function') {
+        window.setSpatialCategory('irrigation');
+    }
+}, 600);
