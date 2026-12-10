@@ -168,7 +168,11 @@
             try {
                 const nameVal = document.getElementById('aiClientName')?.value.trim();
                 const phoneVal = document.getElementById('aiClientPhone')?.value.trim();
-                const userInfo = (nameVal || phoneVal) ? `${nameVal || 'Mijoz'} (${phoneVal || 'raqamsiz'})` : 'Veb-sayt mijozi';
+                const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+
+                let userInfo = 'Veb-sayt mijozi';
+                if (nameVal || phoneVal) userInfo = `${nameVal || 'Mijoz'} (${phoneVal || 'raqamsiz'})`;
+                else if (tgUser) userInfo = `${tgUser.first_name} (@${tgUser.username || 'username_yoq'})`;
 
                 const res = await fetch('/api/agro-chat', {
                     method: 'POST',
