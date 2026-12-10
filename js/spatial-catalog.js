@@ -7,6 +7,8 @@
     let spatialQty = 1;
     let spatialInitialized = false;
     let spatialAutoSpin = false;
+    let cachedSupabaseItems = [];
+    let isFetchingFromDb = false;
 
     const CAT_META = {
         fertilizers: { label: "Mineral o‘g‘itlar", icon: "fa-cubes-stacked" },
@@ -19,8 +21,23 @@
 
     const FALLBACK_IMG = "https://images.pexels.com/photos/4503273/pexels-photo-4503273.jpeg?auto=compress&cs=tinysrgb&w=600";
 
+    // Majburiy ko'rsatish / yashirish yordamchisi (CSS .page-panel va .hidden ziddiyatini hal qiladi)
+    function setPanelVisibility(el, visible) {
+        if (!el) return;
+        if (visible) {
+            el.classList.remove('hidden');
+            el.classList.add('is-visible');
+            el.style.setProperty('display', 'block', 'important');
+        } else {
+            el.classList.add('hidden');
+            el.classList.remove('is-visible');
+            el.style.setProperty('display', 'none', 'important');
+        }
+    }
+
     // Supabase ustunlaridan narxni aniq ajratib olish (raqam yoki matn bo'lsa ham)
     function extractNumericPrice(item) {
+        if (!item || typeof item !== 'object') return 0;
         const candidates = [
             item.price, item.price_uzs, item.narxi, item.narx,
             item.retail_price, item.price_retail, item.cost, item.amount, item.summa
@@ -28,7 +45,7 @@
         for (const val of candidates) {
             if (val === null || val === undefined || val === '') continue;
             if (typeof val === 'number' && val > 0) return val;
-            const cleaned = String(val).replace(/[^\d.]/g, '');
+            const cleaned = String(val).replace(/\s+/g, '').replace(/[^\d.]/g, '');
             const num = parseFloat(cleaned);
             if (!isNaN(num) && num > 0) return num;
         }
@@ -37,6 +54,7 @@
 
     // Supabase ustunlaridan matnli maydonlarni olish
     function pickField(item, keys, fallback) {
+        if (!item || typeof item !== 'object') return fallback;
         for (const k of keys) {
             if (item[k] !== null && item[k] !== undefined && String(item[k]).trim() !== '') {
                 return String(item[k]).trim();
@@ -47,13 +65,55 @@
 
     function normalizeCatKey(raw) {
         const s = String(raw || '').toLowerCase();
-        if (s.includes('fert') || s.includes('o‘g‘it') || s.includes('ugit')) return 'fertilizers';
-        if (s.includes('chem') || s.includes('himoya') || s.includes('fung') || s.includes('insek')) return 'chem';
-        if (s.includes('seed') || s.includes('urug')) return 'seeds';
-        if (s.includes('irr') || s.includes('sug') || s.includes('tomchi')) return 'irrigation';
-        if (s.includes('flow') || s.includes('gul')) return 'flowers';
-        if (s.includes('agro') || s.includes('jihoz') || s.includes('tovar')) return 'agrogoods';
+        if (s.includes('fert') || s.includes('o‘g‘it') || s.includes('ugit') || s.includes('mineral') || s.includes('mikro')) return 'fertilizers';
+        if (s.includes('chem') || s.includes('himoya') || s.includes('fung') || s.includes('insek') || s.includes('gerb')) return 'chem';
+        if (s.includes('seed') || s.includes('urug') || s.includes('bug‘doy') || s.includes('bugdoy')) return 'seeds';
+        if (s.includes('irr') || s.includes('sug') || s.includes('tomchi') || s.includes('shlang') || s.includes('fiting') || s.includes('layflet')) return 'irrigation';
+        if (s.includes('flow') || s.includes('gul') || s.includes('torf') || s.includes('grunt')) return 'flowers';
+        if (s.includes('agro') || s.includes('jihoz') || s.includes('tovar') || s.includes('asbob')) return 'agrogoods';
         return CAT_META[s] ? s : null;
+    }
+
+    // Agar global massivlar bo'sh bo'lsa, to'g'ridan-to'g'ri Supabase'dan yuklash
+    async function ensureSupabaseProductsLoaded() {
+        if (isFetchingFromDb || cachedSupabaseItems.length > 0) return;
+        isFetchingFromDb = true;
+        try {
+            const client = window.supabaseClient || window._supabase || window.sb;
+            if (client && typeof client.from === 'function') {
+                const { data, error } = await client.from('products').select('*').order('id', { ascending: true });
+                if (!error && Array.isArray(data) && data.length) {
+                    cachedSupabaseItems = data;
+                    const stage = document.getElementById('catalogStageView');
+                    if (stage && !stage.classList.contains('hidden')) renderSpatialCatalog();
+                    isFetchingFromDb = false;
+                    return;
+                }
+            }
+
+            const url = window.SUPABASE_URL || (window.CONFIG && window.CONFIG.SUPABASE_URL);
+            const key = window.SUPABASE_ANON_KEY || window.SUPABASE_KEY || (window.CONFIG && window.CONFIG.SUPABASE_ANON_KEY);
+            if (url && key) {
+                const res = await fetch(`${url}/rest/v1/products?select=*&order=id.asc`, {
+                    headers: {
+                        apikey: key,
+                        Authorization: `Bearer ${key}`
+                    }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data) && data.length) {
+                        cachedSupabaseItems = data;
+                        const stage = document.getElementById('catalogStageView');
+                        if (stage && !stage.classList.contains('hidden')) renderSpatialCatalog();
+                    }
+                }
+            }
+        } catch (err) {
+            console.warn('Supabase fallback fetch xatosi:', err);
+        } finally {
+            isFetchingFromDb = false;
+        }
     }
 
     function getAllItemsByCategory(catKey) {
@@ -69,8 +129,19 @@
         let items = Array.isArray(map[catKey]) && map[catKey].length ? map[catKey] : [];
 
         if (!items.length) {
-            const unified = window.allProducts || window.catalogProducts || window.productsData || [];
-            items = unified.filter(p => normalizeCatKey(p.category || p.section || p.type) === catKey);
+            const unified = (window.allProducts && window.allProducts.length ? window.allProducts : null)
+                || (window.catalogProducts && window.catalogProducts.length ? window.catalogProducts : null)
+                || (window.productsData && window.productsData.length ? window.productsData : null)
+                || cachedSupabaseItems;
+
+            items = unified.filter(p => {
+                const detected = normalizeCatKey(p.category || p.section || p.type || p.group);
+                return detected === catKey || (!detected && catKey === 'fertilizers');
+            });
+        }
+
+        if (!items.length && !cachedSupabaseItems.length) {
+            ensureSupabaseProductsLoaded();
         }
         return items;
     }
@@ -152,9 +223,10 @@
     function getOrCreateStage() {
         let stage = document.getElementById('catalogStageView');
         if (!stage) {
-            stage = document.createElement('main');
+            stage = document.createElement('section');
             stage.id = 'catalogStageView';
-            document.body.appendChild(stage);
+            const mainEl = document.querySelector('main') || document.body;
+            mainEl.appendChild(stage);
         }
         return stage;
     }
@@ -275,9 +347,9 @@
     function openSpatialView(catKey, productId) {
         const home = document.getElementById('homeStageView');
         const stage = getOrCreateStage();
-        if (home) home.classList.add('hidden');
-        stage.classList.remove('hidden');
-        stage.style.display = 'block';
+
+        setPanelVisibility(home, false);
+        setPanelVisibility(stage, true);
 
         if (catKey && CAT_META[catKey]) spatialCurrentCat = catKey;
         if (productId !== undefined && productId !== null) spatialSelectedId = productId;
@@ -289,14 +361,10 @@
     window.closeSpatialCatalogToHome = function () {
         const home = document.getElementById('homeStageView');
         const stage = document.getElementById('catalogStageView');
-        if (stage) {
-            stage.classList.add('hidden');
-            stage.style.display = 'none';
-        }
-        if (home) {
-            home.classList.remove('hidden');
-            home.style.display = 'block';
-        }
+
+        setPanelVisibility(stage, false);
+        setPanelVisibility(home, true);
+
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -349,18 +417,26 @@
             return matchGrp && matchQuery;
         });
 
-        document.getElementById('spatialListHeading').textContent = `← ${CAT_META[spatialCurrentCat]?.label || 'Katalog'}`;
-        document.getElementById('spatialListCount').textContent = `${filtered.length} ta`;
+        const listHeading = document.getElementById('spatialListHeading');
+        const listCount = document.getElementById('spatialListCount');
+        if (listHeading) listHeading.textContent = `← ${CAT_META[spatialCurrentCat]?.label || 'Katalog'}`;
+        if (listCount) listCount.textContent = `${filtered.length} ta`;
 
         if (!filtered.length) {
-            document.getElementById('spatialLeftList').innerHTML = `<p class="text-xs text-slate-500 font-bold py-8 text-center">Mahsulotlar yuklanmoqda yoki topilmadi...</p>`;
-            document.getElementById('spatialCenterStage').innerHTML = `
-                <div class="m-auto text-center space-y-3 py-12">
-                    <i class="fa-solid fa-box-open text-4xl text-[#FF6400]/60"></i>
-                    <h3 class="text-base font-black text-[#431407]">Ushbu bo‘limda hozircha mos mahsulot topilmadi</h3>
-                    <button type="button" onclick="window.setSpatialCategory('${spatialCurrentCat}')" class="spring-btn px-4 py-2 rounded-full bg-[#FF6400] text-white text-xs font-extrabold">Yangilash</button>
-                </div>
-            `;
+            const leftEl = document.getElementById('spatialLeftList');
+            const centerEl = document.getElementById('spatialCenterStage');
+            if (leftEl) {
+                leftEl.innerHTML = `<p class="text-xs text-slate-500 font-bold py-8 text-center">Mahsulotlar yuklanmoqda yoki topilmadi...</p>`;
+            }
+            if (centerEl) {
+                centerEl.innerHTML = `
+                    <div class="m-auto text-center space-y-3 py-12">
+                        <i class="fa-solid fa-box-open text-4xl text-[#FF6400]/60"></i>
+                        <h3 class="text-base font-black text-[#431407]">Ushbu bo‘limda hozircha mos mahsulot topilmadi</h3>
+                        <button type="button" onclick="window.setSpatialCategory('${spatialCurrentCat}')" class="spring-btn px-4 py-2 rounded-full bg-[#FF6400] text-white text-xs font-extrabold">Yangilash</button>
+                    </div>
+                `;
+            }
             return;
         }
 
@@ -369,29 +445,33 @@
 
         // 1. CHAP USTUN RO'YXATI (Narxlari bilan)
         const leftList = document.getElementById('spatialLeftList');
-        leftList.innerHTML = filtered.map(item => {
-            const isSel = String(item.id) === String(selectedItem.id);
-            const img = pickField(item, ['image', 'img', 'image_url', 'photo'], FALLBACK_IMG);
-            const pName = pickField(item, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
-            const numPrice = extractNumericPrice(item);
-            const priceTxt = numPrice > 0 ? `${numPrice.toLocaleString('uz-UZ')} so‘m` : 'Kelishiladi';
-            const subTxt = pickField(item, ['group', 'subcategory', 'unit', 'unit_uz'], CAT_META[spatialCurrentCat]?.label || '');
-            return `
-                <button type="button" onclick="window.selectSpatialProduct('${String(item.id).replace(/'/g, "\\'")}')"
-                        class="spatial-list-item ${isSel ? 'is-selected' : ''}">
-                    <img src="${img}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${pName}"
-                         class="w-12 h-12 rounded-xl object-cover bg-white border border-[#EADCC5]/70 shrink-0">
-                    <div class="min-w-0 flex-1">
-                        <p class="text-xs font-black text-[#431407] truncate">${pName}</p>
-                        <p class="text-[10px] font-semibold text-slate-500 truncate">${subTxt}</p>
-                    </div>
-                    <span class="text-[11px] font-extrabold text-[#FF6400] shrink-0">${priceTxt}</span>
-                </button>
-            `;
-        }).join('');
+        if (leftList) {
+            leftList.innerHTML = filtered.map(item => {
+                const isSel = String(item.id) === String(selectedItem.id);
+                const img = pickField(item, ['image', 'img', 'image_url', 'photo'], FALLBACK_IMG);
+                const pName = pickField(item, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
+                const numPrice = extractNumericPrice(item);
+                const priceTxt = numPrice > 0 ? `${numPrice.toLocaleString('uz-UZ')} so‘m` : 'Kelishiladi';
+                const subTxt = pickField(item, ['group', 'subcategory', 'unit', 'unit_uz'], CAT_META[spatialCurrentCat]?.label || '');
+                return `
+                    <button type="button" onclick="window.selectSpatialProduct('${String(item.id).replace(/'/g, "\\'")}')"
+                            class="spatial-list-item ${isSel ? 'is-selected' : ''}">
+                        <img src="${img}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${pName}"
+                             class="w-12 h-12 rounded-xl object-cover bg-white border border-[#EADCC5]/70 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-black text-[#431407] truncate">${pName}</p>
+                            <p class="text-[10px] font-semibold text-slate-500 truncate">${subTxt}</p>
+                        </div>
+                        <span class="text-[11px] font-extrabold text-[#FF6400] shrink-0">${priceTxt}</span>
+                    </button>
+                `;
+            }).join('');
+        }
 
         // 2. MARKAZIY OYNA: CHAPDA MA'LUMOTLAR, O'NGDA YIRIK 3D RASM
         const centerStage = document.getElementById('spatialCenterStage');
+        if (!centerStage) return;
+
         const mainName = pickField(selectedItem, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
         const mainImg = pickField(selectedItem, ['image', 'img', 'image_url', 'photo'], FALLBACK_IMG);
         const mainNumPrice = extractNumericPrice(selectedItem);
@@ -594,17 +674,24 @@
         }
     };
 
-   function hookAllCatalogEntryPoints() {
+    function syncVisibleStageState() {
         const home = document.getElementById('homeStageView');
         const stage = document.getElementById('catalogStageView');
 
-        // Agar hech biri ko'rinmayotgan bo'lsa, homeStageView ni majburan ochish
-        const homeVisible = home && !home.classList.contains('hidden') && home.style.display !== 'none';
-        const stageVisible = stage && !stage.classList.contains('hidden') && stage.style.display !== 'none';
-        if (!homeVisible && !stageVisible && home) {
-            home.classList.remove('hidden');
-            home.style.display = 'block';
+        const stageIsActive = stage && !stage.classList.contains('hidden') && stage.style.display !== 'none';
+        if (stageIsActive) {
+            setPanelVisibility(stage, true);
+            setPanelVisibility(home, false);
+            renderSpatialCatalog();
+        } else if (home) {
+            setPanelVisibility(home, true);
+            if (stage) setPanelVisibility(stage, false);
         }
+    }
+
+    function hookAllCatalogEntryPoints() {
+        syncVisibleStageState();
+        ensureSupabaseProductsLoaded();
 
         const origSwitchMain = window.switchMainView;
         window.switchMainView = function (view) {
@@ -634,10 +721,6 @@
                 }
             };
         });
-
-        if (stage && !stage.classList.contains('hidden')) {
-            renderSpatialCatalog();
-        }
     }
 
     if (document.readyState === 'loading') {
@@ -645,8 +728,10 @@
     } else {
         hookAllCatalogEntryPoints();
     }
+
     window.addEventListener('load', () => {
         hookAllCatalogEntryPoints();
-        setTimeout(hookAllCatalogEntryPoints, 500);
+        setTimeout(syncVisibleStageState, 400);
+        setTimeout(syncVisibleStageState, 1200);
     });
 })();
