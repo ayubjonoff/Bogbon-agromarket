@@ -1,8 +1,6 @@
 // api/diagnose.js
 import { AGRONOMIC_KB, getRelevantKnowledgeBase } from './knowledge-base.js';
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 function getWordRoots(text) {
   return String(text || '')
     .toLowerCase()
@@ -34,7 +32,6 @@ function findBestMatchInKB(searchText, kbItems) {
     const itemCrop = normalize(item.ekin);
     const itemSymptoms = normalize(item.belgilar);
     const itemCause = normalize(item.sabab);
-    const itemDesc = normalize(item.tavsif);
 
     if (itemName && q.includes(itemName)) score += 10;
 
@@ -46,7 +43,7 @@ function findBestMatchInKB(searchText, kbItems) {
     for (const root of roots) {
       if (itemName.includes(root)) score += 4;
       if (itemSymptoms.includes(root)) score += 2;
-      if (itemCause.includes(root) || itemDesc.includes(root)) score += 1;
+      if (itemCause.includes(root)) score += 1;
     }
 
     if (score > bestScore) {
@@ -58,102 +55,107 @@ function findBestMatchInKB(searchText, kbItems) {
   return bestScore >= 3 ? bestItem : null;
 }
 
-// 1. Asosiy AI: Google Gemini
-async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64) {
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 1. Asosiy AI: Google Gemini (maksimum 3.5 soniya)
+async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors) {
   if (!apiKey) return null;
-  const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
+    const response = await fetchWithTimeout(
+      url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: mimeType, data: cleanBase64 } },
+              ],
+            },
+          ],
+          generationConfig: { temperature: 0.2 },
+        }),
+      },
+      3500
+    );
 
-  for (const model of models) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: promptText },
-                  { inline_data: { mime_type: mimeType, data: cleanBase64 } },
-                ],
-              },
-            ],
-            generationConfig: { temperature: 0.2 },
-          }),
-        });
+    const data = await response.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
 
-        const data = await response.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-        if (response.ok && rawText) {
-          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-          if (jsonMatch) {
-            return { parsed: JSON.parse(jsonMatch[0]), provider: 'Gemini AI' };
-          }
-          break;
-        }
-
-        const msg = data?.error?.message || '';
-        if ((response.status === 503 || msg.toLowerCase().includes('high demand')) && attempt === 1) {
-          await sleep(500);
-          continue;
-        }
-        break;
-      } catch (e) {
-        break;
+    if (response.ok && rawText) {
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        return { parsed: JSON.parse(jsonMatch[0]), provider: 'Gemini AI' };
       }
+    } else {
+      errors.push(`Gemini: ${data?.error?.message || `HTTP ${response.status}`}`);
     }
+  } catch (e) {
+    errors.push(`Gemini: ${e.name === 'AbortError' ? 'Vaqt tugadi (3.5s)' : e.message}`);
   }
   return null;
 }
 
-// 2. Zaxira AI: Anthropic Claude (bepul sinov va tejamkor Haiku/Sonnet modellari)
-async function tryClaudeVision(apiKey, promptText, mimeType, cleanBase64) {
-  if (!apiKey) return null;
-  const models = [
-    'claude-haiku-4-5-20251001',
-    'claude-sonnet-4-6',
-    'claude-3-5-haiku-20241022',
-    'claude-3-5-sonnet-20241022',
-  ];
+// 2. Zaxira AI: Anthropic Claude (maksimum 4.5 soniya)
+async function tryClaudeVision(apiKey, promptText, mimeType, cleanBase64, errors) {
+  if (!apiKey) {
+    errors.push('Claude: Vercelda ANTHROPIC_API_KEY topilmadi');
+    return null;
+  }
+
+  const models = ['claude-haiku-4-5-20251001', 'claude-3-haiku-20240307'];
   const validClaudeMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
   const claudeMime = validClaudeMimes.includes(mimeType) ? mimeType : 'image/jpeg';
 
   for (const model of models) {
     try {
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1500,
-          temperature: 0.2,
-          messages: [
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'image',
-                  source: {
-                    type: 'base64',
-                    media_type: claudeMime,
-                    data: cleanBase64,
+      const response = await fetchWithTimeout(
+        'https://api.anthropic.com/v1/messages',
+        {
+          method: 'POST',
+          headers: {
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 1000,
+            temperature: 0.2,
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  {
+                    type: 'image',
+                    source: {
+                      type: 'base64',
+                      media_type: claudeMime,
+                      data: cleanBase64,
+                    },
                   },
-                },
-                {
-                  type: 'text',
-                  text: promptText,
-                },
-              ],
-            },
-          ],
-        }),
-      });
+                  {
+                    type: 'text',
+                    text: promptText,
+                  },
+                ],
+              },
+            ],
+          }),
+        },
+        4500
+      );
 
       const data = await response.json();
       const rawText = data?.content?.[0]?.text;
@@ -163,9 +165,12 @@ async function tryClaudeVision(apiKey, promptText, mimeType, cleanBase64) {
         if (jsonMatch) {
           return { parsed: JSON.parse(jsonMatch[0]), provider: 'Claude AI' };
         }
+      } else {
+        errors.push(`${model}: ${data?.error?.message || `HTTP ${response.status}`}`);
       }
     } catch (e) {
-      // Keyingi Claude modeliga o'tish
+      errors.push(`${model}: ${e.name === 'AbortError' ? 'Vaqt tugadi (4.5s)' : e.message}`);
+      break;
     }
   }
   return null;
@@ -177,6 +182,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    const body = req.body || {};
     const {
       imageBase64,
       mimeType = 'image/jpeg',
@@ -184,7 +190,7 @@ export default async function handler(req, res) {
       clientName = '',
       clientPhone = '',
       catalogItems = [],
-    } = req.body;
+    } = body;
 
     const cleanName = String(clientName || '').trim();
     const cleanPhone = String(clientPhone || '').trim();
@@ -214,37 +220,36 @@ export default async function handler(req, res) {
     const relevantKB = getRelevantKnowledgeBase(notes);
     const directKbMatch = findBestMatchInKB(notes, relevantKB.length ? relevantKB : AGRONOMIC_KB);
 
+    // Tez ishlashi uchun bazani ixcham ko'rinishda beramiz
     const kbCompactList = AGRONOMIC_KB.map(
-      (item) => `#${item.id}\vert{}${item.ekin}|${item.nomi}\vert{}${item.belgilar}`
+      (item) => `#${item.id}|${item.ekin}|${item.nomi}`
     ).join('\n');
 
     let storeProductsList = '';
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       storeProductsList = catalogItems
-        .slice(0, 80)
+        .slice(0, 50)
         .map((p) => `• "${p.name}" (${p.group || 'Agropreparat'})`)
         .join('\n');
     }
 
-    const promptText = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni tahlil qil (mijoz izohi: "${notes || 'Yo‘q'}").
+    const promptText = `Sen "Bog'bon Agromarket" (Jomboy) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni tahlil qil (izoh: "${notes || 'Yo‘q'}").
 
 VAZIFA:
-1. O‘simlikni aniqla va "crop" maydoniga **O‘zbekcha va Lotincha ilmiy nomi** bilan yoz (masalan: "Pomidor (Solanum lycopersicum)", "Olxo‘ri (Prunus domestica)").
-2. Rasmda ko‘ringan klinik belgilarni o‘zing aniqlab "visual_symptoms" maydoniga yoz.
-3. Quyidagi 199 talik bazadagi muammolardan mosini tekshir:
-   - Agar muammo bazadagi yozuvga tegishli bo‘lsa, "matched_kb_id" ga o‘sha ID raqamini yoz.
-   - Agar muammo bazada yo‘q bo‘lsa (boshqa ekin, sug‘orish jihozi yoki yangi holat), "matched_kb_id" ni null qil va o‘zing mustaqil diagnostika qil.
-4. "products" massivida FAQAT quyidagi ombor ro‘yxatidan mos preparatni tanla.
+1. "crop" maydoniga o‘simlik nomini **O‘zbekcha va Lotincha** yoz (masalan: "Pomidor (Solanum lycopersicum)").
+2. "visual_symptoms" maydoniga rasmda ko‘ringan klinik belgilarni yoz.
+3. Quyidagi 199 talik bazada mos muammo bo‘lsa "matched_kb_id" ga ID raqamini yoz, bazada yo‘q bo‘lsa null yozib o‘zing diagnostika qil.
+4. "products" massivida FAQAT quyidagi ombor ro‘yxatidan mos preparat tanla.
 
-Hech qanday kirish so‘zisiz, FAQAT sof JSON obyekt qaytar:
+FAQAT sof JSON qaytar:
 {
   "matched_kb_id": 12,
   "confidence": "Yuqori",
-  "crop": "O'simlik nomi o'zbekcha (Lotincha ilmiy nomi)",
-  "visual_symptoms": "Rasmda ko'ringan klinik belgilar",
-  "problem": "Kasallik, zararkunanda yoki holat nomi",
+  "crop": "O'simlik nomi o'zbekcha (Lotincha nomi)",
+  "visual_symptoms": "Rasmda ko'ringan belgilar",
+  "problem": "Kasallik yoki muammo nomi",
   "causes": "Sabablari va belgilari (**muhim joylari qalin**)",
-  "treatment": "Oldini olish va davolash rejasi (**muhim qadamlar qalin**)",
+  "treatment": "Oldini olish va davolash (**muhim qadamlar qalin**)",
   "products": [
     {
       "name": "Ro'yxatdagi aniq mahsulot nomi",
@@ -256,10 +261,10 @@ Hech qanday kirish so‘zisiz, FAQAT sof JSON obyekt qaytar:
   ]
 }
 
-AGRO-BAZA (199 TA MUAMMO):
+BAZA (199 TA MUAMMO):
 ${kbCompactList}
 
-OMBOR MAHSULOTLARI:
+OMBOR:
 ${storeProductsList || 'Bo‘sh'}`;
 
     let detectedMime = mimeType;
@@ -274,10 +279,10 @@ ${storeProductsList || 'Bo‘sh'}`;
       }
     }
 
-    // Avval Gemini, ishlamasa Claude ishga tushadi
-    let aiResponse = await tryGeminiVision(GEMINI_API_KEY, promptText, detectedMime, cleanBase64);
+    const errors = [];
+    let aiResponse = await tryGeminiVision(GEMINI_API_KEY, promptText, detectedMime, cleanBase64, errors);
     if (!aiResponse) {
-      aiResponse = await tryClaudeVision(ANTHROPIC_API_KEY, promptText, detectedMime, cleanBase64);
+      aiResponse = await tryClaudeVision(ANTHROPIC_API_KEY, promptText, detectedMime, cleanBase64, errors);
     }
 
     let parsedResult = aiResponse ? aiResponse.parsed : null;
@@ -287,40 +292,50 @@ ${storeProductsList || 'Bo‘sh'}`;
       if (parsedResult.matched_kb_id) {
         const kbItem = AGRONOMIC_KB.find((x) => Number(x.id) === Number(parsedResult.matched_kb_id));
         if (kbItem) {
-          parsedResult.source = `Bog‘bon 199+ Agro-Baza (#${kbItem.id}) •${activeProvider}`;
+          parsedResult.source = `Bog‘bon 199+ Agro-Baza (#${kbItem.id}) • ${activeProvider}`;
           parsedResult.causes =
             `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms || kbItem.belgilar}\n` +
-            `**Qo‘zg‘atuvchi:** *${kbItem.sabab}*\n` + `**Tavsif:** ${kbItem.tavsif}`;
+            `**Qo‘zg‘atuvchi:** *${kbItem.sabab}*\n` +
+            `**Tavsif:** ${kbItem.tavsif}`;
           parsedResult.treatment =
             `**Oldini olish:** ${kbItem.oldini_olish}\n` +
             `**Kurash choralari:** ${kbItem.kurash}` +
-            (kbItem.izoh ? `\n**Eslatma:** ${kbItem.izoh}` : ''); } else { parsedResult.source = `${activeProvider} Mustaqil Tahlil`;
+            (kbItem.izoh ? `\n**Eslatma:** ${kbItem.izoh}` : '');
+        } else {
+          parsedResult.source = `${activeProvider} Mustaqil Tahlil`;
         }
       } else {
         parsedResult.source = `${activeProvider} Mustaqil Tahlil`;
         if (parsedResult.visual_symptoms) {
-          parsedResult.causes = `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms}\n${parsedResult.causes \vert{}\vert{} ''}`; } } }  // Ikkala AI ham ishlamasa — ichki 199 talik bazadan matn bo'yicha javob qaytarish if (!parsedResult) { if (directKbMatch) { parsedResult = { source: `Bog‘bon 199+ Agro-Baza (#${directKbMatch.id})`,
+          parsedResult.causes = `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms}\n${parsedResult.causes || ''}`;
+        }
+      }
+    }
+
+    if (!parsedResult) {
+      if (directKbMatch) {
+        parsedResult = {
+          source: `Bog‘bon 199+ Agro-Baza (#${directKbMatch.id})`,
           confidence: 'Baza protokoli',
           crop: directKbMatch.ekin,
           problem: `${directKbMatch.nomi} (${directKbMatch.turi})`,
           causes:
-            `**Qo‘zg‘atuvchi / Sabab:** *${directKbMatch.sabab}*\n` + `**Tavsif:** ${directKbMatch.tavsif}\n` +
+            `**Qo‘zg‘atuvchi / Sabab:** *${directKbMatch.sabab}*\n` +
+            `**Tavsif:** ${directKbMatch.tavsif}\n` +
             `**Klinik belgilari:** ${directKbMatch.belgilar}`,
           treatment:
             `**Oldini olish:** ${directKbMatch.oldini_olish}\n` +
-            `**Kurash choralari:** ${directKbMatch.kurash}` + (directKbMatch.izoh ? `\n**Eslatma:** ${directKbMatch.izoh}` : ''),
+            `**Kurash choralari:** ${directKbMatch.kurash}`,
           products: [],
         };
       } else {
         parsedResult = {
           source: 'Bog‘bon 199+ Agro-Baza + Agronom',
-          confidence: 'Izoh kutilmoqda',
-          crop: notes ? notes.slice(0, 40) : 'Ekin nomi yozilmagan',
+          confidence: 'Dastlabki ko‘rik',
+          crop: notes ? notes.slice(0, 40) : 'Aniqlanmoqda',
           problem: 'Rasmingiz Agronom Javlon Kamolovga yuborildi',
-          causes:
-            'AI tahlil serverlarida vaqtinchalik yuklama kuzatildi va matn bo‘yicha bazada mos yozuv topilmadi. Yuqoriga **ekin nomi va belgini** yozib qayta bosing.',
-          treatment:
-            'Bosh agronom bilan bog‘lanish: **+998 93 889 88 08**.',
+          causes: `**Texnik holat:** ${errors.join(' | ') || 'Server band'}`,
+          treatment: 'Ekin nomi va belgilarni yozib qayta bosing yoki agronomga bog‘laning (**+998 93 889 88 08**).',
           products: [],
         };
       }
@@ -340,13 +355,25 @@ ${storeProductsList || 'Bo‘sh'}`;
         const shortCaption =
           `🔬 <b>AI Rasm Diagnostika</b>\n` +
           `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)} (${escapeHtml(cleanPhone)})\n` +
-          `📚 <b>Manba:</b> ${escapeHtml(parsedResult.source)}\n` + `🌿 <b>O'simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
-          `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}`;  const imgBuffer = Buffer.from(cleanBase64, 'base64'); const imgBlob = new Blob([imgBuffer], { type: detectedMime }); const formData = new FormData(); formData.append('chat_id', ADMIN_ID); formData.append('photo', imgBlob, 'plant-scan.jpg'); formData.append('caption', shortCaption.slice(0, 1000)); formData.append('parse_mode', 'HTML');  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
-          method: 'POST',
-          body: formData,
-        });
+          `📚 <b>Manba:</b> ${escapeHtml(parsedResult.source)}\n` +
+          `🌿 <b>O'simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
+          `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}`;
+
+        const imgBuffer = Buffer.from(cleanBase64, 'base64');
+        const imgBlob = new Blob([imgBuffer], { type: detectedMime });
+        const formData = new FormData();
+        formData.append('chat_id', ADMIN_ID);
+        formData.append('photo', imgBlob, 'plant-scan.jpg');
+        formData.append('caption', shortCaption.slice(0, 1000));
+        formData.append('parse_mode', 'HTML');
+
+        await fetchWithTimeout(
+          `https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`,
+          { method: 'POST', body: formData },
+          1500
+        );
       } catch (tgErr) {
-        console.error('Telegram xatosi:', tgErr);
+        // Telegram kechiksa ham asosiy javobni ushlab turmaydi
       }
     }
 
@@ -360,7 +387,15 @@ ${storeProductsList || 'Bo‘sh'}`;
       products: productsArr,
     });
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    return res.status(200).json({
+      source: 'Bog‘bon Tizim Xabarnomasi',
+      confidence: 'Tekshiruv',
+      crop: 'Aniqlanmoqda',
+      problem: 'Serverda ichki xatolik yuz berdi',
+      causes: `**Xato tafsiloti:** ${error.message}`,
+      treatment: 'Agronom bilan bog‘laning: **+998 93 889 88 08**.',
+      products: [],
+    });
   }
 }
 
