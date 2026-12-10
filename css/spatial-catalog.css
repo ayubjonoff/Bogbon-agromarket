@@ -1,5 +1,7 @@
-/* Yashirinib qolgan asosiy bloklarni tiklash */
+/* Yashirinib qolgan asosiy bloklarni majburan ko'rsatish */
+#homeStageView.is-visible,
 #homeStageView:not(.hidden),
+#catalogStageView.is-visible,
 #catalogStageView:not(.hidden) {
     display: block !important;
 }
