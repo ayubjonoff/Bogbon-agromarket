@@ -458,3 +458,115 @@ function checkoutTelegram() {
 }
 function openCartModal() { renderCartDrawer(); document.getElementById('cartModal').classList.remove('hidden'); }
 function closeCartModal() { document.getElementById('cartModal').classList.add('hidden'); }
+/* ==========================================================================
+   BOG'BON AGROMARKET — AQLLI QIDIRUV (KASALLIK, EKIN, KIRILL/LOTIN)
+   ========================================================================== */
+
+function normalizeSearchQuery(str) {
+    if (!str) return '';
+    const cyrToLat = {
+        'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'j','з':'z',
+        'и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r',
+        'с':'s','т':'t','у':'u','ф':'f','х':'x','ц':'ts','ч':'ch','ш':'sh','щ':'sh',
+        'ъ':'','ы':'i','ь':'','э':'e','ю':'yu','я':'ya','ў':'o','қ':'q','ғ':'g','ҳ':'h'
+    };
+    return String(str)
+        .toLowerCase()
+        .replace(/[‘’`']/g, '')
+        .split('')
+        .map(ch => cyrToLat[ch] || ch)
+        .join('')
+        .trim();
+}
+
+// Kasallik va muammolar lug'ati (fermer muammoni yozsa, mos guruh/moddalarni topadi)
+const AGRO_PROBLEM_SYNONYMS = {
+    'zang': ['fungitsid', 'tebukonazol', 'propikonazol', 'azoksistrobin', 'triadimefon', 'granat', 'bugdoy'],
+    'un shudring': ['fungitsid', 'oltingugurt', 'sera', 'topaz', 'tebukonazol', 'difenokonazol'],
+    'shira': ['insektitsid', 'imidakloprid', 'asetamiprid', 'tiametoksam', 'lambda', 'karate', 'konfidor'],
+    'oqqanot': ['insektitsid', 'asetamiprid', 'piriproksifen', 'spiromesifen', 'tiametoksam', 'teppeki'],
+    'kana': ['akaritsid', 'abamektin', 'vertimek', 'propargit', 'oltingugurt', 'gexsitiazoks'],
+    'qurt': ['insektitsid', 'emamektin', 'benzoat', 'indoksakarb', 'xlorpirifos', 'prokleym'],
+    'begona ot': ['gerbitsid', 'glifosat', '2,4-d', 'tribenuron', 'granstar', 'uragan'],
+    'ildiz': ['fosfor', 'ammofos', 'map', 'monokaliy', 'gumat', 'izabion', 'aminomass', 'radifarm'],
+    'sargayish': ['azot', 'karbamid', 'selitra', 'temir', 'xelat', 'magniy', 'mikroelement'],
+    'meva': ['kaliy', 'kalsiy', 'bor', 'sulfat', 'monokaliy', 'star extra']
+};
+
+window.smartMatchProduct = function(product, rawQuery) {
+    const q = normalizeSearchQuery(rawQuery);
+    if (!q) return true;
+
+    const haystack = normalizeSearchQuery([
+        product.name,
+        product.category,
+        product.sub_category,
+        product.active_ingredient,
+        product.description,
+        product.crops,
+        product.usage,
+        product.manufacturer
+    ].filter(Boolean).join(' '));
+
+    if (haystack.includes(q)) return true;
+
+    // Sinonim va kasalliklar bo'yicha tekshirish
+    for (const [problemKey, relatedTerms] of Object.entries(AGRO_PROBLEM_SYNONYMS)) {
+        if (q.includes(problemKey) || problemKey.includes(q)) {
+            if (relatedTerms.some(term => haystack.includes(term))) {
+                return true;
+            }
+        }
+    }
+
+    // Bir nechta so'z yozilgan bo'lsa (masalan: "bugdoy zang")
+    const words = q.split(/\s+/).filter(w => w.length > 2);
+    if (words.length > 1) {
+        return words.some(w => {
+            if (haystack.includes(w)) return true;
+            for (const [pKey, terms] of Object.entries(AGRO_PROBLEM_SYNONYMS)) {
+                if (w.includes(pKey) && terms.some(t => haystack.includes(t))) return true;
+            }
+            return false;
+        });
+    }
+
+    return false;
+};
+
+// Tezkor muammo teglarini qidiruv ostiga joylashtirish
+document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('catalogSearchInput');
+    if (!searchInput || document.getElementById('quickProblemTags')) return;
+
+    const tagsWrapper = document.createElement('div');
+    tagsWrapper.id = 'quickProblemTags';
+    tagsWrapper.className = 'flex items-center gap-1.5 flex-wrap pt-1';
+
+    const quickTags = [
+        { label: '🌾 Elita bug‘doy', query: 'Timiryazevka' },
+        { label: '🦠 Zang va un-shudring', query: 'zang' },
+        { label: '🐛 Shira va oqqanot', query: 'shira' },
+        { label: '🕷 O‘rgimchakkana', query: 'kana' },
+        { label: '🌱 Ildiz rivoji (NPK)', query: 'ildiz' },
+        { label: '💧 Layflat va lenta', query: 'lenta' }
+    ];
+
+    tagsWrapper.innerHTML = `<span class="text-[11px] font-bold text-slate-400 mr-1">Tezkor tanlov:</span>` +
+        quickTags.map(t => `
+            <button type="button" onclick="applyQuickSearchTag('${t.query}')"
+                class="px-2.5 py-1 rounded-full bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white border border-[#FDBA74]/70 text-[11px] font-bold transition">
+                ${t.label}
+            </button>
+        `).join('');
+
+    searchInput.closest('.grid')?.insertAdjacentElement('afterend', tagsWrapper);
+});
+
+window.applyQuickSearchTag = function(query) {
+    const searchInput = document.getElementById('catalogSearchInput');
+    if (!searchInput) return;
+    searchInput.value = query;
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    searchInput.dispatchEvent(new Event('keyup', { bubbles: true }));
+};
