@@ -136,12 +136,23 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14) !important;
 }
 
-/* Shaffof panel ichidagi matnlar aniq o'qilishi uchun */
+/* Tepa panelning shakliga tegmasdan, faqat ichidagi yozuv va ikona ranglarini ko'rinadigan qilish */
 #mainHeader a,
-#mainHeader button:not(.bg-\[\#FF6400\]):not(.bg-sky-500):not(.bg-blue-500):not(.bg-\[\#431407\]) {
-    color: #ffffff !important;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-    font-size: 14px !important;
+#mainHeader span:not(#cartCountBadge),
+#mainHeader button:not(.bg-\[\#FF6400\]):not(.bg-sky-500):not(.bg-blue-500):not(.bg-\[\#431407\]):not(.text-white) {
+    color: #431407 !important;
+    text-shadow: none !important;
+}
+
+#mainHeader a i,
+#mainHeader button:not(.bg-\[\#FF6400\]):not(.bg-sky-500):not(.bg-blue-500):not(.bg-\[\#431407\]):not(.text-white) i {
+    color: #FF6400 !important;
+}
+
+#mainHeader a:hover,
+#mainHeader button:not(.bg-\[\#FF6400\]):not(.bg-sky-500):not(.bg-blue-500):not(.bg-\[\#431407\]):not(.text-white):hover {
+    color: #FF6400 !important;
+}
 }
 
 /* 2. Bosh sahifa rasmini 100% masshtabda to'liq ekranga yoyish */
