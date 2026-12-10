@@ -1,27 +1,21 @@
 // api/agro-chat.js
-let cachedWorkingModel = null;
+import { getRelevantKnowledgeBase } from './knowledge-base.js';
 
 export default async function handler(req, res) {
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Faqat POST so‘rov qabul qilinadi' });
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    let body = req.body || {};
-    if (typeof body === 'string') {
-      try {
-        body = JSON.parse(body);
-      } catch (e) {
-        body = {};
-      }
-    }
+    const body = req.body || {};
+    const userMessage = String(body.message || body.prompt || body.text || '').trim();
+    const clientName = String(body.clientName || 'Mijoz').trim();
+    const clientPhone = String(body.clientPhone || '').trim();
+    const history = Array.isArray(body.history) ? body.history : [];
+    const catalogItems = Array.isArray(body.catalogItems) ? body.catalogItems : [];
 
-    const { message, history = [], userInfo = 'Veb-sayt mijozi' } = body;
-
-    if (!message || !String(message).trim()) {
-      return res.status(400).json({ error: 'Xabar bo‘sh bo‘lishi mumkin emas' });
+    if (!userMessage) {
+      return res.status(400).json({ error: 'Savol matni bo‘sh' });
     }
 
     const GEMINI_API_KEY =
@@ -30,112 +24,105 @@ export default async function handler(req, res) {
       process.env.GEMINI_KEY;
 
     if (!GEMINI_API_KEY) {
-      return res.status(200).json({
-        reply: 'Vercel Environment Variables bo‘limida GEMINI_API_KEY topilmadi.',
-      });
+      return res.status(500).json({ error: 'GEMINI_API_KEY sozlanmagan' });
     }
 
-    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-    const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
+    const relevantKB = getRelevantKnowledgeBase(userMessage)
+      .slice(0, 25)
+      .map(
+        (item) =>
+          `• [${item.ekin}] ${item.nomi}: Sababi — ${item.sabab}. Belgilari — ${item.belgilar}. Kurash — ${item.kurash}`
+      )
+      .join('\n');
 
-    // 1. Suhbat tarixi
-    const contents = (Array.isArray(history) ? history : []).slice(-10).map((msg) => ({
-      role: msg.sender === 'user' ? 'user' : 'model',
-      parts: [{ text: String(msg.text || '') }],
-    }));
+    const storeProducts = catalogItems
+      .slice(0, 60)
+      .map((p) => `• ${p.name} (${p.group || 'Agropreparat'})`)
+      .join('\n');
 
-    contents.push({
-      role: 'user',
-      parts: [{ text: String(message).trim() }],
-    });
-
-    // 2. Tabiiy va aniq javob beruvchi System Prompt
-    const systemPrompt = `Sen "Bog'bon Agromarket" platformasining aqlli va samimiy AI yordamchisi (agronomi)san. Foydalanuvchi nima yozsa, xuddi jonli suhbatdagidek tabiiy, aniq va tushunarli javob ber.
+    const systemPrompt = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand; bog'lanish: +998 93 889 88 08) bosh agronomi Javlon Kamolovning sun'iy intellekt yordamchisisan. Mijoz ismi: ${clientName}.
 
 QOIDALAR:
-1. TABIIY SUHBAT: Foydalanuvchi "Salom" yoki qisqa gap yozsa, uzun ro'yxat va anketa chiqarma — shunchaki samimiy salomlashib, qanday yordam kerakligini 1 jumlada so'ra.
-2. ANIQ VA ISHONARLI JAVOB: Foydalanuvchi savol bersa, ortiqcha kirish so'zlarisiz to'g'ridan-to'g'ri o'sha savol bo'yicha eng to'g'ri, ilmiy asoslangan va amaliy javobni ber.
-3. TOZA FORMATLASH: "#" yoki "###" belgilarini ishlatma. Faqat eng kerakli 2-3 ta asosiy so'z yoki doza raqamlarini **qalin harflar** (**matn**) bilan ajrat, butun matnni qalin qilib tashlama.
-4. SOHA: Asosan qishloq xo'jaligi, dehqonchilik, bog'dorchilik, o'simliklarni himoya qilish, o'g'itlash va sug'orish bo'yicha yordam ber. Boshqa mavzuda savol bersa ham muloyimlik bilan qisqa javob berib, qishloq xo'jaligi bo'yicha savollari bo'lsa yordamga tayyor ekaningni ayt.
-5. Oxirida telefon raqam yozma (raqam saytda ko'rinib turadi).`;
+1. Agar mijoz shunchaki salom bersa ("salom", "assalomu alaykum") yoki hol-ahvol so‘rasa, samimiy salomlash va qaysi ekin yoki agro-muammo bo‘yicha yordam kerakligini qisqa so‘ra (ortiqcha kasallik ro‘yxati yozma).
+2. Agar mijoz ekin kasalligi, zararkunanda, o‘g‘itlash yoki sug‘orish haqida so‘rasa, quyidagi 199 talik bazaga asoslanib aniq, amaliy va ilmiy javob ber.
+3. Preparat tavsiya qilganda faqat "BOG'BON AGROMARKET OMBORI" ro‘yxatidagi bor mahsulotlarni ayt.
+4. Muhim atamalarni **qalin** qilib yoz.
 
-    // 3. Tezkor model tanlash
-    const candidateModels = cachedWorkingModel
-      ? [cachedWorkingModel]
-      : ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+BOG'BON 199 TALIK AGRO-BAZA:
+${relevantKB}
 
-    let aiReply = null;
+BOG'BON AGROMARKET OMBORI:
+${storeProducts || 'Katalog yuklanmagan'}`;
+
+    const chatContents = [];
+    for (const msg of history.slice(-6)) {
+      if (msg && msg.text) {
+        chatContents.push({
+          role: msg.role === 'model' || msg.sender === 'ai' ? 'model' : 'user',
+          parts: [{ text: String(msg.text) }],
+        });
+      }
+    }
+    chatContents.push({
+      role: 'user',
+      parts: [{ text: `${systemPrompt}\n\nMijoz xabari: ${userMessage}` }],
+    });
+
+    const models = ['gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+    let replyText = '';
     let lastError = '';
 
-    for (const model of candidateModels) {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+    for (const model of models) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: chatContents,
+            generationConfig: {
+              temperature: 0.4,
+            },
+          }),
+        });
 
-      const generationConfig = {
-        temperature: 0.5,
-        maxOutputTokens: 3000,
-      };
-      if (model.includes('2.5')) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
+        const data = await response.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
 
-      const geminiRes = await fetch(geminiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig,
-        }),
-      });
-
-      const geminiData = await geminiRes.json();
-      if (geminiRes.ok && geminiData?.candidates?.[0]?.content?.parts?.[0]?.text) {
-        aiReply = geminiData.candidates[0].content.parts[0].text.trim();
-        cachedWorkingModel = model;
-        break;
-      } else {
-        cachedWorkingModel = null;
-        lastError = geminiData?.error?.message || `HTTP ${geminiRes.status}`;
+        if (response.ok && text) {
+          replyText = text.trim();
+          break;
+        } else {
+          lastError = data?.error?.message || `HTTP ${response.status}`;
+        }
+      } catch (e) {
+        lastError = e.message;
       }
     }
 
-    if (!aiReply) {
+    if (!replyText) {
       return res.status(200).json({
-        reply: `Vaqtinchalik texnik uzilish (${lastError}). Qayta urinib ko'ring.`,
+        reply: `Vaqtinchalik texnik uzilish (${lastError}). Qayta urinib ko‘ring yoki agronomga bog‘laning: +998 93 889 88 08.`,
       });
     }
 
-    // 4. Telegram botga xabarnoma yuborish
-    if (BOT_TOKEN && ADMIN_ID) {
-      const formattedTgReply = escapeHtml(aiReply).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
-      const tgText =
-        `🌱 <b>AI Agronom Chat</b>\n\n` +
-        `👤 <b>Mijoz:</b> ${escapeHtml(userInfo)}\n` +
-        `❓ <b>Savol:</b> ${escapeHtml(message)}\n\n` +
-        `🤖 <b>Javob:</b>\n${formattedTgReply}`;
-
+    // Telegramga chat xabarnomasi (agar sozlangan bo'lsa)
+    const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+    const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
+    if (BOT_TOKEN && ADMIN_ID && userMessage.length > 6) {
       fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: ADMIN_ID,
-          text: tgText.slice(0, 4000),
+          text: `💬 <b>AI Agronom Chat</b>\n👤 ${clientName} (${clientPhone})\n❓ <b>Savol:</b> ${userMessage}\n🤖 <b>Javob:</b> ${replyText.slice(0, 800)}`,
           parse_mode: 'HTML',
         }),
       }).catch(() => {});
     }
 
-    return res.status(200).json({ reply: aiReply });
+    return res.status(200).json({ reply: replyText, answer: replyText });
   } catch (error) {
-    return res.status(200).json({
-      reply: `Server ichki xatosi: ${error.message}`,
-    });
+    return res.status(500).json({ error: error.message });
   }
-}
-
-function escapeHtml(text) {
-  return String(text || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
 }
