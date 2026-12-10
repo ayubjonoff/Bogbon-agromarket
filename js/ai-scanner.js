@@ -45,7 +45,7 @@ function collectBogbonCatalogItems() {
       if (!name) return;
       const group = item.subCategory || item.subcategory || item.group || item.category || defaultSection;
       const comp = item.composition || item.active_ingredient || '';
-      const desc = item.description || item.usage || '';
+      const desc = item.description || item.desc || item.usage || '';
       list.push({ name, group, comp, desc });
     });
   };
@@ -53,6 +53,7 @@ function collectBogbonCatalogItems() {
   if (typeof CHEMICALS_DATA !== 'undefined') addItems(CHEMICALS_DATA, 'Himoya vositalari');
   if (typeof FERTILIZERS_DATA !== 'undefined') addItems(FERTILIZERS_DATA, 'Mineral o‘g‘it');
   if (typeof SEEDS_DATA !== 'undefined') addItems(SEEDS_DATA, 'Urug‘lar');
+  if (typeof IRRIGATION_DATA !== 'undefined') addItems(IRRIGATION_DATA, 'Sug‘orish');
   if (typeof FLOWERS_DATA !== 'undefined') addItems(FLOWERS_DATA, 'Bog‘bon gullari');
   if (typeof AGROGOODS_DATA !== 'undefined') addItems(AGROGOODS_DATA, 'Q/X tovarlari');
 
@@ -63,11 +64,42 @@ async function analyzePlantAI() {
   const btn = document.getElementById('aiAnalyzeBtn');
   const output = document.getElementById('aiDiagnosisOutput');
   const notes = document.getElementById('aiUserNotes')?.value.trim() || '';
-  const clientName = document.getElementById('aiClientName')?.value.trim() || '';
-  const clientPhone = document.getElementById('aiClientPhone')?.value.trim() || '';
+  const nameInput = document.getElementById('aiClientName');
+  const phoneInput = document.getElementById('aiClientPhone');
+  const clientName = nameInput ? nameInput.value.trim() : '';
+  const clientPhone = phoneInput ? phoneInput.value.trim() : '';
 
+  // 1. Ismni majburiy tekshirish
+  if (!clientName || clientName.length < 2) {
+    if (typeof showToast === 'function') showToast('Iltimos, avval ismingizni kiriting!');
+    else alert('Iltimos, avval ismingizni kiriting!');
+    if (nameInput) {
+      nameInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-200');
+      nameInput.focus();
+    }
+    return;
+  } else if (nameInput) {
+    nameInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200');
+  }
+
+  // 2. Telefon raqamini majburiy tekshirish
+  const phoneDigits = clientPhone.replace(/[^0-9]/g, '');
+  if (!clientPhone || phoneDigits.length < 9) {
+    if (typeof showToast === 'function') showToast('Iltimos, telefon raqamingizni to‘liq kiriting!');
+    else alert('Iltimos, telefon raqamingizni to‘liq kiriting!');
+    if (phoneInput) {
+      phoneInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-200');
+      phoneInput.focus();
+    }
+    return;
+  } else if (phoneInput) {
+    phoneInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200');
+  }
+
+  // 3. Rasm yuklanganini tekshirish
   if (!uploadedLeafBase64) {
-    alert('Iltimos, avval o‘simlik rasmini yuklang!');
+    if (typeof showToast === 'function') showToast('Iltimos, avval o‘simlik rasmini yuklang!');
+    else alert('Iltimos, avval o‘simlik rasmini yuklang!');
     return;
   }
 
@@ -77,7 +109,7 @@ async function analyzePlantAI() {
   output.innerHTML = `
     <div class="flex items-center justify-center gap-2 py-6 text-slate-600 font-bold">
       <i class="fa-solid fa-microscope fa-bounce text-[#FF6400] text-lg"></i>
-      <span>AI Agronom rasmni va Bog‘bon omboridagi 314 ta mahsulotni tekshirmoqda...</span>
+      <span>AI Agronom rasmni va Bog‘bon omboridagi mahsulotlarni tekshirmoqda...</span>
     </div>
   `;
 
@@ -103,86 +135,81 @@ async function analyzePlantAI() {
       throw new Error(data.error || 'Server xatosi');
     }
 
-    const cropName = data.crop || 'Aniqlangan o‘simlik';
-    const problemTitle = data.problem || 'Agro-diagnostika xulosasi';
-    const causesText = data.causes || '';
-    const treatmentText = data.treatment || '';
-    const products = Array.isArray(data.products) ? data.products : [];
+    // Savatga qo'shish tugmasi bor zamonaviy kartochka orqali chiqarish
+    if (typeof window.renderDiagnosisResult === 'function') {
+      window.renderDiagnosisResult(data, output);
+    } else {
+      const cropName = data.crop || 'Aniqlangan o‘simlik';
+      const problemTitle = data.problem || 'Agro-diagnostika xulosasi';
+      const causesText = data.causes || '';
+      const treatmentText = data.treatment || '';
+      const products = Array.isArray(data.products) ? data.products : [];
 
-    // Tavsiya etilgan mahsulotlar + GURUHI (Fungitsid, Insektitsid, Mineral o'g'it va h.k.)
-    const productsHtml =
-      products.length > 0
-        ? products
-            .map(
-              (p, idx) => `
-          <div class="p-3.5 rounded-2xl bg-white border-2 border-[#FDBA74] shadow-sm space-y-1.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs sm:text-sm font-black text-[#431407]">${idx + 1}. ${escapeScannerHtml(p.name)}</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">
-                  ${escapeScannerHtml(p.group || 'Agropreparat')}
-                </span>
+      const productsHtml =
+        products.length > 0
+          ? products
+              .map(
+                (p, idx) => `
+            <div class="p-3.5 rounded-2xl bg-white border-2 border-[#FDBA74] shadow-sm space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs sm:text-sm font-black text-[#431407]">${idx + 1}. ${escapeScannerHtml(p.name)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">
+                    ${escapeScannerHtml(p.group || 'Agropreparat')}
+                  </span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-[#FFF3E6] text-[#FF6400] text-[10px] font-extrabold shrink-0">Bog‘bon omborida bor</span>
               </div>
-              <span class="px-2 py-0.5 rounded-full bg-[#FFF3E6] text-[#FF6400] text-[10px] font-extrabold shrink-0">Bog‘bon omborida bor</span>
+              ${p.reason ? `<p class="text-[11px] text-slate-700"><strong>Nima uchun tanlandi:</strong> ${escapeScannerHtml(p.reason)}</p>` : ''}
+              ${p.mechanism ? `<p class="text-[11px] text-slate-700"><strong>Ta’sir mexanizmi:</strong> ${escapeScannerHtml(p.mechanism)}</p>` : ''}
+              ${p.dosage ? `<p class="text-[11px] font-bold text-sky-800 bg-sky-50 px-2.5 py-1 rounded-lg inline-block"><strong>Qo‘llash me’yori:</strong> ${escapeScannerHtml(p.dosage)}</p>` : ''}
             </div>
-            ${p.reason ? `<p class="text-[11px] text-slate-700"><strong>Nima uchun tanlandi:</strong> ${escapeScannerHtml(p.reason)}</p>` : ''}
-            ${p.mechanism ? `<p class="text-[11px] text-slate-700"><strong>Ta’sir mexanizmi:</strong> ${escapeScannerHtml(p.mechanism)}</p>` : ''}
-            ${p.dosage ? `<p class="text-[11px] font-bold text-sky-800 bg-sky-50 px-2.5 py-1 rounded-lg inline-block"><strong>Qo‘llash me’yori:</strong> ${escapeScannerHtml(p.dosage)}</p>` : ''}
+          `
+              )
+              .join('')
+          : `<p class="text-xs text-slate-500">Mos mahsulotlar bo‘yicha +998 93 889 88 08 raqamiga murojaat qiling.</p>`;
+
+      output.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-lg bg-[#FFF3E6] text-[#9A3412] text-[11px] font-extrabold uppercase">${escapeScannerHtml(cropName)}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">${escapeScannerHtml(data.source || 'Kompleks agro-tahlil')}</span>
+            </div>
           </div>
-        `
-            )
-            .join('')
-        : `<p class="text-xs text-slate-500">Mos mahsulotlar bo‘yicha +998 93 889 88 08 raqamiga murojaat qiling.</p>`;
 
-    output.innerHTML = `
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <span class="px-2.5 py-1 rounded-lg bg-[#FFF3E6] text-[#9A3412] text-[11px] font-extrabold uppercase">${escapeScannerHtml(cropName)}</span>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">${escapeScannerHtml(data.source || 'Kompleks agro-tahlil')}</span>
+          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+            <span class="block text-[10px] font-extrabold uppercase text-rose-600">Aniqlangan muammo / Tashxis</span>
+            <h4 class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${escapeScannerHtml(problemTitle)}</h4>
           </div>
-          <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(cropName + ' ' + problemTitle)}" target="_blank" rel="noopener"
-             class="px-3 py-1.5 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-[11px] font-extrabold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-images"></i> O‘xshash holatlar rasmi
-          </a>
+
+          ${
+            causesText
+              ? `<div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+                  <span class="block text-[10px] font-extrabold uppercase text-amber-600 mb-1">⚠️ Kelib chiqish sabablari</span>
+                  <p class="text-xs text-slate-700 leading-relaxed">${escapeScannerHtml(causesText)}</p>
+                </div>`
+              : ''
+          }
+
+          <div class="space-y-2">
+            <span class="block text-xs font-black text-[#431407] uppercase tracking-wide">
+              🛒 Bog‘bon Agromarket omboridan tavsiya etiladigan yechimlar:
+            </span>
+            ${productsHtml}
+          </div>
+
+          ${
+            treatmentText
+              ? `<div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+                  <span class="block text-[10px] font-extrabold uppercase text-sky-700 mb-1">💊 Parvarish va qo‘llash tartibi</span>
+                  <p class="text-xs text-slate-700 leading-relaxed">${escapeScannerHtml(treatmentText)}</p>
+                </div>`
+              : ''
+          }
         </div>
-
-        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
-          <span class="block text-[10px] font-extrabold uppercase text-rose-600">Aniqlangan muammo / Tashxis</span>
-          <h4 class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${escapeScannerHtml(problemTitle)}</h4>
-        </div>
-
-        ${
-          causesText
-            ? `<div class="p-3.5 rounded-2xl bg-white border border-slate-200">
-                <span class="block text-[10px] font-extrabold uppercase text-amber-600 mb-1">⚠️ Kelib chiqish sabablari</span>
-                <p class="text-xs text-slate-700 leading-relaxed">${escapeScannerHtml(causesText)}</p>
-              </div>`
-            : ''
-        }
-
-        <div class="space-y-2">
-          <span class="block text-xs font-black text-[#431407] uppercase tracking-wide">
-            🛒 Bog‘bon Agromarket omboridan tavsiya etiladigan yechimlar:
-          </span>
-          ${productsHtml}
-        </div>
-
-        ${
-          treatmentText
-            ? `<div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
-                <span class="block text-[10px] font-extrabold uppercase text-sky-700 mb-1">💊 Parvarish va qo‘llash tartibi</span>
-                <p class="text-xs text-slate-700 leading-relaxed">${escapeScannerHtml(treatmentText)}</p>
-              </div>`
-            : ''
-        }
-
-        <div class="pt-2 border-t border-slate-200 flex items-center gap-2 text-[11px] font-bold text-[#9A3412]">
-          <i class="fa-solid fa-circle-check text-[#FF6400]"></i>
-          <span>Rasm va kompleks tashxis Agronom Javlon Kamolovga (+998 93 889 88 08) Telegram orqali yuborildi.</span>
-        </div>
-      </div>
-    `;
+      `;
+    }
   } catch (err) {
     output.innerHTML = `
       <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
