@@ -1402,6 +1402,107 @@
                 });
             }
         });
+        // Supabase katalogidan mahsulotni nomi bo'yicha topish yordamchisi
+        function findCatalogProductByName(prodName) {
+            if (!prodName) return null;
+            const clean = String(prodName).toLowerCase().trim();
+            const list = window.allProducts || window.catalogProducts || window.productsData || [];
+            return list.find(item => {
+                const itemName = String(item.name || '').toLowerCase();
+                return itemName.includes(clean) || clean.includes(itemName);
+            }) || null;
+        }
+
+        // AI tavsiya qilgan mahsulotni to'g'ridan-to'g'ri savatga qo'shish
+        window.addAiRecommendedToCart = function(prodName, btnEl) {
+            const matched = findCatalogProductByName(prodName);
+            if (matched && typeof window.addToCart === 'function') {
+                window.addToCart(matched.id);
+            } else if (typeof window.cart !== 'undefined' && Array.isArray(window.cart)) {
+                const existing = window.cart.find(c => c.name === prodName);
+                if (existing) {
+                    existing.qty = (existing.qty || 1) + 1;
+                } else {
+                    window.cart.push({
+                        id: 'ai-' + Date.now(),
+                        name: prodName,
+                        price: 0,
+                        qty: 1,
+                        unit: 'dona'
+                    });
+                }
+                if (typeof window.saveCart === 'function') window.saveCart();
+                if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
+            }
+
+            if (btnEl) {
+                btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Savatga qo‘shildi';
+                btnEl.className = 'mt-2.5 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 transition';
+            }
+            if (typeof window.showToast === 'function') {
+                window.showToast(`"${prodName}" savatga qo‘shildi`);
+            }
+        };
+
+        window.renderDiagnosisResult = function(data, containerElement) {
+            if (!containerElement) return;
+            containerElement.classList.remove('hidden');
+
+            const productsHTML = (data.products || [])
+                .map((p) => {
+                    const safeName = String(p.name || '').replace(/'/g, "\\'");
+                    const matched = findCatalogProductByName(p.name);
+                    const priceLabel = matched && matched.price
+                        ? `${Number(matched.price).toLocaleString('uz-UZ')} so‘m`
+                        : 'Narxi kelishiladi';
+
+                    return `
+                    <div class="diag-prod-box">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <strong style="font-size: 14px; color: #9A3412;">🛒 ${formatAgroBold(p.name)}</strong>
+                                <span class="diag-prod-group">${formatAgroBold(p.group || 'Agropreparat')}</span>
+                            </div>
+                            <span class="text-[11px] font-extrabold text-slate-600 bg-white px-2 py-0.5 rounded-lg border border-slate-200">${priceLabel}</span>
+                        </div>
+                        <div style="margin-top: 6px;">• <b>Nima uchun:</b> ${formatAgroBold(p.reason)}</div>
+                        <div style="margin-top: 3px;">• <b>Ta'sir mexanizmi:</b> ${formatAgroBold(p.mechanism)}</div>
+                        <div style="margin-top: 3px;">• <b>Qo'llash me'yori:</b> ${formatAgroBold(p.dosage)}</div>
+                        <div class="mt-2.5 flex items-center gap-2">
+                            <button type="button" onclick="addAiRecommendedToCart('${safeName}', this)"
+                                class="px-3 py-1.5 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-xs transition">
+                                <i class="fa-solid fa-cart-plus"></i> Savatga qo‘shish
+                            </button>
+                        </div>
+                    </div>
+                `;
+                })
+                .join('');
+
+            containerElement.innerHTML = `
+                <div class="diag-card">
+                    <div class="diag-header">
+                        <span class="diag-badge">✓ ${formatAgroBold(data.source || "Bog'bon AI Kompleks Diagnostika")}</span>
+                        <span class="diag-badge">📊 Ishonchlilik: ${formatAgroBold(data.confidence || 'Yuqori')}</span>
+                    </div>
+
+                    <div class="diag-section">🌿 <b>Ekin / O'simlik:</b> ${formatAgroBold(data.crop)}</div>
+                    <div class="diag-section">🔍 <b>Tashxis:</b> ${formatAgroBold(data.problem)}</div>
+                    <div class="diag-section">⚠️ <b>Sabablari:</b> ${formatAgroBold(data.causes)}</div>
+                    <div class="diag-section">💊 <b>Davolash rejasi:</b> ${formatAgroBold(data.treatment)}</div>
+
+                    <div style="margin-top: 12px;">
+                        <strong style="color: #431407;">📦 Bog'bon Agromarket tavsiya etgan vositalar:</strong>
+                        ${productsHTML || '<div style="color:#64748b; margin-top:6px;">Ombordan mos mahsulot topilmadi. Mutaxassis bilan bog‘laning: <b>+998 93 889 88 08</b></div>'}
+                    </div>
+
+                    <div class="ai-chat-footer">
+                        <span>Yakuniy qarorni agronom bilan tasdiqlang</span>
+                        <span>Agronom: <strong>+998 93 889 88 08</strong></span>
+                    </div>
+                </div>
+            `;
+        };
     </script>
 </body>
 </html>
