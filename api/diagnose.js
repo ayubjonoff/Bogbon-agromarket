@@ -65,113 +65,151 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   }
 }
 
-// 1. Asosiy AI: Google Gemini (maksimum 3.5 soniya)
+// 1. Asosiy AI: Google Gemini (3.8-flash -> 3.5-flash-lite)
 async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors) {
   if (!apiKey) return null;
+  const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const response = await fetchWithTimeout(
+        url,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: promptText },
+                  { inline_data: { mime_type: mimeType, data: cleanBase64 } },
+                ],
+              },
+            ],
+            generationConfig: { temperature: 0.2 },
+          }),
+        },
+        3400
+      );
+
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (response.ok && rawText) {
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          return { parsed: JSON.parse(jsonMatch[0]), provider: `Gemini (${model})` };
+        }
+      } else {
+        errors.push(`${model}: ${data?.error?.message || `HTTP ${response.status}`}`);
+      }
+    } catch (e) {
+      errors.push(`${model}: ${e.name === 'AbortError' ? 'Vaqt tugadi' : e.message}`);
+    }
+  }
+  return null;
+}
+
+// 2. Bepul zaxira AI: OpenRouter (:free)
+async function tryOpenRouterVision(apiKey, promptText, mimeType, cleanBase64, errors) {
+  if (!apiKey) return null;
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
     const response = await fetchWithTimeout(
-      url,
+      'https://openrouter.ai/api/v1/chat/completions',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
-          contents: [
+          model: 'openrouter/free',
+          temperature: 0.2,
+          messages: [
             {
-              parts: [
-                { text: promptText },
-                { inline_data: { mime_type: mimeType, data: cleanBase64 } },
+              role: 'user',
+              content: [
+                { type: 'text', text: promptText },
+                {
+                  type: 'image_url',
+                  image_url: { url: `data:${mimeType};base64,${cleanBase64}` },
+                },
               ],
             },
           ],
-          generationConfig: { temperature: 0.2 },
         }),
       },
       3500
     );
 
     const data = await response.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const rawText = data?.choices?.[0]?.message?.content;
 
     if (response.ok && rawText) {
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
-        return { parsed: JSON.parse(jsonMatch[0]), provider: 'Gemini AI' };
+        return { parsed: JSON.parse(jsonMatch[0]), provider: 'OpenRouter AI' };
       }
     } else {
-      errors.push(`Gemini: ${data?.error?.message || `HTTP ${response.status}`}`);
+      errors.push(`OpenRouter: ${data?.error?.message || `HTTP ${response.status}`}`);
     }
   } catch (e) {
-    errors.push(`Gemini: ${e.name === 'AbortError' ? 'Vaqt tugadi (3.5s)' : e.message}`);
+    errors.push(`OpenRouter: ${e.message}`);
   }
   return null;
 }
 
-// 2. Zaxira AI: Anthropic Claude (maksimum 4.5 soniya)
+// 3. Zaxira AI: Anthropic Claude (balans to'ldirilganda ishlaydi)
 async function tryClaudeVision(apiKey, promptText, mimeType, cleanBase64, errors) {
-  if (!apiKey) {
-    errors.push('Claude: Vercelda ANTHROPIC_API_KEY topilmadi');
-    return null;
-  }
-
-  const models = ['claude-haiku-4-5-20251001', 'claude-3-haiku-20240307'];
+  if (!apiKey) return null;
   const validClaudeMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
   const claudeMime = validClaudeMimes.includes(mimeType) ? mimeType : 'image/jpeg';
 
-  for (const model of models) {
-    try {
-      const response = await fetchWithTimeout(
-        'https://api.anthropic.com/v1/messages',
-        {
-          method: 'POST',
-          headers: {
-            'x-api-key': apiKey,
-            'anthropic-version': '2023-06-01',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            model,
-            max_tokens: 1000,
-            temperature: 0.2,
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  {
-                    type: 'image',
-                    source: {
-                      type: 'base64',
-                      media_type: claudeMime,
-                      data: cleanBase64,
-                    },
-                  },
-                  {
-                    type: 'text',
-                    text: promptText,
-                  },
-                ],
-              },
-            ],
-          }),
+  try {
+    const response = await fetchWithTimeout(
+      'https://api.anthropic.com/v1/messages',
+      {
+        method: 'POST',
+        headers: {
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'content-type': 'application/json',
         },
-        4500
-      );
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 1000,
+          temperature: 0.2,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'image',
+                  source: { type: 'base64', media_type: claudeMime, data: cleanBase64 },
+                },
+                { type: 'text', text: promptText },
+              ],
+            },
+          ],
+        }),
+      },
+      3500
+    );
 
-      const data = await response.json();
-      const rawText = data?.content?.[0]?.text;
+    const data = await response.json();
+    const rawText = data?.content?.[0]?.text;
 
-      if (response.ok && rawText) {
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          return { parsed: JSON.parse(jsonMatch[0]), provider: 'Claude AI' };
-        }
-      } else {
-        errors.push(`${model}: ${data?.error?.message || `HTTP ${response.status}`}`);
+    if (response.ok && rawText) {
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        return { parsed: JSON.parse(jsonMatch[0]), provider: 'Claude AI' };
       }
-    } catch (e) {
-      errors.push(`${model}: ${e.name === 'AbortError' ? 'Vaqt tugadi (4.5s)' : e.message}`);
-      break;
+    } else {
+      errors.push(`Claude: ${data?.error?.message || `HTTP ${response.status}`}`);
     }
+  } catch (e) {
+    errors.push(`Claude: ${e.message}`);
   }
   return null;
 }
@@ -212,6 +250,7 @@ export default async function handler(req, res) {
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_API_KEY ||
       process.env.GEMINI_KEY;
+    const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
     const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
 
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -220,7 +259,6 @@ export default async function handler(req, res) {
     const relevantKB = getRelevantKnowledgeBase(notes);
     const directKbMatch = findBestMatchInKB(notes, relevantKB.length ? relevantKB : AGRONOMIC_KB);
 
-    // Tez ishlashi uchun bazani ixcham ko'rinishda beramiz
     const kbCompactList = AGRONOMIC_KB.map(
       (item) => `#${item.id}|${item.ekin}|${item.nomi}`
     ).join('\n');
@@ -281,6 +319,9 @@ ${storeProductsList || 'Bo‘sh'}`;
 
     const errors = [];
     let aiResponse = await tryGeminiVision(GEMINI_API_KEY, promptText, detectedMime, cleanBase64, errors);
+    if (!aiResponse) {
+      aiResponse = await tryOpenRouterVision(OPENROUTER_API_KEY, promptText, detectedMime, cleanBase64, errors);
+    }
     if (!aiResponse) {
       aiResponse = await tryClaudeVision(ANTHROPIC_API_KEY, promptText, detectedMime, cleanBase64, errors);
     }
@@ -373,7 +414,7 @@ ${storeProductsList || 'Bo‘sh'}`;
           1500
         );
       } catch (tgErr) {
-        // Telegram kechiksa ham asosiy javobni ushlab turmaydi
+        // Telegram kechiksa ham asosiy javob qaytadi
       }
     }
 
