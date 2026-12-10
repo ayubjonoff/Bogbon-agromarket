@@ -1588,5 +1588,22 @@
             }
         });
     </script>
+    <script>
+        function playAboutYoutubeVideo() {
+            const box = document.getElementById('aboutVideoContainer');
+            if (!box || box.dataset.playing === '1') return;
+            box.dataset.playing = '1';
+            box.classList.remove('cursor-pointer');
+            box.innerHTML = `
+                <iframe
+                    class="w-full h-full border-0"
+                    src="https://www.youtube.com/embed/Jy9BrseE8y0?autoplay=1&rel=0&modestbranding=1"
+                    title="Bog‘bon Agromarket video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen>
+                </iframe>
+            `;
+        }
+    </script>
 </body>
 </html>
