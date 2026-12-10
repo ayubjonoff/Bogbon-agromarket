@@ -163,7 +163,7 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
     }
 
     // 4. Gemini modellari zanjiri + band (high demand) bo'lganda kutib qayta urinish
-    const baseModels = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'];
+    const baseModels = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'];
     const models = cachedScanModel
       ? [cachedScanModel, ...baseModels.filter((m) => m !== cachedScanModel)]
       : baseModels;
