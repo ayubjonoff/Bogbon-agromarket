@@ -111,7 +111,7 @@ async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors
   return null;
 }
 
-// 2. Bepul zaxira AI: OpenRouter (o'zbek tilini yaxshi biladigan vision modellar)
+// 2. Bepul zaxira AI: OpenRouter
 async function tryOpenRouterVision(apiKey, promptText, mimeType, cleanBase64, errors) {
   if (!apiKey) return null;
   const models = [
@@ -284,15 +284,15 @@ export default async function handler(req, res) {
 
     const promptText = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni tahlil qil (izoh: "${notes || 'Yo‘q'}").
 
-TIL VA SIFAT QOIDALARI (JUDA MUHIM):
+TIL VA SIFAT QOIDALARI:
 - Barcha matnlarni FAQAT sof, tushunarli adabiy o‘zbek tilida yoz (faqat o‘simlik va qo‘zg‘atuvchining ilmiy lotincha nomi qavsda bo‘lsin).
-- Inglizcha ("whitefly", "aphid", "vector") yoki turkcha ("kontrol etish") so‘zlarni aslo ishlatma — ularning o‘zbekcha atamasini yoz (masalan: "oqqanot", "o‘simlik biti (shira)", "kasallik tashuvchi hasharotlar").
-- "dosage" maydoniga hech qachon "Qo'llash me'yori" deb yozma — aniq sarf me'yorini yoz (masalan: "10 litr suvga 10–15 ml (0.2–0.3 l/ga)") yoki bilmasang "Yo‘riqnoma va agronom tavsiyasi asosida" deb yoz.
-- "mechanism" maydoniga preparatning haqiqiy ta'sir mexanizmini ravon tilda yoz (masalan: "Kontakt-ichak va tizimli ta’sirga ega bo‘lib, hasharotning asab tizimini falajlaydi").
+- Inglizcha ("whitefly", "aphid", "vector") yoki turkcha ("kontrol etish") so‘zlarni ishlatma — o‘zbekcha atamasini yoz ("oqqanot", "o‘simlik biti (shira)", "kasallik tashuvchi hasharotlar").
+- "dosage" maydoniga aniq sarf me'yorini yoz (masalan: "10 litr suvga 10–15 ml (0.2–0.3 l/ga)") yoki "Yo‘riqnoma va agronom tavsiyasi asosida" deb yoz.
+- "mechanism" maydoniga preparatning ta'sir mexanizmini ravon tilda yoz.
 
 VAZIFA:
 1. "crop": O‘simlik nomi **O‘zbekcha (Lotincha)** (masalan: "Pomidor (Solanum lycopersicum)").
-2. "visual_symptoms": Rasmda ko‘ringan klinik belgilarni 1–2 ta aniq gap bilan yoz (masalan: "Yuqori barglar sarg‘aygan, chetlari yuqoriga buralgan va o‘sish nuqtasi maydalashgan").
+2. "visual_symptoms": Rasmda ko‘ringan klinik belgilarni 1–2 ta aniq gap bilan yoz.
 3. Quyidagi 199 talik bazada mos muammo bo‘lsa "matched_kb_id" ga ID raqamini yoz, bazada yo‘q bo‘lsa null yozib o‘zing diagnostika qil.
 4. "products": FAQAT quyidagi ombor ro‘yxatidan mos preparat tanla.
 
@@ -408,7 +408,10 @@ ${storeProductsList || 'Bo‘sh'}`;
           return validNames.some((v) => v.includes(pName) || pName.includes(v));
         })
         .map((p) => {
-          const badDosage = !p.dosage || p.dosage.toLowerCase().includes("qo'llash me'yori") || p.dosage.toLowerCase().includes("qo‘llash me’yori");
+          const badDosage =
+            !p.dosage ||
+            p.dosage.toLowerCase().includes("qo'llash me'yori") ||
+            p.dosage.toLowerCase().includes('qo‘llash me’yori');
           return {
             ...p,
             dosage: badDosage ? 'Yo‘riqnoma va agronom tavsiyasi asosida' : p.dosage,
@@ -416,11 +419,12 @@ ${storeProductsList || 'Bo‘sh'}`;
         });
     }
 
+    // TELEGRAMGA RASM + TO'LIQ TASHXIS HISOBOTINI YUBORISH
     if (BOT_TOKEN && ADMIN_ID) {
       try {
-        const shortCaption =
+        const photoCaption =
           `🔬 <b>AI Rasm Diagnostika</b>\n` +
-          `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)} (${escapeHtml(cleanPhone)})\n` +
+          `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)} (<code>${escapeHtml(cleanPhone)}</code>)\n` +
           `📚 <b>Manba:</b> ${escapeHtml(parsedResult.source)}\n` +
           `🌿 <b>O'simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
           `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}`;
@@ -430,16 +434,54 @@ ${storeProductsList || 'Bo‘sh'}`;
         const formData = new FormData();
         formData.append('chat_id', ADMIN_ID);
         formData.append('photo', imgBlob, 'plant-scan.jpg');
-        formData.append('caption', shortCaption.slice(0, 1000));
+        formData.append('caption', photoCaption.slice(0, 1000));
         formData.append('parse_mode', 'HTML');
 
         await fetchWithTimeout(
           `https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`,
           { method: 'POST', body: formData },
-          1500
+          2000
+        );
+
+        const productsReport =
+          productsArr.length > 0
+            ? productsArr
+                .map(
+                  (p, i) =>
+                    `${i + 1}. <b>${escapeHtml(p.name)}</b> (${escapeHtml(p.group || 'Preparat')})\n` +
+                    `   • <i>Nima uchun:</i> ${escapeHtml(p.reason || '-')}\n` +
+                    `   • <i>Mexanizmi:</i> ${escapeHtml(p.mechanism || '-')}\n` +
+                    `   • <i>Qo‘llash me’yori:</i> ${escapeHtml(p.dosage || '-')}`
+                )
+                .join('\n')
+            : 'Ombordan mos mahsulot topilmadi.';
+
+        const fullReport =
+          `📋 <b>TO‘LIQ DIAGNOSTIKA HISOBOTI</b>\n` +
+          `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)} (<code>${escapeHtml(cleanPhone)}</code>)\n` +
+          (notes ? `📝 <b>Mijoz izohi:</b> ${escapeHtml(notes)}\n` : '') +
+          `🌿 <b>O‘simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
+          `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}\n` +
+          `📊 <b>Ishonchlilik:</b> ${escapeHtml(parsedResult.confidence)}\n\n` +
+          `⚠️ <b>Sabablari va belgilari:</b>\n${formatForTelegramHtml(parsedResult.causes)}\n\n` +
+          `💊 <b>Oldini olish va davolash rejasi:</b>\n${formatForTelegramHtml(parsedResult.treatment)}\n\n` +
+          `📦 <b>Bog‘bon Agromarket tavsiya etgan vositalar:</b>\n${productsReport}`;
+
+        await fetchWithTimeout(
+          `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: ADMIN_ID,
+              text: fullReport.slice(0, 4050),
+              parse_mode: 'HTML',
+            }),
+          },
+          2000
         );
       } catch (tgErr) {
-        // Telegram kechiksa ham asosiy javob qaytadi
+        // Telegram kechiksa ham saytga javob qaytadi
       }
     }
 
@@ -470,4 +512,10 @@ function escapeHtml(text) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function formatForTelegramHtml(text) {
+  return escapeHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\*(.+?)\*/g, '<i>$1</i>');
 }
