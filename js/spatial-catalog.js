@@ -1,11 +1,10 @@
-// Bog'bon Agromarket — Yakuniy 3D Spatial Glassmorphism Katalog (js/spatial-catalog.js)
+// Bog'bon Agromarket — Xavfsiz 3D Spatial Glassmorphism Katalog (js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
     let spatialSubCategory = 'all';
     let spatialSelectedId = null;
     let spatialQty = 1;
-    let spatialInitialized = false;
     let spatialAutoSpin = false;
 
     const CAT_META = {
@@ -123,27 +122,35 @@
         }
     };
 
-    function getOrCreateStage() {
-        let stage = document.getElementById('catalogStageView');
-        if (!stage) {
-            stage = document.createElement('main');
-            stage.id = 'catalogStageView';
-            document.body.appendChild(stage);
+    // Mavjud katalog konteynerini topish yoki asosiy kontent ichiga joylashtirish
+    function ensureSpatialContainer() {
+        let host = document.getElementById('spatialCatalogHost');
+        if (host) return host;
+
+        host = document.createElement('section');
+        host.id = 'spatialCatalogHost';
+        host.className = 'hidden pt-24 pb-12 px-3 sm:px-6';
+
+        // Header dan keyin yoki footer dan oldin joylashtiramiz (hech narsani o'chirmasdan)
+        const footer = document.querySelector('footer');
+        if (footer && footer.parentNode) {
+            footer.parentNode.insertBefore(host, footer);
+        } else {
+            document.body.appendChild(host);
         }
-        return stage;
+        return host;
     }
 
     function buildSpatialShell() {
-        const stage = getOrCreateStage();
-        if (spatialInitialized && document.getElementById('spatialCenterStage')) return;
-        spatialInitialized = true;
+        const host = ensureSpatialContainer();
+        if (document.getElementById('spatialCenterStage')) return;
 
-        stage.className = 'page-panel pt-24 pb-12 px-3 sm:px-6';
-        stage.innerHTML = `
+        host.innerHTML = `
             <div class="max-w-[1440px] mx-auto space-y-4">
+                <!-- Yuqori suzuvchi kategoriya va qidiruv paneli -->
                 <div class="spatial-glass rounded-3xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <button type="button" onclick="window.closeSpatialCatalogToHome()" class="spring-btn px-3.5 py-2 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+                        <button type="button" onclick="window.closeSpatialCatalog()" class="spring-btn px-3.5 py-2 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
                             <i class="fa-solid fa-arrow-left text-[#FB923C]"></i> Bosh sahifa
                         </button>
                         <div id="spatialCatPills" class="flex items-center gap-1.5 flex-wrap"></div>
@@ -156,6 +163,7 @@
                     </div>
                 </div>
 
+                <!-- 3 USTUNLI ASOSIY SPATIAL VITRINA -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                     <aside class="lg:col-span-3 spatial-glass rounded-3xl p-4 flex flex-col max-h-[820px]">
                         <div class="flex items-center justify-between pb-3 border-b border-[#EADCC5]/80">
@@ -212,7 +220,7 @@
                                     <i class="fa-solid fa-arrow-right text-xs text-slate-400 group-hover:text-[#FF6400]"></i>
                                 </a>
 
-                                <a href="#manzil-section" onclick="window.closeSpatialCatalogToHome(); setTimeout(() => { if(typeof scrollToBogbonMap==='function') scrollToBogbonMap(event); }, 150);" class="flex items-center justify-between p-3 rounded-2xl bg-white/85 hover:bg-[#FFF3E6] border border-[#EADCC5] transition group">
+                                <a href="#manzil-section" onclick="window.closeSpatialCatalog(); setTimeout(() => { if(typeof scrollToBogbonMap==='function') scrollToBogbonMap(event); }, 150);" class="flex items-center justify-between p-3 rounded-2xl bg-white/85 hover:bg-[#FFF3E6] border border-[#EADCC5] transition group">
                                     <div class="flex items-center gap-3">
                                         <i class="fa-solid fa-store text-[#FF6400] text-base"></i>
                                         <div>
@@ -241,31 +249,44 @@
         }
     }
 
-    function openSpatialView(catKey, productId) {
+    // Asosiy sahifani tiklash (agar yashirilgan bo'lsa ham ochib beradi)
+    function restoreHomeElements() {
         const home = document.getElementById('homeStageView');
-        const stage = getOrCreateStage();
+        if (home) {
+            home.classList.remove('hidden');
+            home.style.removeProperty('display');
+        }
+    }
+
+    window.openSpatialCatalog = function (catKey, productId) {
+        const host = ensureSpatialContainer();
+        const home = document.getElementById('homeStageView');
+        const oldCat = document.getElementById('catalogStageView');
+
         if (home) home.classList.add('hidden');
-        stage.classList.remove('hidden');
-        stage.style.display = 'block';
+        if (oldCat) oldCat.classList.add('hidden');
+
+        host.classList.remove('hidden');
+        host.style.display = 'block';
 
         if (catKey && CAT_META[catKey]) spatialCurrentCat = catKey;
         if (productId !== undefined && productId !== null) spatialSelectedId = productId;
 
         renderSpatialCatalog();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    };
 
-    window.closeSpatialCatalogToHome = function () {
-        const home = document.getElementById('homeStageView');
-        const stage = document.getElementById('catalogStageView');
-        if (stage) {
-            stage.classList.add('hidden');
-            stage.style.display = 'none';
+    window.closeSpatialCatalog = function () {
+        const host = document.getElementById('spatialCatalogHost');
+        const oldCat = document.getElementById('catalogStageView');
+        if (host) {
+            host.classList.add('hidden');
+            host.style.display = 'none';
         }
-        if (home) {
-            home.classList.remove('hidden');
-            home.style.display = 'block';
+        if (oldCat) {
+            oldCat.classList.add('hidden');
         }
+        restoreHomeElements();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -529,43 +550,41 @@
         }
     };
 
-    // Barcha eski katalog va modal funksiyalarini 3D Spatial sahnaga yo'naltirish
     function hookAllCatalogEntryPoints() {
+        // Sahifa yuklanganda asosiy kontent yashirinib qolmasligini ta'minlash
+        const host = document.getElementById('spatialCatalogHost');
+        if (!host || host.classList.contains('hidden')) {
+            restoreHomeElements();
+        }
+
         const origSwitchMain = window.switchMainView;
         window.switchMainView = function (view) {
             if (view === 'home') {
-                window.closeSpatialCatalogToHome();
+                window.closeSpatialCatalog();
                 if (typeof origSwitchMain === 'function') origSwitchMain('home');
                 return;
             }
             const cat = normalizeCatKey(view) || 'fertilizers';
-            openSpatialView(cat, null);
+            window.openSpatialCatalog(cat, null);
         };
 
         const origSwitchTab = window.switchCatalogTab;
         window.switchCatalogTab = function (tab) {
             const cat = normalizeCatKey(tab) || 'fertilizers';
-            openSpatialView(cat, null);
+            window.openSpatialCatalog(cat, null);
         };
 
-        // Eski mahsulot modalini (pop-up) to'xtatib, 3D oynada ochish
         ['openProductModal', 'showProductModal', 'openProductDetail', 'viewProductDetails'].forEach(fnName => {
             window[fnName] = function (idOrObj) {
                 const searchKey = (idOrObj && typeof idOrObj === 'object') ? (idOrObj.id || idOrObj.name) : idOrObj;
                 const found = findProductByIdOrName(searchKey);
                 if (found) {
-                    openSpatialView(found.catKey, found.item.id);
+                    window.openSpatialCatalog(found.catKey, found.item.id);
                 } else {
-                    openSpatialView(spatialCurrentCat, null);
+                    window.openSpatialCatalog(spatialCurrentCat, null);
                 }
             };
         });
-
-        // Agar foydalanuvchi allaqachon katalog sahifasida bo'lsa, darhol yangilash
-        const stage = document.getElementById('catalogStageView');
-        if (stage && !stage.classList.contains('hidden')) {
-            renderSpatialCatalog();
-        }
     }
 
     if (document.readyState === 'loading') {
@@ -573,11 +592,5 @@
     } else {
         hookAllCatalogEntryPoints();
     }
-    window.addEventListener('load', () => {
-        hookAllCatalogEntryPoints();
-        setTimeout(() => {
-            const stage = document.getElementById('catalogStageView');
-            if (stage && !stage.classList.contains('hidden')) renderSpatialCatalog();
-        }, 900);
-    });
+    window.addEventListener('load', hookAllCatalogEntryPoints);
 })();
