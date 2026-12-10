@@ -1,11 +1,10 @@
 // Bog'bon Agromarket — Avtomatik CRM ulagich (js/crm.js)
 (function () {
-    // 1. Supabase ulanishini topish
     function getSupabase() {
-        return window.supabaseClient || window.sb || window.supabaseInstance || null;
+        return window.supabaseClient || window.sb || null;
     }
 
-    // 2. Murojaatni crm_leads jadvaliga saqlash
+    // Murojaatni Supabase crm_leads jadvaliga saqlash
     window.saveLeadToCRM = async function ({ name, phone, source, cropOrProduct = '', amount = 0, notes = '' }) {
         const client = getSupabase();
         if (!client) {
@@ -32,7 +31,7 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
-        // A) SAVAT BUYURTMASINI TUTIB OLISH (checkoutTelegram)
+        // 1. SAVAT BUYURTMASI (#custName, #custPhone)
         if (typeof window.checkoutTelegram === 'function') {
             const origCheckout = window.checkoutTelegram;
             window.checkoutTelegram = async function (...args) {
@@ -41,8 +40,13 @@
                 const cartList = Array.isArray(window.cart) ? window.cart : [];
 
                 if (phone && cartList.length > 0) {
-                    const summary = cartList.map(i => `${i.name} (${i.qty || 1} ${i.unit || 'dona'})`).join(', ');
-                    const total = cartList.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 1)), 0);
+                    const summary = cartList
+                        .map(i => `${i.name} (${i.qty || 1} ${i.unit || 'dona'})`)
+                        .join(', ');
+                    const total = cartList.reduce((sum, i) => {
+                        const unitPrice = Number(i.priceNum || i.price) || 0;
+                        return sum + (unitPrice * (Number(i.qty) || 1));
+                    }, 0);
 
                     await window.saveLeadToCRM({
                         name: name || 'Savat mijozi',
@@ -50,14 +54,14 @@
                         source: 'Savat',
                         cropOrProduct: summary,
                         amount: total,
-                        notes: 'Sayt savati orqali buyurtma'
+                        notes: 'Buyurtmalar savati orqali yuborildi'
                     });
                 }
                 return origCheckout.apply(this, args);
             };
         }
 
-        // B) ALOQA FORMASINI TUTIB OLISH (sendDirectAgronomMessage)
+        // 2. ALOQA FORMASI (#agroMsgName, #agroMsgPhone, #agroMsgText)
         if (typeof window.sendDirectAgronomMessage === 'function') {
             const origSendMsg = window.sendDirectAgronomMessage;
             window.sendDirectAgronomMessage = async function (...args) {
@@ -70,7 +74,7 @@
                         name: name || 'Aloqa mijozi',
                         phone: phone,
                         source: 'Aloqa',
-                        cropOrProduct: 'Agronomga savol',
+                        cropOrProduct: 'Agronomga onlayn xabar',
                         notes: text
                     });
                 }
@@ -78,7 +82,7 @@
             };
         }
 
-        // C) AI AGRONOM CHATNI TUTIB OLISH (#agroChatForm)
+        // 3. AI AGRONOM CHAT (#aiClientName, #aiClientPhone, #agroChatInput)
         const chatForm = document.getElementById('agroChatForm');
         if (chatForm) {
             chatForm.addEventListener('submit', () => {
@@ -95,10 +99,10 @@
                         notes: question
                     });
                 }
-            }, true); // capture bosqichida input tozalanishidan oldin o'qib oladi
+            }, true);
         }
 
-        // D) AI RASM TAHLILINI TUTIB OLISH (analyzePlantAI)
+        // 4. AI RASM TAHLILI (#aiClientName, #aiClientPhone, #aiUserNotes)
         if (typeof window.analyzePlantAI === 'function') {
             const origAnalyze = window.analyzePlantAI;
             window.analyzePlantAI = async function (...args) {
