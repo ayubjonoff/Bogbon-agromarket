@@ -1,3 +1,8 @@
+/* Yashirinib qolgan asosiy bloklarni tiklash */
+#homeStageView:not(.hidden),
+#catalogStageView:not(.hidden) {
+    display: block !important;
+}
 /* Bog'bon Agromarket — 3D Spatial Glassmorphism Katalog (css/spatial-catalog.css) */
 #catalogStageView {
     position: relative;
