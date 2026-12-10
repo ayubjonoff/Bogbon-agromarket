@@ -543,47 +543,6 @@ window.smartMatchProduct = function(product, rawQuery) {
     return false;
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-    const searchInput = document.getElementById('catalogSearchInput');
-    if (!searchInput || document.getElementById('quickProblemTags')) return;
-
-    const tagsWrapper = document.createElement('div');
-    tagsWrapper.id = 'quickProblemTags';
-    tagsWrapper.className = 'flex items-center gap-1.5 flex-wrap pt-1';
-
-    const quickTags = [
-        { label: '🌾 Elita bug‘doy', query: 'Timiryazevka', tab: 'seeds' },
-        { label: '🦠 Zang va un-shudring', query: 'zang', tab: 'chem' },
-        { label: '🐛 Shira va oqqanot', query: 'shira', tab: 'chem' },
-        { label: '🕷 O‘rgimchakkana', query: 'kana', tab: 'chem' },
-        { label: '🌱 Ildiz rivoji (NPK)', query: 'ildiz', tab: 'fertilizers' },
-        { label: '💧 Layflat va lenta', query: 'lenta', tab: 'irrigation' }
-    ];
-
-    tagsWrapper.innerHTML = `<span class="text-[11px] font-bold text-slate-400 mr-1">Tezkor tanlov:</span>` +
-        quickTags.map(t => `
-            <button type="button" onclick="applyQuickSearchTag('${t.query}', '${t.tab}')"
-                class="px-2.5 py-1 rounded-full bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white border border-[#FDBA74]/70 text-[11px] font-bold transition">
-                ${t.label}
-            </button>
-        `).join('');
-
-    searchInput.closest('.grid')?.insertAdjacentElement('afterend', tagsWrapper);
-});
-
-window.applyQuickSearchTag = function(query, targetTab) {
-    if (targetTab && catalogTab !== targetTab) {
-        switchCatalogTab(targetTab, 'Barchasi');
-    }
-    const searchInput = document.getElementById('catalogSearchInput');
-    if (!searchInput) return;
-    searchInput.value = query;
-    catalogSearch = query.trim();
-    const clearBtn = document.getElementById('clearSearchBtn');
-    if (clearBtn) clearBtn.classList.toggle('hidden', !catalogSearch);
-    renderCatalogGrid();
-};
-
 /* ==========================================================================
    GOOGLE PRODUCT STRUCTURED DATA (JSON-LD) GENERATOR
    ========================================================================== */
