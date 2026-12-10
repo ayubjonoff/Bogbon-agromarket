@@ -1,4 +1,4 @@
-/* Bog'bon Agromarket — Animatsiyalar va 3 qurilmaga moslashuv (css/responsive.css) */
+/* Bog'bon Agromarket — 3 qurilmaga moslashuv (css/responsive.css) */
 :root {
     --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --smooth: cubic-bezier(0.22, 1, 0.36, 1);
@@ -9,42 +9,22 @@ html, body {
     overflow-x: hidden;
 }
 
-.page-panel,
-.page-panel.hidden {
-    display: none !important;
-}
-.page-panel.is-visible:not(.hidden) {
-    display: block !important;
-    animation: blurSharpReveal 0.7s var(--smooth) forwards;
-}
-
-@keyframes blurSharpReveal {
-    0% { opacity: 0; filter: blur(14px); transform: scale(0.97) translateY(10px); }
-    100% { opacity: 1; filter: blur(0); transform: scale(1) translateY(0); }
-}
-
 .spring-btn {
     transition: transform 0.42s var(--spring), background-color 0.25s ease, box-shadow 0.3s ease !important;
-    will-change: transform;
 }
 .spring-btn:hover { transform: translateY(-2px) scale(1.03); }
 .spring-btn:active { transform: scale(0.93) !important; }
 
 #quickCategoryCards > button {
     transition: transform 0.48s var(--spring), background-color 0.28s ease, box-shadow 0.35s ease !important;
-    transform-style: preserve-3d;
-    will-change: transform;
 }
 #quickCategoryCards > button:hover {
     transform: translateY(-6px) scale(1.025);
     box-shadow: 0 20px 35px -10px rgba(255, 100, 0, 0.28);
 }
-#quickCategoryCards > button:active { transform: scale(0.95); }
 
 #catalogProductGrid > div {
     transition: transform 0.48s var(--spring), box-shadow 0.35s ease !important;
-    transform-style: preserve-3d;
-    will-change: transform;
 }
 #catalogProductGrid > div:hover {
     transform: translateY(-5px) scale(1.015);
@@ -52,17 +32,15 @@ html, body {
 }
 
 @keyframes springModalOpen {
-    0% { opacity: 0; filter: blur(10px); transform: translateY(28px) scale(0.92); }
-    100% { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
+    0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .animate-modal {
-    animation: springModalOpen 0.48s var(--spring) forwards !important;
-    will-change: transform, opacity, filter;
+    animation: springModalOpen 0.4s var(--spring) forwards !important;
 }
 
 #mainHeader {
     transition: transform 0.42s var(--smooth), opacity 0.35s ease;
-    will-change: transform, opacity;
 }
 #mainHeader.header-hidden {
     transform: translateY(-120%);
@@ -70,16 +48,12 @@ html, body {
 }
 
 @keyframes slowKenBurnsZoom {
-    0% { transform: scale(1) translate3d(0, 0, 0); }
-    50% { transform: scale(1.13) translate3d(-1%, -1%, 0); }
-    100% { transform: scale(1) translate3d(0, 0, 0); }
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
 }
-#heroSlidesWrapper img,
-#heroSlidesWrapper .hero-slide-bg,
-#heroSlidesWrapper > div,
 .ken-burns-img {
-    animation: slowKenBurnsZoom 18s ease-in-out infinite !important;
-    will-change: transform;
+    animation: slowKenBurnsZoom 18s ease-in-out infinite;
 }
 
 @keyframes flowBeam {
@@ -92,23 +66,9 @@ html, body {
     animation: flowBeam 2.6s linear infinite;
 }
 
-@keyframes pulseRing {
-    0% { box-shadow: 0 0 0 0 rgba(255, 100, 0, 0.45); }
-    70% { box-shadow: 0 0 0 12px rgba(255, 100, 0, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(255, 100, 0, 0); }
-}
-.scheme-node-active { animation: pulseRing 2s infinite; }
-
-@keyframes aboutTabFade {
-    0% { opacity: 0; filter: blur(6px); transform: translateY(10px) scale(0.98); }
-    100% { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
-}
-.about-tab-animate { animation: aboutTabFade 0.42s var(--spring) forwards; }
-
 .btn-morphed-ok {
     background-color: #059669 !important;
     transform: scale(1.06) !important;
-    transition: all 0.4s var(--spring) !important;
 }
 
 footer.bogbon-orange-footer {
