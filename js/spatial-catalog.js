@@ -700,9 +700,42 @@
         }
     }
 
+  function injectHeroGlassCatalogButton() {
+        const homeEl = document.getElementById('homeStageView');
+        if (!homeEl) return;
+
+        const buttons = Array.from(homeEl.querySelectorAll('button, a'));
+
+        // AI Agronom tugmasi yoniga bitta shaffof Katalog tugmasini qo'shish
+        if (!document.getElementById('heroGlassCatalogBtn')) {
+            const aiBtn = buttons.find(b => /ai\s*agronom/i.test(b.textContent || ''));
+            if (aiBtn && aiBtn.parentElement) {
+                aiBtn.style.fontSize = '15px';
+                aiBtn.style.padding = '13px 24px';
+
+                const catBtn = document.createElement('button');
+                catBtn.type = 'button';
+                catBtn.id = 'heroGlassCatalogBtn';
+                catBtn.className = 'hero-glass-catalog-btn';
+                catBtn.innerHTML = `<i class="fa-solid fa-layer-group text-[#FB923C]"></i> <span>Katalog</span>`;
+                catBtn.onclick = function () {
+                    openSpatialView('fertilizers', null);
+                };
+                aiBtn.parentElement.insertBefore(catBtn, aiBtn.nextSibling);
+            }
+        }
+
+        // Pastdagi alohida kategoriya tugmalari qatorini yashirish
+        const catBtns = buttons.filter(b => /mineral\s*o['‘]g['‘]it|himoya\s*vosita|elita\s*urug/i.test(b.textContent || ''));
+        if (catBtns.length >= 2 && catBtns[0].parentElement) {
+            catBtns[0].parentElement.style.display = 'none';
+        }
+    }
+
     function hookAllCatalogEntryPoints() {
         syncVisibleStageState();
         ensureSupabaseProductsLoaded();
+        injectHeroGlassCatalogButton();
 
         const origSwitchMain = window.switchMainView;
         window.switchMainView = function (view) {
@@ -742,7 +775,13 @@
 
     window.addEventListener('load', () => {
         hookAllCatalogEntryPoints();
-        setTimeout(syncVisibleStageState, 400);
-        setTimeout(syncVisibleStageState, 1200);
+        setTimeout(() => {
+            syncVisibleStageState();
+            injectHeroGlassCatalogButton();
+        }, 400);
+        setTimeout(() => {
+            syncVisibleStageState();
+            injectHeroGlassCatalogButton();
+        }, 1200);
     });
 })();
