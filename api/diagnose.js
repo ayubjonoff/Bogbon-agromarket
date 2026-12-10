@@ -88,11 +88,9 @@ export default async function handler(req, res) {
     const relevantKB = getRelevantKnowledgeBase(notes);
     const directKbMatch = findBestMatchInKB(notes, relevantKB.length ? relevantKB : AGRONOMIC_KB);
 
-    // Token limitiga urilmasligi uchun bazaning eng muhim qismini ixcham beramiz
-    const kbCompactList = (relevantKB.length ? relevantKB : AGRONOMIC_KB)
-      .slice(0, 60)
-      .map((item) => `#${item.id} [${item.ekin}] ${item.nomi} (${item.sabab}): ${item.belgilar}`)
-      .join('\n');
+    const kbCompactList = AGRONOMIC_KB.map(
+      (item) => `#${item.id} [${item.ekin}] ${item.nomi} (${item.sabab}): ${item.belgilar}`
+    ).join('\n');
 
     let storeProductsList = '';
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
@@ -102,20 +100,20 @@ export default async function handler(req, res) {
         .join('\n');
     }
 
-    const promptText = `Sen "Bog'bon Agromarket" bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni ko‘r (izoh: "${notes || 'Yo‘q'}").
+    const promptText = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni sinchiklab ko‘r (mijoz izohi: "${notes || 'Yo‘q'}").
 
 VAZIFA:
-1. O‘simlikni aniqla va "crop" maydoniga **O‘zbekcha va Lotincha ilmiy nomi** bilan yoz (masalan: "Pomidor (Solanum lycopersicum)").
-2. Rasmda ko‘ringan vizual belgilarni ("visual_symptoms") aniq yoz.
-3. Quyidagi 199 talik bazadagi muammolardan mosini topib "matched_kb_id" ga ID raqamini yoz (mos kelmasa null yoz).
+1. O‘simlikni aniqla va "crop" maydoniga **O‘zbekcha va Lotincha ilmiy nomi** bilan yoz (masalan: "Pomidor (Solanum lycopersicum)", "Olxo‘ri (Prunus domestica)").
+2. Rasmda ko‘ringan klinik belgilarni o‘zing aniqlab "visual_symptoms" maydoniga yoz.
+3. Quyidagi 199 talik bazadagi muammolardan mosini topib "matched_kb_id" ga ID raqamini yoz (bazada yo‘q ekin yoki holat bo‘lsa null yoz).
 4. "products" massivida FAQAT quyidagi ombor ro‘yxatidan mos preparatni tanla.
 
-FAQAT JSON javob ber:
+Hech qanday kirish so‘zisiz, FAQAT sof JSON obyekt qaytar:
 {
   "matched_kb_id": 12,
   "source": "Bog‘bon 199+ Agro-Baza yoki Gemini AI Mustaqil Tahlil",
   "confidence": "Yuqori",
-  "crop": "O'simlik nomi o'zbekcha (Lotincha nomi)",
+  "crop": "O'simlik nomi o'zbekcha (Lotincha ilmiy nomi)",
   "visual_symptoms": "Rasmda ko'ringan klinik belgilar",
   "problem": "Kasallik, zararkunanda yoki holat nomi",
   "causes": "Sabablari va belgilari (**muhim joylari qalin**)",
@@ -131,7 +129,7 @@ FAQAT JSON javob ber:
   ]
 }
 
-AGRO-BAZA:
+AGRO-BAZA (199 TA MUAMMO):
 ${kbCompactList}
 
 OMBOR MAHSULOTLARI:
@@ -149,15 +147,17 @@ ${storeProductsList || 'Bo‘sh'}`;
       }
     }
 
-    const baseModels = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+    const baseModels = ['gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
     const models = cachedScanModel
       ? [cachedScanModel, ...baseModels.filter((m) => m !== cachedScanModel)]
       : baseModels;
 
     let parsedResult = null;
-    let lastApiError = !GEMINI_API_KEY ? 'Vercel Environment Variables ichida GEMINI_API_KEY topilmadi!' : '';
+    const errorsLog = [];
 
-    if (GEMINI_API_KEY) {
+    if (!GEMINI_API_KEY) {
+      errorsLog.push('Vercel Environment Variables ichida GEMINI_API_KEY topilmadi');
+    } else {
       for (const model of models) {
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
@@ -175,7 +175,6 @@ ${storeProductsList || 'Bo‘sh'}`;
               ],
               generationConfig: {
                 temperature: 0.2,
-                responseMimeType: 'application/json',
               },
             }),
           });
@@ -184,16 +183,20 @@ ${storeProductsList || 'Bo‘sh'}`;
           const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
 
           if (response.ok && rawText) {
-            const cleanedJson = rawText.replace(/```json|```/g, '').trim();
-            parsedResult = JSON.parse(cleanedJson);
-            cachedScanModel = model;
-            break;
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              parsedResult = JSON.parse(jsonMatch[0]);
+              cachedScanModel = model;
+              break;
+            } else {
+              errorsLog.push(`${model}: JSON format topilmadi`);
+            }
           } else {
-            lastApiError = `${model}: ${data?.error?.message || `HTTP ${response.status}`}`;
+            errorsLog.push(`${model}: ${data?.error?.message || `HTTP ${response.status}`}`);
             cachedScanModel = null;
           }
         } catch (e) {
-          lastApiError = `${model}: ${e.message}`;
+          errorsLog.push(`${model}: ${e.message}`);
           cachedScanModel = null;
         }
       }
@@ -233,7 +236,7 @@ ${storeProductsList || 'Bo‘sh'}`;
           confidence: 'Dastlabki ko‘rik',
           crop: notes ? notes.slice(0, 40) : 'Aniqlanmoqda',
           problem: 'Rasmingiz Agronom Javlon Kamolovga yuborildi',
-          causes: `**Texnik holat:** ${lastApiError || 'AI serveri javob bermadi'}`,
+          causes: `**Texnik holat:** ${errorsLog.join(' | ') || 'AI serveri javob bermadi'}`,
           treatment: 'Rasmingiz bosh agronomimizga yuborildi (**+998 93 889 88 08**).',
           products: [],
         };
