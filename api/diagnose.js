@@ -16,6 +16,19 @@ export default async function handler(req, res) {
       catalogItems = [],
     } = req.body;
 
+    // 1. Mijoz ismi va telefon raqamini majburiy tekshirish
+    const cleanName = String(clientName || '').trim();
+    const cleanPhone = String(clientPhone || '').trim();
+    const phoneDigits = cleanPhone.replace(/[^0-9]/g, '');
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({ error: 'Iltimos, tahlil uchun ismingizni kiriting!' });
+    }
+
+    if (phoneDigits.length < 9) {
+      return res.status(400).json({ error: 'Iltimos, to‘g‘ri telefon raqamingizni kiriting (kamida 9 ta raqam)!' });
+    }
+
     if (!imageBase64) {
       return res.status(400).json({ error: 'Rasm yuborilmadi' });
     }
@@ -28,7 +41,7 @@ export default async function handler(req, res) {
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
 
-    // 1. Frontenddan kelgan katalog mahsulotlarini matnga aylantirish
+    // 2. Frontenddan kelgan katalog mahsulotlarini matnga aylantirish
     let storeProductsList = '';
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       storeProductsList = catalogItems
@@ -39,8 +52,8 @@ export default async function handler(req, res) {
         .join('\n');
     }
 
-    // 2. Gemini uchun qat'iy ko'rsatma: muhim joylarni **bold** bilan belgilash va aniq tashxis
-    const promptText = `Sen "Bog'bon Agromarket" (Samarqand) bosh agronomi va fitopatologisan. Mijoz yuklagan o'simlik rasmini va izohini ("${notes}") chuqur tahlil qil.
+    // 3. Gemini uchun qat'iy ko'rsatma
+    const promptText = `Sen "Bog'bon Agromarket" (Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan o'simlik rasmini va izohini ("${notes}") chuqur tahlil qil.
 
 QAT'IY QOIDALAR:
 1. "products" massivida FAQAT quyidagi "BOG'BON AGROMARKET OMBORIDA MAVJUD MAHSULOTLAR" ro'yxatida yozilgan aniq nomlarni tanla! Ro'yxatda yo'q preparatni (masalan: Kendal va h.k.) MUTLAQO yozma!
@@ -73,7 +86,7 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
 
     const models = cachedScanModel
       ? [cachedScanModel]
-      : ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      : ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3-flash-preview'];
 
     let parsedResult = null;
     let lastErr = '';
@@ -157,12 +170,13 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
       )
       .join('\n\n');
 
-    // Telegramga RASM + TASHXIS + GURUHI BILAN MAHSULOTLARNI yuborish
+    // Telegramga RASM + MIJOZ KONTAKTI + TASHXIS yuborish
     if (BOT_TOKEN && ADMIN_ID) {
       try {
         const shortCaption =
           `🔬 <b>AI Rasm Diagnostika (Bog'bon Agromarket)</b>\n\n` +
-          `👤 <b>Mijoz:</b> ${escapeHtml(clientName || 'Ko‘rsatilmagan')} (${escapeHtml(clientPhone || '-')})\n` +
+          `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)}\n` +
+          `📞 <b>Telefon:</b> ${escapeHtml(cleanPhone)}\n` +
           `🌿 <b>O‘simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
           `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}\n` +
           `📊 <b>Ishonchlilik:</b> ${escapeHtml(parsedResult.confidence || 'Yuqori')}\n` +
@@ -182,7 +196,7 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
         });
 
         const fullDetailsMsg =
-          `📋 <b>Batafsil tahlil va Bog'bon omboridan tavsiyalar:</b>\n\n` +
+          `📋 <b>Batafsil tahlil (${escapeHtml(cleanName)} — ${escapeHtml(cleanPhone)}):</b>\n\n` +
           `⚠️ <b>Sabablari:</b> ${toTgHtml(parsedResult.causes)}\n\n` +
           `💊 <b>Davolash rejasi:</b> ${toTgHtml(parsedResult.treatment)}\n\n` +
           `🛒 <b>Tavsiya etilgan mahsulotlar:</b>\n${productsHtmlList || 'Ombor mahsulotlari topilmadi'}`;
