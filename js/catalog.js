@@ -570,3 +570,45 @@ window.applyQuickSearchTag = function(query) {
     searchInput.dispatchEvent(new Event('input', { bubbles: true }));
     searchInput.dispatchEvent(new Event('keyup', { bubbles: true }));
 };
+/* ==========================================================================
+   GOOGLE PRODUCT STRUCTURED DATA (JSON-LD) GENERATOR
+   ========================================================================== */
+window.injectCatalogProductSchema = function(products) {
+    if (!Array.isArray(products) || products.length === 0) return;
+
+    const oldScript = document.getElementById('dynamicProductSchema');
+    if (oldScript) oldScript.remove();
+
+    const itemList = products.slice(0, 30).map((p, index) => ({
+        "@type": "ListItem",
+        "position": index + 1,
+        "item": {
+            "@type": "Product",
+            "name": p.name || "Agro mahsulot",
+            "description": p.description || `${p.name} — Bog‘bon Agromarketi (Samarqand, Jomboy)`,
+            "category": p.category || "Qishloq xo‘jaligi mahsuloti",
+            "offers": {
+                "@type": "Offer",
+                "priceCurrency": "UZS",
+                "price": Number(p.price) > 0 ? Number(p.price) : 0,
+                "availability": "https://schema.org/InStock",
+                "seller": {
+                    "@type": "Organization",
+                    "name": "Bog‘bon Agromarketi"
+                }
+            }
+        }
+    }));
+
+    const schemaScript = document.createElement('script');
+    schemaScript.id = 'dynamicProductSchema';
+    schemaScript.type = 'application/ld+json';
+    schemaScript.textContent = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "Bog‘bon Agromarketi Katalogi",
+        "itemListElement": itemList
+    });
+
+    document.head.appendChild(schemaScript);
+};
