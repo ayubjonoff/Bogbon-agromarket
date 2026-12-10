@@ -2,9 +2,7 @@
 import { AGRONOMIC_KB, getRelevantKnowledgeBase } from './knowledge-base.js';
 
 let cachedScanModel = null;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// 199 ta kasallik bazasidan (AGRONOMIC_KB) matn yoki AI topgan belgilar bo'yicha qidirish
 function findBestMatchInKB(searchText, kbItems) {
   if (!searchText || !Array.isArray(kbItems) || kbItems.length === 0) return null;
 
@@ -27,18 +25,16 @@ function findBestMatchInKB(searchText, kbItems) {
     const itemCrop = normalize(item.ekin);
     const itemSymptoms = normalize(item.belgilar);
     const itemCause = normalize(item.sabab);
-    const itemDesc = normalize(item.tavsif);
 
     if (itemName && q.includes(itemName)) score += 8;
 
     const cropTokens = itemCrop.split(/[,/\s()-]+/).filter((w) => w.length >= 3);
-    const hasCropMatch = cropTokens.some((cw) => q.includes(cw));
-    if (hasCropMatch) score += 4;
+    if (cropTokens.some((cw) => q.includes(cw))) score += 4;
 
     for (const w of words) {
       if (itemName.includes(w)) score += 3;
       if (itemSymptoms.includes(w)) score += 2;
-      if (itemCause.includes(w) || itemDesc.includes(w)) score += 1;
+      if (itemCause.includes(w)) score += 1;
     }
 
     if (score > bestScore) {
@@ -74,7 +70,7 @@ export default async function handler(req, res) {
     }
 
     if (phoneDigits.length < 9) {
-      return res.status(400).json({ error: 'Iltimos, to‘g‘ri telefon raqamingizni kiriting (kamida 9 ta raqam)!' });
+      return res.status(400).json({ error: 'Iltimos, to‘g‘ri telefon raqamingizni kiriting!' });
     }
 
     if (!imageBase64) {
@@ -89,65 +85,57 @@ export default async function handler(req, res) {
     const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
     const ADMIN_ID = process.env.TELEGRAM_ADMIN_ID || process.env.TELEGRAM_CHAT_ID;
 
-    // 1. 199 ta kasallik bazasini ixcham ko'rinishda AI kontekstiga tayyorlash (barcha 199 ta yozuv ko'rinishi uchun)
     const relevantKB = getRelevantKnowledgeBase(notes);
     const directKbMatch = findBestMatchInKB(notes, relevantKB.length ? relevantKB : AGRONOMIC_KB);
 
-    const kbCompactList = AGRONOMIC_KB.map(
-      (item) =>
-        `#${item.id} [${item.ekin}] ${item.nomi} (${item.turi}) | Belgilar: ${item.belgilar} | Sabab: ${item.sabab} | Kurash: ${item.kurash}`
-    ).join('\n');
+    // Token limitiga urilmasligi uchun bazaning eng muhim qismini ixcham beramiz
+    const kbCompactList = (relevantKB.length ? relevantKB : AGRONOMIC_KB)
+      .slice(0, 60)
+      .map((item) => `#${item.id} [${item.ekin}] ${item.nomi} (${item.sabab}): ${item.belgilar}`)
+      .join('\n');
 
-    // 2. Bog'bon omboridagi mahsulotlar ro'yxati
     let storeProductsList = '';
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       storeProductsList = catalogItems
-        .slice(0, 120)
-        .map(
-          (p) =>
-            `• Nomi: "${p.name}" | Guruhi: "${p.group || 'Agropreparat'}" | Tarkibi: ${p.comp || '-'}`
-        )
+        .slice(0, 80)
+        .map((p) => `• "${p.name}" (${p.group || 'Agropreparat'})`)
         .join('\n');
     }
 
-    const promptText = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni sinchiklab ko‘r va tahlil qil (mijoz izohi: "${notes || 'Izoh yozilmagan — rasmning o‘zidan aniqla'}").
+    const promptText = `Sen "Bog'bon Agromarket" bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni ko‘r (izoh: "${notes || 'Yo‘q'}").
 
-MAJBURIY VAZIFALAR:
-1. **O‘simlikni aniq tanib ol:** Rasmdagi barg, poya, gul, meva yoki urug‘ga qarab o‘simlik turini aniqla va "crop" maydoniga **O‘zbekcha va Lotincha ilmiy nomi** bilan yoz! Masalan: "Pomidor (Solanum lycopersicum)", "Bodring (Cucumis sativus)", "Olxo‘ri (Prunus domestica)", "Bug‘doy (Triticum aestivum)". Agar rasmda o‘simlik emas, sug‘orish jihozi yoki tuproq bo‘lsa, uning aniq nomini yoz.
-2. **Rasmdagi vizual belgilarni o‘zing top:** Bargdagi dog‘ rangi va shakli, buralish, xloroz, nekroz, hasharot/kana izi yoki chirish belgilarini rasmning o‘zidan aniqlab, "visual_symptoms" maydoniga batafsil yoz.
-3. **199 talik baza bilan solishtir:**
-   - Topgan o‘simlik va vizual belgilarni quyidagi "BOG'BON 199 TALIK AGRO-BAZA" ro‘yxati bilan solishtir.
-   - Agar bazada mos muammo topilsa, "matched_kb_id" ga o‘sha muammo ID raqamini (masalan, 12) yoz, "source" maydoniga "Bog‘bon 199+ Agro-Baza (#ID)" deb yoz va bazadagi ilmiy sabab hamda kurash choralariga tayan.
-   - Agar bazada yo‘q ekin yoki yangi muammo bo‘lsa, "matched_kb_id" ni null qil, "source" maydoniga "Gemini AI Mustaqil Tahlil" deb yoz va o‘zing chuqur diagnostika qil.
-4. **Ombor mahsulotlari:** "products" massivida FAQAT "BOG'BON AGROMARKET OMBORIDA MAVJUD MAHSULOTLAR" ro‘yxatidan mos keladiganlarini tanla! Ro‘yxatda yo‘q mahsulot nomini yozma.
-5. Muhim atamalar va tavsiyalarni **qalin** (**matn**) qilib yoz.
+VAZIFA:
+1. O‘simlikni aniqla va "crop" maydoniga **O‘zbekcha va Lotincha ilmiy nomi** bilan yoz (masalan: "Pomidor (Solanum lycopersicum)").
+2. Rasmda ko‘ringan vizual belgilarni ("visual_symptoms") aniq yoz.
+3. Quyidagi 199 talik bazadagi muammolardan mosini topib "matched_kb_id" ga ID raqamini yoz (mos kelmasa null yoz).
+4. "products" massivida FAQAT quyidagi ombor ro‘yxatidan mos preparatni tanla.
 
-FAQAT JSON formatda javob ber:
+FAQAT JSON javob ber:
 {
   "matched_kb_id": 12,
-  "source": "Bog‘bon 199+ Agro-Baza (#12) yoki Gemini AI Mustaqil Tahlil",
+  "source": "Bog‘bon 199+ Agro-Baza yoki Gemini AI Mustaqil Tahlil",
   "confidence": "Yuqori",
-  "crop": "O'simlik nomi o'zbekcha (Lotincha ilmiy nomi)",
-  "visual_symptoms": "Rasmda bevosita ko'ringan klinik belgilar tavsifi",
-  "problem": "Aniqlangan kasallik, zararkunanda yoki holat nomi",
-  "causes": "Rasmda ko'ringan belgilar, qo'zg'atuvchi (lotincha nomi) va kelib chiqish sabablari (**muhim joylari qalin**)",
-  "treatment": "Oldini olish va bosqichma-bosqich kurash/davolash rejasi (**muhim qadamlar qalin**)",
+  "crop": "O'simlik nomi o'zbekcha (Lotincha nomi)",
+  "visual_symptoms": "Rasmda ko'ringan klinik belgilar",
+  "problem": "Kasallik, zararkunanda yoki holat nomi",
+  "causes": "Sabablari va belgilari (**muhim joylari qalin**)",
+  "treatment": "Oldini olish va davolash rejasi (**muhim qadamlar qalin**)",
   "products": [
     {
       "name": "Ro'yxatdagi aniq mahsulot nomi",
-      "group": "Guruhi (Fungitsid, Insektitsid, Mineral o'g'it va h.k.)",
-      "reason": "Nima uchun tanlandi",
+      "group": "Guruhi",
+      "reason": "Sababi",
       "mechanism": "Ta'sir mexanizmi",
       "dosage": "Qo'llash me'yori"
     }
   ]
 }
 
-BOG'BON 199 TALIK AGRO-BAZA:
+AGRO-BAZA:
 ${kbCompactList}
 
-BOG'BON AGROMARKET OMBORIDA MAVJUD MAHSULOTLAR:
-${storeProductsList || 'Ro‘yxat bo‘sh'}`;
+OMBOR MAHSULOTLARI:
+${storeProductsList || 'Bo‘sh'}`;
 
     let detectedMime = mimeType;
     let cleanBase64 = imageBase64;
@@ -161,85 +149,73 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
       }
     }
 
-    // 3. Oldin ishlagan gemini-3.8-flash va zaxira modellari
-    const baseModels = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.0-flash'];
+    const baseModels = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
     const models = cachedScanModel
       ? [cachedScanModel, ...baseModels.filter((m) => m !== cachedScanModel)]
       : baseModels;
 
     let parsedResult = null;
+    let lastApiError = !GEMINI_API_KEY ? 'Vercel Environment Variables ichida GEMINI_API_KEY topilmadi!' : '';
 
     if (GEMINI_API_KEY) {
       for (const model of models) {
-        for (let attempt = 1; attempt <= 2; attempt++) {
-          try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-            const response = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      { text: promptText },
-                      { inline_data: { mime_type: detectedMime, data: cleanBase64 } },
-                    ],
-                  },
-                ],
-                generationConfig: {
-                  temperature: 0.2,
-                  responseMimeType: 'application/json',
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    { text: promptText },
+                    { inline_data: { mime_type: detectedMime, data: cleanBase64 } },
+                  ],
                 },
-              }),
-            });
+              ],
+              generationConfig: {
+                temperature: 0.2,
+                responseMimeType: 'application/json',
+              },
+            }),
+          });
 
-            const data = await response.json();
-            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
 
-            if (response.ok && rawText) {
-              const cleanedJson = rawText.replace(/```json|```/g, '').trim();
-              parsedResult = JSON.parse(cleanedJson);
-              cachedScanModel = model;
-              break;
-            }
-
-            cachedScanModel = null;
-            if ((response.status === 503 || response.status === 429) && attempt === 1) {
-              await sleep(600);
-              continue;
-            }
+          if (response.ok && rawText) {
+            const cleanedJson = rawText.replace(/```json|```/g, '').trim();
+            parsedResult = JSON.parse(cleanedJson);
+            cachedScanModel = model;
             break;
-          } catch (e) {
+          } else {
+            lastApiError = `${model}: ${data?.error?.message || `HTTP ${response.status}`}`;
             cachedScanModel = null;
           }
+        } catch (e) {
+          lastApiError = `${model}: ${e.message}`;
+          cachedScanModel = null;
         }
-        if (parsedResult) break;
       }
     }
 
-    // Agar AI bazadagi ID ni qaytargan bo'lsa, bazadagi to'liq ma'lumot bilan boyitish
     if (parsedResult && parsedResult.matched_kb_id) {
       const kbItem = AGRONOMIC_KB.find((x) => Number(x.id) === Number(parsedResult.matched_kb_id));
       if (kbItem) {
         parsedResult.source = `Bog‘bon 199+ Agro-Baza (#${kbItem.id})`;
-        if (parsedResult.visual_symptoms) {
-          parsedResult.causes =
-            `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms}\n` +
-            `**Qo‘zg‘atuvchi:** *${kbItem.sabab}*\n` +
-            `**Baza tavsifi:** ${kbItem.tavsif}`;
-        }
+        parsedResult.causes =
+          `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms || kbItem.belgilar}\n` +
+          `**Qo‘zg‘atuvchi:** *${kbItem.sabab}*\n` +
+          `**Tavsif:** ${kbItem.tavsif}`;
         parsedResult.treatment =
           `**Oldini olish:** ${kbItem.oldini_olish}\n` +
           `**Kurash choralari:** ${kbItem.kurash}` +
           (kbItem.izoh ? `\n**Eslatma:** ${kbItem.izoh}` : '');
       }
     } else if (parsedResult && parsedResult.visual_symptoms) {
-      parsedResult.causes =
-        `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms}\n` +
-        (parsedResult.causes || '');
+      parsedResult.causes = `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms}\n${parsedResult.causes || ''}`;
     }
 
-    // 4. Zaxira: Gemini API vaqtincha javob bermasa, 199 talik bazadan qidirish
     if (!parsedResult) {
       if (directKbMatch) {
         parsedResult = {
@@ -247,24 +223,23 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
           confidence: 'Baza protokoli',
           crop: directKbMatch.ekin,
           problem: `${directKbMatch.nomi} (${directKbMatch.turi})`,
-          causes: `**Qo‘zg‘atuvchi / Sabab:** *${directKbMatch.sabab}*\n**Tavsif:** ${directKbMatch.tavsif}\n**Klinik belgilari:** ${directKbMatch.belgilar}`,
-          treatment: `**Oldini olish:** ${directKbMatch.oldini_olish}\n**Kurash choralari:** ${directKbMatch.kurash}${directKbMatch.izoh ? `\n**Eslatma:** ${directKbMatch.izoh}` : ''}`,
+          causes: `**Qo‘zg‘atuvchi:** *${directKbMatch.sabab}*\n**Belgilar:** ${directKbMatch.belgilar}`,
+          treatment: `**Oldini olish:** ${directKbMatch.oldini_olish}\n**Kurash:** ${directKbMatch.kurash}`,
           products: [],
         };
       } else {
         parsedResult = {
           source: 'Bog‘bon AI + Agronom Nazorati',
           confidence: 'Dastlabki ko‘rik',
-          crop: notes ? notes.slice(0, 40) : 'Aniqlanmoqda (Agronom ko‘rigida)',
+          crop: notes ? notes.slice(0, 40) : 'Aniqlanmoqda',
           problem: 'Rasmingiz Agronom Javlon Kamolovga yuborildi',
-          causes: 'Rasmni tahlil qiluvchi AI serverida **vaqtinchalik yuklama** kuzatildi. Ekin nomi va belgilarni yozsangiz, **199 talik bazadan** darhol javob olasiz.',
-          treatment: 'Rasmingiz bosh agronomimizga yuborildi. **+998 93 889 88 08** raqami orqali bog‘lanamiz yoki 1 daqiqadan so‘ng qayta urinib ko‘ring.',
+          causes: `**Texnik holat:** ${lastApiError || 'AI serveri javob bermadi'}`,
+          treatment: 'Rasmingiz bosh agronomimizga yuborildi (**+998 93 889 88 08**).',
           products: [],
         };
       }
     }
 
-    // Omborda bor mahsulotlarni filtrlash
     let productsArr = Array.isArray(parsedResult.products) ? parsedResult.products : [];
     if (Array.isArray(catalogItems) && catalogItems.length > 0 && productsArr.length > 0) {
       const validNames = catalogItems.map((c) => c.name.toLowerCase().trim());
@@ -274,29 +249,14 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
       });
     }
 
-    const toTgHtml = (str) => escapeHtml(str).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
-
-    const productsHtmlList = productsArr
-      .map(
-        (p, i) =>
-          `${i + 1}. <b>${escapeHtml(p.name)}</b> [${escapeHtml(p.group || 'Agropreparat')}]\n` +
-          `   • <i>Nima uchun:</i> ${toTgHtml(p.reason)}\n` +
-          `   • <i>Ta'siri:</i> ${toTgHtml(p.mechanism)}\n` +
-          `   • <i>Me'yori:</i> ${toTgHtml(p.dosage)}`
-      )
-      .join('\n\n');
-
-    // Telegramga RASM + MIJOZ KONTAKTI + MANBA yuborish
     if (BOT_TOKEN && ADMIN_ID) {
       try {
         const shortCaption =
-          `🔬 <b>AI Rasm Diagnostika (Bog'bon Agromarket)</b>\n\n` +
-          `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)}\n` +
-          `📞 <b>Telefon:</b> ${escapeHtml(cleanPhone)}\n` +
+          `🔬 <b>AI Rasm Diagnostika</b>\n` +
+          `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)} (${escapeHtml(cleanPhone)})\n` +
           `📚 <b>Manba:</b> ${escapeHtml(parsedResult.source)}\n` +
           `🌿 <b>O'simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
-          `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}\n` +
-          `📝 <b>Mijoz izohi:</b> ${escapeHtml(notes || 'Yo‘q')}`;
+          `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}`;
 
         const imgBuffer = Buffer.from(cleanBase64, 'base64');
         const imgBlob = new Blob([imgBuffer], { type: detectedMime });
@@ -310,24 +270,8 @@ ${storeProductsList || 'Ro‘yxat bo‘sh'}`;
           method: 'POST',
           body: formData,
         });
-
-        const fullDetailsMsg =
-          `📋 <b>Batafsil tahlil (${escapeHtml(cleanName)} — ${escapeHtml(cleanPhone)}):</b>\n\n` +
-          `⚠️ <b>Belgilar va sabablar:</b> ${toTgHtml(parsedResult.causes)}\n\n` +
-          `💊 <b>Davolash rejasi:</b> ${toTgHtml(parsedResult.treatment)}\n\n` +
-          `🛒 <b>Tavsiya etilgan mahsulotlar:</b>\n${productsHtmlList || 'Ombor mahsulotlari tanlanmadi'}`;
-
-        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: ADMIN_ID,
-            text: fullDetailsMsg.slice(0, 4000),
-            parse_mode: 'HTML',
-          }),
-        });
       } catch (tgErr) {
-        console.error('Telegram yuborish xatosi:', tgErr);
+        console.error('Telegram xatosi:', tgErr);
       }
     }
 
