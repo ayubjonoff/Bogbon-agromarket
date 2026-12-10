@@ -131,6 +131,10 @@ async function syncProductsFromSupabase(notify = false) {
             if (chemEl) chemEl.textContent = `${CHEMICALS_DATA.length} ${dict.types_word}`;
             if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
 
+            if (typeof window.injectCatalogProductSchema === 'function') {
+                window.injectCatalogProductSchema(data);
+            }
+
             renderCatalogCategories();
             renderCatalogGrid();
         }
@@ -230,8 +234,10 @@ function selectCatalogCategory(cat) {
 
 function clearSearch() {
     catalogSearch = '';
-    document.getElementById('catalogSearchInput').value = '';
-    document.getElementById('clearSearchBtn').classList.add('hidden');
+    const input = document.getElementById('catalogSearchInput');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    if (input) input.value = '';
+    if (clearBtn) clearBtn.classList.add('hidden');
     renderCatalogGrid();
 }
 
@@ -244,9 +250,12 @@ function resetCatalogFilters() {
     catalogCategory = 'Barchasi';
     catalogSearch = '';
     sortMode = 'default';
-    document.getElementById('catalogSearchInput').value = '';
-    document.getElementById('priceFilterSelect').value = 'default';
-    document.getElementById('clearSearchBtn').classList.add('hidden');
+    const input = document.getElementById('catalogSearchInput');
+    const priceSel = document.getElementById('priceFilterSelect');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    if (input) input.value = '';
+    if (priceSel) priceSel.value = 'default';
+    if (clearBtn) clearBtn.classList.add('hidden');
     renderCatalogCategories();
     renderCatalogGrid();
 }
@@ -268,9 +277,7 @@ function renderCatalogGrid() {
     const source = getActiveDataSource();
     let filtered = source.filter(item => {
         const okCat = catalogCategory === 'Barchasi' || item.category === catalogCategory;
-        const localizedName = getLocalizedItemName(item).toLowerCase();
-        const localizedDesc = getLocalizedItemDesc(item).toLowerCase();
-        const okSearch = !catalogSearch || item.name.toLowerCase().includes(catalogSearch) || localizedName.includes(catalogSearch) || localizedDesc.includes(catalogSearch) || (item.composition && item.composition.toLowerCase().includes(catalogSearch));
+        const okSearch = !catalogSearch || window.smartMatchProduct(item, catalogSearch);
         const okPrice = sortMode !== 'priced_only' || item.priceNum > 0;
         return okCat && okSearch && okPrice;
     });
@@ -458,10 +465,10 @@ function checkoutTelegram() {
 }
 function openCartModal() { renderCartDrawer(); document.getElementById('cartModal').classList.remove('hidden'); }
 function closeCartModal() { document.getElementById('cartModal').classList.add('hidden'); }
+
 /* ==========================================================================
    BOG'BON AGROMARKET — AQLLI QIDIRUV (KASALLIK, EKIN, KIRILL/LOTIN)
    ========================================================================== */
-
 function normalizeSearchQuery(str) {
     if (!str) return '';
     const cyrToLat = {
@@ -479,18 +486,18 @@ function normalizeSearchQuery(str) {
         .trim();
 }
 
-// Kasallik va muammolar lug'ati (fermer muammoni yozsa, mos guruh/moddalarni topadi)
 const AGRO_PROBLEM_SYNONYMS = {
-    'zang': ['fungitsid', 'tebukonazol', 'propikonazol', 'azoksistrobin', 'triadimefon', 'granat', 'bugdoy'],
-    'un shudring': ['fungitsid', 'oltingugurt', 'sera', 'topaz', 'tebukonazol', 'difenokonazol'],
-    'shira': ['insektitsid', 'imidakloprid', 'asetamiprid', 'tiametoksam', 'lambda', 'karate', 'konfidor'],
-    'oqqanot': ['insektitsid', 'asetamiprid', 'piriproksifen', 'spiromesifen', 'tiametoksam', 'teppeki'],
+    'zang': ['fungitsid', 'tebukonazol', 'propikonazol', 'azoksistrobin', 'triadimefon', 'granat', 'bugdoy', 'kasallik', 'zamburug'],
+    'un shudring': ['fungitsid', 'oltingugurt', 'sera', 'topaz', 'tebukonazol', 'difenokonazol', 'zamburug'],
+    'shira': ['insektitsid', 'imidakloprid', 'asetamiprid', 'tiametoksam', 'lambda', 'karate', 'konfidor', 'fego', 'hasharot'],
+    'oqqanot': ['insektitsid', 'asetamiprid', 'piriproksifen', 'spiromesifen', 'tiametoksam', 'teppeki', 'fego', 'hasharot'],
     'kana': ['akaritsid', 'abamektin', 'vertimek', 'propargit', 'oltingugurt', 'gexsitiazoks'],
-    'qurt': ['insektitsid', 'emamektin', 'benzoat', 'indoksakarb', 'xlorpirifos', 'prokleym'],
-    'begona ot': ['gerbitsid', 'glifosat', '2,4-d', 'tribenuron', 'granstar', 'uragan'],
+    'qurt': ['insektitsid', 'emamektin', 'benzoat', 'indoksakarb', 'xlorpirifos', 'prokleym', 'fego', 'hasharot'],
+    'begona ot': ['gerbitsid', 'glifosat', '2,4-d', 'tribenuron', 'granstar', 'uragan', 'granat'],
     'ildiz': ['fosfor', 'ammofos', 'map', 'monokaliy', 'gumat', 'izabion', 'aminomass', 'radifarm'],
     'sargayish': ['azot', 'karbamid', 'selitra', 'temir', 'xelat', 'magniy', 'mikroelement'],
-    'meva': ['kaliy', 'kalsiy', 'bor', 'sulfat', 'monokaliy', 'star extra']
+    'meva': ['kaliy', 'kalsiy', 'bor', 'sulfat', 'monokaliy', 'star extra'],
+    'lenta': ['tomchilatib', 'shlang', 'layflat', 'kran', 'fiting', 'sugorish']
 };
 
 window.smartMatchProduct = function(product, rawQuery) {
@@ -499,18 +506,21 @@ window.smartMatchProduct = function(product, rawQuery) {
 
     const haystack = normalizeSearchQuery([
         product.name,
+        product.name_ru,
+        product.name_en,
         product.category,
         product.sub_category,
+        product.composition,
         product.active_ingredient,
+        product.desc,
+        product.desc_ru,
         product.description,
-        product.crops,
-        product.usage,
-        product.manufacturer
+        product.brand,
+        product.origin
     ].filter(Boolean).join(' '));
 
     if (haystack.includes(q)) return true;
 
-    // Sinonim va kasalliklar bo'yicha tekshirish
     for (const [problemKey, relatedTerms] of Object.entries(AGRO_PROBLEM_SYNONYMS)) {
         if (q.includes(problemKey) || problemKey.includes(q)) {
             if (relatedTerms.some(term => haystack.includes(term))) {
@@ -519,7 +529,6 @@ window.smartMatchProduct = function(product, rawQuery) {
         }
     }
 
-    // Bir nechta so'z yozilgan bo'lsa (masalan: "bugdoy zang")
     const words = q.split(/\s+/).filter(w => w.length > 2);
     if (words.length > 1) {
         return words.some(w => {
@@ -534,7 +543,6 @@ window.smartMatchProduct = function(product, rawQuery) {
     return false;
 };
 
-// Tezkor muammo teglarini qidiruv ostiga joylashtirish
 document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('catalogSearchInput');
     if (!searchInput || document.getElementById('quickProblemTags')) return;
@@ -544,17 +552,17 @@ document.addEventListener('DOMContentLoaded', () => {
     tagsWrapper.className = 'flex items-center gap-1.5 flex-wrap pt-1';
 
     const quickTags = [
-        { label: '🌾 Elita bug‘doy', query: 'Timiryazevka' },
-        { label: '🦠 Zang va un-shudring', query: 'zang' },
-        { label: '🐛 Shira va oqqanot', query: 'shira' },
-        { label: '🕷 O‘rgimchakkana', query: 'kana' },
-        { label: '🌱 Ildiz rivoji (NPK)', query: 'ildiz' },
-        { label: '💧 Layflat va lenta', query: 'lenta' }
+        { label: '🌾 Elita bug‘doy', query: 'Timiryazevka', tab: 'seeds' },
+        { label: '🦠 Zang va un-shudring', query: 'zang', tab: 'chem' },
+        { label: '🐛 Shira va oqqanot', query: 'shira', tab: 'chem' },
+        { label: '🕷 O‘rgimchakkana', query: 'kana', tab: 'chem' },
+        { label: '🌱 Ildiz rivoji (NPK)', query: 'ildiz', tab: 'fertilizers' },
+        { label: '💧 Layflat va lenta', query: 'lenta', tab: 'irrigation' }
     ];
 
     tagsWrapper.innerHTML = `<span class="text-[11px] font-bold text-slate-400 mr-1">Tezkor tanlov:</span>` +
         quickTags.map(t => `
-            <button type="button" onclick="applyQuickSearchTag('${t.query}')"
+            <button type="button" onclick="applyQuickSearchTag('${t.query}', '${t.tab}')"
                 class="px-2.5 py-1 rounded-full bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white border border-[#FDBA74]/70 text-[11px] font-bold transition">
                 ${t.label}
             </button>
@@ -563,13 +571,19 @@ document.addEventListener('DOMContentLoaded', () => {
     searchInput.closest('.grid')?.insertAdjacentElement('afterend', tagsWrapper);
 });
 
-window.applyQuickSearchTag = function(query) {
+window.applyQuickSearchTag = function(query, targetTab) {
+    if (targetTab && catalogTab !== targetTab) {
+        switchCatalogTab(targetTab, 'Barchasi');
+    }
     const searchInput = document.getElementById('catalogSearchInput');
     if (!searchInput) return;
     searchInput.value = query;
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-    searchInput.dispatchEvent(new Event('keyup', { bubbles: true }));
+    catalogSearch = query.trim();
+    const clearBtn = document.getElementById('clearSearchBtn');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !catalogSearch);
+    renderCatalogGrid();
 };
+
 /* ==========================================================================
    GOOGLE PRODUCT STRUCTURED DATA (JSON-LD) GENERATOR
    ========================================================================== */
@@ -585,7 +599,7 @@ window.injectCatalogProductSchema = function(products) {
         "item": {
             "@type": "Product",
             "name": p.name || "Agro mahsulot",
-            "description": p.description || `${p.name} — Bog‘bon Agromarketi (Samarqand, Jomboy)`,
+            "description": p.description || p.desc || `${p.name} — Bog‘bon Agromarketi (Samarqand, Jomboy)`,
             "category": p.category || "Qishloq xo‘jaligi mahsuloti",
             "offers": {
                 "@type": "Offer",
