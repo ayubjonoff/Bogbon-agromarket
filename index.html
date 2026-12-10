@@ -58,7 +58,7 @@
     </script>
     <link rel="stylesheet" href="/css/main.css?v=202612">
 
-    <!-- SAHIFA ALMASHTIRISH, YANGI BO'LIM VA APELSIN FOOTER STILLARI -->
+    <!-- SAHIFA ALMASHTIRISH, KEN BURNS ZOOM ANIMATSIYA VA APELSIN FOOTER STILLARI -->
     <style>
         .page-panel,
         .page-panel.hidden {
@@ -77,7 +77,34 @@
             transform: translateY(-100%);
         }
 
-        /* Yangi "Biz haqimizda" oynasi animatsiyasi */
+        /* HOME PAGE RASMLARI UCHUN SEKIN YAQINLASHISH (KEN BURNS) ILLUZIYASI */
+        @keyframes slowKenBurnsZoom {
+            0% {
+                transform: scale(1) translate3d(0, 0, 0);
+            }
+            50% {
+                transform: scale(1.13) translate3d(-1%, -1%, 0);
+            }
+            100% {
+                transform: scale(1) translate3d(0, 0, 0);
+            }
+        }
+
+        /* Asosiy Hero slayder rasmlari va fonlari uchun */
+        #heroSlidesWrapper img,
+        #heroSlidesWrapper .hero-slide-bg,
+        #heroSlidesWrapper > div {
+            animation: slowKenBurnsZoom 18s ease-in-out infinite !important;
+            will-change: transform;
+        }
+
+        /* "Biz haqimizda" bo'limidagi rasmlar uchun sekin yaqinlashish */
+        .ken-burns-img {
+            animation: slowKenBurnsZoom 16s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        /* Tab almashish animatsiyasi */
         @keyframes aboutTabFade {
             from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
@@ -86,7 +113,7 @@
             animation: aboutTabFade 0.32s ease forwards;
         }
 
-        /* Footer apelsin rang kafolati (main.css ustidan ustunlik) */
+        /* Footer apelsin rang kafolati */
         footer.bogbon-orange-footer {
             background-color: #FF6400 !important;
             color: #ffffff !important;
@@ -172,7 +199,7 @@
     <main class="flex-1">
         <div id="homeStageView" class="page-panel is-visible">
             <section class="relative min-h-[560px] h-[calc(100vh-128px)] bg-slate-950 overflow-hidden flex flex-col justify-between">
-                <div id="heroSlidesWrapper" class="absolute inset-0 z-0"></div>
+                <div id="heroSlidesWrapper" class="absolute inset-0 z-0 overflow-hidden"></div>
                 <div class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 flex flex-col justify-center pb-12">
                     <div id="heroTextContainer" class="max-w-4xl space-y-4 sm:space-y-5"></div>
                     <div class="flex items-center justify-between mt-8">
@@ -253,13 +280,13 @@
                         </div>
                     </div>
 
-                    <!-- Yonma-yon joylashgan 2 ta rasm kollaji -->
+                    <!-- Yonma-yon joylashgan 2 ta rasm kollaji (sekin yaqinlashish animatsiyasi bilan) -->
                     <div class="lg:col-span-5 grid grid-cols-2 gap-3.5 h-60 sm:h-72">
                         <div class="rounded-2xl overflow-hidden shadow-md border border-[#EADCC5] sm:translate-y-2.5">
-                            <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=600&q=80" alt="Dalada zamonaviy texnika" class="w-full h-full object-cover hover:scale-105 transition duration-500">
+                            <img src="https://images.pexels.com/photos/2132250/pexels-photo-2132250.jpeg?auto=compress&cs=tinysrgb&w=700" alt="Dalada zamonaviy texnika" class="w-full h-full object-cover ken-burns-img">
                         </div>
                         <div class="rounded-2xl overflow-hidden shadow-md border border-[#EADCC5] sm:-translate-y-2.5">
-                            <img src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80" alt="Elita urug'lar ekish" class="w-full h-full object-cover hover:scale-105 transition duration-500">
+                            <img src="https://images.pexels.com/photos/265216/pexels-photo-265216.jpeg?auto=compress&cs=tinysrgb&w=700" alt="Elita urug'lar ekish" class="w-full h-full object-cover ken-burns-img">
                         </div>
                     </div>
                 </div>
@@ -479,7 +506,7 @@
         </div>
     </footer>
 
-    <!-- SUG'ORISH BO'LIMI TANLOV MODALI (MAHSULOTLAR YOKI KALKULYATOR) -->
+    <!-- SUG'ORISH BO'LIMI TANLOV MODALI -->
     <div id="irrigationHubModal" onclick="if(event.target===this) closeIrrigationHubModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-[#FBF8F1] rounded-3xl max-w-xl w-full shadow-2xl border-2 border-[#EADCC5] overflow-hidden animate-modal">
             <div class="px-6 py-4 bg-white border-b border-[#EADCC5] flex items-center justify-between">
@@ -529,7 +556,7 @@
         </div>
     </div>
 
-  <!-- SUG'ORISH VA HOVUZ KALKULYATORI MODALI (KO'P BOSQICHLI) -->
+    <!-- SUG'ORISH VA HOVUZ KALKULYATORI MODALI -->
     <div id="calcModal" onclick="if(event.target===this) closeCalcModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
         <div class="bg-[#FBF8F1] rounded-3xl max-w-5xl w-full shadow-2xl animate-modal max-h-[92vh] flex flex-col overflow-hidden border-2 border-[#EADCC5]">
             <div class="px-5 py-4 bg-white border-b border-[#EADCC5] flex items-center justify-between gap-3 shrink-0">
@@ -563,7 +590,7 @@
         </div>
     </div>
 
-<!-- Yangiliklar ro'yxati modali (Yig'iluvchi) -->
+    <!-- Yangiliklar ro'yxati modali -->
     <div id="newsListModal" onclick="if(event.target===this) closeNewsListModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-slate-50 rounded-3xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-modal">
             <div class="px-5 py-4 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
@@ -589,10 +616,10 @@
         </div>
     </div>
 
-<!-- Yangilik tafsiloti modali -->
-<div id="newsDetailModal" onclick="if(event.target===this) closeNewsModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div id="newsDetailContent" class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl animate-modal"></div>
-</div>
+    <!-- Yangilik tafsiloti modali -->
+    <div id="newsDetailModal" onclick="if(event.target===this) closeNewsModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="newsDetailContent" class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl animate-modal"></div>
+    </div>
 
     <div id="agronomContactModal" onclick="if(event.target===this) closeAgronomModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-modal space-y-4">
@@ -664,7 +691,7 @@
         </div>
     </div>
 
-    <!-- AI AGRONOM MODALI (JONLI CHAT + RASM SKANERI) -->
+    <!-- AI AGRONOM MODALI -->
     <div id="scannerModal" onclick="if(event.target===this) closeScannerModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl animate-modal space-y-4 max-h-[92vh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -675,7 +702,6 @@
                 <button type="button" onclick="closeScannerModal()" class="w-8 h-8 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <!-- Mijoz ma'lumotlari (Chat va Skaner uchun umumiy) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-[#FFF3E6] p-3 rounded-2xl border border-[#FDBA74]">
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">Ismingiz</label>
@@ -687,7 +713,6 @@
                 </div>
             </div>
 
-            <!-- Rejim tanlash tugmalari (Tablar) -->
             <div class="grid grid-cols-2 gap-2 bg-[#F6EFE2] p-1 rounded-2xl border border-[#EADCC5]">
                 <button type="button" id="aiTabChatBtn" onclick="switchAiAgronomTab('chat')" class="py-2.5 px-3 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
                     <i class="fa-solid fa-comments"></i> AI Agronom Chat
@@ -697,7 +722,6 @@
                 </button>
             </div>
 
-            <!-- 1. JONLI CHAT BO'LIMI -->
             <div id="aiChatSection" class="space-y-3">
                 <div id="agroChatMessages" class="h-72 sm:h-80 overflow-y-auto custom-scroll p-3.5 rounded-2xl bg-[#FBF8F1] border border-[#EADCC5] flex flex-col gap-3">
                     <div class="self-start ai-chat-card">
@@ -717,7 +741,6 @@
                 </form>
             </div>
 
-            <!-- 2. RASM SKANERI BO'LIMI -->
             <div id="aiScanSection" class="hidden space-y-3">
                 <div class="space-y-1.5">
                     <label class="block text-xs font-bold text-slate-700">1. O‘simlik rasmini yuklang:</label>
@@ -857,12 +880,13 @@
             box.scrollTop = box.scrollHeight;
         }
 
-        // BIZ HAQIMIZDA — 6 TA YO'NALISH UCHUN MA'LUMOTLAR VA INTERAKTIV OYNA
+        // BIZ HAQIMIZDA — SIZ YUBORGAN 3 TA RASM VA BOSHQA YO'NALISHLAR
         const ABOUT_DIRECTIONS = {
             fertilizers: {
                 title: "Mineral va suspenziyali o‘g‘itlar",
                 desc: "O‘simliklarni barcha kerakli mikro va makroelementlar bilan ta’minlaydigan, ildiz tizimini mustahkamlaydigan va har bir o‘sish fazasida hosildorlikni oshiradigan mineral o‘g‘itlar hamda xelatli ozuqaviy suspenziyalar.",
-                image: "https://images.unsplash.com/photo-1585314062340-f1a5a7c9328d?auto=format&fit=crop&w=800&q=80",
+                image: "images/mineral-ugitlar.jpg",
+                fallback: "https://images.pexels.com/photos/4503273/pexels-photo-4503273.jpeg?auto=compress&cs=tinysrgb&w=900",
                 catalogKey: "fertilizers",
                 advantages: [
                     "Tuproq unumdorligini oshirish",
@@ -874,7 +898,8 @@
             chemicals: {
                 title: "Kimyoviy himoya vositalari",
                 desc: "Zamonaviy o‘simliklarni himoya qilish vositalari — insektitsidlar, fungitsidlar va gerbitsidlar kasalliklarning oldini oladi, zararkunandalarga qarshi samarali kurashadi va ekinlarni barcha bosqichlarda himoya qiladi.",
-                image: "https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=800&q=80",
+                image: "images/kimyoviy-vositalar.jpg",
+                fallback: "https://images.pexels.com/photos/2132250/pexels-photo-2132250.jpeg?auto=compress&cs=tinysrgb&w=900",
                 catalogKey: "chem",
                 advantages: [
                     "Uzoq muddatli ishonchli himoya",
@@ -886,7 +911,8 @@
             irrigation: {
                 title: "Tomchilatib sug‘orish tizimlari",
                 desc: "Har qanday iqlim sharoitida tejamkor suv sarfini, namlikning bir tekis taqsimlanishini va barqaror hosil o‘sishini ta’minlaydigan tomchilatib va purkagichli sug‘orish tizimlari, layflat shlanglar hamda butlovchi qismlar.",
-                image: "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=800&q=80",
+                image: "images/tomchilatib-sugorish.png",
+                fallback: "https://images.pexels.com/photos/7728082/pexels-photo-7728082.jpeg?auto=compress&cs=tinysrgb&w=900",
                 catalogKey: "irrigation",
                 advantages: [
                     "60% gacha suv va o‘g‘it tejamkorligi",
@@ -898,7 +924,8 @@
             seeds: {
                 title: "Yuqori hosildor elita urug‘lar",
                 desc: "Sabzavot, poliz va dala ekinlari, jumladan iqlimga chidamli sara bug‘doy (Timiryazevka 150, Graf, Alekseyvich, Yelanchik) navlarining sinovdan o‘tgan, yuqori unuvchanlikka ega sertifikatlangan urug‘lari.",
-                image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=800&q=80",
+                image: "https://images.pexels.com/photos/265216/pexels-photo-265216.jpeg?auto=compress&cs=tinysrgb&w=900",
+                fallback: "https://images.pexels.com/photos/265216/pexels-photo-265216.jpeg?auto=compress&cs=tinysrgb&w=900",
                 catalogKey: "seeds",
                 advantages: [
                     "Niholning yuqori unib chiqish darajasi",
@@ -910,7 +937,8 @@
             flowers: {
                 title: "Bog‘bon gullari va ko‘chatlar",
                 desc: "Manzarali xona gullari, ko‘chatlar hamda ularning sog‘lom rivojlanishi uchun maxsus tayyorlangan torf substratlari (Agrobalt, Mikskaar, BioMaster) va ozuqaviy gul o‘g‘itlari assortimenti.",
-                image: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=800&q=80",
+                image: "https://images.pexels.com/photos/4505161/pexels-photo-4505161.jpeg?auto=compress&cs=tinysrgb&w=900",
+                fallback: "https://images.pexels.com/photos/4505161/pexels-photo-4505161.jpeg?auto=compress&cs=tinysrgb&w=900",
                 catalogKey: "flowers",
                 advantages: [
                     "Har bir gul turi uchun maxsus tuproq",
@@ -922,7 +950,8 @@
             tools: {
                 title: "Bog‘dorchilik asbob-uskunalari",
                 desc: "Bog‘ va dala ishlari hamda professional agronom va ustalar uchun qulay, mustahkam va kundalik foydalanishga mo‘ljallangan sekatorlar, payvandlash pichoqlari, purkagichlar va issiqxona jihozlari.",
-                image: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=800&q=80",
+                image: "https://images.pexels.com/photos/1301856/pexels-photo-1301856.jpeg?auto=compress&cs=tinysrgb&w=900",
+                fallback: "https://images.pexels.com/photos/1301856/pexels-photo-1301856.jpeg?auto=compress&cs=tinysrgb&w=900",
                 catalogKey: "agrogoods",
                 advantages: [
                     "Mustahkam va bardoshli materiallar",
@@ -945,7 +974,7 @@
             display.innerHTML = `
                 <div class="lg:col-span-5">
                     <div class="h-56 sm:h-64 rounded-2xl overflow-hidden border border-[#EADCC5] shadow-sm bg-[#FBF8F1]">
-                        <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover hover:scale-105 transition duration-500">
+                        <img src="${item.image}" onerror="this.onerror=null;this.src='${item.fallback}'" alt="${item.title}" class="w-full h-full object-cover ken-burns-img">
                     </div>
                 </div>
                 <div class="lg:col-span-7 space-y-3.5">
@@ -1008,7 +1037,20 @@
             });
             renderAboutDirection('fertilizers');
 
-            // 3. Sahifalar ustma-ust chiqmasligi uchun himoya
+            // 3. HERO SLAYDER RASMLARIGA ZOOM-IN ANIMATSIYANI KAFOLATLASH
+            const heroWrapper = document.getElementById('heroSlidesWrapper');
+            if (heroWrapper) {
+                const applyHeroZoom = () => {
+                    heroWrapper.querySelectorAll('img, div[style*="background-image"]').forEach(el => {
+                        el.classList.add('ken-burns-img');
+                    });
+                };
+                applyHeroZoom();
+                const observer = new MutationObserver(applyHeroZoom);
+                observer.observe(heroWrapper, { childList: true, subtree: true });
+            }
+
+            // 4. Sahifalar ustma-ust chiqmasligi uchun himoya
             if (typeof window.switchMainView === 'function') {
                 const origSwitch = window.switchMainView;
                 window.switchMainView = function(view) {
@@ -1032,7 +1074,7 @@
                 };
             }
 
-            // 4. AI Agronom jonli chat
+            // 5. AI Agronom jonli chat
             const chatForm = document.getElementById('agroChatForm');
             if (chatForm) {
                 chatForm.addEventListener('submit', async (e) => {
