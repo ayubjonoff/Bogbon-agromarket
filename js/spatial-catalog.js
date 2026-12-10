@@ -594,7 +594,18 @@
         }
     };
 
-    function hookAllCatalogEntryPoints() {
+   function hookAllCatalogEntryPoints() {
+        const home = document.getElementById('homeStageView');
+        const stage = document.getElementById('catalogStageView');
+
+        // Agar hech biri ko'rinmayotgan bo'lsa, homeStageView ni majburan ochish
+        const homeVisible = home && !home.classList.contains('hidden') && home.style.display !== 'none';
+        const stageVisible = stage && !stage.classList.contains('hidden') && stage.style.display !== 'none';
+        if (!homeVisible && !stageVisible && home) {
+            home.classList.remove('hidden');
+            home.style.display = 'block';
+        }
+
         const origSwitchMain = window.switchMainView;
         window.switchMainView = function (view) {
             if (view === 'home') {
@@ -624,7 +635,6 @@
             };
         });
 
-        const stage = document.getElementById('catalogStageView');
         if (stage && !stage.classList.contains('hidden')) {
             renderSpatialCatalog();
         }
@@ -637,9 +647,6 @@
     }
     window.addEventListener('load', () => {
         hookAllCatalogEntryPoints();
-        setTimeout(() => {
-            const stage = document.getElementById('catalogStageView');
-            if (stage && !stage.classList.contains('hidden')) renderSpatialCatalog();
-        }, 900);
+        setTimeout(hookAllCatalogEntryPoints, 500);
     });
 })();
