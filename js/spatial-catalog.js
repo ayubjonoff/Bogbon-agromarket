@@ -1,4 +1,4 @@
-// Bog'bon Agromarket — 3D Spatial Glassmorphism Katalog (js/spatial-catalog.js)
+// Bog'bon Agromarket — Yakuniy 3D Spatial Glassmorphism Katalog (js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
@@ -19,6 +19,17 @@
 
     const FALLBACK_IMG = "https://images.pexels.com/photos/4503273/pexels-photo-4503273.jpeg?auto=compress&cs=tinysrgb&w=600";
 
+    function normalizeCatKey(raw) {
+        const s = String(raw || '').toLowerCase();
+        if (s.includes('fert') || s.includes('o‘g‘it') || s.includes('ugit')) return 'fertilizers';
+        if (s.includes('chem') || s.includes('himoya') || s.includes('fung') || s.includes('insek')) return 'chem';
+        if (s.includes('seed') || s.includes('urug')) return 'seeds';
+        if (s.includes('irr') || s.includes('sug') || s.includes('tomchi')) return 'irrigation';
+        if (s.includes('flow') || s.includes('gul')) return 'flowers';
+        if (s.includes('agro') || s.includes('jihoz') || s.includes('tovar')) return 'agrogoods';
+        return CAT_META[s] ? s : null;
+    }
+
     function getAllItemsByCategory(catKey) {
         const map = {
             fertilizers: window.FERTILIZERS_DATA || window.fertilizersData || [],
@@ -33,18 +44,19 @@
 
         if (!items.length) {
             const unified = window.allProducts || window.catalogProducts || window.productsData || [];
-            items = unified.filter(p => {
-                const c = String(p.category || p.section || p.type || '').toLowerCase();
-                if (catKey === 'fertilizers') return c.includes('fert') || c.includes('o‘g‘it') || c.includes('ugit');
-                if (catKey === 'chem') return c.includes('chem') || c.includes('himoya') || c.includes('fung') || c.includes('insek');
-                if (catKey === 'seeds') return c.includes('seed') || c.includes('urug');
-                if (catKey === 'irrigation') return c.includes('irr') || c.includes('sug');
-                if (catKey === 'flowers') return c.includes('flow') || c.includes('gul');
-                if (catKey === 'agrogoods') return c.includes('agro') || c.includes('jihoz') || c.includes('tovar');
-                return false;
-            });
+            items = unified.filter(p => normalizeCatKey(p.category || p.section || p.type) === catKey);
         }
         return items;
+    }
+
+    function findProductByIdOrName(idOrName) {
+        const key = String(idOrName || '').trim();
+        for (const catKey of Object.keys(CAT_META)) {
+            const list = getAllItemsByCategory(catKey);
+            const found = list.find(i => String(i.id) === key || String(i.name) === key);
+            if (found) return { catKey, item: found };
+        }
+        return null;
     }
 
     function bind3DStageInteraction() {
@@ -58,8 +70,8 @@
             const y = clientY - rect.top;
             const pctX = (x / rect.width) * 100;
             const pctY = (y / rect.height) * 100;
-            const rotateY = ((x / rect.width) - 0.5) * 34;  // -17deg .. +17deg
-            const rotateX = (0.5 - (y / rect.height)) * 28; // -14deg .. +14deg
+            const rotateY = ((x / rect.width) - 0.5) * 34;
+            const rotateX = (0.5 - (y / rect.height)) * 28;
 
             card.style.transform = `rotateX(${rotateX.toFixed(1)}deg) rotateY(${rotateY.toFixed(1)}deg)`;
             if (glare) {
@@ -111,18 +123,27 @@
         }
     };
 
+    function getOrCreateStage() {
+        let stage = document.getElementById('catalogStageView');
+        if (!stage) {
+            stage = document.createElement('main');
+            stage.id = 'catalogStageView';
+            document.body.appendChild(stage);
+        }
+        return stage;
+    }
+
     function buildSpatialShell() {
-        const stage = document.getElementById('catalogStageView');
-        if (!stage || spatialInitialized) return;
+        const stage = getOrCreateStage();
+        if (spatialInitialized && document.getElementById('spatialCenterStage')) return;
         spatialInitialized = true;
 
-        stage.className = 'page-panel hidden pt-24 pb-12 px-3 sm:px-6';
+        stage.className = 'page-panel pt-24 pb-12 px-3 sm:px-6';
         stage.innerHTML = `
             <div class="max-w-[1440px] mx-auto space-y-4">
-                <!-- Yuqori suzuvchi kategoriya va qidiruv paneli -->
                 <div class="spatial-glass rounded-3xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <button type="button" onclick="switchMainView('home')" class="spring-btn px-3.5 py-2 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+                        <button type="button" onclick="window.closeSpatialCatalogToHome()" class="spring-btn px-3.5 py-2 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
                             <i class="fa-solid fa-arrow-left text-[#FB923C]"></i> Bosh sahifa
                         </button>
                         <div id="spatialCatPills" class="flex items-center gap-1.5 flex-wrap"></div>
@@ -135,9 +156,7 @@
                     </div>
                 </div>
 
-                <!-- 3 USTUNLI ASOSIY SPATIAL VITRINA -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    <!-- 1-USTUN (CHAP): Barcha mahsulotlar ro'yxati -->
                     <aside class="lg:col-span-3 spatial-glass rounded-3xl p-4 flex flex-col max-h-[820px]">
                         <div class="flex items-center justify-between pb-3 border-b border-[#EADCC5]/80">
                             <span id="spatialListHeading" class="text-xs font-black uppercase tracking-wider text-[#431407]">← Barcha mahsulotlar</span>
@@ -147,10 +166,8 @@
                         <div id="spatialLeftList" class="flex-1 overflow-y-auto spatial-scroll pr-1 pt-2.5 space-y-2"></div>
                     </aside>
 
-                    <!-- 2-USTUN (MARKAZ): 3D Mahsulot sahnasi va to'liq ma'lumotlar -->
                     <section id="spatialCenterStage" class="lg:col-span-6 spatial-glass rounded-3xl p-5 sm:p-7 flex flex-col justify-between min-h-[620px]"></section>
 
-                    <!-- 3-USTUN (O'NG): Agronom maslahati, Kafolat va Yetkazib berish -->
                     <aside class="lg:col-span-3 flex flex-col gap-4">
                         <div class="spatial-glass rounded-3xl p-5 text-center space-y-3">
                             <span class="block text-[11px] font-bold text-slate-500">Mahsulot bo‘yicha istalgan savolingizni bering</span>
@@ -162,7 +179,7 @@
                                 <p class="text-xs font-bold text-[#FF6400]">Bosh Agronom • Bog‘bon Agromarket</p>
                             </div>
                             <div class="grid grid-cols-2 gap-2 pt-1">
-                                <button type="button" onclick="openScannerModal()" class="spring-btn py-2 px-3 rounded-full bg-[#FF6400] hover:bg-[#D95500] text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                                <button type="button" onclick="if(typeof openScannerModal==='function') openScannerModal()" class="spring-btn py-2 px-3 rounded-full bg-[#FF6400] hover:bg-[#D95500] text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
                                     <i class="fa-solid fa-robot"></i> AI Agronom
                                 </button>
                                 <a href="tel:+998938898808" class="spring-btn py-2 px-3 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5">
@@ -195,7 +212,7 @@
                                     <i class="fa-solid fa-arrow-right text-xs text-slate-400 group-hover:text-[#FF6400]"></i>
                                 </a>
 
-                                <a href="#manzil-section" onclick="switchMainView('home'); setTimeout(() => scrollToBogbonMap(event), 150);" class="flex items-center justify-between p-3 rounded-2xl bg-white/85 hover:bg-[#FFF3E6] border border-[#EADCC5] transition group">
+                                <a href="#manzil-section" onclick="window.closeSpatialCatalogToHome(); setTimeout(() => { if(typeof scrollToBogbonMap==='function') scrollToBogbonMap(event); }, 150);" class="flex items-center justify-between p-3 rounded-2xl bg-white/85 hover:bg-[#FFF3E6] border border-[#EADCC5] transition group">
                                     <div class="flex items-center gap-3">
                                         <i class="fa-solid fa-store text-[#FF6400] text-base"></i>
                                         <div>
@@ -223,6 +240,34 @@
             });
         }
     }
+
+    function openSpatialView(catKey, productId) {
+        const home = document.getElementById('homeStageView');
+        const stage = getOrCreateStage();
+        if (home) home.classList.add('hidden');
+        stage.classList.remove('hidden');
+        stage.style.display = 'block';
+
+        if (catKey && CAT_META[catKey]) spatialCurrentCat = catKey;
+        if (productId !== undefined && productId !== null) spatialSelectedId = productId;
+
+        renderSpatialCatalog();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.closeSpatialCatalogToHome = function () {
+        const home = document.getElementById('homeStageView');
+        const stage = document.getElementById('catalogStageView');
+        if (stage) {
+            stage.classList.add('hidden');
+            stage.style.display = 'none';
+        }
+        if (home) {
+            home.classList.remove('hidden');
+            home.style.display = 'block';
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     function renderSpatialCatalog() {
         buildSpatialShell();
@@ -275,12 +320,12 @@
         document.getElementById('spatialListCount').textContent = `${filtered.length} ta`;
 
         if (!filtered.length) {
-            document.getElementById('spatialLeftList').innerHTML = `<p class="text-xs text-slate-500 font-bold py-8 text-center">Mahsulot topilmadi</p>`;
+            document.getElementById('spatialLeftList').innerHTML = `<p class="text-xs text-slate-500 font-bold py-8 text-center">Mahsulotlar yuklanmoqda yoki topilmadi...</p>`;
             document.getElementById('spatialCenterStage').innerHTML = `
                 <div class="m-auto text-center space-y-3 py-12">
                     <i class="fa-solid fa-box-open text-4xl text-[#FF6400]/60"></i>
                     <h3 class="text-base font-black text-[#431407]">Ushbu bo‘limda hozircha mos mahsulot topilmadi</h3>
-                    <button type="button" onclick="window.setSpatialCategory('${spatialCurrentCat}')" class="spring-btn px-4 py-2 rounded-full bg-[#FF6400] text-white text-xs font-extrabold">Filtrlarni tozalash</button>
+                    <button type="button" onclick="window.setSpatialCategory('${spatialCurrentCat}')" class="spring-btn px-4 py-2 rounded-full bg-[#FF6400] text-white text-xs font-extrabold">Yangilash</button>
                 </div>
             `;
             return;
@@ -289,7 +334,6 @@
         let selectedItem = filtered.find(i => String(i.id) === String(spatialSelectedId)) || filtered[0];
         spatialSelectedId = selectedItem.id;
 
-        // 1. Chap ustun ro'yxati
         const leftList = document.getElementById('spatialLeftList');
         leftList.innerHTML = filtered.map(item => {
             const isSel = String(item.id) === String(selectedItem.id);
@@ -310,7 +354,6 @@
             `;
         }).join('');
 
-        // 2. Markaziy 3D sahna + Mahsulot ma'lumotlari
         const centerStage = document.getElementById('spatialCenterStage');
         const mainImg = selectedItem.image || selectedItem.img || selectedItem.image_url || FALLBACK_IMG;
         const mainPrice = Number(selectedItem.price) > 0
@@ -324,7 +367,6 @@
 
         centerStage.innerHTML = `
             <div class="spatial-stage-animate flex flex-col justify-between h-full gap-5">
-                <!-- Yuqori sarlavha va narx -->
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="space-y-1 max-w-md">
                         <div class="flex items-center gap-2 flex-wrap">
@@ -365,7 +407,7 @@
                     </div>
                 </div>
 
-                <!-- MAHSULOTNING TO'LIQ MA'LUMOTLARI KARTOCHKASI -->
+                <!-- MAHSULOTNING TO'LIQ MA'LUMOTLARI -->
                 <div class="rounded-2xl bg-white/85 border border-[#EADCC5] p-4 space-y-3 shadow-xs">
                     <p class="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">${desc}</p>
 
@@ -385,7 +427,6 @@
                     </div>
                 </div>
 
-                <!-- Pastki boshqaruv: Miqdor (- 1 +), Savatga qo'shish va Eskizlar -->
                 <div class="pt-3 border-t border-[#EADCC5]/80 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <div class="flex items-center bg-white rounded-full border border-[#EADCC5] px-2 py-1 shadow-xs">
@@ -417,10 +458,8 @@
             </div>
         `;
 
-        // 3D sichqoncha va teginish harakatini ulash
         bind3DStageInteraction();
 
-        // 3. O'ng ustun pastidagi o'xshash 2 ta mahsulot
         const similarBox = document.getElementById('spatialSimilarBox');
         if (similarBox) {
             const others = filtered.filter(i => String(i.id) !== String(selectedItem.id)).slice(0, 2);
@@ -490,27 +529,55 @@
         }
     };
 
-    document.addEventListener('DOMContentLoaded', () => {
+    // Barcha eski katalog va modal funksiyalarini 3D Spatial sahnaga yo'naltirish
+    function hookAllCatalogEntryPoints() {
         const origSwitchMain = window.switchMainView;
         window.switchMainView = function (view) {
-            if (typeof origSwitchMain === 'function') origSwitchMain(view);
-            if (view && view !== 'home') {
-                spatialCurrentCat = view;
-                spatialSubCategory = 'all';
-                spatialSelectedId = null;
-                spatialQty = 1;
-                renderSpatialCatalog();
+            if (view === 'home') {
+                window.closeSpatialCatalogToHome();
+                if (typeof origSwitchMain === 'function') origSwitchMain('home');
+                return;
             }
+            const cat = normalizeCatKey(view) || 'fertilizers';
+            openSpatialView(cat, null);
         };
 
         const origSwitchTab = window.switchCatalogTab;
         window.switchCatalogTab = function (tab) {
-            if (typeof origSwitchTab === 'function') origSwitchTab(tab);
-            spatialCurrentCat = tab;
-            spatialSubCategory = 'all';
-            spatialSelectedId = null;
-            spatialQty = 1;
-            renderSpatialCatalog();
+            const cat = normalizeCatKey(tab) || 'fertilizers';
+            openSpatialView(cat, null);
         };
+
+        // Eski mahsulot modalini (pop-up) to'xtatib, 3D oynada ochish
+        ['openProductModal', 'showProductModal', 'openProductDetail', 'viewProductDetails'].forEach(fnName => {
+            window[fnName] = function (idOrObj) {
+                const searchKey = (idOrObj && typeof idOrObj === 'object') ? (idOrObj.id || idOrObj.name) : idOrObj;
+                const found = findProductByIdOrName(searchKey);
+                if (found) {
+                    openSpatialView(found.catKey, found.item.id);
+                } else {
+                    openSpatialView(spatialCurrentCat, null);
+                }
+            };
+        });
+
+        // Agar foydalanuvchi allaqachon katalog sahifasida bo'lsa, darhol yangilash
+        const stage = document.getElementById('catalogStageView');
+        if (stage && !stage.classList.contains('hidden')) {
+            renderSpatialCatalog();
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', hookAllCatalogEntryPoints);
+    } else {
+        hookAllCatalogEntryPoints();
+    }
+    window.addEventListener('load', () => {
+        hookAllCatalogEntryPoints();
+        setTimeout(() => {
+            const stage = document.getElementById('catalogStageView');
+            if (stage && !stage.classList.contains('hidden')) renderSpatialCatalog();
+        }, 900);
     });
 })();
