@@ -65,7 +65,7 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   }
 }
 
-// 1. Asosiy AI: Google Gemini (3.8-flash -> 3.5-flash-lite)
+// 1. Asosiy AI: Google Gemini
 async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors) {
   if (!apiKey) return null;
   const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
@@ -90,7 +90,7 @@ async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors
             generationConfig: { temperature: 0.2 },
           }),
         },
-        3400
+        3200
       );
 
       const data = await response.json();
@@ -99,7 +99,7 @@ async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors
       if (response.ok && rawText) {
         const jsonMatch = rawText.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-          return { parsed: JSON.parse(jsonMatch[0]), provider: `Gemini (${model})` };
+          return { parsed: JSON.parse(jsonMatch[0]), provider: 'Gemini AI' };
         }
       } else {
         errors.push(`${model}: ${data?.error?.message || `HTTP ${response.status}`}`);
@@ -111,56 +111,64 @@ async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors
   return null;
 }
 
-// 2. Bepul zaxira AI: OpenRouter (:free)
+// 2. Bepul zaxira AI: OpenRouter (o'zbek tilini yaxshi biladigan vision modellar)
 async function tryOpenRouterVision(apiKey, promptText, mimeType, cleanBase64, errors) {
   if (!apiKey) return null;
-  try {
-    const response = await fetchWithTimeout(
-      'https://openrouter.ai/api/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
+  const models = [
+    'google/gemma-3-27b-it:free',
+    'qwen/qwen2.5-vl-72b-instruct:free',
+    'openrouter/free',
+  ];
+
+  for (const model of models) {
+    try {
+      const response = await fetchWithTimeout(
+        'https://openrouter.ai/api/v1/chat/completions',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.15,
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'text', text: promptText },
+                  {
+                    type: 'image_url',
+                    image_url: { url: `data:${mimeType};base64,${cleanBase64}` },
+                  },
+                ],
+              },
+            ],
+          }),
         },
-        body: JSON.stringify({
-          model: 'openrouter/free',
-          temperature: 0.2,
-          messages: [
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: promptText },
-                {
-                  type: 'image_url',
-                  image_url: { url: `data:${mimeType};base64,${cleanBase64}` },
-                },
-              ],
-            },
-          ],
-        }),
-      },
-      3500
-    );
+        3600
+      );
 
-    const data = await response.json();
-    const rawText = data?.choices?.[0]?.message?.content;
+      const data = await response.json();
+      const rawText = data?.choices?.[0]?.message?.content;
 
-    if (response.ok && rawText) {
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        return { parsed: JSON.parse(jsonMatch[0]), provider: 'OpenRouter AI' };
+      if (response.ok && rawText) {
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          return { parsed: JSON.parse(jsonMatch[0]), provider: 'OpenRouter AI' };
+        }
+      } else {
+        errors.push(`${model}: ${data?.error?.message || `HTTP ${response.status}`}`);
       }
-    } else {
-      errors.push(`OpenRouter: ${data?.error?.message || `HTTP ${response.status}`}`);
+    } catch (e) {
+      errors.push(`${model}: ${e.message}`);
     }
-  } catch (e) {
-    errors.push(`OpenRouter: ${e.message}`);
   }
   return null;
 }
 
-// 3. Zaxira AI: Anthropic Claude (balans to'ldirilganda ishlaydi)
+// 3. Zaxira AI: Anthropic Claude
 async function tryClaudeVision(apiKey, promptText, mimeType, cleanBase64, errors) {
   if (!apiKey) return null;
   const validClaudeMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -194,7 +202,7 @@ async function tryClaudeVision(apiKey, promptText, mimeType, cleanBase64, errors
           ],
         }),
       },
-      3500
+      3000
     );
 
     const data = await response.json();
@@ -267,34 +275,43 @@ export default async function handler(req, res) {
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       storeProductsList = catalogItems
         .slice(0, 50)
-        .map((p) => `• "${p.name}" (${p.group || 'Agropreparat'})`)
+        .map(
+          (p) =>
+            `• "${p.name}" (${p.group || 'Agropreparat'}${p.dosage ? ` — me'yor: ${p.dosage}` : ''}${p.description ? ` — ${p.description.slice(0, 60)}` : ''})`
+        )
         .join('\n');
     }
 
-    const promptText = `Sen "Bog'bon Agromarket" (Jomboy) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni tahlil qil (izoh: "${notes || 'Yo‘q'}").
+    const promptText = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni tahlil qil (izoh: "${notes || 'Yo‘q'}").
+
+TIL VA SIFAT QOIDALARI (JUDA MUHIM):
+- Barcha matnlarni FAQAT sof, tushunarli adabiy o‘zbek tilida yoz (faqat o‘simlik va qo‘zg‘atuvchining ilmiy lotincha nomi qavsda bo‘lsin).
+- Inglizcha ("whitefly", "aphid", "vector") yoki turkcha ("kontrol etish") so‘zlarni aslo ishlatma — ularning o‘zbekcha atamasini yoz (masalan: "oqqanot", "o‘simlik biti (shira)", "kasallik tashuvchi hasharotlar").
+- "dosage" maydoniga hech qachon "Qo'llash me'yori" deb yozma — aniq sarf me'yorini yoz (masalan: "10 litr suvga 10–15 ml (0.2–0.3 l/ga)") yoki bilmasang "Yo‘riqnoma va agronom tavsiyasi asosida" deb yoz.
+- "mechanism" maydoniga preparatning haqiqiy ta'sir mexanizmini ravon tilda yoz (masalan: "Kontakt-ichak va tizimli ta’sirga ega bo‘lib, hasharotning asab tizimini falajlaydi").
 
 VAZIFA:
-1. "crop" maydoniga o‘simlik nomini **O‘zbekcha va Lotincha** yoz (masalan: "Pomidor (Solanum lycopersicum)").
-2. "visual_symptoms" maydoniga rasmda ko‘ringan klinik belgilarni yoz.
+1. "crop": O‘simlik nomi **O‘zbekcha (Lotincha)** (masalan: "Pomidor (Solanum lycopersicum)").
+2. "visual_symptoms": Rasmda ko‘ringan klinik belgilarni 1–2 ta aniq gap bilan yoz (masalan: "Yuqori barglar sarg‘aygan, chetlari yuqoriga buralgan va o‘sish nuqtasi maydalashgan").
 3. Quyidagi 199 talik bazada mos muammo bo‘lsa "matched_kb_id" ga ID raqamini yoz, bazada yo‘q bo‘lsa null yozib o‘zing diagnostika qil.
-4. "products" massivida FAQAT quyidagi ombor ro‘yxatidan mos preparat tanla.
+4. "products": FAQAT quyidagi ombor ro‘yxatidan mos preparat tanla.
 
 FAQAT sof JSON qaytar:
 {
   "matched_kb_id": 12,
   "confidence": "Yuqori",
-  "crop": "O'simlik nomi o'zbekcha (Lotincha nomi)",
-  "visual_symptoms": "Rasmda ko'ringan belgilar",
-  "problem": "Kasallik yoki muammo nomi",
-  "causes": "Sabablari va belgilari (**muhim joylari qalin**)",
-  "treatment": "Oldini olish va davolash (**muhim qadamlar qalin**)",
+  "crop": "Pomidor (Solanum lycopersicum)",
+  "visual_symptoms": "Yuqori barglar sarg‘aygan, chetlari yuqoriga buralgan va o‘sish nuqtasi zaiflashgan",
+  "problem": "Sariq barg buralishi virusi",
+  "causes": "Sabablari va belgilari",
+  "treatment": "Oldini olish va davolash rejasi",
   "products": [
     {
       "name": "Ro'yxatdagi aniq mahsulot nomi",
       "group": "Guruhi",
-      "reason": "Sababi",
-      "mechanism": "Ta'sir mexanizmi",
-      "dosage": "Qo'llash me'yori"
+      "reason": "Virus tashuvchi oqqanot va shiralarni yo‘qotish uchun",
+      "mechanism": "Kontakt-ichak va tizimli ta’sirga ega, zararkunanda asab tizimini falajlaydi",
+      "dosage": "10 litr suvga 10–15 ml (0.2–0.3 l/ga)"
     }
   ]
 }
@@ -385,10 +402,18 @@ ${storeProductsList || 'Bo‘sh'}`;
     let productsArr = Array.isArray(parsedResult.products) ? parsedResult.products : [];
     if (Array.isArray(catalogItems) && catalogItems.length > 0 && productsArr.length > 0) {
       const validNames = catalogItems.map((c) => c.name.toLowerCase().trim());
-      productsArr = productsArr.filter((p) => {
-        const pName = (p.name || '').toLowerCase().trim();
-        return validNames.some((v) => v.includes(pName) || pName.includes(v));
-      });
+      productsArr = productsArr
+        .filter((p) => {
+          const pName = (p.name || '').toLowerCase().trim();
+          return validNames.some((v) => v.includes(pName) || pName.includes(v));
+        })
+        .map((p) => {
+          const badDosage = !p.dosage || p.dosage.toLowerCase().includes("qo'llash me'yori") || p.dosage.toLowerCase().includes("qo‘llash me’yori");
+          return {
+            ...p,
+            dosage: badDosage ? 'Yo‘riqnoma va agronom tavsiyasi asosida' : p.dosage,
+          };
+        });
     }
 
     if (BOT_TOKEN && ADMIN_ID) {
