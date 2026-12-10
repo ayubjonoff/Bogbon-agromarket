@@ -35,11 +35,11 @@
         }
     }
 
-    // Supabase ustunlaridan narxni aniq ajratib olish (raqam yoki matn bo'lsa ham)
+    // Supabase va catalog.js ustunlaridan narxni aniq ajratib olish
     function extractNumericPrice(item) {
         if (!item || typeof item !== 'object') return 0;
         const candidates = [
-            item.price, item.price_uzs, item.narxi, item.narx,
+            item.priceNum, item.price, item.price_uzs, item.narxi, item.narx,
             item.retail_price, item.price_retail, item.cost, item.amount, item.summa
         ];
         for (const val of candidates) {
@@ -387,7 +387,7 @@
 
         const rawItems = getAllItemsByCategory(spatialCurrentCat);
 
-        const subGroups = ['all', ...new Set(rawItems.map(i => pickField(i, ['group', 'subcategory', 'category_uz', 'sub_category'], '')).filter(Boolean))];
+        const subGroups = ['all', ...new Set(rawItems.map(i => pickField(i, ['category', 'group', 'subcategory', 'category_uz', 'sub_category'], '')).filter(Boolean))];
         const subRow = document.getElementById('spatialSubFilterRow');
         if (subRow) {
             if (subGroups.length > 1) {
@@ -408,10 +408,10 @@
         }
 
         const filtered = rawItems.filter(item => {
-            const grp = pickField(item, ['group', 'subcategory', 'category_uz', 'sub_category'], '');
+            const grp = pickField(item, ['category', 'group', 'subcategory', 'category_uz', 'sub_category'], '');
             const matchGrp = spatialSubCategory === 'all' || grp === spatialSubCategory;
             const pName = pickField(item, ['name', 'name_uz', 'title', 'product_name'], '');
-            const pDesc = pickField(item, ['description', 'description_uz', 'tavsif', 'info', 'composition', 'composition_uz'], '');
+            const pDesc = pickField(item, ['desc', 'description', 'description_uz', 'tavsif', 'info', 'composition', 'composition_uz'], '');
             const text = `${pName} ${pDesc} ${grp}`.toLowerCase();
             const matchQuery = !spatialSearchQuery || text.includes(spatialSearchQuery);
             return matchGrp && matchQuery;
@@ -448,11 +448,11 @@
         if (leftList) {
             leftList.innerHTML = filtered.map(item => {
                 const isSel = String(item.id) === String(selectedItem.id);
-                const img = pickField(item, ['image', 'img', 'image_url', 'photo'], FALLBACK_IMG);
+                const img = pickField(item, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
                 const pName = pickField(item, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
                 const numPrice = extractNumericPrice(item);
                 const priceTxt = numPrice > 0 ? `${numPrice.toLocaleString('uz-UZ')} so‘m` : 'Kelishiladi';
-                const subTxt = pickField(item, ['group', 'subcategory', 'unit', 'unit_uz'], CAT_META[spatialCurrentCat]?.label || '');
+                const subTxt = pickField(item, ['category', 'group', 'subcategory', 'weight', 'unit'], CAT_META[spatialCurrentCat]?.label || '');
                 return `
                     <button type="button" onclick="window.selectSpatialProduct('${String(item.id).replace(/'/g, "\\'")}')"
                             class="spatial-list-item ${isSel ? 'is-selected' : ''}">
@@ -473,18 +473,18 @@
         if (!centerStage) return;
 
         const mainName = pickField(selectedItem, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
-        const mainImg = pickField(selectedItem, ['image', 'img', 'image_url', 'photo'], FALLBACK_IMG);
+        const mainImg = pickField(selectedItem, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
         const mainNumPrice = extractNumericPrice(selectedItem);
         const mainPrice = mainNumPrice > 0
             ? `${mainNumPrice.toLocaleString('uz-UZ')} <span class="text-base font-bold text-slate-500">so‘m</span>`
             : `<span class="text-xl font-black text-[#FF6400]">Narxi kelishiladi</span>`;
 
         const desc = pickField(selectedItem, [
-            'description', 'description_uz', 'tavsif', 'info', 'info_uz', 'details', 'note'
+            'desc', 'description', 'description_uz', 'tavsif', 'info', 'info_uz', 'details', 'note'
         ], "Sertifikatlangan yuqori samarali agro-mahsulot. Ekin turiga mos qo‘llash me’yorini agronomdan aniqlashingiz mumkin.");
 
         const composition = pickField(selectedItem, [
-            'composition', 'composition_uz', 'tarkibi', 'active_ingredient', 'formula', 'material'
+            'composition', 'composition_uz', 'tarkibi', 'active_ingredient', 'formula', 'material', 'brand', 'origin'
         ], "Maxsus agro-formula");
 
         const usage = pickField(selectedItem, [
@@ -492,7 +492,7 @@
         ], "Ekin turi va fazasiga qarab belgilanadi");
 
         const unitLabel = pickField(selectedItem, [
-            'unit', 'unit_uz', 'birlik', 'package', 'qadoq', 'weight', 'volume'
+            'weight', 'unit', 'unit_uz', 'birlik', 'package', 'qadoq', 'volume'
         ], "dona / qadoq");
 
         const skuCode = pickField(selectedItem, ['code', 'sku', 'artikul'], `BG-${String(selectedItem.id).slice(0, 6).toUpperCase()}`);
@@ -504,7 +504,7 @@
                     <div class="space-y-1 max-w-md">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF3E6] border border-[#FDBA74] text-[10px] font-extrabold uppercase tracking-wider text-[#FF6400]">
-                                ${pickField(selectedItem, ['group', 'subcategory'], CAT_META[spatialCurrentCat]?.label)}
+                                ${pickField(selectedItem, ['category', 'group', 'subcategory'], CAT_META[spatialCurrentCat]?.label)}
                             </span>
                             <span class="px-2.5 py-1 rounded-full bg-white/80 border border-[#EADCC5] text-[10px] font-bold text-slate-500">
                                 Kod: ${skuCode}
@@ -529,7 +529,7 @@
 
                         <div class="space-y-2">
                             <div class="p-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5]/80">
-                                <span class="block text-[10px] font-extrabold uppercase text-[#FF6400]">Tarkibi / Xususiyati</span>
+                                <span class="block text-[10px] font-extrabold uppercase text-[#FF6400]">Tarkibi / Brend</span>
                                 <p class="text-xs font-bold text-[#431407] mt-0.5">${composition}</p>
                             </div>
                             <div class="p-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5]/80">
@@ -584,7 +584,7 @@
 
                     <div class="flex items-center gap-2">
                         ${filtered.slice(0, 4).map(thumb => {
-                            const tImg = pickField(thumb, ['image', 'img', 'image_url', 'photo'], FALLBACK_IMG);
+                            const tImg = pickField(thumb, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
                             const activeThumb = String(thumb.id) === String(selectedItem.id);
                             return `
                                 <button type="button" onclick="window.selectSpatialProduct('${String(thumb.id).replace(/'/g, "\\'")}')"
@@ -608,7 +608,7 @@
                 <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Sizga ham mos kelishi mumkin</span>
                 <div class="grid grid-cols-2 gap-2">
                     ${others.map(o => {
-                        const oImg = pickField(o, ['image', 'img', 'image_url', 'photo'], FALLBACK_IMG);
+                        const oImg = pickField(o, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
                         const oName = pickField(o, ['name', 'name_uz', 'title'], 'Mahsulot');
                         return `
                             <button type="button" onclick="window.selectSpatialProduct('${String(o.id).replace(/'/g, "\\'")}')"
@@ -659,18 +659,29 @@
         const pPrice = extractNumericPrice(item);
 
         for (let n = 0; n < spatialQty; n++) {
-            if (typeof window.addToCart === 'function') {
+            if (typeof window.addItemToCart === 'function') {
+                window.addItemToCart(item.id, spatialCurrentCat);
+            } else if (typeof window.addToCart === 'function') {
                 window.addToCart(item.id);
             } else if (Array.isArray(window.cart)) {
                 const ex = window.cart.find(c => String(c.id) === String(item.id));
                 if (ex) ex.qty = (ex.qty || 1) + 1;
-                else window.cart.push({ id: item.id, name: pName, price: pPrice, qty: 1, unit: item.unit || 'dona' });
+                else window.cart.push({ id: item.id, name: pName, price: pPrice, priceNum: pPrice, qty: 1, unit: item.weight || item.unit || 'dona' });
                 if (typeof window.saveCart === 'function') window.saveCart();
-                if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
+                if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
             }
         }
         if (typeof window.showToast === 'function') {
             window.showToast(`"${pName}" (${spatialQty} ta) savatga qo‘shildi`);
+        }
+    };
+
+    // catalog.js Supabase'dan ma'lumot yuklaganda avtomatik chaqiriladi
+    window.refreshSpatialCatalogFromSupabase = function () {
+        cachedSupabaseItems = [];
+        const stage = document.getElementById('catalogStageView');
+        if (stage && !stage.classList.contains('hidden')) {
+            renderSpatialCatalog();
         }
     };
 
