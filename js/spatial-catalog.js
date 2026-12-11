@@ -212,18 +212,16 @@
             </div>
         `;
 
-      const searchInput = document.getElementById('spatialSearchInput');
+        const searchInput = document.getElementById('spatialSearchInput');
         if (searchInput) {
             searchInput.addEventListener('input', (e) => {
                 spatialSearchQuery = e.target.value.trim().toLowerCase();
-                if (spatialSearchQuery) {
-                    spatialSubCategory = 'all';
-                }
                 spatialSelectedId = null;
                 spatialPage = 1;
                 renderSpatialCatalog();
             });
         }
+    }
 
     function openSpatialView(catKey, productId) {
         const home = document.getElementById('homeStageView');
