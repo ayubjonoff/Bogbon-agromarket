@@ -1,0 +1,270 @@
+// =========================================================================
+// BOG'BON AGROMARKET — SUPABASE JONLI ALOQA VA JAVOB CHAT TIZIMI (js/contact-chat.js)
+// =========================================================================
+(function () {
+    let contactPollTimer = null;
+    let lastKnownRepliesHash = '';
+
+    function getSessionId() {
+        let sid = localStorage.getItem('bogbon_contact_sid');
+        if (!sid) {
+            sid = 'bg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+            localStorage.setItem('bogbon_contact_sid', sid);
+        }
+        return sid;
+    }
+
+    function getSupabaseRestConfig() {
+        const url = window.SUPABASE_URL || (window.CONFIG && window.CONFIG.SUPABASE_URL) || '';
+        const key = window.SUPABASE_ANON_KEY || window.SUPABASE_KEY || (window.CONFIG && window.CONFIG.SUPABASE_ANON_KEY) || '';
+        return { url: url.replace(/\/$/, ''), key };
+    }
+
+    async function sbFetch(path, options = {}) {
+        const { url, key } = getSupabaseRestConfig();
+        if (!url || !key) return null;
+
+        const res = await fetch(`${url}/rest/v1/${path}`, {
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                apikey: key,
+                Authorization: `Bearer ${key}`,
+                ...(options.headers || {})
+            }
+        });
+        if (!res.ok) return null;
+        if (res.status === 204) return [];
+        return res.json();
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function formatTime(iso) {
+        if (!iso) return '';
+        try {
+            const d = new Date(iso);
+            return d.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+            return '';
+        }
+    }
+
+    // Aloqa modalining ichini Supabase chat bilan boyitish
+    function enhanceContactModalUI() {
+        const modal = document.getElementById('contactModal') || Array.from(document.querySelectorAll('div')).find(
+            el => el.textContent && el.textContent.includes('Bog‘bon Agromarketi — Aloqa') && el.querySelector('textarea')
+        );
+        if (!modal || modal.dataset.sbEnhanced === '1') return;
+        modal.dataset.sbEnhanced = '1';
+
+        const textarea = modal.querySelector('textarea');
+        const inputs = modal.querySelectorAll('input');
+        const nameInput = inputs[0];
+        const phoneInput = inputs[1];
+        const submitBtn = Array.from(modal.querySelectorAll('button')).find(
+            b => /yuborish|telegram/i.test(b.textContent || '')
+        );
+
+        // Avval kiritilgan ism va telefonni tiklash
+        if (nameInput && localStorage.getItem('bogbon_user_name')) {
+            nameInput.value = localStorage.getItem('bogbon_user_name');
+        }
+        if (phoneInput && localStorage.getItem('bogbon_user_phone')) {
+            phoneInput.value = localStorage.getItem('bogbon_user_phone');
+        }
+
+        // Yozishmalar va Agronom javoblari oynasini textarea tepasiga qo'shish
+        if (textarea && !document.getElementById('bogbonContactThread')) {
+            const threadBox = document.createElement('div');
+            threadBox.id = 'bogbonContactThread';
+            threadBox.className = 'mb-3 max-h-48 overflow-y-auto rounded-2xl bg-[#FBF8F1] border border-[#EADCC5] p-3 space-y-2.5 text-xs hidden';
+            textarea.parentElement.insertBefore(threadBox, textarea);
+        }
+
+        // Tugma matnini va harakatini Supabase'ga ulash
+        if (submitBtn) {
+            submitBtn.type = 'button';
+            submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>Xabarni yuborish</span>`;
+
+            // Eski onclick atributini tozalash
+            submitBtn.removeAttribute('onclick');
+            const cleanBtn = submitBtn.cloneNode(true);
+            submitBtn.parentNode.replaceChild(cleanBtn, submitBtn);
+
+            cleanBtn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const fullName = (nameInput && nameInput.value.trim()) || 'Mijoz';
+                const phone = (phoneInput && phoneInput.value.trim()) || '';
+                const msgText = (textarea && textarea.value.trim()) || '';
+
+                if (!phone) {
+                    if (typeof window.showToast === 'function') window.showToast('Iltimos, telefon raqamingizni kiriting!');
+                    if (phoneInput) phoneInput.focus();
+                    return;
+                }
+                if (!msgText) {
+                    if (typeof window.showToast === 'function') window.showToast('Xabar matnini yozing!');
+                    if (textarea) textarea.focus();
+                    return;
+                }
+
+                localStorage.setItem('bogbon_user_name', fullName);
+                localStorage.setItem('bogbon_user_phone', phone);
+
+                cleanBtn.disabled = true;
+                cleanBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Yuborilmoqda...</span>`;
+
+                const payload = {
+                    session_id: getSessionId(),
+                    full_name: fullName,
+                    phone: phone,
+                    message: msgText
+                };
+
+                const inserted = await sbFetch('contact_messages', {
+                    method: 'POST',
+                    headers: { Prefer: 'return=representation' },
+                    body: JSON.stringify(payload)
+                });
+
+                cleanBtn.disabled = false;
+                cleanBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>Xabarni yuborish</span>`;
+
+                if (inserted) {
+                    if (textarea) textarea.value = '';
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Xabaringiz yuborildi! Agronom javobi shu yerda chiqadi.');
+                    }
+                    await loadUserContactMessages(true);
+                } else {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Yuborishda xatolik yuz berdi, qayta urinib ko‘ring.');
+                    }
+                }
+            });
+        }
+
+        loadUserContactMessages(false);
+    }
+
+    // Foydalanuvchining xabarlari va Agronom javoblarini Supabase'dan o'qish
+    async function loadUserContactMessages(forceRender = false) {
+        const sid = getSessionId();
+        const savedPhone = (localStorage.getItem('bogbon_user_phone') || '').trim();
+
+        let filter = `session_id=eq.${encodeURIComponent(sid)}`;
+        if (savedPhone) {
+            filter = `or=(session_id.eq.${encodeURIComponent(sid)},phone.eq.${encodeURIComponent(savedPhone)})`;
+        }
+
+        const rows = await sbFetch(`contact_messages?${filter}&order=created_at.asc`);
+        if (!Array.isArray(rows)) return;
+
+        // Yangi javob kelganini tekshirish
+        const repliesHash = rows.map(r => `${r.id}:${r.admin_reply || ''}`).join('|');
+        const hasNewReply = lastKnownRepliesHash && repliesHash !== lastKnownRepliesHash && rows.some(r => r.admin_reply);
+        lastKnownRepliesHash = repliesHash;
+
+        if (hasNewReply) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('📩 Agronom Javlon Kamolov sizga javob yozdi!');
+            }
+            updateHeaderAloqaBadge(true);
+        }
+
+        const threadBox = document.getElementById('bogbonContactThread');
+        if (!threadBox) return;
+
+        if (!rows.length) {
+            threadBox.classList.add('hidden');
+            return;
+        }
+
+        threadBox.classList.remove('hidden');
+        threadBox.innerHTML = rows.map(row => `
+            <div class="space-y-1.5">
+                <!-- Foydalanuvchi yuborgan xabar -->
+                <div class="flex justify-end">
+                    <div class="max-w-[85%] rounded-2xl rounded-br-sm bg-[#FF6400] text-white px-3 py-2 shadow-2xs">
+                        <p class="leading-relaxed font-medium">${escapeHtml(row.message)}</p>
+                        <span class="block text-[9px] text-white/80 text-right mt-0.5">${formatTime(row.created_at)}</span>
+                    </div>
+                </div>
+
+                <!-- Agronom javobi (Supabase admin_reply ustunidan keladi) -->
+                ${row.admin_reply ? `
+                    <div class="flex justify-start">
+                        <div class="max-w-[88%] rounded-2xl rounded-bl-sm bg-white border border-emerald-200 text-[#431407] px-3 py-2 shadow-2xs">
+                            <span class="block text-[10px] font-black text-emerald-700 mb-0.5">
+                                <i class="fa-solid fa-user-check mr-1"></i> Javlon Kamolov (Agronom)
+                            </span>
+                            <p class="leading-relaxed font-semibold">${escapeHtml(row.admin_reply)}</p>
+                            <span class="block text-[9px] text-slate-400 text-right mt-0.5">${formatTime(row.replied_at || row.created_at)}</span>
+                        </div>
+                    </div>
+                ` : `
+                    <div class="text-[10px] text-slate-400 italic text-right pr-1">
+                        <i class="fa-regular fa-clock"></i> Javob kutilmoqda...
+                    </div>
+                `}
+            </div>
+        `).join('');
+
+        threadBox.scrollTop = threadBox.scrollHeight;
+    }
+
+    // Yuqori menyudagi "Aloqa" tugmasida yangi javob kelganda yashil nuqta ko'rsatish
+    function updateHeaderAloqaBadge(hasUnread) {
+        const aloqaBtn = Array.from(document.querySelectorAll('#mainHeader button, #mainHeader a')).find(
+            el => /aloqa|связь/i.test((el.textContent || '').trim())
+        );
+        if (!aloqaBtn) return;
+
+        let dot = aloqaBtn.querySelector('.aloqa-reply-dot');
+        if (hasUnread) {
+            if (!dot) {
+                dot = document.createElement('span');
+                dot.className = 'aloqa-reply-dot inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 ml-1.5 animate-ping';
+                aloqaBtn.appendChild(dot);
+            }
+        } else if (dot) {
+            dot.remove();
+        }
+    }
+
+    // Har 4 soniyada yangi javoblarni tekshirib turish
+    function initContactChat() {
+        enhanceContactModalUI();
+        loadUserContactMessages(false);
+
+        if (!contactPollTimer) {
+            contactPollTimer = setInterval(() => {
+                enhanceContactModalUI();
+                loadUserContactMessages(false);
+            }, 4000);
+        }
+
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('button, a')) {
+                setTimeout(() => {
+                    enhanceContactModalUI();
+                    updateHeaderAloqaBadge(false);
+                }, 100);
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initContactChat);
+    } else {
+        initContactChat();
+    }
+})();
