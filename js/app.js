@@ -24,7 +24,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Elita urug‘lar katalogi", ru: "Каталог элитных семян", en: "Elite Seeds Catalog" },
         ctaTab: "seeds",
         ctaIcon: "fa-wheat-awn",
-        image: "/images/hero-2.jpg"
+        image: "/images/hero-2.png"
     },
     {
         badge: "TOMCHILATIB VA YOMG‘IRLATIB SUG‘ORISH TIZIMLARI",
