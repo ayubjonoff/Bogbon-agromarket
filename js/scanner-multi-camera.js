@@ -84,15 +84,21 @@
             window.uploadedImageBase64 = selectedPhotos[0].dataUrl;
             window.selectedImageBase64 = selectedPhotos[0].dataUrl;
             window.currentDiagnosisImage = selectedPhotos[0].dataUrl;
+            if (typeof uploadedLeafBase64 !== 'undefined') {
+                uploadedLeafBase64 = selectedPhotos[0].dataUrl;
+            }
         } else {
             window.uploadedImageBase64 = '';
             window.selectedImageBase64 = '';
             window.currentDiagnosisImage = '';
+            if (typeof uploadedLeafBase64 !== 'undefined') {
+                uploadedLeafBase64 = '';
+            }
         }
 
         if (!selectedPhotos.length) {
             grid.innerHTML = `
-                <div class="col-span-2 sm:col-span-4 py-5 text-center text-xs text-slate-400 font-semibold">
+                <div class="col-span-2 sm:col-span-4 py-4 text-center text-xs text-slate-400 font-semibold">
                     Barg, poya, meva yoki tuproq holatini <strong>1 tadan 4 tagacha</strong> turli burchakdan yuklang
                 </div>
             `;
@@ -181,7 +187,6 @@
             if (videoEl) videoEl.srcObject = activeStream;
         } catch (err) {
             window.closeLiveScannerCamera();
-            // Agar brauzer jonli kameraga ruxsat bermasa, telefonning o'z kamera inputini ochish
             const nativeCamInput = document.getElementById('bgNativeCameraInput');
             if (nativeCamInput) nativeCamInput.click();
         }
@@ -257,7 +262,6 @@
                         parsedBody.imageBase64 = selectedPhotos[0].dataUrl;
                         parsedBody.mimeType = selectedPhotos[0].mimeType;
                     }
-                    // Ombordagi barcha toifalarni ham birga yuborish
                     const fullCatalog = [
                         ...(window.FERTILIZERS_DATA || []),
                         ...(window.CHEMICALS_DATA || []),
@@ -275,11 +279,15 @@
         };
     }
 
-    // AI Skaner oynasiga "Kamera" + "Fayl yuklash" + "4 talik rasm setkasi"ni o'rnatish
+    // AI Skaner oynasiga "Kamera" + "Fayl yuklash" + "4 talik rasm setkasi"ni BIR MARTA o'rnatish
     function mountScannerDropzoneUI() {
+        // Agar allaqachon o'rnatilgan bo'lsa, qayta yaratmaslik
+        if (document.getElementById('bgMultiScannerRoot')) return;
+
         const fileInputs = Array.from(document.querySelectorAll('input[type="file"]'));
         const scanInput = fileInputs.find(inp => {
-            const wrap = inp.closest('div');
+            if (inp.id === 'bgMultiUploadInput' || inp.id === 'bgNativeCameraInput') return false;
+            const wrap = inp.closest('div[class*="border-dashed"]') || inp.closest('div');
             return wrap && /rasm|yuklash|tayyor:|skaner|tahlil/i.test(wrap.textContent || '');
         });
 
@@ -288,20 +296,14 @@
         if (!box || box.dataset.multiMounted === '1') return;
         box.dataset.multiMounted = '1';
 
-        // Asl inputni ko'p fayl qabul qiladigan qilib sozlash
-        scanInput.setAttribute('multiple', 'multiple');
-        scanInput.setAttribute('accept', 'image/*');
-        scanInput.classList.add('hidden');
-
-        scanInput.addEventListener('change', (e) => {
-            handleIncomingFiles(e.target.files);
-            e.target.value = '';
-        });
-
-        // Yopishqoq hodisalarni (onclick) tozalab, ikkita alohida tugma + 4 rasm setkasi qo'yish
         box.removeAttribute('onclick');
+        box.style.display = 'block';
+        box.style.width = '100%';
+        box.style.height = 'auto';
+        box.style.minHeight = '0';
+
         box.innerHTML = `
-            <div class="space-y-3 p-2">
+            <div id="bgMultiScannerRoot" class="w-full space-y-3 p-2 text-left">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-extrabold text-[#431407]">
                         1. O‘simlik rasmlarini kiriting (ixtiyoriy 1–4 ta):
@@ -312,15 +314,15 @@
                 </div>
 
                 <!-- 2 TA TUGMA: KAMERA VA UPLOAD FILE -->
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-2 gap-2.5 w-full">
                     <button type="button" onclick="window.openLiveScannerCamera()"
-                            class="py-3 px-4 rounded-2xl bg-[#431407] hover:bg-[#7C2D12] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition">
+                            class="w-full py-3 px-4 rounded-2xl bg-[#431407] hover:bg-[#7C2D12] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition">
                         <i class="fa-solid fa-camera text-[#FB923C]"></i>
                         <span>Kamera</span>
                     </button>
 
                     <button type="button" onclick="document.getElementById('bgMultiUploadInput').click()"
-                            class="py-3 px-4 rounded-2xl bg-white hover:bg-[#FFF3E6] text-[#431407] border-2 border-[#FF6400] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition">
+                            class="w-full py-3 px-4 rounded-2xl bg-white hover:bg-[#FFF3E6] text-[#431407] border-2 border-[#FF6400] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition">
                         <i class="fa-solid fa-cloud-arrow-up text-[#FF6400]"></i>
                         <span>Fayl yuklash</span>
                     </button>
@@ -330,7 +332,7 @@
                 <input type="file" id="bgNativeCameraInput" accept="image/*" capture="environment" class="hidden">
 
                 <!-- 4 TAGACHA TANLANGAN RASMLAR KO'RINISHI -->
-                <div id="bgMultiPhotoGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1"></div>
+                <div id="bgMultiPhotoGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 w-full"></div>
             </div>
         `;
 
@@ -350,7 +352,6 @@
             });
         }
 
-        // Drag & Drop qo'llab-quvvatlash
         box.addEventListener('dragover', (e) => {
             e.preventDefault();
             box.classList.add('border-[#FF6400]');
@@ -370,7 +371,14 @@
     function initMultiScanner() {
         hookDiagnoseFetch();
         mountScannerDropzoneUI();
-        setInterval(mountScannerDropzoneUI, 700);
+        // O'rnatilgandan keyin timer to'xtaydi — cheksiz cho'zilish bo'lmaydi
+        const mountTimer = setInterval(() => {
+            if (document.getElementById('bgMultiScannerRoot')) {
+                clearInterval(mountTimer);
+                return;
+            }
+            mountScannerDropzoneUI();
+        }, 500);
     }
 
     if (document.readyState === 'loading') {
