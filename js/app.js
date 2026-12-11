@@ -12,7 +12,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Mineral o‘g‘itlar katalogi", ru: "Каталог удобрений", en: "Fertilizers Catalog" },
         ctaTab: "fertilizers",
         ctaIcon: "fa-cubes-stacked",
-        image: "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1600&q=85"
+        image: "/images/hero-4.webp"
     },
     {
         badge: "TIMIRYAZEVKA 150 • GRAF • ALEKSEYVICH • YELANCHIK",
@@ -24,7 +24,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Elita urug‘lar katalogi", ru: "Каталог элитных семян", en: "Elite Seeds Catalog" },
         ctaTab: "seeds",
         ctaIcon: "fa-wheat-awn",
-        image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=1600&q=85"
+        image: "/images/hero-2.jpg"
     },
     {
         badge: "TOMCHILATIB VA YOMG‘IRLATIB SUG‘ORISH TIZIMLARI",
@@ -36,7 +36,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Suv kalkulyatori", ru: "Калькулятор полива", en: "Irrigation Calculator" },
         ctaAction: "calculator",
         ctaIcon: "fa-droplet",
-        image: "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=1600&q=85"
+        image: "/images/hero-1.jpg"
     },
     {
         badge: "BOG‘BON GULLARI VA QISHLOQ XO‘JALIGI TOVARLARI",
@@ -48,7 +48,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Bog‘bon gullari", ru: "Цветы Bog'bon", en: "Bog'bon Flowers" },
         ctaTab: "flowers",
         ctaIcon: "fa-spa",
-        image: "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1600&q=85"
+        image: "/images/hero-3.jpg"
     }
 ];
 let currentSlideIdx = 0;
@@ -618,7 +618,7 @@ function renderCalcStage() {
         backBtn.classList.toggle('hidden', v === 'menu');
     }
 
-    const imgFallback = "this.onerror=null;this.src='https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'";
+    const imgFallback = "this.onerror=null;this.src='/images/hero-4.webp'";
 
     if (v === 'menu') {
         if (stepBadge) stepBadge.textContent = 'Bog‘bon Agromarket • 1-bosqich';
@@ -1268,8 +1268,8 @@ window.setMapLayer = function(mode) {
         bogbonMapInstance.removeLayer(satelliteTileLayer);
         streetTileLayer.addTo(bogbonMapInstance);
         if (btnSat && btnStreet) {
-            btnStreet.className = "px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[11px] font-extrabold";
-            btnSat.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
+            btnSat.className = "px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[11px] font-extrabold";
+            btnStreet.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
         }
     }
 };
