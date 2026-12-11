@@ -55,7 +55,6 @@ function findBestMatchInKB(searchText, kbItems) {
   return bestScore >= 3 ? bestItem : null;
 }
 
-// Tashxis va tavsiya etilgan preparat o'zaro mosligini tekshiruvchi filtr
 function isProductClinicallyCompatible(problemText, causesText, product) {
   const diag = `${problemText || ''} ${causesText || ''}`
     .toLowerCase()
@@ -64,7 +63,6 @@ function isProductClinicallyCompatible(problemText, causesText, product) {
     .toLowerCase()
     .replace(/[‘’'`ʻ]/g, "'");
 
-  // Sug'orish jihozlari va texnik nosozliklarda hech qanday dori yoki o'g'it berilmaydi
   if (/tomchilatgich|tiqilish|kran|shlang|filtr|bosim|nasos/.test(diag)) {
     return false;
   }
@@ -72,15 +70,12 @@ function isProductClinicallyCompatible(problemText, causesText, product) {
   const isInsecticide = /insekt|akaritsid|shira|oqqanot|trips|kana|qurt|qo'ng'iz|zararkunanda|imidagold|abamektin|emamektin|aktara|konfidor|karate|bi-58/.test(pInfo);
   const isFungicide = /fungitsid|bakteritsid|zamburug'|chirish|un shudring|fitoftor|alternar|dog'lanish|mis|sulfat|mankotseb|ridomil|topaz|skor|kvadris|previ/.test(pInfo);
   const isHerbicide = /gerbitsid|begona o't|raundap|glifosat/.test(pInfo);
-
-  // Kengaytirilgan o'g'it, biostimulyator va tuproq/substrat guruhi
   const isFertilizerOrBio = /o'g'it|ugit|mineral|biostim|antistress|aminokislota|gumat|npk|mikroelement|oziqa|xloroz|karbamid|selitra|ammofos|fosfor|kaliy|azot|temir|magniy|kalsiy|bor|rux|isabion|megafol|radifarm|viva|kendal|master|kristalon|plantafol|agromaster|brexil|tekamin|amax|torf|grunt|tuproq|substrat|fertilizer/.test(pInfo);
 
   const hasPestDiagnosis = /zararkunanda|hasharot|shira|oqqanot|trips|kana|qurt|qo'ng'iz|kemiruvchi|so'ruvchi|bit|virus/.test(diag);
   const hasFungalDiagnosis = /zamburug'|bakteri|chirish|fitoftor|un shudring|soxta un|alternar|antraknoz|fuzarioz|dog'lanish|zang|parsha/.test(diag);
   const isAbioticCareStress = /noto'g'ri parvarish|yorug'lik|ortiqcha namlik|ortiqcha sug'orish|sug'orish|ozuqa yetishmas|xloroz|quyosh kuyish|harorat|stress/.test(diag);
 
-  // Taxminiy ("Agar shira bo'lsa...") tavsiyalarni rad etish
   if (/agar o'simlikda|agar shira|ehtimoliy zararkunanda/.test(pInfo)) {
     return false;
   }
@@ -96,7 +91,6 @@ function isProductClinicallyCompatible(problemText, causesText, product) {
   return true;
 }
 
-// Agar AI haqiqiy o'simlikdagi fiziologik/ozuqa stressi uchun mahsulot tanlamagan bo'lsa, ombordan mos o'g'it/biostimulyator topish
 function findFallbackBioOrFertilizer(catalogItems) {
   if (!Array.isArray(catalogItems) || catalogItems.length === 0) return [];
 
@@ -116,6 +110,23 @@ function findFallbackBioOrFertilizer(catalogItems) {
   }));
 }
 
+function parseBase64Item(rawItem, defaultMime = 'image/jpeg') {
+  const rawStr = typeof rawItem === 'string' ? rawItem : (rawItem?.dataUrl || rawItem?.base64 || '');
+  let mime = (typeof rawItem === 'object' && rawItem?.mimeType) ? rawItem.mimeType : defaultMime;
+  let base64 = rawStr;
+
+  if (rawStr.startsWith('data:')) {
+    const match = rawStr.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.*)$/);
+    if (match) {
+      mime = match[1];
+      base64 = match[2];
+    } else {
+      base64 = rawStr.split(',')[1] || rawStr;
+    }
+  }
+  return { mime, base64 };
+}
+
 async function fetchWithTimeout(url, options, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -126,10 +137,17 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   }
 }
 
-// 1. Asosiy AI: Google Gemini
-async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors) {
-  if (!apiKey) return null;
+// 1. Asosiy AI: Google Gemini (1–4 ta rasmni birga tahlil qiladi)
+async function tryGeminiVision(apiKey, promptText, parsedImages, errors) {
+  if (!apiKey || !parsedImages.length) return null;
   const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
+  const parts = [
+    { text: promptText },
+    ...parsedImages.map((img) => ({
+      inline_data: { mime_type: img.mime, data: img.base64 },
+    })),
+  ];
 
   for (const model of models) {
     try {
@@ -140,18 +158,11 @@ async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: promptText },
-                  { inline_data: { mime_type: mimeType, data: cleanBase64 } },
-                ],
-              },
-            ],
+            contents: [{ parts }],
             generationConfig: { temperature: 0.15 },
           }),
         },
-        3200
+        4500
       );
 
       const data = await response.json();
@@ -172,13 +183,21 @@ async function tryGeminiVision(apiKey, promptText, mimeType, cleanBase64, errors
   return null;
 }
 
-// 2. Bepul zaxira AI: OpenRouter
-async function tryOpenRouterVision(apiKey, promptText, mimeType, cleanBase64, errors) {
-  if (!apiKey) return null;
+// 2. Bepul zaxira AI: OpenRouter (1–4 ta rasmni birga tahlil qiladi)
+async function tryOpenRouterVision(apiKey, promptText, parsedImages, errors) {
+  if (!apiKey || !parsedImages.length) return null;
   const models = [
     'google/gemma-3-27b-it:free',
     'qwen/qwen2.5-vl-72b-instruct:free',
     'openrouter/free',
+  ];
+
+  const content = [
+    { type: 'text', text: promptText },
+    ...parsedImages.map((img) => ({
+      type: 'image_url',
+      image_url: { url: `data:${img.mime};base64,${img.base64}` },
+    })),
   ];
 
   for (const model of models) {
@@ -194,21 +213,10 @@ async function tryOpenRouterVision(apiKey, promptText, mimeType, cleanBase64, er
           body: JSON.stringify({
             model,
             temperature: 0.15,
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  { type: 'text', text: promptText },
-                  {
-                    type: 'image_url',
-                    image_url: { url: `data:${mimeType};base64,${cleanBase64}` },
-                  },
-                ],
-              },
-            ],
+            messages: [{ role: 'user', content }],
           }),
         },
-        3600
+        4800
       );
 
       const data = await response.json();
@@ -229,11 +237,22 @@ async function tryOpenRouterVision(apiKey, promptText, mimeType, cleanBase64, er
   return null;
 }
 
-// 3. Zaxira AI: Anthropic Claude
-async function tryClaudeVision(apiKey, promptText, mimeType, cleanBase64, errors) {
-  if (!apiKey) return null;
+// 3. Zaxira AI: Anthropic Claude (1–4 ta rasmni birga tahlil qiladi)
+async function tryClaudeVision(apiKey, promptText, parsedImages, errors) {
+  if (!apiKey || !parsedImages.length) return null;
   const validClaudeMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-  const claudeMime = validClaudeMimes.includes(mimeType) ? mimeType : 'image/jpeg';
+
+  const content = [
+    ...parsedImages.map((img) => ({
+      type: 'image',
+      source: {
+        type: 'base64',
+        media_type: validClaudeMimes.includes(img.mime) ? img.mime : 'image/jpeg',
+        data: img.base64,
+      },
+    })),
+    { type: 'text', text: promptText },
+  ];
 
   try {
     const response = await fetchWithTimeout(
@@ -247,23 +266,12 @@ async function tryClaudeVision(apiKey, promptText, mimeType, cleanBase64, errors
         },
         body: JSON.stringify({
           model: 'claude-haiku-4-5-20251001',
-          max_tokens: 1000,
+          max_tokens: 1100,
           temperature: 0.15,
-          messages: [
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'image',
-                  source: { type: 'base64', media_type: claudeMime, data: cleanBase64 },
-                },
-                { type: 'text', text: promptText },
-              ],
-            },
-          ],
+          messages: [{ role: 'user', content }],
         }),
       },
-      3000
+      4200
     );
 
     const data = await response.json();
@@ -291,6 +299,7 @@ export default async function handler(req, res) {
   try {
     const body = req.body || {};
     const {
+      images = [],
       imageBase64,
       mimeType = 'image/jpeg',
       notes = '',
@@ -311,8 +320,22 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Iltimos, to‘g‘ri telefon raqamingizni kiriting!' });
     }
 
-    if (!imageBase64) {
-      return res.status(400).json({ error: 'Rasm yuborilmadi' });
+    // 1 tadan 4 tagacha rasmlarni yig'ish
+    let parsedImages = [];
+    if (Array.isArray(images) && images.length > 0) {
+      parsedImages = images
+        .slice(0, 4)
+        .map((item) => parseBase64Item(item, mimeType))
+        .filter((x) => x.base64 && x.base64.length > 20);
+    } else if (imageBase64) {
+      const single = parseBase64Item(imageBase64, mimeType);
+      if (single.base64 && single.base64.length > 20) {
+        parsedImages = [single];
+      }
+    }
+
+    if (parsedImages.length === 0) {
+      return res.status(400).json({ error: 'Kamida 1 ta rasm yuboring' });
     }
 
     const GEMINI_API_KEY =
@@ -343,10 +366,10 @@ export default async function handler(req, res) {
         .join('\n');
     }
 
-    const promptText = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni tahlil qil (izoh: "${notes || 'Yo‘q'}").
+    const promptText = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) jami ${parsedImages.length} ta rasm yukladi (izoh: "${notes || 'Yo‘q'}"). Barcha yuklangan rasmlarni birgalikda solishtirib kompleks tashxis qo‘y.
 
 ENG MUHIM FILTR (O‘SIMLIK EMAS / BUYUM RASMI):
-- Agar rasmda tirik o‘simlik, barg, poya, ildiz, urug‘ yoki meva BO‘LMASA (masalan: sug‘orish krani, shlang, truba, qadoq, texnika, odam yoki boshqa buyum bo‘lsa):
+- Agar rasmlarda tirik o‘simlik, barg, poya, ildiz, urug‘ yoki meva BO‘LMASA (masalan: sug‘orish krani, shlang, truba, qadoq, texnika, odam yoki boshqa buyum bo‘lsa):
   "is_plant": false, "matched_kb_id": null, "products": [] deb qaytar! Uni bazadagi sug‘orish yoki texnik muammolarga ulama!
 
 TIL VA SIFAT QOIDALARI:
@@ -367,7 +390,7 @@ QAT'IY KLINIK MOSLIK QOIDASI:
 VAZIFA:
 1. "is_plant": Rasmda o‘simlik bo‘lsa true, jihoz/buyum/boshqa narsa bo‘lsa false.
 2. "crop": O‘simlik nomi **O‘zbekcha (Lotincha)** (masalan: "Pomidor (Solanum lycopersicum)").
-3. "visual_symptoms": Rasmda ko‘ringan holatni 1–2 ta aniq gap bilan yoz.
+3. "visual_symptoms": Barcha yuklangan rasmlarda ko‘ringan klinik belgilarni umumlashtirib 1–2 ta aniq gap bilan yoz.
 4. Quyidagi 199 talik bazada mos muammo bo‘lsa (va is_plant: true bo‘lsa) "matched_kb_id" ga ID raqamini yoz, bo‘lmasa null yoz.
 5. "products": FAQAT yuqoridagi klinik moslik qoidasiga 100% mos keladigan ombor preparatlarini tanla.
 
@@ -398,31 +421,18 @@ ${kbCompactList}
 OMBOR:
 ${storeProductsList || 'Bo‘sh'}`;
 
-    let detectedMime = mimeType;
-    let cleanBase64 = imageBase64;
-    if (imageBase64.startsWith('data:')) {
-      const match = imageBase64.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.*)$/);
-      if (match) {
-        detectedMime = match[1];
-        cleanBase64 = match[2];
-      } else {
-        cleanBase64 = imageBase64.split(',')[1] || imageBase64;
-      }
-    }
-
     const errors = [];
-    let aiResponse = await tryGeminiVision(GEMINI_API_KEY, promptText, detectedMime, cleanBase64, errors);
+    let aiResponse = await tryGeminiVision(GEMINI_API_KEY, promptText, parsedImages, errors);
     if (!aiResponse) {
-      aiResponse = await tryOpenRouterVision(OPENROUTER_API_KEY, promptText, detectedMime, cleanBase64, errors);
+      aiResponse = await tryOpenRouterVision(OPENROUTER_API_KEY, promptText, parsedImages, errors);
     }
     if (!aiResponse) {
-      aiResponse = await tryClaudeVision(ANTHROPIC_API_KEY, promptText, detectedMime, cleanBase64, errors);
+      aiResponse = await tryClaudeVision(ANTHROPIC_API_KEY, promptText, parsedImages, errors);
     }
 
     let parsedResult = aiResponse ? aiResponse.parsed : null;
     const activeProvider = aiResponse ? aiResponse.provider : '';
 
-    // Agar rasmda o'simlik emas, kran/shlang/texnika/buyum bo'lsa — darhol to'xtatish va ogohlantirish
     if (parsedResult && parsedResult.is_plant === false) {
       return res.status(200).json({
         source: `${activeProvider} Tekshiruv`,
@@ -436,10 +446,11 @@ ${storeProductsList || 'Bo‘sh'}`;
     }
 
     if (parsedResult) {
+      const imgCountTag = parsedImages.length > 1 ? ` (${parsedImages.length} rasm)` : '';
       if (parsedResult.matched_kb_id) {
         const kbItem = AGRONOMIC_KB.find((x) => Number(x.id) === Number(parsedResult.matched_kb_id));
         if (kbItem) {
-          parsedResult.source = `Bog‘bon 199+ Agro-Baza (#${kbItem.id}) • ${activeProvider}`;
+          parsedResult.source = `Bog‘bon 199+ Agro-Baza (#${kbItem.id}) • ${activeProvider}${imgCountTag}`;
           parsedResult.causes =
             `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms || kbItem.belgilar}\n` +
             `**Qo‘zg‘atuvchi:** *${kbItem.sabab}*\n` +
@@ -449,10 +460,10 @@ ${storeProductsList || 'Bo‘sh'}`;
             `**Kurash choralari:** ${kbItem.kurash}` +
             (kbItem.izoh ? `\n**Eslatma:** ${kbItem.izoh}` : '');
         } else {
-          parsedResult.source = `${activeProvider} Mustaqil Tahlil`;
+          parsedResult.source = `${activeProvider} Mustaqil Tahlil${imgCountTag}`;
         }
       } else {
-        parsedResult.source = `${activeProvider} Mustaqil Tahlil`;
+        parsedResult.source = `${activeProvider} Mustaqil Tahlil${imgCountTag}`;
         if (parsedResult.visual_symptoms) {
           parsedResult.causes = `**Rasmda aniqlangan belgilar:** ${parsedResult.visual_symptoms}\n${parsedResult.causes || ''}`;
         }
@@ -509,7 +520,6 @@ ${storeProductsList || 'Bo‘sh'}`;
           };
         });
 
-      // Agar faqat haqiqiy o'simlikda fiziologik/parvarish stressi bo'lsa-yu AI mahsulot tanlamagan bo'lsa, ombordan mos o'g'it/biostimulyator qo'shish
       const diagCombined = `${parsedResult.problem || ''} ${parsedResult.causes || ''}`
         .toLowerCase()
         .replace(/[‘’'`ʻ]/g, "'");
@@ -523,29 +533,34 @@ ${storeProductsList || 'Bo‘sh'}`;
       }
     }
 
-    // TELEGRAMGA RASM + TO'LIQ TASHXIS HISOBOTINI YUBORISH
+    // TELEGRAMGA BARCHA YUKLANGAN RASMLAR + TO'LIQ TASHXIS HISOBOTINI YUBORISH
     if (BOT_TOKEN && ADMIN_ID) {
       try {
-        const photoCaption =
-          `🔬 <b>AI Rasm Diagnostika</b>\n` +
-          `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)} (<code>${escapeHtml(cleanPhone)}</code>)\n` +
-          `📚 <b>Manba:</b> ${escapeHtml(parsedResult.source)}\n` +
-          `🌿 <b>O'simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
-          `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}`;
+        for (let idx = 0; idx < parsedImages.length; idx++) {
+          const imgObj = parsedImages[idx];
+          const photoCaption =
+            idx === 0
+              ? `🔬 <b>AI Rasm Diagnostika (${parsedImages.length} ta rasm)</b>\n` +
+                `👤 <b>Mijoz:</b> ${escapeHtml(cleanName)} (<code>${escapeHtml(cleanPhone)}</code>)\n` +
+                `📚 <b>Manba:</b> ${escapeHtml(parsedResult.source)}\n` +
+                `🌿 <b>O'simlik:</b> ${escapeHtml(parsedResult.crop)}\n` +
+                `🔍 <b>Tashxis:</b> ${escapeHtml(parsedResult.problem)}`
+              : `📸 Rasm #${idx + 1} (${escapeHtml(cleanName)})`;
 
-        const imgBuffer = Buffer.from(cleanBase64, 'base64');
-        const imgBlob = new Blob([imgBuffer], { type: detectedMime });
-        const formData = new FormData();
-        formData.append('chat_id', ADMIN_ID);
-        formData.append('photo', imgBlob, 'plant-scan.jpg');
-        formData.append('caption', photoCaption.slice(0, 1000));
-        formData.append('parse_mode', 'HTML');
+          const imgBuffer = Buffer.from(imgObj.base64, 'base64');
+          const imgBlob = new Blob([imgBuffer], { type: imgObj.mime });
+          const formData = new FormData();
+          formData.append('chat_id', ADMIN_ID);
+          formData.append('photo', imgBlob, `plant-scan-${idx + 1}.jpg`);
+          formData.append('caption', photoCaption.slice(0, 1000));
+          formData.append('parse_mode', 'HTML');
 
-        await fetchWithTimeout(
-          `https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`,
-          { method: 'POST', body: formData },
-          2000
-        );
+          await fetchWithTimeout(
+            `https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`,
+            { method: 'POST', body: formData },
+            2000
+          );
+        }
 
         const productsReport =
           productsArr.length > 0
@@ -584,9 +599,7 @@ ${storeProductsList || 'Bo‘sh'}`;
           },
           2000
         );
-      } catch (tgErr) {
-        // Telegram kechiksa ham saytga javob qaytadi
-      }
+      } catch (_) {}
     }
 
     return res.status(200).json({
