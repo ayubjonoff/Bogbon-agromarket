@@ -64,6 +64,11 @@ function isProductClinicallyCompatible(problemText, causesText, product) {
     .toLowerCase()
     .replace(/[‘’'`ʻ]/g, "'");
 
+  // Sug'orish jihozlari va texnik nosozliklarda hech qanday dori yoki o'g'it berilmaydi
+  if (/tomchilatgich|tiqilish|kran|shlang|filtr|bosim|nasos/.test(diag)) {
+    return false;
+  }
+
   const isInsecticide = /insekt|akaritsid|shira|oqqanot|trips|kana|qurt|qo'ng'iz|zararkunanda|imidagold|abamektin|emamektin|aktara|konfidor|karate|bi-58/.test(pInfo);
   const isFungicide = /fungitsid|bakteritsid|zamburug'|chirish|un shudring|fitoftor|alternar|dog'lanish|mis|sulfat|mankotseb|ridomil|topaz|skor|kvadris|previ/.test(pInfo);
   const isHerbicide = /gerbitsid|begona o't|raundap|glifosat/.test(pInfo);
@@ -91,7 +96,7 @@ function isProductClinicallyCompatible(problemText, causesText, product) {
   return true;
 }
 
-// Agar AI fiziologik/ozuqa stressi uchun mahsulot tanlamagan bo'lsa, ombordan mos o'g'it/biostimulyator topish
+// Agar AI haqiqiy o'simlikdagi fiziologik/ozuqa stressi uchun mahsulot tanlamagan bo'lsa, ombordan mos o'g'it/biostimulyator topish
 function findFallbackBioOrFertilizer(catalogItems) {
   if (!Array.isArray(catalogItems) || catalogItems.length === 0) return [];
 
@@ -340,6 +345,10 @@ export default async function handler(req, res) {
 
     const promptText = `Sen "Bog'bon Agromarket" (Jomboy, Samarqand) bosh agronomi va fitopatologisan. Mijoz (${cleanName}) yuklagan rasmni tahlil qil (izoh: "${notes || 'Yo‘q'}").
 
+ENG MUHIM FILTR (O‘SIMLIK EMAS / BUYUM RASMI):
+- Agar rasmda tirik o‘simlik, barg, poya, ildiz, urug‘ yoki meva BO‘LMASA (masalan: sug‘orish krani, shlang, truba, qadoq, texnika, odam yoki boshqa buyum bo‘lsa):
+  "is_plant": false, "matched_kb_id": null, "products": [] deb qaytar! Uni bazadagi sug‘orish yoki texnik muammolarga ulama!
+
 TIL VA SIFAT QOIDALARI:
 - Barcha matnlarni FAQAT sof, tushunarli adabiy o‘zbek tilida yoz (faqat o‘simlik va qo‘zg‘atuvchining ilmiy lotincha nomi qavsda bo‘lsin).
 - Inglizcha ("whitefly", "aphid", "vector") yoki turkcha ("kontrol etish") so‘zlarni ishlatma — o‘zbekcha atamasini yoz ("oqqanot", "o‘simlik biti (shira)", "kasallik tashuvchi hasharotlar").
@@ -347,7 +356,7 @@ TIL VA SIFAT QOIDALARI:
 - "mechanism" maydoniga preparatning ta'sir mexanizmini ravon tilda yoz.
 - "treatment" maydoniga HECH QACHON "Omborda bunday mahsulot mavjud emas" deb yozma — faqat agrotexnik davolash va parvarish rejasini yoz.
 
-QAT'IY KLINIK MOSLIK QOIDASI (JUDA MUHIM!):
+QAT'IY KLINIK MOSLIK QOIDASI:
 - Agar muammo **noto‘g‘ri parvarish, yorug‘lik yetishmasligi, ortiqcha namlik, tuproq yoki ozuqa yetishmasligi (fiziologik stress)** bo‘lsa:
   1) HECH QACHON insektitsid (masalan, Imidagold), fungitsid yoki gerbitsid tavsiya QILMA!
   2) Ombordagi ro‘yxatdan **o‘g‘it (NPK, mikroelement), biostimulyator, antistress yoki gul tuprog‘i**ni tanla!
@@ -356,13 +365,15 @@ QAT'IY KLINIK MOSLIK QOIDASI (JUDA MUHIM!):
 - "Agar shira bo‘lsa..." kabi taxminiy shart bilan dori yozma — faqat tasdiqlangan tashxisga 100% mos preparatni tanla.
 
 VAZIFA:
-1. "crop": O‘simlik nomi **O‘zbekcha (Lotincha)** (masalan: "Pomidor (Solanum lycopersicum)").
-2. "visual_symptoms": Rasmda ko‘ringan klinik belgilarni 1–2 ta aniq gap bilan yoz.
-3. Quyidagi 199 talik bazada mos muammo bo‘lsa "matched_kb_id" ga ID raqamini yoz, bazada yo‘q bo‘lsa null yozib o‘zing diagnostika qil.
-4. "products": FAQAT yuqoridagi klinik moslik qoidasiga 100% mos keladigan ombor preparatlarini tanla.
+1. "is_plant": Rasmda o‘simlik bo‘lsa true, jihoz/buyum/boshqa narsa bo‘lsa false.
+2. "crop": O‘simlik nomi **O‘zbekcha (Lotincha)** (masalan: "Pomidor (Solanum lycopersicum)").
+3. "visual_symptoms": Rasmda ko‘ringan holatni 1–2 ta aniq gap bilan yoz.
+4. Quyidagi 199 talik bazada mos muammo bo‘lsa (va is_plant: true bo‘lsa) "matched_kb_id" ga ID raqamini yoz, bo‘lmasa null yoz.
+5. "products": FAQAT yuqoridagi klinik moslik qoidasiga 100% mos keladigan ombor preparatlarini tanla.
 
 FAQAT sof JSON qaytar:
 {
+  "is_plant": true,
   "matched_kb_id": null,
   "confidence": "Yuqori",
   "crop": "Pomidor (Solanum lycopersicum)",
@@ -410,6 +421,19 @@ ${storeProductsList || 'Bo‘sh'}`;
 
     let parsedResult = aiResponse ? aiResponse.parsed : null;
     const activeProvider = aiResponse ? aiResponse.provider : '';
+
+    // Agar rasmda o'simlik emas, kran/shlang/texnika/buyum bo'lsa — darhol to'xtatish va ogohlantirish
+    if (parsedResult && parsedResult.is_plant === false) {
+      return res.status(200).json({
+        source: `${activeProvider} Tekshiruv`,
+        confidence: 'O‘simlik aniqlanmadi',
+        crop: 'O‘simlik emas (jihoz / buyum)',
+        problem: 'Rasmda o‘simlik yoki ekin tasviri topilmadi',
+        causes: `**Rasmda aniqlangan holat:** ${parsedResult.visual_symptoms || 'Yuklangan rasmda o‘simlik emas, balki texnik jihoz yoki boshqa buyum tasvirlangan.'}`,
+        treatment: 'Aniq diagnostika olish uchun kasallangan o‘simlikning bargi, poyasi, mevasi yoki ildiz qismini yaqindan suratga olib yuklang.',
+        products: [],
+      });
+    }
 
     if (parsedResult) {
       if (parsedResult.matched_kb_id) {
@@ -485,11 +509,14 @@ ${storeProductsList || 'Bo‘sh'}`;
           };
         });
 
-      // Agar fiziologik/parvarish stressi bo'lsa-yu AI mahsulot tanlamagan bo'lsa, ombordan mos o'g'it/biostimulyator qo'shish
+      // Agar faqat haqiqiy o'simlikda fiziologik/parvarish stressi bo'lsa-yu AI mahsulot tanlamagan bo'lsa, ombordan mos o'g'it/biostimulyator qo'shish
       const diagCombined = `${parsedResult.problem || ''} ${parsedResult.causes || ''}`
         .toLowerCase()
         .replace(/[‘’'`ʻ]/g, "'");
-      const isCareOrNutrientStress = /noto'g'ri parvarish|yorug'lik|ortiqcha namlik|ortiqcha sug'orish|ozuqa yetishmas|xloroz|stress/.test(diagCombined);
+      const isIrrigationHardware = /tomchilatgich|tiqilish|kran|shlang|filtr|bosim|nasos/.test(diagCombined);
+      const isCareOrNutrientStress =
+        !isIrrigationHardware &&
+        /noto'g'ri parvarish|yorug'lik|ortiqcha namlik|ortiqcha sug'orish|ozuqa yetishmas|xloroz|stress/.test(diagCombined);
 
       if (productsArr.length === 0 && isCareOrNutrientStress) {
         productsArr = findFallbackBioOrFertilizer(catalogItems);
