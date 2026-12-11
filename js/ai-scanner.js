@@ -1,10 +1,10 @@
 // js/ai-scanner.js
-let uploadedLeafBase64 = '';
-let uploadedLeafMime = 'image/jpeg';
+let uploadedLeafImages = []; // { base64, mimeType, name } (maksimal 4 ta)
 
 function openScannerModal() {
   const modal = document.getElementById('scannerModal');
   if (modal) modal.classList.remove('hidden');
+  fixScannerUploadLayout();
 }
 
 function closeScannerModal() {
@@ -12,49 +12,179 @@ function closeScannerModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-// Rasmni siqib tayyorlash (tez yuklanishi va tarmoq uzilmasligi uchun)
+// Yuklash maydoni tor ustunga siqilib qolmasligi uchun avtomatik tuzatish
+function fixScannerUploadLayout() {
+  const dropZone =
+    document.getElementById('leafDropZone') ||
+    document.querySelector('#scannerModal [class*="border-dashed"]');
+
+  if (!dropZone) return;
+
+  dropZone.style.display = 'flex';
+  dropZone.style.flexDirection = 'column';
+  dropZone.style.alignItems = 'center';
+  dropZone.style.justifyContent = 'center';
+  dropZone.style.width = '100%';
+  dropZone.style.textAlign = 'center';
+  dropZone.style.padding = '24px 16px';
+
+  // Ichidagi barcha matn bloklariga to'liq kenglik berish
+  dropZone.querySelectorAll('p, span, div, label').forEach((el) => {
+    if (el.tagName === 'P' || el.tagName === 'DIV') {
+      el.style.maxWidth = '100%';
+      el.style.wordBreak = 'normal';
+      el.style.overflowWrap = 'break-word';
+    }
+  });
+
+  // Kamera va Fayl yuklash tugmalari ustma-ust chiqmasligi uchun
+  const buttons = dropZone.querySelectorAll('button, label[for]');
+  if (buttons.length >= 2) {
+    const parent = buttons[0].parentElement;
+    if (parent) {
+      parent.style.display = 'flex';
+      parent.style.flexWrap = 'wrap';
+      parent.style.alignItems = 'center';
+      parent.style.justifyContent = 'center';
+      parent.style.gap = '12px';
+      parent.style.width = '100%';
+      parent.style.margin = '12px 0';
+    }
+    buttons.forEach((b) => {
+      b.style.whiteSpace = 'nowrap';
+      b.style.width = 'auto';
+      b.style.minWidth = '140px';
+      b.style.display = 'inline-flex';
+      b.style.alignItems = 'center';
+      b.style.justifyContent = 'center';
+      b.style.gap = '8px';
+      b.style.padding = '10px 18px';
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', fixScannerUploadLayout);
+
+// 1 tadan 4 tagacha rasmni siqib tayyorlash
 function handleLeafUpload(input) {
-  const file = input.files?.[0];
-  if (!file) return;
+  const files = Array.from(input?.files || []);
+  if (!files.length) return;
+
+  const remainingSlots = 4 - uploadedLeafImages.length;
+  if (remainingSlots <= 0) {
+    if (typeof showToast === 'function') showToast('Maksimal 4 ta rasm yuklash mumkin!');
+    else alert('Maksimal 4 ta rasm yuklash mumkin!');
+    input.value = '';
+    return;
+  }
+
+  const selectedFiles = files.slice(0, remainingSlots);
+  const fileNameEl = document.getElementById('leafFileName');
+  if (fileNameEl) fileNameEl.textContent = `Tayyorlanmoqda (${selectedFiles.length} ta rasm)...`;
+
+  selectedFiles.forEach((file) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 900;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
+        if (uploadedLeafImages.length < 4) {
+          uploadedLeafImages.push({
+            base64: compressedBase64,
+            mimeType: 'image/jpeg',
+            name: file.name,
+          });
+        }
+        renderUploadedLeafPreviews();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  input.value = '';
+}
+
+function removeLeafImage(index) {
+  uploadedLeafImages.splice(index, 1);
+  renderUploadedLeafPreviews();
+}
+
+function renderUploadedLeafPreviews() {
+  const countBadge = document.getElementById('leafImageCount') || document.getElementById('leafCountBadge');
+  if (countBadge) {
+    countBadge.textContent = `${uploadedLeafImages.length} / 4 ta rasm`;
+  }
 
   const fileNameEl = document.getElementById('leafFileName');
-  const previewImg = document.getElementById('leafPreviewImg');
-  const uploadIcon = document.getElementById('leafUploadIcon');
+  if (fileNameEl) {
+    fileNameEl.textContent =
+      uploadedLeafImages.length > 0
+        ? `${uploadedLeafImages.length} / 4 ta rasm tayyor`
+        : '';
+  }
 
-  if (fileNameEl) fileNameEl.textContent = `Tayyorlanmoqda: ${file.name}...`;
+  // Eski bitta previewImg bo'lsa moslashtiramiz
+  const singlePreview = document.getElementById('leafPreviewImg');
+  if (singlePreview) {
+    if (uploadedLeafImages.length > 0) {
+      singlePreview.src = uploadedLeafImages[0].base64;
+      singlePreview.classList.remove('hidden');
+    } else {
+      singlePreview.classList.add('hidden');
+    }
+  }
 
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const MAX_WIDTH = 900;
-      let width = img.width;
-      let height = img.height;
+  // 4 talik galereya konteynerini topamiz yoki yaratamiz
+  let grid = document.getElementById('leafPreviewGrid');
+  if (!grid) {
+    const dropZone =
+      document.getElementById('leafDropZone') ||
+      document.querySelector('#scannerModal [class*="border-dashed"]');
+    if (dropZone) {
+      grid = document.createElement('div');
+      grid.id = 'leafPreviewGrid';
+      grid.className = 'grid grid-cols-2 sm:grid-cols-4 gap-3 w-full mt-4';
+      dropZone.appendChild(grid);
+    }
+  }
 
-      if (width > MAX_WIDTH) {
-        height = Math.round((height * MAX_WIDTH) / width);
-        width = MAX_WIDTH;
-      }
+  if (!grid) return;
 
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
+  if (uploadedLeafImages.length === 0) {
+    grid.innerHTML = '';
+    return;
+  }
 
-      uploadedLeafMime = 'image/jpeg';
-      uploadedLeafBase64 = canvas.toDataURL('image/jpeg', 0.8);
-
-      if (fileNameEl) fileNameEl.textContent = `Tayyor: ${file.name}`;
-      if (previewImg) {
-        previewImg.src = uploadedLeafBase64;
-        previewImg.classList.remove('hidden');
-      }
-      if (uploadIcon) uploadIcon.classList.add('hidden');
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
+  grid.innerHTML = uploadedLeafImages
+    .map(
+      (item, idx) => `
+      <div class="relative rounded-xl overflow-hidden border-2 border-[#FF6400]/40 bg-slate-100 aspect-square shadow-sm">
+        <img src="${item.base64}" alt="Rasm ${idx + 1}" class="w-full h-full object-cover">
+        <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-extrabold">${idx + 1}</span>
+        <button type="button" onclick="event.stopPropagation(); removeLeafImage(${idx})"
+                class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center justify-center shadow">
+          ×
+        </button>
+      </div>
+    `
+    )
+    .join('');
 }
 
 function collectBogbonCatalogItems() {
@@ -115,9 +245,9 @@ async function analyzePlantAI() {
     phoneInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200');
   }
 
-  if (!uploadedLeafBase64) {
-    if (typeof showToast === 'function') showToast('Iltimos, avval o‘simlik rasmini yuklang!');
-    else alert('Iltimos, avval o‘simlik rasmini yuklang!');
+  if (uploadedLeafImages.length === 0) {
+    if (typeof showToast === 'function') showToast('Iltimos, kamida 1 ta o‘simlik rasmini yuklang!');
+    else alert('Iltimos, kamida 1 ta o‘simlik rasmini yuklang!');
     return;
   }
 
@@ -127,7 +257,7 @@ async function analyzePlantAI() {
   output.innerHTML = `
     <div class="flex items-center justify-center gap-2 py-6 text-slate-600 font-bold">
       <i class="fa-solid fa-microscope fa-bounce text-[#FF6400] text-lg"></i>
-      <span>200+ kasalliklar bazasi va AI Agronom tahlil qilmoqda...</span>
+      <span>${uploadedLeafImages.length} ta rasm asosida AI Agronom tahlil qilmoqda...</span>
     </div>
   `;
 
@@ -138,8 +268,12 @@ async function analyzePlantAI() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        imageBase64: uploadedLeafBase64,
-        mimeType: uploadedLeafMime,
+        imageBase64: uploadedLeafImages[0].base64,
+        mimeType: uploadedLeafImages[0].mimeType,
+        images: uploadedLeafImages.map((img) => ({
+          imageBase64: img.base64,
+          mimeType: img.mimeType,
+        })),
         notes: notes,
         clientName: clientName,
         clientPhone: clientPhone,
