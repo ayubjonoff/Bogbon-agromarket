@@ -59,10 +59,13 @@ function initHeroCarousel() {
     const dots = document.getElementById('heroDots');
     if (!wrapper || !dots) return;
 
+    // 1-rasm original sifatda darhol ochiladi, 2-3-4 rasmlar esa kutib turadi
     wrapper.innerHTML = HERO_SLIDES.map((s, i) => `
-        <div class="hero-slide absolute inset-0 transition-opacity duration-1000 ease-in-out ${i === 0 ? 'opacity-100' : 'opacity-0'}">
-            <img src="${s.image}" alt="Bog'bon Agromarket" class="hero-img w-full h-full object-cover ${i === 0 ? 'animate-ken-burns' : ''}">
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/30"></div>
+        <div class="hero-slide absolute inset-0 transition-opacity duration-700 ease-in-out ${i === 0 ? 'opacity-100 z-[2]' : 'opacity-0 z-[1] pointer-events-none'}">
+            <img ${i === 0 ? `src="${s.image}" fetchpriority="high" loading="eager"` : `data-src="${s.image}" loading="lazy"`}
+                 alt="Bog'bon Agromarket"
+                 class="hero-img w-full h-full object-cover ${i === 0 ? 'animate-ken-burns' : ''}">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-slate-950/25"></div>
         </div>
     `).join('');
 
@@ -72,6 +75,14 @@ function initHeroCarousel() {
 
     renderHeroText();
     startSlideTimer();
+
+    // Sahifa to'liq ochilib bo'lgach, 2.5 soniyadan keyin qolgan 3 ta original rasmni fonda yuklash
+    setTimeout(() => {
+        wrapper.querySelectorAll('img[data-src]').forEach(img => {
+            img.src = img.dataset.src;
+            img.removeAttribute('data-src');
+        });
+    }, 2500);
 }
 
 function renderHeroText() {
