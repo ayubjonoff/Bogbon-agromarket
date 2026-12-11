@@ -1,35 +1,88 @@
 // =========================================================================
-// O'ZBEKISTON QISHLOQ XO'JALIGI YANGILIKLARI (js/news.js)
+// O'ZBEKISTON QISHLOQ XO'JALIGI YANGILIKLARI (AGRO-FILTR BILAN — js/news.js)
 // =========================================================================
 let cachedAgroNews = [];
 let isNewsLoading = false;
 
+// Faqat qishloq xo'jaligiga oid kalit so'zlar (kirill va lotin alifbosida)
+const AGRO_KEYWORDS = [
+    'qishloq xo‘jaligi', 'qishloq xo\'jaligi', 'қишлоқ хўжалиги',
+    'fermer', 'фермер', 'dehqon', 'деҳқон', 'agrar', 'аграр',
+    'agrosanoat', 'агросаноат', 'hosil', 'ҳосил', 'g‘alla', 'ғалла',
+    'bug‘doy', 'буғдой', 'paxta', 'пахта', 'chigit', 'чигит',
+    'sug‘orish', 'суғориш', 'tomchilatib', 'томчилатиб', 'suv tejovchi',
+    'o‘g‘it', 'ўғит', 'mineral', 'минерал', 'urug‘', 'уруғ',
+    'bog‘dorchilik', 'боғдорчилик', 'issiqxona', 'иссиқхона',
+    'chorvachilik', 'чорвачилик', 'sabzavot', 'сабзавот', 'meva', 'мева',
+    'uzum', 'узум', 'kartoshka', 'картошка', 'klaster', 'кластер',
+    'tuproq', 'тупроқ', 'melioratsiya', 'мелиорация', 'zararkunanda'
+];
+
+// Mavzuga mos 6 ta turli xil agro-rasmlar (bir xil rasm takrorlanmasligi uchun)
+const AGRO_IMAGES_POOL = [
+    "https://images.pexels.com/photos/2132250/pexels-photo-2132250.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/326082/pexels-photo-326082.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/2886937/pexels-photo-2886937.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/1483880/pexels-photo-1483880.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/2255935/pexels-photo-2255935.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/1112080/pexels-photo-1112080.jpeg?auto=compress&cs=tinysrgb&w=600"
+];
+
 const FALLBACK_AGRO_NEWS = [
     {
-        title: "O‘zbekistonda suv tejovchi texnologiyalarni joriy etgan fermerlarga subsidiyalar ajratilmoqda",
-        link: "https://t.me/bogbon_agromarket",
-        pubDate: "2026-12-10",
-        description: "Tomchilatib va yomg‘irlatib sug‘orish tizimlarini o‘rnatgan xo‘jaliklarga davlat tomonidan imtiyozli kredit va subsidiyalar beriladi.",
-        image: "https://images.pexels.com/photos/2132250/pexels-photo-2132250.jpeg?auto=compress&cs=tinysrgb&w=600",
-        source: "Agro-Xabar"
+        title: "Suv tejovchi texnologiyalarni joriy etgan fermerlarga subsidiya va imtiyozli kreditlar ajratilmoqda",
+        link: "https://www.agro.uz",
+        pubDate: "2026-12-11",
+        description: "Tomchilatib va yomg‘irlatib sug‘orish tizimlarini o‘rnatgan xo‘jaliklarga har bir gektar uchun davlat byudjetidan subsidiyalar beriladi.",
+        image: AGRO_IMAGES_POOL[0],
+        source: "Agro.uz"
     },
     {
-        title: "Kuzgi elita bug‘doy navlarini mineral o‘g‘itlar bilan oziqlantirish bo‘yicha agronom tavsiyasi",
+        title: "Kuzgi elita bug‘doy navlarini mineral o‘g‘itlar bilan oziqlantirish bo‘yicha agrotexnik tavsiyalar",
         link: "https://t.me/bogbon_agromarket",
-        pubDate: "2026-12-09",
+        pubDate: "2026-12-10",
         description: "Timiryazevka 150, Alekseyvich va Graf navlarida ildiz tizimini mustahkamlash uchun fosforli va mikroelementli o‘g‘itlash me'yorlari.",
-        image: "https://images.pexels.com/photos/326082/pexels-photo-326082.jpeg?auto=compress&cs=tinysrgb&w=600",
+        image: AGRO_IMAGES_POOL[1],
         source: "Bog‘bon Agromarket"
     },
     {
-        title: "Issiqxona ekinlarini zamburug‘li kasalliklar va zararkunandalardan himoya qilish",
+        title: "Issiqxona ekinlarini zamburug‘li kasalliklar va zararkunandalardan himoya qilish sxemasi",
         link: "https://t.me/bogbon_agromarket",
-        pubDate: "2026-12-08",
-        description: "Pomidor va bodring yetishtirishda oqqanot, shira hamda un-shudringga qarshi zamonaviy preparatlarni qo‘llash sxemasi.",
-        image: "https://images.pexels.com/photos/2886937/pexels-photo-2886937.jpeg?auto=compress&cs=tinysrgb&w=600",
+        pubDate: "2026-12-09",
+        description: "Pomidor va bodring yetishtirishda oqqanot, shira hamda un-shudringga qarshi zamonaviy preparatlarni qo‘llash tartibi.",
+        image: AGRO_IMAGES_POOL[2],
         source: "Agro-Ilm"
+    },
+    {
+        title: "Bog‘dorchilik va uzumchilik xo‘jaliklarida qishki agrotexnik tadbirlarni o‘tkazish tartibi",
+        link: "https://www.agro.uz",
+        pubDate: "2026-12-08",
+        description: "Mevali daraxtlar va tokzorlarni shakl berib kesish, zararkunandalarga qarshi qishki ishlov berish va tuproq namligini saqlash.",
+        image: AGRO_IMAGES_POOL[3],
+        source: "Agro.uz"
+    },
+    {
+        title: "Elita sabzavot urug‘larini tanlash va ko‘chat yetishtirishda torf substratlarining ahamiyati",
+        link: "https://t.me/bogbon_agromarket",
+        pubDate: "2026-12-07",
+        description: "Ertagi karam, pomidor va bulg‘or qalampiri ko‘chatlarini sog‘lom o‘stirish uchun professional substrat va biostimulyatorlar.",
+        image: AGRO_IMAGES_POOL[4],
+        source: "Bog‘bon Agromarket"
+    },
+    {
+        title: "O‘zbekistonda mineral o‘g‘itlar zaxirasini shakllantirish va fermerlarga yetkazib berish tizimi",
+        link: "https://www.agro.uz",
+        pubDate: "2026-12-06",
+        description: "Azotli, fosforli va kaliyli mineral o‘g‘itlarni agroklaster va fermer xo‘jaliklariga o‘z vaqtida yetkazib berish choralari.",
+        image: AGRO_IMAGES_POOL[5],
+        source: "Agrosanoat"
     }
 ];
+
+function isStrictlyAgroNews(title, desc) {
+    const text = `${title || ''} ${desc || ''}`.toLowerCase();
+    return AGRO_KEYWORDS.some(kw => text.includes(kw));
+}
 
 async function fetchRssViaJson(rssUrl, sourceName) {
     try {
@@ -43,14 +96,20 @@ async function fetchRssViaJson(rssUrl, sourceName) {
         const data = await res.json();
         if (data.status !== 'ok' || !Array.isArray(data.items)) return [];
 
-        return data.items.slice(0, 4).map(item => ({
-            title: item.title || '',
-            link: item.link || '#',
-            pubDate: (item.pubDate || '').split(' ')[0],
-            description: (item.description || '').replace(/<[^>]*>?/gm, '').trim().slice(0, 150),
-            image: item.thumbnail || (item.enclosure && item.enclosure.link) || 'https://images.pexels.com/photos/2132250/pexels-photo-2132250.jpeg?auto=compress&cs=tinysrgb&w=600',
-            source: sourceName
-        }));
+        return data.items
+            .map((item, idx) => {
+                const cleanDesc = (item.description || '').replace(/<[^>]*>?/gm, '').trim();
+                const rawImg = item.thumbnail || (item.enclosure && item.enclosure.link) || '';
+                return {
+                    title: item.title || '',
+                    link: item.link || '#',
+                    pubDate: (item.pubDate || '').split(' ')[0],
+                    description: cleanDesc.slice(0, 160),
+                    image: rawImg || AGRO_IMAGES_POOL[idx % AGRO_IMAGES_POOL.length],
+                    source: sourceName
+                };
+            })
+            .filter(item => item.title && isStrictlyAgroNews(item.title, item.description));
     } catch (_) {
         return [];
     }
@@ -65,7 +124,7 @@ function renderAgroNewsGrid(list) {
             <div>
                 <div class="relative h-40 bg-slate-100 overflow-hidden">
                     <img src="${item.image}" alt="${item.title}" loading="lazy"
-                         onerror="this.src='https://images.pexels.com/photos/2132250/pexels-photo-2132250.jpeg?auto=compress&cs=tinysrgb&w=600'"
+                         onerror="this.src='${AGRO_IMAGES_POOL[idx % AGRO_IMAGES_POOL.length]}'"
                          class="w-full h-full object-cover">
                     <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[10px] font-extrabold">${item.source}</span>
                 </div>
@@ -95,18 +154,28 @@ async function loadAgroNews(force = false) {
     if (badge) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-[#FF6400]"></i> Yuklanmoqda...`;
 
     const feeds = [
-        { url: 'https://kun.uz/news/rss', name: 'Kun.uz' },
-        { url: 'https://daryo.uz/feed/', name: 'Daryo.uz' }
+        { url: 'https://kun.uz/news/rss', name: 'Kun.uz • Agro' },
+        { url: 'https://daryo.uz/feed/', name: 'Daryo.uz • Agro' },
+        { url: 'https://www.gazeta.uz/oz/rss/', name: 'Gazeta.uz • Agro' }
     ];
 
     const results = await Promise.all(feeds.map(f => fetchRssViaJson(f.url, f.name)));
-    const combined = results.flat().filter(x => x.title);
+    const filteredLive = results.flat();
 
-    cachedAgroNews = combined.length > 0 ? combined : FALLBACK_AGRO_NEWS;
+    // Jonli agro-xabarlar kam chiqsa, pastidan dolzarb agro-tavsiyalarni to'ldirib qo'yamiz
+    const merged = [...filteredLive];
+    for (const fb of FALLBACK_AGRO_NEWS) {
+        if (merged.length >= 6) break;
+        if (!merged.some(m => m.title === fb.title)) {
+            merged.push(fb);
+        }
+    }
+
+    cachedAgroNews = merged.slice(0, 9);
     renderAgroNewsGrid(cachedAgroNews);
 
     if (badge) {
-        badge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-emerald-500"></i> Yangilandi`;
+        badge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-emerald-500"></i> ${filteredLive.length > 0 ? 'Jonli Agro' : 'Yangilandi'}`;
     }
     isNewsLoading = false;
 }
