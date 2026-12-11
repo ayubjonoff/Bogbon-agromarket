@@ -1,12 +1,13 @@
-// Bog'bon Agromarket — 50/50 Split Spatial Katalog (js/spatial-catalog.js)
+// Bog'bon Agromarket — 50/50 Split Katalog (Katta Rasm + 6 talik Aniq Setka — js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
     let spatialSubCategory = 'all';
     let spatialSelectedId = null;
     let spatialQty = 1;
+    let spatialPage = 1;
+    const ITEMS_PER_PAGE = 6;
     let spatialInitialized = false;
-    let spatialAutoSpin = false;
     let cachedSupabaseItems = [];
     let isFetchingFromDb = false;
 
@@ -149,70 +150,6 @@
         return null;
     }
 
-    function bind3DStageInteraction() {
-        const card = document.getElementById('spatial3DCard');
-        const glare = document.getElementById('spatial3DGlare');
-        if (!card) return;
-
-        const updateTilt = (clientX, clientY) => {
-            const rect = card.getBoundingClientRect();
-            const x = clientX - rect.left;
-            const y = clientY - rect.top;
-            const pctX = (x / rect.width) * 100;
-            const pctY = (y / rect.height) * 100;
-            const rotateY = ((x / rect.width) - 0.5) * 30;
-            const rotateX = (0.5 - (y / rect.height)) * 24;
-
-            card.style.transform = `rotateX(${rotateX.toFixed(1)}deg) rotateY(${rotateY.toFixed(1)}deg)`;
-            if (glare) {
-                glare.style.setProperty('--mx', `${pctX.toFixed(0)}%`);
-                glare.style.setProperty('--my', `${pctY.toFixed(0)}%`);
-            }
-        };
-
-        card.addEventListener('mousemove', (e) => {
-            spatialAutoSpin = false;
-            updateTilt(e.clientX, e.clientY);
-        });
-
-        card.addEventListener('touchmove', (e) => {
-            if (e.touches && e.touches[0]) {
-                spatialAutoSpin = false;
-                updateTilt(e.touches[0].clientX, e.touches[0].clientY);
-            }
-        }, { passive: true });
-
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'rotateX(0deg) rotateY(0deg)';
-        });
-
-        card.addEventListener('touchend', () => {
-            card.style.transform = 'rotateX(0deg) rotateY(0deg)';
-        });
-    }
-
-    window.toggleSpatial3DView = function () {
-        const card = document.getElementById('spatial3DCard');
-        if (!card) return;
-        spatialAutoSpin = !spatialAutoSpin;
-        if (spatialAutoSpin) {
-            card.style.transition = 'transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)';
-            card.style.transform = 'rotateX(8deg) rotateY(-18deg) scale(1.04)';
-            setTimeout(() => {
-                if (spatialAutoSpin && card) card.style.transform = 'rotateX(-6deg) rotateY(18deg) scale(1.04)';
-            }, 850);
-            setTimeout(() => {
-                if (card) {
-                    card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
-                    card.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease';
-                }
-                spatialAutoSpin = false;
-            }, 1750);
-        } else {
-            card.style.transform = 'rotateX(0deg) rotateY(0deg)';
-        }
-    };
-
     function getOrCreateStage() {
         let stage = document.getElementById('catalogStageView');
         if (!stage) {
@@ -232,7 +169,7 @@
         stage.className = 'page-panel pt-20 pb-8 px-3 sm:px-5';
         stage.innerHTML = `
             <div class="max-w-[1520px] mx-auto space-y-3">
-                <!-- Yuqori ixcham kategoriya va qidiruv paneli (1 qator) -->
+                <!-- Yuqori ixcham kategoriya va qidiruv paneli -->
                 <div class="spatial-glass rounded-2xl px-3 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <button type="button" onclick="window.closeSpatialCatalogToHome()" class="spring-btn px-3 py-1.5 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
@@ -251,11 +188,11 @@
                 <!-- EKRAN 2 TENGGINA QISMGA BO'LINGAN (50% CHAP / 50% O'NG) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
-                    <!-- CHAP YARMI (6 ustun): YIRIK RASM + OSTIDA MA'LUMOT VA NARXI -->
-                    <section id="spatialLeftDetailStage" class="lg:col-span-6 spatial-glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between min-h-[580px]"></section>
+                    <!-- CHAP YARMI (6 ustun): YIRIK RASM (3D AYLANISHLARSIZ) + OSTIDA MA'LUMOT VA NARXI -->
+                    <section id="spatialLeftDetailStage" class="lg:col-span-6 spatial-glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between min-h-[600px]"></section>
 
-                    <!-- O'NG YARMI (6 ustun): MAHSULOTLAR KATALOGI SETKA KO'RINISHIDA (6 TA SIG'ADI) -->
-                    <aside class="lg:col-span-6 spatial-glass rounded-3xl p-4 flex flex-col justify-between min-h-[580px] max-h-[680px]">
+                    <!-- O'NG YARMI (6 ustun): ANIQ 6 TA KATTA MAHSULOT SETKASI (2x3) -->
+                    <aside class="lg:col-span-6 spatial-glass rounded-3xl p-4 flex flex-col justify-between min-h-[600px]">
                         <div class="space-y-2 pb-2.5 border-b border-[#EADCC5]/80">
                             <div class="flex items-center justify-between">
                                 <span id="spatialListHeading" class="text-xs font-black uppercase tracking-wider text-[#431407]">Katalog</span>
@@ -264,8 +201,11 @@
                             <div id="spatialSubFilterRow" class="flex items-center gap-1.5 overflow-x-auto spatial-scroll pb-0.5"></div>
                         </div>
 
-                        <!-- 2 ustun x 3 qator = 6 ta mahsulot oynaga to'liq sig'adi -->
-                        <div id="spatialRightGrid" class="flex-1 overflow-y-auto spatial-scroll pr-1 pt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 content-start"></div>
+                        <!-- 2 ustun x 3 qator = aniq 6 ta katta mahsulot kartochkasi -->
+                        <div id="spatialRightGrid" class="flex-1 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3 content-stretch"></div>
+
+                        <!-- Sahifalash paneli (6 talik sahifalar o'rtasida o'tish) -->
+                        <div id="spatialPaginationBar" class="pt-2.5 border-t border-[#EADCC5]/80 flex items-center justify-between"></div>
                     </aside>
 
                 </div>
@@ -277,6 +217,7 @@
             searchInput.addEventListener('input', (e) => {
                 spatialSearchQuery = e.target.value.trim().toLowerCase();
                 spatialSelectedId = null;
+                spatialPage = 1;
                 renderSpatialCatalog();
             });
         }
@@ -291,6 +232,7 @@
 
         if (catKey && CAT_META[catKey]) spatialCurrentCat = catKey;
         if (productId !== undefined && productId !== null) spatialSelectedId = productId;
+        spatialPage = 1;
 
         renderSpatialCatalog();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -358,16 +300,18 @@
 
         const listHeading = document.getElementById('spatialListHeading');
         const listCount = document.getElementById('spatialListCount');
-        if (listHeading) listHeading.textContent = `${CAT_META[spatialCurrentCat]?.label || 'Katalog'} (Setka)`;
-        if (listCount) listCount.textContent = `${filtered.length} ta`;
+        if (listHeading) listHeading.textContent = `${CAT_META[spatialCurrentCat]?.label || 'Katalog'}`;
+        if (listCount) listCount.textContent = `Jami: ${filtered.length} ta`;
 
         const leftDetailEl = document.getElementById('spatialLeftDetailStage');
         const rightGridEl = document.getElementById('spatialRightGrid');
+        const paginationEl = document.getElementById('spatialPaginationBar');
 
         if (!filtered.length) {
             if (rightGridEl) {
                 rightGridEl.innerHTML = `<p class="col-span-2 text-xs text-slate-500 font-bold py-12 text-center">Mahsulotlar yuklanmoqda yoki topilmadi...</p>`;
             }
+            if (paginationEl) paginationEl.innerHTML = '';
             if (leftDetailEl) {
                 leftDetailEl.innerHTML = `
                     <div class="m-auto text-center space-y-3 py-12">
@@ -380,12 +324,19 @@
             return;
         }
 
-        let selectedItem = filtered.find(i => String(i.id) === String(spatialSelectedId)) || filtered[0];
+        const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+        if (spatialPage > totalPages) spatialPage = totalPages;
+        if (spatialPage < 1) spatialPage = 1;
+
+        const startIdx = (spatialPage - 1) * ITEMS_PER_PAGE;
+        const pageItems = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+        let selectedItem = filtered.find(i => String(i.id) === String(spatialSelectedId)) || pageItems[0] || filtered[0];
         spatialSelectedId = selectedItem.id;
 
         const defaultUnit = spatialCurrentCat === 'irrigation' ? 'metr' : 'dona / qadoq';
 
-        // 1. CHAP YARMI: TEPADA KATTA RASM + OSTIDA MA'LUMOT VA NARXI
+        // 1. CHAP YARMI: KATTA, TINIQ MAHSULOT RASMI (3D EFFEKTSIZ) + OSTIDA MA'LUMOT VA NARXI
         if (leftDetailEl) {
             const mainName = pickField(selectedItem, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
             const mainImg = pickField(selectedItem, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
@@ -407,36 +358,22 @@
             const skuCode = pickField(selectedItem, ['code', 'sku', 'artikul'], `BG-${String(selectedItem.id).slice(0, 6).toUpperCase()}`);
 
             leftDetailEl.innerHTML = `
-                <div class="spatial-stage-animate flex flex-col justify-between h-full gap-3.5">
-                    <!-- TEPADA: KATTA 3D MAHSULOT RASMI -->
-                    <div class="spatial-3d-viewport w-full">
-                        <div id="spatial3DCard" class="spatial-3d-card w-full h-[265px] sm:h-[295px] rounded-[26px] p-4 flex flex-col items-center justify-between">
-                            <div id="spatial3DGlare" class="spatial-3d-glare"></div>
+                <div class="flex flex-col justify-between h-full gap-3.5">
+                    <!-- TEPADA: KATTA, STATIK VA YORQIN RASM KONTEYNERI -->
+                    <div class="relative w-full h-[290px] sm:h-[325px] rounded-[26px] bg-white border border-[#EADCC5] p-4 flex items-center justify-center shadow-xs overflow-hidden">
+                        <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FFF3E6] border border-[#FDBA74] text-[11px] font-black text-[#FF6400]">
+                            ${pickField(selectedItem, ['category', 'group', 'subcategory'], CAT_META[spatialCurrentCat]?.label)}
+                        </span>
+                        <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-extrabold text-slate-600">
+                            ${skuCode}
+                        </span>
 
-                            <div class="w-full flex items-center justify-between z-10">
-                                <span class="px-2.5 py-1 rounded-full bg-white/95 border border-[#FDBA74] text-[10px] font-black text-[#FF6400] flex items-center gap-1 shadow-2xs">
-                                    <i class="fa-solid fa-cube"></i> ${pickField(selectedItem, ['category', 'group', 'subcategory'], CAT_META[spatialCurrentCat]?.label)}
-                                </span>
-                                <div class="flex items-center gap-1.5">
-                                    <span class="px-2.5 py-1 rounded-full bg-white/90 border border-[#EADCC5] text-[10px] font-bold text-slate-600">
-                                        ${skuCode}
-                                    </span>
-                                    <button type="button" onclick="window.toggleSpatial3DView()"
-                                            class="px-2.5 py-1 rounded-full bg-[#431407] hover:bg-[#FF6400] text-white text-[10px] font-extrabold flex items-center gap-1 transition">
-                                        <i class="fa-solid fa-rotate"></i> 3D
-                                    </button>
-                                </div>
-                            </div>
-
-                            <img src="${mainImg}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${mainName}"
-                                 class="max-h-[195px] sm:max-h-[220px] max-w-[88%] object-contain rounded-2xl spatial-3d-img">
-
-                            <div class="spatial-3d-pedestal"></div>
-                        </div>
+                        <img src="${mainImg}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${mainName}"
+                             class="w-full h-full max-h-[265px] sm:max-h-[295px] object-contain">
                     </div>
 
                     <!-- OSTIDA: NOMI, TAVSIFI VA NARXI -->
-                    <div class="space-y-2.5 bg-white/90 rounded-2xl p-4 border border-[#EADCC5]">
+                    <div class="space-y-2 bg-white/95 rounded-2xl p-4 border border-[#EADCC5]">
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <h2 class="text-lg sm:text-xl font-black text-[#431407] leading-snug flex-1">${mainName}</h2>
                             <div class="text-right shrink-0">
@@ -447,7 +384,7 @@
 
                         <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${desc}</p>
 
-                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <div class="flex flex-wrap items-center gap-2 pt-0.5">
                             <span class="px-2.5 py-1 rounded-lg bg-[#FBF8F1] border border-[#EADCC5] text-[11px] font-bold text-[#431407]">
                                 <strong class="text-[#FF6400]">Xususiyati:</strong> ${specValue}
                             </span>
@@ -458,7 +395,7 @@
                     </div>
 
                     <!-- ENG PASTDA: MIQDOR VA SAVATGA QO'SHISH TUGMASI -->
-                    <div class="flex items-center justify-between gap-3 pt-1">
+                    <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center bg-white rounded-full border border-[#EADCC5] px-2 py-1 shadow-2xs">
                             <button type="button" onclick="window.changeSpatialQty(-1)" class="w-8 h-8 rounded-full hover:bg-[#FFF3E6] text-[#431407] font-black text-sm">−</button>
                             <span id="spatialQtyVal" class="px-3.5 text-sm font-black text-[#431407]">${spatialQty}</span>
@@ -473,13 +410,11 @@
                     </div>
                 </div>
             `;
-
-            bind3DStageInteraction();
         }
 
-        // 2. O'NG YARMI: MAHSULOTLAR KATALOGI SETKA (GRID) KO'RINISHIDA (6 TA SIG'ADI)
+        // 2. O'NG YARMI: ANIQ 6 TA KATTA MAHSULOT KARTOCHKASI (2x3 SETKA)
         if (rightGridEl) {
-            rightGridEl.innerHTML = filtered.map(item => {
+            rightGridEl.innerHTML = pageItems.map(item => {
                 const isSel = String(item.id) === String(selectedItem.id);
                 const img = pickField(item, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
                 const pName = pickField(item, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
@@ -492,24 +427,54 @@
 
                 return `
                     <button type="button" onclick="window.selectSpatialProduct('${String(item.id).replace(/'/g, "\\'")}')"
-                            class="text-left p-2.5 rounded-2xl border-2 transition flex items-center gap-3 bg-white/95 hover:bg-[#FFF3E6] ${isSel ? 'border-[#FF6400] bg-[#FFF3E6]/90 shadow-md' : 'border-[#EADCC5]/80'}">
-                        <img src="${img}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${pName}"
-                             class="w-16 h-16 rounded-xl object-contain bg-white border border-[#EADCC5]/60 p-1 shrink-0">
-                        <div class="min-w-0 flex-1 space-y-1">
-                            <span class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-400 truncate">${subTxt}</span>
-                            <p class="text-xs font-black text-[#431407] leading-snug line-clamp-2">${pName}</p>
-                            <span class="inline-block text-xs font-extrabold text-[#FF6400]">${priceTxt}</span>
+                            class="text-left p-3.5 rounded-2xl border-2 transition flex items-center gap-3.5 bg-white hover:bg-[#FFF3E6] min-h-[126px] shadow-2xs ${isSel ? 'border-[#FF6400] bg-[#FFF3E6]/90 shadow-md' : 'border-[#EADCC5]'}">
+                        <div class="w-24 h-24 rounded-2xl bg-white border border-[#EADCC5]/70 p-1.5 flex items-center justify-center shrink-0">
+                            <img src="${img}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${pName}"
+                                 class="w-full h-full object-contain">
+                        </div>
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                            <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 truncate">${subTxt}</span>
+                            <p class="text-sm font-black text-[#431407] leading-snug line-clamp-2">${pName}</p>
+                            <span class="inline-block text-sm font-extrabold text-[#FF6400]">${priceTxt}</span>
                         </div>
                     </button>
                 `;
             }).join('');
         }
+
+        // 3. O'NG YARMI PASTIDA SAHIFALASH (6 talik sahifalar o'rtasida qulay o'tish)
+        if (paginationEl) {
+            paginationEl.innerHTML = `
+                <span class="text-xs font-bold text-slate-500">
+                    Ko‘rsatilmoqda: <strong class="text-[#431407]">${startIdx + 1}–${Math.min(startIdx + ITEMS_PER_PAGE, filtered.length)}</strong> / ${filtered.length}
+                </span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.changeSpatialPage(-1)" ${spatialPage <= 1 ? 'disabled' : ''}
+                            class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border border-[#EADCC5] transition ${spatialPage <= 1 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-white hover:bg-[#FFF3E6] text-[#431407]'}">
+                        <i class="fa-solid fa-chevron-left mr-1"></i> Oldingi
+                    </button>
+                    <span class="px-3 py-1 rounded-full bg-[#431407] text-white text-xs font-black">
+                        ${spatialPage} / ${totalPages}
+                    </span>
+                    <button type="button" onclick="window.changeSpatialPage(1)" ${spatialPage >= totalPages ? 'disabled' : ''}
+                            class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border border-[#EADCC5] transition ${spatialPage >= totalPages ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-white hover:bg-[#FFF3E6] text-[#431407]'}">
+                        Keyingi <i class="fa-solid fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+            `;
+        }
     }
+
+    window.changeSpatialPage = function (delta) {
+        spatialPage += delta;
+        renderSpatialCatalog();
+    };
 
     window.setSpatialCategory = function (catKey) {
         spatialCurrentCat = catKey;
         spatialSubCategory = 'all';
         spatialSelectedId = null;
+        spatialPage = 1;
         spatialQty = 1;
         renderSpatialCatalog();
     };
@@ -517,6 +482,7 @@
     window.setSpatialSubCategory = function (grp) {
         spatialSubCategory = grp;
         spatialSelectedId = null;
+        spatialPage = 1;
         spatialQty = 1;
         renderSpatialCatalog();
     };
