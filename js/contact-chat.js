@@ -14,28 +14,114 @@
         return sid;
     }
 
-    function getSupabaseRestConfig() {
-        const url = window.SUPABASE_URL || (window.CONFIG && window.CONFIG.SUPABASE_URL) || '';
-        const key = window.SUPABASE_ANON_KEY || window.SUPABASE_KEY || (window.CONFIG && window.CONFIG.SUPABASE_ANON_KEY) || '';
-        return { url: url.replace(/\/$/, ''), key };
+    // Mavjud Supabase klientini yoki REST API kalitlarini avtomatik topish
+    function getSupabaseConnection() {
+        const client = window.supabaseClient || window._supabase || window.sb;
+        if (client && typeof client.from === 'function') {
+            return { mode: 'client', client };
+        }
+
+        const url = window.SUPABASE_URL
+            || (window.CONFIG && window.CONFIG.SUPABASE_URL)
+            || '';
+        const key = window.SUPABASE_ANON_KEY
+            || window.SUPABASE_KEY
+            || (window.CONFIG && window.CONFIG.SUPABASE_ANON_KEY)
+            || '';
+
+        if (url && key) {
+            return { mode: 'rest', url: url.replace(/\/$/, ''), key };
+        }
+        return { mode: 'none' };
     }
 
-    async function sbFetch(path, options = {}) {
-        const { url, key } = getSupabaseRestConfig();
-        if (!url || !key) return null;
+    async function insertContactMessage(payload) {
+        const conn = getSupabaseConnection();
 
-        const res = await fetch(`${url}/rest/v1/${path}`, {
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                apikey: key,
-                Authorization: `Bearer ${key}`,
-                ...(options.headers || {})
+        if (conn.mode === 'client') {
+            const { data, error } = await conn.client
+                .from('contact_messages')
+                .insert([payload])
+                .select();
+
+            if (error) {
+                console.error('Supabase insert xatosi:', error.message || error);
+                return null;
             }
-        });
-        if (!res.ok) return null;
-        if (res.status === 204) return [];
-        return res.json();
+            return data;
+        }
+
+        if (conn.mode === 'rest') {
+            try {
+                const res = await fetch(`${conn.url}/rest/v1/contact_messages`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        apikey: conn.key,
+                        Authorization: `Bearer ${conn.key}`,
+                        Prefer: 'return=representation'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    const errTxt = await res.text();
+                    console.error('Supabase REST insert xatosi:', res.status, errTxt);
+                    return null;
+                }
+                return await res.json();
+            } catch (err) {
+                console.error('Tarmoq xatosi:', err);
+                return null;
+            }
+        }
+
+        console.error('Supabase ulanish obyekti yoki kalitlari topilmadi!');
+        return null;
+    }
+
+    async function fetchContactMessages(sid, savedPhone) {
+        const conn = getSupabaseConnection();
+
+        if (conn.mode === 'client') {
+            let query = conn.client
+                .from('contact_messages')
+                .select('*')
+                .order('created_at', { ascending: true });
+
+            if (savedPhone) {
+                query = query.or(`session_id.eq.${sid},phone.eq.${savedPhone}`);
+            } else {
+                query = query.eq('session_id', sid);
+            }
+
+            const { data, error } = await query;
+            if (error) {
+                console.error('Supabase select xatosi:', error.message || error);
+                return null;
+            }
+            return data;
+        }
+
+        if (conn.mode === 'rest') {
+            try {
+                const filter = savedPhone
+                    ? `or=(session_id.eq.${encodeURIComponent(sid)},phone.eq.${encodeURIComponent(savedPhone)})`
+                    : `session_id=eq.${encodeURIComponent(sid)}`;
+
+                const res = await fetch(`${conn.url}/rest/v1/contact_messages?${filter}&order=created_at.asc`, {
+                    headers: {
+                        apikey: conn.key,
+                        Authorization: `Bearer ${conn.key}`
+                    }
+                });
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (_) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     function escapeHtml(str) {
@@ -83,7 +169,7 @@
         if (textarea && !document.getElementById('bogbonContactThread')) {
             const threadBox = document.createElement('div');
             threadBox.id = 'bogbonContactThread';
-            threadBox.className = 'mb-3 max-h-48 overflow-y-auto rounded-2xl bg-[#FBF8F1] border border-[#EADCC5] p-3 space-y-2.5 text-xs hidden';
+            threadBox.className = 'mb-3 max-h-52 overflow-y-auto rounded-2xl bg-[#FBF8F1] border border-[#EADCC5] p-3 space-y-2.5 text-xs hidden';
             textarea.parentElement.insertBefore(threadBox, textarea);
         }
 
@@ -91,9 +177,8 @@
         if (submitBtn) {
             submitBtn.type = 'button';
             submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>Xabarni yuborish</span>`;
-
-            // Eski onclick atributini tozalash
             submitBtn.removeAttribute('onclick');
+
             const cleanBtn = submitBtn.cloneNode(true);
             submitBtn.parentNode.replaceChild(cleanBtn, submitBtn);
 
@@ -122,17 +207,11 @@
                 cleanBtn.disabled = true;
                 cleanBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Yuborilmoqda...</span>`;
 
-                const payload = {
+                const inserted = await insertContactMessage({
                     session_id: getSessionId(),
                     full_name: fullName,
                     phone: phone,
                     message: msgText
-                };
-
-                const inserted = await sbFetch('contact_messages', {
-                    method: 'POST',
-                    headers: { Prefer: 'return=representation' },
-                    body: JSON.stringify(payload)
                 });
 
                 cleanBtn.disabled = false;
@@ -143,29 +222,24 @@
                     if (typeof window.showToast === 'function') {
                         window.showToast('Xabaringiz yuborildi! Agronom javobi shu yerda chiqadi.');
                     }
-                    await loadUserContactMessages(true);
+                    await loadUserContactMessages();
                 } else {
                     if (typeof window.showToast === 'function') {
-                        window.showToast('Yuborishda xatolik yuz berdi, qayta urinib ko‘ring.');
+                        window.showToast('Xatolik: Supabase jadvali (contact_messages) yaratilganini tekshiring.');
                     }
                 }
             });
         }
 
-        loadUserContactMessages(false);
+        loadUserContactMessages();
     }
 
     // Foydalanuvchining xabarlari va Agronom javoblarini Supabase'dan o'qish
-    async function loadUserContactMessages(forceRender = false) {
+    async function loadUserContactMessages() {
         const sid = getSessionId();
         const savedPhone = (localStorage.getItem('bogbon_user_phone') || '').trim();
 
-        let filter = `session_id=eq.${encodeURIComponent(sid)}`;
-        if (savedPhone) {
-            filter = `or=(session_id.eq.${encodeURIComponent(sid)},phone.eq.${encodeURIComponent(savedPhone)})`;
-        }
-
-        const rows = await sbFetch(`contact_messages?${filter}&order=created_at.asc`);
+        const rows = await fetchContactMessages(sid, savedPhone);
         if (!Array.isArray(rows)) return;
 
         // Yangi javob kelganini tekshirish
@@ -175,7 +249,7 @@
 
         if (hasNewReply) {
             if (typeof window.showToast === 'function') {
-                window.showToast('📩 Agronom Javlon Kamolov sizga javob yozdi!');
+                window.showToast('Agronom Javlon Kamolov sizga javob yozdi!');
             }
             updateHeaderAloqaBadge(true);
         }
@@ -243,12 +317,12 @@
     // Har 4 soniyada yangi javoblarni tekshirib turish
     function initContactChat() {
         enhanceContactModalUI();
-        loadUserContactMessages(false);
+        loadUserContactMessages();
 
         if (!contactPollTimer) {
             contactPollTimer = setInterval(() => {
                 enhanceContactModalUI();
-                loadUserContactMessages(false);
+                loadUserContactMessages();
             }, 4000);
         }
 
