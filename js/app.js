@@ -48,7 +48,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Bog‘bon gullari", ru: "Цветы Bog'bon", en: "Bog'bon Flowers" },
         ctaTab: "flowers",
         ctaIcon: "fa-spa",
-        image: "/images/hero-3.jpg"
+        image: "/images/hero-3..png"
     }
 ];
 let currentSlideIdx = 0;
