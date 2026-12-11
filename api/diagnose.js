@@ -60,23 +60,22 @@ function isProductClinicallyCompatible(problemText, causesText, product) {
   const diag = `${problemText || ''} ${causesText || ''}`
     .toLowerCase()
     .replace(/[‘’'`ʻ]/g, "'");
-  const pInfo = `${product.name || ''} ${product.group || ''} ${product.reason || ''}`
+  const pInfo = `${product.name || ''} ${product.group || ''} ${product.reason || ''} ${product.description || ''}`
     .toLowerCase()
     .replace(/[‘’'`ʻ]/g, "'");
 
-  const isInsecticide = /insekt|akaritsid|shira|oqqanot|trips|kana|qurt|qo'ng'iz|zararkunanda|imidagold|abamektin|emamektin/.test(pInfo);
-  const isFungicide = /fungitsid|bakteritsid|zamburug'|chirish|un shudring|fitoftor|alternar|dog'lanish|mis|sulfat|mankotseb/.test(pInfo);
-  const isHerbicide = /gerbitsid|begona o't/.test(pInfo);
-  const isFertilizerOrBio = /o'g'it|mineral|biostim|antistress|aminokislota|gumat|npk|mikroelement|oziqa|xloroz/.test(pInfo);
+  const isInsecticide = /insekt|akaritsid|shira|oqqanot|trips|kana|qurt|qo'ng'iz|zararkunanda|imidagold|abamektin|emamektin|aktara|konfidor|karate|bi-58/.test(pInfo);
+  const isFungicide = /fungitsid|bakteritsid|zamburug'|chirish|un shudring|fitoftor|alternar|dog'lanish|mis|sulfat|mankotseb|ridomil|topaz|skor|kvadris|previ/.test(pInfo);
+  const isHerbicide = /gerbitsid|begona o't|raundap|glifosat/.test(pInfo);
 
-  // Tashxisda hasharot/zararkunanda haqiqatan borligini tekshirish
+  // Kengaytirilgan o'g'it, biostimulyator va tuproq/substrat guruhi
+  const isFertilizerOrBio = /o'g'it|ugit|mineral|biostim|antistress|aminokislota|gumat|npk|mikroelement|oziqa|xloroz|karbamid|selitra|ammofos|fosfor|kaliy|azot|temir|magniy|kalsiy|bor|rux|isabion|megafol|radifarm|viva|kendal|master|kristalon|plantafol|agromaster|brexil|tekamin|amax|torf|grunt|tuproq|substrat|fertilizer/.test(pInfo);
+
   const hasPestDiagnosis = /zararkunanda|hasharot|shira|oqqanot|trips|kana|qurt|qo'ng'iz|kemiruvchi|so'ruvchi|bit|virus/.test(diag);
-  // Tashxisda zamburug'/bakteriya kasalligi borligini tekshirish
   const hasFungalDiagnosis = /zamburug'|bakteri|chirish|fitoftor|un shudring|soxta un|alternar|antraknoz|fuzarioz|dog'lanish|zang|parsha/.test(diag);
-  // Tashxis faqat parvarish / fiziologik stress / ozuqa yetishmasligi ekanligini aniqlash
-  const isAbioticCareStress = /noto'g'ri parvarish|yorug'lik|ortiqcha namlik|sug'orish|ozuqa yetishmas|xloroz|quyosh kuyish|harorat|stress/.test(diag);
+  const isAbioticCareStress = /noto'g'ri parvarish|yorug'lik|ortiqcha namlik|ortiqcha sug'orish|sug'orish|ozuqa yetishmas|xloroz|quyosh kuyish|harorat|stress/.test(diag);
 
-  // Agar "Agar ... aniqlansa" kabi taxminiy gap yozilgan bo'lsa, demak aniq sabab boshqa — rad etamiz
+  // Taxminiy ("Agar shira bo'lsa...") tavsiyalarni rad etish
   if (/agar o'simlikda|agar shira|ehtimoliy zararkunanda/.test(pInfo)) {
     return false;
   }
@@ -90,6 +89,26 @@ function isProductClinicallyCompatible(problemText, causesText, product) {
   }
 
   return true;
+}
+
+// Agar AI fiziologik/ozuqa stressi uchun mahsulot tanlamagan bo'lsa, ombordan mos o'g'it/biostimulyator topish
+function findFallbackBioOrFertilizer(catalogItems) {
+  if (!Array.isArray(catalogItems) || catalogItems.length === 0) return [];
+
+  const bioRegex = /biostim|antistress|aminokislota|gumat|isabion|megafol|radifarm|viva|kendal|npk|master|kristalon|plantafol|mikroelement|o'g'it|ugit|mineral|torf|grunt/i;
+
+  const matches = catalogItems.filter((item) => {
+    const text = `${item.name || ''} ${item.group || ''} ${item.category || ''} ${item.description || ''}`;
+    return bioRegex.test(text);
+  });
+
+  return matches.slice(0, 2).map((item) => ({
+    name: item.name,
+    group: item.group || item.category || 'O‘g‘it / Biostimulyator',
+    reason: 'O‘simlikni stressdan chiqarish, ildiz tizimini tiklash va ozuqa yetishmovchiligini bartaraf etish uchun',
+    mechanism: 'O‘simlik hujayralarida moddalar almashinuvini faollashtiradi, ildiz o‘sishini tezlashtiradi va immunitetni oshiradi',
+    dosage: item.dosage || 'Yo‘riqnoma va agronom tavsiyasi asosida',
+  }));
 }
 
 async function fetchWithTimeout(url, options, timeoutMs) {
@@ -311,10 +330,10 @@ export default async function handler(req, res) {
     let storeProductsList = '';
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       storeProductsList = catalogItems
-        .slice(0, 60)
+        .slice(0, 250)
         .map(
           (p) =>
-            `• "${p.name}" (${p.group || 'Agropreparat'}${p.dosage ? ` — me'yor: ${p.dosage}` : ''}${p.description ? ` — ${p.description.slice(0, 60)}` : ''})`
+            `• "${p.name}" (${p.group || p.category || 'Agropreparat'}${p.dosage ? ` — me'yor: ${p.dosage}` : ''}${p.description ? ` — ${p.description.slice(0, 70)}` : ''})`
         )
         .join('\n');
     }
@@ -326,11 +345,12 @@ TIL VA SIFAT QOIDALARI:
 - Inglizcha ("whitefly", "aphid", "vector") yoki turkcha ("kontrol etish") so‘zlarni ishlatma — o‘zbekcha atamasini yoz ("oqqanot", "o‘simlik biti (shira)", "kasallik tashuvchi hasharotlar").
 - "dosage" maydoniga aniq sarf me'yorini yoz (masalan: "10 litr suvga 10–15 ml (0.2–0.3 l/ga)") yoki "Yo‘riqnoma va agronom tavsiyasi asosida" deb yoz.
 - "mechanism" maydoniga preparatning ta'sir mexanizmini ravon tilda yoz.
+- "treatment" maydoniga HECH QACHON "Omborda bunday mahsulot mavjud emas" deb yozma — faqat agrotexnik davolash va parvarish rejasini yoz.
 
 QAT'IY KLINIK MOSLIK QOIDASI (JUDA MUHIM!):
 - Agar muammo **noto‘g‘ri parvarish, yorug‘lik yetishmasligi, ortiqcha namlik, tuproq yoki ozuqa yetishmasligi (fiziologik stress)** bo‘lsa:
   1) HECH QACHON insektitsid (masalan, Imidagold), fungitsid yoki gerbitsid tavsiya QILMA!
-  2) Omborda faqat o‘g‘it (NPK, mikroelement) yoki biostimulyator/antistress bo‘lsagina shuni yoz; agar omborda mos o‘g‘it/biostimulyator bo‘lmasa, "products": [] (bo‘sh massiv) qaytar!
+  2) Ombordagi ro‘yxatdan **o‘g‘it (NPK, mikroelement), biostimulyator, antistress yoki gul tuprog‘i**ni tanla!
 - Agar rasmda **hasharot/zararkunanda** ko‘rinmasa — insektitsid tanlama!
 - Agar rasmda **zamburug‘/bakteriya kasalligi** ko‘rinmasa — fungitsid tanlama!
 - "Agar shira bo‘lsa..." kabi taxminiy shart bilan dori yozma — faqat tasdiqlangan tashxisga 100% mos preparatni tanla.
@@ -339,7 +359,7 @@ VAZIFA:
 1. "crop": O‘simlik nomi **O‘zbekcha (Lotincha)** (masalan: "Pomidor (Solanum lycopersicum)").
 2. "visual_symptoms": Rasmda ko‘ringan klinik belgilarni 1–2 ta aniq gap bilan yoz.
 3. Quyidagi 199 talik bazada mos muammo bo‘lsa "matched_kb_id" ga ID raqamini yoz, bazada yo‘q bo‘lsa null yozib o‘zing diagnostika qil.
-4. "products": FAQAT yuqoridagi klinik moslik qoidasiga 100% mos keladigan ombor preparatlarini tanla (bo‘lmasa [] qaytar).
+4. "products": FAQAT yuqoridagi klinik moslik qoidasiga 100% mos keladigan ombor preparatlarini tanla.
 
 FAQAT sof JSON qaytar:
 {
@@ -350,7 +370,15 @@ FAQAT sof JSON qaytar:
   "problem": "Sariq barg buralishi virusi",
   "causes": "Sabablari va belgilari",
   "treatment": "Oldini olish va davolash rejasi",
-  "products": []
+  "products": [
+    {
+      "name": "Ombordagi aniq mahsulot nomi",
+      "group": "Guruhi",
+      "reason": "Nima uchun tavsiya etilgani",
+      "mechanism": "Ta'sir mexanizmi",
+      "dosage": "Qo'llash me'yori"
+    }
+  ]
 }
 
 BAZA (199 TA MUAMMO):
@@ -437,7 +465,7 @@ ${storeProductsList || 'Bo‘sh'}`;
     }
 
     let productsArr = Array.isArray(parsedResult.products) ? parsedResult.products : [];
-    if (Array.isArray(catalogItems) && catalogItems.length > 0 && productsArr.length > 0) {
+    if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       const validNames = catalogItems.map((c) => c.name.toLowerCase().trim());
       productsArr = productsArr
         .filter((p) => {
@@ -456,6 +484,16 @@ ${storeProductsList || 'Bo‘sh'}`;
             dosage: badDosage ? 'Yo‘riqnoma va agronom tavsiyasi asosida' : p.dosage,
           };
         });
+
+      // Agar fiziologik/parvarish stressi bo'lsa-yu AI mahsulot tanlamagan bo'lsa, ombordan mos o'g'it/biostimulyator qo'shish
+      const diagCombined = `${parsedResult.problem || ''} ${parsedResult.causes || ''}`
+        .toLowerCase()
+        .replace(/[‘’'`ʻ]/g, "'");
+      const isCareOrNutrientStress = /noto'g'ri parvarish|yorug'lik|ortiqcha namlik|ortiqcha sug'orish|ozuqa yetishmas|xloroz|stress/.test(diagCombined);
+
+      if (productsArr.length === 0 && isCareOrNutrientStress) {
+        productsArr = findFallbackBioOrFertilizer(catalogItems);
+      }
     }
 
     // TELEGRAMGA RASM + TO'LIQ TASHXIS HISOBOTINI YUBORISH
@@ -493,7 +531,7 @@ ${storeProductsList || 'Bo‘sh'}`;
                     `   • <i>Qo‘llash me’yori:</i> ${escapeHtml(p.dosage || '-')}`
                 )
                 .join('\n')
-            : 'Ushbu holat uchun kimyoviy preparat talab etilmaydi (agrotexnik parvarish tavsiya etildi).';
+            : 'Agrotexnik parvarish tavsiya etildi.';
 
         const fullReport =
           `📋 <b>TO‘LIQ DIAGNOSTIKA HISOBOTI</b>\n` +
