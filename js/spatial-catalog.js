@@ -700,143 +700,12 @@
         }
     }
 
-  function injectHeroGlassCatalogButton() {
-        const homeEl = document.getElementById('homeStageView');
-        if (!homeEl) return;
-
-        const buttons = Array.from(homeEl.querySelectorAll('button, a'));
-
-        // AI Agronom tugmasi yoniga bitta shaffof Katalog tugmasini qo'shish
-        if (!document.getElementById('heroGlassCatalogBtn')) {
-            const aiBtn = buttons.find(b => /ai\s*agronom/i.test(b.textContent || ''));
-            if (aiBtn && aiBtn.parentElement) {
-                aiBtn.style.fontSize = '15px';
-                aiBtn.style.padding = '13px 24px';
-
-                const catBtn = document.createElement('button');
-                catBtn.type = 'button';
-                catBtn.id = 'heroGlassCatalogBtn';
-                catBtn.className = 'hero-glass-catalog-btn';
-                catBtn.innerHTML = `<i class="fa-solid fa-layer-group text-[#FB923C]"></i> <span>Katalog</span>`;
-                catBtn.onclick = function () {
-                    openSpatialView('fertilizers', null);
-                };
-                aiBtn.parentElement.insertBefore(catBtn, aiBtn.nextSibling);
-            }
-        }
-
-        // Pastdagi alohida kategoriya tugmalari qatorini yashirish
-        const catBtns = buttons.filter(b => /mineral\s*o['‘]g['‘]it|himoya\s*vosita|elita\s*urug/i.test(b.textContent || ''));
-        if (catBtns.length >= 2 && catBtns[0].parentElement) {
-            catBtns[0].parentElement.style.display = 'none';
-        }
-    }
-function injectHeroGlassCatalogButton() {
-        const homeEl = document.getElementById('homeStageView');
-        if (!homeEl) return;
-
-        // 1. Pastdagi 6 talik kategoriya kartochkalarini topib yashirish
-        const oldCards = Array.from(homeEl.querySelectorAll('button, a, div[onclick]')).filter(el => {
-            if (el.closest('#heroCatalogDropdownWrap')) return false;
-            const txt = (el.textContent || '').trim();
-            return /Mineral o‘g‘itlar\s*→|Himoya vositalari\s*→|Elita urug‘lar\s*→|Tizimlar & Kalkulyator|Gullar & Ko‘chatlar|Jihoz va asboblar/i.test(txt);
-        });
-
-        if (oldCards.length >= 2) {
-            const cardsContainer = oldCards[0].closest('.grid') || oldCards[0].parentElement;
-            if (cardsContainer && cardsContainer.id !== 'homeStageView') {
-                cardsContainer.style.setProperty('display', 'none', 'important');
-            }
-        }
-
-        // 2. O'rta qismdagi AI Agronom tugmasini topib, yoniga shaffof Katalog tugmasini joylash
-        if (document.getElementById('heroCatalogDropdownWrap')) return;
-
-        const heroBtns = Array.from(homeEl.querySelectorAll('button, a')).filter(el => !el.closest('#mainHeader'));
-        const aiBtn = heroBtns.find(b => /ai\s*agronom|ии\s*агроном/i.test((b.textContent || '').trim()));
-
-        if (aiBtn && aiBtn.parentElement) {
-            const btnRow = aiBtn.parentElement;
-            btnRow.style.flexWrap = 'wrap';
-            btnRow.style.overflow = 'visible';
-
-            // Ota konteynerlarda menyu kesilib qolmasligi uchun
-            let p = btnRow.parentElement;
-            for (let i = 0; i < 4 && p && p !== homeEl; i++) {
-                p.style.overflow = 'visible';
-                p = p.parentElement;
-            }
-
-            const menuItems = [
-                { key: 'fertilizers', icon: 'fa-cubes-stacked', title: 'Mineral o‘g‘itlar',   sub: 'O‘g‘it va biostimulyator' },
-                { key: 'chem',        icon: 'fa-shield-virus',  title: 'Himoya vositalari', sub: 'Gerbitsid va fungitsid' },
-                { key: 'seeds',       icon: 'fa-wheat-awn',     title: 'Elita urug‘lar',     sub: 'Sabzavot va don urug‘lari' },
-                { key: 'irrigation',  icon: 'fa-droplet',       title: 'Sug‘orish',          sub: 'Tizimlar va shlanglar' },
-                { key: 'flowers',     icon: 'fa-spa',           title: 'Bog‘bon gullari',    sub: 'Gullar va ko‘chatlar' },
-                { key: 'agrogoods',   icon: 'fa-tractor',       title: 'Q/X tovarlari',      sub: 'Jihoz va asboblar' }
-            ];
-
-            const wrap = document.createElement('div');
-            wrap.id = 'heroCatalogDropdownWrap';
-            wrap.className = 'hero-catalog-dropdown-wrap';
-
-            wrap.innerHTML = `
-                <button type="button" id="heroGlassCatalogBtn" class="hero-glass-catalog-btn">
-                    <i class="fa-solid fa-layer-group"></i>
-                    <span>Katalog</span>
-                    <i class="fa-solid fa-chevron-down text-xs opacity-80"></i>
-                </button>
-                <div id="heroCatalogPopover" class="hero-catalog-popover hidden">
-                    ${menuItems.map(m => `
-                        <button type="button" data-cat-key="${m.key}" class="hero-cat-menu-item">
-                            <div class="cat-icon-box"><i class="fa-solid ${m.icon}"></i></div>
-                            <div class="min-w-0">
-                                <div class="cat-title truncate">${m.title}</div>
-                                <div class="cat-sub truncate">${m.sub}</div>
-                            </div>
-                        </button>
-                    `).join('')}
-                </div>
-            `;
-
-            aiBtn.insertAdjacentElement('afterend', wrap);
-
-            const toggleBtn = document.getElementById('heroGlassCatalogBtn');
-            const popover = document.getElementById('heroCatalogPopover');
-
-            toggleBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const willOpen = popover.classList.contains('hidden');
-                popover.classList.toggle('hidden', !willOpen);
-                toggleBtn.classList.toggle('is-open', willOpen);
-            });
-
-            popover.querySelectorAll('.hero-cat-menu-item').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const selectedCat = btn.getAttribute('data-cat-key') || 'fertilizers';
-                    popover.classList.add('hidden');
-                    toggleBtn.classList.remove('is-open');
-                    openSpatialView(selectedCat, null);
-                });
-            });
-
-            document.addEventListener('click', (e) => {
-                if (!wrap.contains(e.target)) {
-                    popover.classList.add('hidden');
-                    toggleBtn.classList.remove('is-open');
-                }
-            });
-        }
-    }
-
+    // Pastdagi 6 talik kartochkani yashirish va o'rta qismdagi AI Agronom yoniga shaffof Katalog tugmasini ulash
     function injectHeroGlassCatalogButton() {
         const homeEl = document.getElementById('homeStageView');
-        if (!homeEl) return;
+        if (!homeEl || homeEl.classList.contains('hidden')) return;
 
-        // 1. Pastdagi 6 talik kategoriya kartochkalarini doim yashirib turish
+        // 1. Pastdagi 6 talik kategoriya kartochkalarini yashirish
         const oldCards = Array.from(homeEl.querySelectorAll('button, a, div[onclick]')).filter(el => {
             if (el.closest('#heroCatalogDropdownWrap')) return false;
             const txt = (el.textContent || '').trim();
@@ -845,12 +714,12 @@ function injectHeroGlassCatalogButton() {
 
         if (oldCards.length >= 2) {
             const cardsContainer = oldCards[0].closest('.grid') || oldCards[0].parentElement;
-            if (cardsContainer && cardsContainer.id !== 'homeStageView') {
+            if (cardsContainer && cardsContainer.id !== 'homeStageView' && cardsContainer.style.display !== 'none') {
                 cardsContainer.style.setProperty('display', 'none', 'important');
             }
         }
 
-        // 2. Hozir ko'rinib turgan slayddagi AI Agronom tugmasini topish
+        // 2. Ko'rinib turgan slayddagi AI Agronom tugmasini topish
         const heroBtns = Array.from(homeEl.querySelectorAll('button, a')).filter(el => {
             if (el.closest('#mainHeader') || el.closest('#heroCatalogDropdownWrap')) return false;
             return /ai\s*agronom|ии\s*агроном/i.test((el.textContent || '').trim());
@@ -862,7 +731,7 @@ function injectHeroGlassCatalogButton() {
         // Agar bu slaydda allaqachon Katalog tugmasi turgan bo'lsa, qayta yaratmaymiz
         if (aiBtn.parentElement.querySelector('#heroCatalogDropdownWrap')) return;
 
-        // Boshqa slaydda qolib ketgan eski tugma bo'lsa olib tashlaymiz
+        // Eski boshqa slayddagi tugmani tozalash
         const staleWrap = document.getElementById('heroCatalogDropdownWrap');
         if (staleWrap) staleWrap.remove();
 
@@ -933,7 +802,7 @@ function injectHeroGlassCatalogButton() {
         });
     }
 
-    // Tashqariga bosilganda Katalog menyusini yopish (1 marta ulanadi)
+    // Tashqariga bosilganda Katalog menyusini yopish
     document.addEventListener('click', (e) => {
         const wrap = document.getElementById('heroCatalogDropdownWrap');
         const popover = document.getElementById('heroCatalogPopover');
@@ -944,25 +813,22 @@ function injectHeroGlassCatalogButton() {
         }
     });
 
-    // Slayder har safar slayd almashtirganda Katalog tugmasini darhol qayta ulash
-    let heroObserverStarted = false;
-    function startHeroCatalogObserver() {
-        if (heroObserverStarted) return;
-        const homeEl = document.getElementById('homeStageView');
-        if (!homeEl) return;
-        heroObserverStarted = true;
+    // Qotishga olib keladigan MutationObserver o'rniga yengil 1.5 soniyalik tekshiruv
+    let heroWatcherStarted = false;
+    function startHeroCatalogWatcher() {
+        if (heroWatcherStarted) return;
+        heroWatcherStarted = true;
 
-        const observer = new MutationObserver(() => {
+        setInterval(() => {
             injectHeroGlassCatalogButton();
-        });
-        observer.observe(homeEl, { childList: true, subtree: true });
+        }, 1500);
     }
 
     function hookAllCatalogEntryPoints() {
         syncVisibleStageState();
         ensureSupabaseProductsLoaded();
         injectHeroGlassCatalogButton();
-        startHeroCatalogObserver();
+        startHeroCatalogWatcher();
 
         const origSwitchMain = window.switchMainView;
         window.switchMainView = function (view) {
