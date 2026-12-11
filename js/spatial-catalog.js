@@ -364,6 +364,7 @@
 
         setPanelVisibility(stage, false);
         setPanelVisibility(home, true);
+        injectHeroGlassCatalogButton();
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -700,23 +701,15 @@
         }
     }
 
-    // Pastdagi 6 talik kartochkani yashirish va o'rta qismdagi AI Agronom yoniga shaffof Katalog tugmasini ulash
+    // Pastdagi 6 talik kartochkani yashirish va o'rta qismdagi AI Agronom yoniga uzilishsiz Katalog tugmasini ulash
     function injectHeroGlassCatalogButton() {
         const homeEl = document.getElementById('homeStageView');
         if (!homeEl || homeEl.classList.contains('hidden')) return;
 
-        // 1. Pastdagi 6 talik kategoriya kartochkalarini yashirish
-        const oldCards = Array.from(homeEl.querySelectorAll('button, a, div[onclick]')).filter(el => {
-            if (el.closest('#heroCatalogDropdownWrap')) return false;
-            const txt = (el.textContent || '').trim();
-            return /Mineral o‘g‘itlar\s*→|Himoya vositalari\s*→|Elita urug‘lar\s*→|Tizimlar & Kalkulyator|Gullar & Ko‘chatlar|Jihoz va asboblar/i.test(txt);
-        });
-
-        if (oldCards.length >= 2) {
-            const cardsContainer = oldCards[0].closest('.grid') || oldCards[0].parentElement;
-            if (cardsContainer && cardsContainer.id !== 'homeStageView' && cardsContainer.style.display !== 'none') {
-                cardsContainer.style.setProperty('display', 'none', 'important');
-            }
+        // 1. Pastdagi 6 talik kategoriya kartochkalarini doimiy yashirish
+        const quickGrid = document.getElementById('quickCategoryCards');
+        if (quickGrid && quickGrid.style.display !== 'none') {
+            quickGrid.style.setProperty('display', 'none', 'important');
         }
 
         // 2. Ko'rinib turgan slayddagi AI Agronom tugmasini topish
@@ -813,15 +806,29 @@
         }
     });
 
-    // Qotishga olib keladigan MutationObserver o'rniga yengil 1.5 soniyalik tekshiruv
+    // Slayder funksiyalarini (nextSlide, prevSlide, setLanguage) to'g'ridan-to'g'ri ushlab, 0ms ichida qayta ulash
     let heroWatcherStarted = false;
     function startHeroCatalogWatcher() {
         if (heroWatcherStarted) return;
         heroWatcherStarted = true;
 
+        ['nextSlide', 'prevSlide', 'goToSlide', 'renderHeroSlide', 'setLanguage'].forEach(fnName => {
+            const origFn = window[fnName];
+            if (typeof origFn === 'function') {
+                window[fnName] = function (...args) {
+                    const res = origFn.apply(this, args);
+                    injectHeroGlassCatalogButton();
+                    return res;
+                };
+            }
+        });
+
         setInterval(() => {
-            injectHeroGlassCatalogButton();
-        }, 1500);
+            const home = document.getElementById('homeStageView');
+            if (home && !home.classList.contains('hidden') && !document.getElementById('heroCatalogDropdownWrap')) {
+                injectHeroGlassCatalogButton();
+            }
+        }, 250);
     }
 
     function hookAllCatalogEntryPoints() {
