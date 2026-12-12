@@ -643,3 +643,40 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, 300);
 });
+// =========================================================================
+// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA TO'G'RIDAN-TO'G'RI ULASH
+// =========================================================================
+window.addFertilizerPlanToCart = function(items) {
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    items.forEach(item => {
+        const cleanName = item.name || item.title || "Mineral o‘g‘it";
+        const bagsQty = Math.max(1, Math.round(Number(item.qty || item.bags || 1)));
+        const unitPrice = Number(item.priceNum || item.price || 0);
+        const itemId = item.id || ('fert_' + normalizeName(cleanName));
+
+        // Katalogdagi asl narxni topishga harakat qilish (agar mavjud bo'lsa)
+        const catalogMatch = FERTILIZERS_DATA.find(f => normalizeName(f.name) === normalizeName(cleanName));
+        const finalPrice = unitPrice > 0 ? unitPrice : (catalogMatch ? catalogMatch.priceNum : 0);
+
+        const existing = cart.find(c => c.id === itemId || normalizeName(c.name) === normalizeName(cleanName));
+        if (existing) {
+            existing.qty += bagsQty;
+        } else {
+            cart.push({
+                id: itemId,
+                category: "Mineral o‘g‘itlar",
+                name: `${cleanName} (${bagsQty} qop / ${item.kg || (bagsQty * 50)} kg)`,
+                priceNum: finalPrice,
+                qty: bagsQty
+            });
+        }
+    });
+
+    saveCart();
+    syncCartBadges();
+    renderCartDrawer();
+    if (typeof showToast === 'function') {
+        showToast(`${items.length} xil o‘g‘it Buyurtmalar Savatiga qo‘shildi!`);
+    }
+};
