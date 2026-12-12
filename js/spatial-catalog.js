@@ -1,4 +1,4 @@
-// Bog'bon Agromarket — 50/50 Split Katalog (Desktop Asl Holatda + Mobil 6-Ikonka & Matn Razmeri — js/spatial-catalog.js)
+// Bog'bon Agromarket — 50/50 Split Katalog (Desktop + Mobil Moslashuvchan — js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
@@ -41,6 +41,25 @@
         }
     }
 
+    // Mobil va kompyuterda katta sarlavha ustidagi kichik malla badge/yozuvni yashirish
+    function hideHeroTopBadge() {
+        const home = document.getElementById('homeStageView');
+        if (!home) return;
+
+        home.querySelectorAll('span, div, p').forEach(el => {
+            if (el.closest('button') || el.closest('a') || el.closest('h1') || el.closest('h2')) return;
+            const txt = (el.textContent || '').trim();
+            const cls = typeof el.className === 'string' ? el.className : '';
+            const isSmallBadge =
+                (cls.includes('rounded-full') && (cls.includes('bg-amber') || cls.includes('bg-orange') || cls.includes('bg-[#') || cls.includes('uppercase') || el.querySelector('i.fa-leaf'))) ||
+                (cls.includes('uppercase') && txt.length > 0 && txt.length < 80 && !el.querySelector('h1, h2, button, a'));
+
+            if (isSmallBadge) {
+                el.style.setProperty('display', 'none', 'important');
+            }
+        });
+    }
+
     function applyAdaptiveCatalogStyles() {
         let styleEl = document.getElementById('mobileOnlyCatalogStyle');
         if (!styleEl) {
@@ -50,6 +69,13 @@
         }
 
         styleEl.textContent = `
+            /* Mobil va kompyuterda hero sarlavhasi ustidagi kichik badge/pill blokni yashirish */
+            #homeStageView .inline-flex.items-center.rounded-full,
+            #homeStageView span.rounded-full.uppercase,
+            #homeStageView div.rounded-full.uppercase {
+                display: none !important;
+            }
+
             /* Kompyuter (Desktop) Hero ichidagi oynali Katalog tugmasi va dropdown menyusi */
             .hero-catalog-dropdown-wrap {
                 position: relative;
@@ -802,6 +828,7 @@
         setPanelVisibility(home, true);
         syncHeaderVisibilityForMobileCatalog();
         syncQuickCategoryCards();
+        hideHeroTopBadge();
         injectHeroGlassCatalogButton();
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -813,6 +840,7 @@
         injectHeaderMobileCatalogIcon();
         syncHeaderVisibilityForMobileCatalog();
         syncQuickCategoryCards();
+        hideHeroTopBadge();
 
         const pillsBox = document.getElementById('spatialCatPills');
         if (pillsBox) {
@@ -1141,6 +1169,7 @@
             if (stage) setPanelVisibility(stage, false);
             syncHeaderVisibilityForMobileCatalog();
             syncQuickCategoryCards();
+            hideHeroTopBadge();
             injectHeroGlassCatalogButton();
         }
     }
@@ -1156,6 +1185,7 @@
         if (!homeEl || homeEl.classList.contains('hidden') || homeEl.style.display === 'none') return;
 
         syncQuickCategoryCards();
+        hideHeroTopBadge();
 
         const heroBtns = Array.from(homeEl.querySelectorAll('button, a')).filter(el => {
             if (el.closest('#mainHeader') || el.closest('#heroCatalogDropdownWrap')) return false;
@@ -1227,6 +1257,7 @@
         injectHeaderMobileCatalogIcon();
         syncHeaderVisibilityForMobileCatalog();
         syncQuickCategoryCards();
+        hideHeroTopBadge();
         injectHeroGlassCatalogButton();
     });
 
@@ -1244,6 +1275,7 @@
                     injectHeaderMobileCatalogIcon();
                     syncHeaderVisibilityForMobileCatalog();
                     syncQuickCategoryCards();
+                    hideHeroTopBadge();
                     return res;
                 };
             }
@@ -1253,6 +1285,7 @@
             injectHeaderMobileCatalogIcon();
             syncHeaderVisibilityForMobileCatalog();
             syncQuickCategoryCards();
+            hideHeroTopBadge();
             const home = document.getElementById('homeStageView');
             if (home && !home.classList.contains('hidden') && home.style.display !== 'none' && !document.getElementById('heroCatalogDropdownWrap')) {
                 injectHeroGlassCatalogButton();
@@ -1311,6 +1344,7 @@
             injectHeroGlassCatalogButton();
             injectHeaderMobileCatalogIcon();
             syncQuickCategoryCards();
+            hideHeroTopBadge();
         }, 400);
     });
 })();
