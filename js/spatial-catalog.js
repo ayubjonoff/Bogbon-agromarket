@@ -1,12 +1,10 @@
-// Bog'bon Agromarket — 50/50 Split Katalog (Desktop + Mobil Moslashuvchan — js/spatial-catalog.js)
+// Bog'bon Agromarket — 50/50 Split Katalog (Desktop + Mobil Modal Oyna & Ichki Skrol — js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
     let spatialSubCategory = 'all';
     let spatialSelectedId = null;
     let spatialQty = 1;
-    let spatialPage = 1;
-    const ITEMS_PER_PAGE = 6;
     let spatialInitialized = false;
     let cachedSupabaseItems = [];
     let isFetchingFromDb = false;
@@ -126,9 +124,34 @@
                 display: none !important;
             }
 
+            /* O'ng tarafdagi mahsulotlar ro'yxati uchun silliq ichki skrol */
+            #spatialRightGrid {
+                max-height: 515px;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                padding-right: 4px;
+                align-content: start;
+            }
+            #spatialRightGrid::-webkit-scrollbar {
+                width: 6px;
+            }
+            #spatialRightGrid::-webkit-scrollbar-track {
+                background: rgba(234, 220, 197, 0.35);
+                border-radius: 9999px;
+            }
+            #spatialRightGrid::-webkit-scrollbar-thumb {
+                background: rgba(255, 100, 0, 0.45);
+                border-radius: 9999px;
+            }
+            #spatialRightGrid::-webkit-scrollbar-thumb:hover {
+                background: rgba(255, 100, 0, 0.75);
+            }
+
             #headerMobileCatalogWrap,
             #mobileStageCatDropdownWrap,
-            #mobileCatBackdrop {
+            #mobileCatBackdrop,
+            #mobileProductModalBackdrop,
+            #mobileProductModal {
                 display: none;
             }
 
@@ -136,7 +159,8 @@
             @media (max-width: 768px) {
                 #heroCatalogDropdownWrap,
                 .hero-catalog-dropdown-wrap,
-                #heroGlassCatalogBtn {
+                #heroGlassCatalogBtn,
+                #spatialLeftDetailStage {
                     display: none !important;
                 }
 
@@ -363,15 +387,44 @@
                     pointer-events: auto !important;
                 }
 
-                #spatialLeftDetailStage {
-                    min-height: auto !important;
-                    transition: opacity 0.24s ease, transform 0.24s ease;
+                /* Mobil mahsulot tafsiloti qalqib chiquvchi oynasi (Modal) */
+                #mobileProductModalBackdrop {
+                    display: block !important;
+                    position: fixed !important;
+                    inset: 0 !important;
+                    background: rgba(15, 23, 42, 0.55) !important;
+                    z-index: 2147483642 !important;
+                    opacity: 0;
+                    pointer-events: none;
+                    transition: opacity 0.2s ease;
                 }
-                #spatialLeftDetailStage > div > div:first-child {
-                    height: 185px !important;
+                #mobileProductModalBackdrop.is-open {
+                    opacity: 1 !important;
+                    pointer-events: auto !important;
                 }
-                #spatialLeftDetailStage > div > div:first-child img {
-                    max-height: 160px !important;
+                #mobileProductModal {
+                    display: block !important;
+                    position: fixed !important;
+                    left: 50% !important;
+                    top: 50% !important;
+                    transform: translate(-50%, -46%) scale(0.96) !important;
+                    opacity: 0;
+                    pointer-events: none;
+                    width: min(92vw, 390px) !important;
+                    max-height: 85vh !important;
+                    overflow-y: auto !important;
+                    background: #FBF8F1 !important;
+                    border: 1px solid #EADCC5 !important;
+                    border-radius: 24px !important;
+                    padding: 14px !important;
+                    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.4) !important;
+                    z-index: 2147483647 !important;
+                    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+                }
+                #mobileProductModal.is-open {
+                    transform: translate(-50%, -50%) scale(1) !important;
+                    opacity: 1 !important;
+                    pointer-events: auto !important;
                 }
 
                 #catalogStageView aside.spatial-glass {
@@ -383,6 +436,8 @@
                     display: grid !important;
                     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
                     gap: 10px !important;
+                    max-height: 460px !important;
+                    overflow-y: auto !important;
                     align-items: stretch !important;
                     transition: opacity 0.24s ease, transform 0.24s ease;
                 }
@@ -437,6 +492,119 @@
             document.body.appendChild(backdrop);
         }
         return backdrop;
+    }
+
+    function ensureMobileProductModal() {
+        let backdrop = document.getElementById('mobileProductModalBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'mobileProductModalBackdrop';
+            backdrop.addEventListener('click', () => window.closeMobileProductModal());
+            document.body.appendChild(backdrop);
+        }
+
+        let modal = document.getElementById('mobileProductModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'mobileProductModal';
+            document.body.appendChild(modal);
+        }
+        return { backdrop, modal };
+    }
+
+    window.closeMobileProductModal = function () {
+        const backdrop = document.getElementById('mobileProductModalBackdrop');
+        const modal = document.getElementById('mobileProductModal');
+        if (backdrop) backdrop.classList.remove('is-open');
+        if (modal) modal.classList.remove('is-open');
+    };
+
+    function openMobileProductModal(item) {
+        if (!item || !isMobileView()) return;
+        const { backdrop, modal } = ensureMobileProductModal();
+
+        const defaultUnit = spatialCurrentCat === 'irrigation' ? 'metr' : 'dona / qadoq';
+        const mainName = pickField(item, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
+        const mainImg = pickField(item, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
+        const mainNumPrice = extractNumericPrice(item);
+        const unitLabel = pickField(item, ['weight', 'unit', 'unit_uz', 'birlik', 'package', 'qadoq', 'volume'], defaultUnit);
+
+        const mainPrice = mainNumPrice > 0
+            ? `${mainNumPrice.toLocaleString('uz-UZ')} <span class="text-xs font-bold text-slate-500">so‘m / ${unitLabel}</span>`
+            : `<span class="text-base font-black text-[#FF6400]">Narxi kelishiladi</span>`;
+
+        const desc = pickField(item, [
+            'desc', 'description', 'description_uz', 'tavsif', 'info', 'info_uz', 'details', 'note'
+        ], "Sertifikatlangan yuqori sifatli agro-mahsulot. Qo‘llash va o‘rnatish bo‘yicha mutaxassis maslahati mavjud.");
+
+        const specValue = pickField(item, [
+            'composition', 'composition_uz', 'tarkibi', 'active_ingredient', 'formula', 'material', 'brand', 'origin'
+        ], CAT_META[spatialCurrentCat]?.label || "Original");
+
+        const skuCode = pickField(item, ['code', 'sku', 'artikul'], `BG-${String(item.id).slice(0, 6).toUpperCase()}`);
+        const catBadge = pickField(item, ['category', 'group', 'subcategory'], CAT_META[spatialCurrentCat]?.label);
+
+        modal.innerHTML = `
+            <div class="space-y-3">
+                <div class="relative w-full h-48 rounded-2xl bg-white border border-[#EADCC5] p-3 flex items-center justify-center overflow-hidden">
+                    <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] border border-[#FDBA74] text-[10px] font-black text-[#FF6400]">
+                        ${catBadge}
+                    </span>
+                    <span class="absolute top-2.5 right-9 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[9px] font-extrabold text-slate-600">
+                        ${skuCode}
+                    </span>
+                    <button type="button" onclick="window.closeMobileProductModal()" aria-label="Yopish"
+                            class="absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-100 hover:bg-[#FFF3E6] text-[#431407] flex items-center justify-center text-xs font-black">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <img src="${mainImg}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${mainName}"
+                         class="w-full h-full max-h-40 object-contain">
+                </div>
+
+                <div class="space-y-2 bg-white rounded-2xl p-3 border border-[#EADCC5]">
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="text-base font-black text-[#431407] leading-snug flex-1">${mainName}</h3>
+                        <div class="text-right shrink-0">
+                            <span class="block text-[9px] font-extrabold uppercase text-slate-400">Narxi</span>
+                            <div class="text-base font-black text-[#FF6400]">${mainPrice}</div>
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-slate-600 leading-relaxed">${desc}</p>
+
+                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <span class="px-2 py-0.5 rounded-lg bg-[#FBF8F1] border border-[#EADCC5] text-[10px] font-bold text-[#431407]">
+                            <strong class="text-[#FF6400]">Xususiyati:</strong> ${specValue}
+                        </span>
+                        <span class="px-2 py-0.5 rounded-lg bg-[#FBF8F1] border border-[#EADCC5] text-[10px] font-bold text-[#431407]">
+                            <strong class="text-[#FF6400]">Birlik:</strong> ${unitLabel}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2.5">
+                    <div class="flex items-center bg-white rounded-full border border-[#EADCC5] px-1.5 py-0.5">
+                        <button type="button" onclick="window.changeSpatialQty(-1)" class="w-7 h-7 rounded-full hover:bg-[#FFF3E6] text-[#431407] font-black text-sm">−</button>
+                        <span id="spatialQtyVal" class="px-3 text-xs font-black text-[#431407]">${spatialQty}</span>
+                        <button type="button" onclick="window.changeSpatialQty(1)" class="w-7 h-7 rounded-full hover:bg-[#FFF3E6] text-[#431407] font-black text-sm">+</button>
+                    </div>
+
+                    <button type="button" onclick="window.addSpatialSelectedToCart(); window.closeMobileProductModal();"
+                            class="flex-1 py-2.5 px-4 rounded-full bg-[#431407] hover:bg-[#FF6400] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-cart-plus text-[#FB923C]"></i>
+                        <span>Savatga qo‘shish</span>
+                    </button>
+                </div>
+            </div>
+        `;
+
+        closeAllFloatingMenus();
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                backdrop.classList.add('is-open');
+                modal.classList.add('is-open');
+            });
+        });
     }
 
     function syncHeaderVisibilityForMobileCatalog() {
@@ -772,8 +940,8 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                     <section id="spatialLeftDetailStage" class="lg:col-span-6 spatial-glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between min-h-[600px]"></section>
 
-                    <aside class="lg:col-span-6 spatial-glass rounded-3xl p-4 flex flex-col justify-between min-h-[600px]">
-                        <div class="space-y-2 pb-2.5 border-b border-[#EADCC5]/80">
+                    <aside class="lg:col-span-6 spatial-glass rounded-3xl p-4 flex flex-col min-h-[600px]">
+                        <div class="space-y-2 pb-2.5 border-b border-[#EADCC5]/80 shrink-0">
                             <div class="flex items-center justify-between">
                                 <span id="spatialListHeading" class="text-xs font-black uppercase tracking-wider text-[#431407]">Katalog</span>
                                 <span id="spatialListCount" class="px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#FF6400] text-[11px] font-black">0 ta</span>
@@ -781,9 +949,7 @@
                             <div id="spatialSubFilterRow" class="flex items-center gap-1.5 overflow-x-auto spatial-scroll pb-0.5"></div>
                         </div>
 
-                        <div id="spatialRightGrid" class="flex-1 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3 content-stretch"></div>
-
-                        <div id="spatialPaginationBar" class="pt-2.5 border-t border-[#EADCC5]/80 flex items-center justify-between"></div>
+                        <div id="spatialRightGrid" class="flex-1 pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                     </aside>
                 </div>
             </div>
@@ -794,7 +960,6 @@
             searchInput.addEventListener('input', (e) => {
                 spatialSearchQuery = e.target.value.trim().toLowerCase();
                 spatialSelectedId = null;
-                spatialPage = 1;
                 renderSpatialCatalog();
             });
         }
@@ -805,16 +970,18 @@
         const stage = getOrCreateStage();
 
         closeAllFloatingMenus();
+        window.closeMobileProductModal();
         setPanelVisibility(home, false);
         setPanelVisibility(stage, true);
         syncHeaderVisibilityForMobileCatalog();
 
         if (catKey && CAT_META[catKey]) spatialCurrentCat = catKey;
         if (productId !== undefined && productId !== null) spatialSelectedId = productId;
-        spatialPage = 1;
 
         smoothTransitionCatalogContent(() => {
             renderSpatialCatalog();
+            const rightGrid = document.getElementById('spatialRightGrid');
+            if (rightGrid && productId === null) rightGrid.scrollTop = 0;
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -824,6 +991,7 @@
         const stage = document.getElementById('catalogStageView');
 
         closeAllFloatingMenus();
+        window.closeMobileProductModal();
         setPanelVisibility(stage, false);
         setPanelVisibility(home, true);
         syncHeaderVisibilityForMobileCatalog();
@@ -932,13 +1100,11 @@
 
         const leftDetailEl = document.getElementById('spatialLeftDetailStage');
         const rightGridEl = document.getElementById('spatialRightGrid');
-        const paginationEl = document.getElementById('spatialPaginationBar');
 
         if (!filtered.length) {
             if (rightGridEl) {
                 rightGridEl.innerHTML = `<p class="col-span-2 text-xs text-slate-500 font-bold py-12 text-center">Mahsulotlar yuklanmoqda yoki topilmadi...</p>`;
             }
-            if (paginationEl) paginationEl.innerHTML = '';
             if (leftDetailEl) {
                 leftDetailEl.innerHTML = `
                     <div class="m-auto text-center space-y-3 py-12">
@@ -951,14 +1117,7 @@
             return;
         }
 
-        const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
-        if (spatialPage > totalPages) spatialPage = totalPages;
-        if (spatialPage < 1) spatialPage = 1;
-
-        const startIdx = (spatialPage - 1) * ITEMS_PER_PAGE;
-        const pageItems = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
-
-        let selectedItem = filtered.find(i => String(i.id) === String(spatialSelectedId)) || pageItems[0] || filtered[0];
+        let selectedItem = filtered.find(i => String(i.id) === String(spatialSelectedId)) || filtered[0];
         spatialSelectedId = selectedItem.id;
 
         const defaultUnit = spatialCurrentCat === 'irrigation' ? 'metr' : 'dona / qadoq';
@@ -1036,7 +1195,8 @@
         }
 
         if (rightGridEl) {
-            rightGridEl.innerHTML = pageItems.map(item => {
+            const prevScroll = rightGridEl.scrollTop;
+            rightGridEl.innerHTML = filtered.map(item => {
                 const isSel = String(item.id) === String(selectedItem.id);
                 const img = pickField(item, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
                 const pName = pickField(item, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
@@ -1062,55 +1222,46 @@
                     </button>
                 `;
             }).join('');
-        }
-
-        if (paginationEl) {
-            paginationEl.innerHTML = `
-                <span class="text-xs font-bold text-slate-500">
-                    Ko‘rsatilmoqda: <strong class="text-[#431407]">${startIdx + 1}–${Math.min(startIdx + ITEMS_PER_PAGE, filtered.length)}</strong> / ${filtered.length}
-                </span>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="window.changeSpatialPage(-1)" ${spatialPage <= 1 ? 'disabled' : ''}
-                            class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border border-[#EADCC5] transition ${spatialPage <= 1 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-white hover:bg-[#FFF3E6] text-[#431407]'}">
-                        <i class="fa-solid fa-chevron-left mr-1"></i> Oldingi
-                    </button>
-                    <span class="px-3 py-1 rounded-full bg-[#431407] text-white text-xs font-black">
-                        ${spatialPage} / ${totalPages}
-                    </span>
-                    <button type="button" onclick="window.changeSpatialPage(1)" ${spatialPage >= totalPages ? 'disabled' : ''}
-                            class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border border-[#EADCC5] transition ${spatialPage >= totalPages ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-white hover:bg-[#FFF3E6] text-[#431407]'}">
-                        Keyingi <i class="fa-solid fa-chevron-right ml-1"></i>
-                    </button>
-                </div>
-            `;
+            rightGridEl.scrollTop = prevScroll;
         }
     }
-
-    window.changeSpatialPage = function (delta) {
-        spatialPage += delta;
-        smoothTransitionCatalogContent(() => renderSpatialCatalog());
-    };
 
     window.setSpatialCategory = function (catKey) {
         spatialCurrentCat = catKey;
         spatialSubCategory = 'all';
         spatialSelectedId = null;
-        spatialPage = 1;
         spatialQty = 1;
-        smoothTransitionCatalogContent(() => renderSpatialCatalog());
+        smoothTransitionCatalogContent(() => {
+            renderSpatialCatalog();
+            const rightGrid = document.getElementById('spatialRightGrid');
+            if (rightGrid) rightGrid.scrollTop = 0;
+        });
     };
 
     window.setSpatialSubCategory = function (grp) {
         spatialSubCategory = grp;
         spatialSelectedId = null;
-        spatialPage = 1;
         spatialQty = 1;
-        smoothTransitionCatalogContent(() => renderSpatialCatalog());
+        smoothTransitionCatalogContent(() => {
+            renderSpatialCatalog();
+            const rightGrid = document.getElementById('spatialRightGrid');
+            if (rightGrid) rightGrid.scrollTop = 0;
+        });
     };
 
     window.selectSpatialProduct = function (id) {
         spatialSelectedId = id;
         spatialQty = 1;
+        if (isMobileView()) {
+            const found = findProductByIdOrName(id) || {
+                item: getAllItemsByCategory(spatialCurrentCat).find(i => String(i.id) === String(id))
+            };
+            renderSpatialCatalog();
+            if (found && found.item) {
+                openMobileProductModal(found.item);
+            }
+            return;
+        }
         smoothTransitionCatalogContent(() => renderSpatialCatalog());
     };
 
