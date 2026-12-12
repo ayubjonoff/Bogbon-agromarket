@@ -560,16 +560,41 @@ async function sendSmetaOrderToTelegram(btnEl) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action: 'order_smeta',
-        clientName: ctx.clientName || 'Mijoz',
-        clientPhone: ctx.clientPhone || '998900000000',
-        telegramOrderMessage: orderMessage,
-        orderItems: smetaCartRows,
-        plantName: ctx.plantName || ctx.crop,
-        conditionLabel: ctx.conditionLabel,
-        areaSqm: ctx.areaSqm,
-      }),
-    });
+      if (body?.action === 'order_smeta' && body?.telegramOrderMessage) {
+      const personalTgId = process.env.PERSONAL_TG_ID || process.env.ADMIN_TG_ID || '';
+      const personalTgUsername = (process.env.PERSONAL_TG_USERNAME || '').replace(/^@/, '');
+
+      const inlineButtons = [];
+      if (personalTgUsername) {
+        inlineButtons.push([
+          { text: '💬 Shaxsiy chatga o‘tish', url: `https://t.me/${personalTgUsername}` },
+        ]);
+      } else if (personalTgId && /^\d+$/.test(String(personalTgId).trim())) {
+        inlineButtons.push([
+          { text: '💬 Shaxsiy chatga o‘tish', url: `tg://user?id=${String(personalTgId).trim()}` },
+        ]);
+      }
+
+      if (tgBotToken && tgAdminId) {
+        await fetchWithTimeout(
+          `https://api.telegram.org/bot${tgBotToken}/sendMessage`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: tgAdminId,
+              text: String(body.telegramOrderMessage).slice(0, 4050),
+              parse_mode: 'HTML',
+              ...(inlineButtons.length > 0
+                ? { reply_markup: { inline_keyboard: inlineButtons } }
+                : {}),
+            }),
+          },
+          3500
+        );
+      }
+      return res.status(200).json({ ok: true, sent: true });
+    }
 
     const data = await res.json();
     if (!res.ok || data.error) {
@@ -774,7 +799,95 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
   listBox.appendChild(orderWrap);
   containerEl.appendChild(listBox);
 }
+listBox.appendChild(orderWrap);
+  containerEl.appendChild(listBox);
+}
 
+async function sendSmetaOrderToTelegram(btnEl) {
+  if (!smetaCartRows.length) return;
+  const ctx = lastScannerContext || getScannerPlotInfo();
+
+  const originalHtml = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Yuborilmoqda...';
+  }
+
+  let totalSum = 0;
+  const itemsLines = smetaCartRows.map((r, idx) => {
+    const lineSum = (r.priceNum || 0) * (r.qty || 1);
+    totalSum += lineSum;
+    const pricePart = lineSum > 0 ? `${lineSum.toLocaleString('uz-UZ')} so‘m` : 'Narxi kelishiladi';
+    return (
+      `${idx + 1}. <b>${escapeScannerHtml(r.name)}</b> — <b>${r.qty} ta</b>\n` +
+      `   • Kerakli miqdor: <i>${escapeScannerHtml(r.calculatedAmount)}</i>${r.waterVolume ? ` (${escapeScannerHtml(r.waterVolume)})` : ''}\n` +
+      `   • Summa: ${pricePart}`
+    );
+  });
+
+  const rawPhone = String(ctx.clientPhone || '').trim();
+  const digitsOnly = rawPhone.replace(/[^0-9]/g, '');
+  const cleanPhoneDisplay = escapeScannerHtml(rawPhone || '-');
+  const telHref = digitsOnly ? `tel:+${digitsOnly.replace(/^998/, '998')}` : '';
+
+  const orderMessage =
+    `🛒 <b>SKANER SMETASI BO‘YICHA BUYURTMA (ALOHIDA ZAYAFKA)</b>\n` +
+    `👤 <b>Mijoz:</b> ${escapeScannerHtml(ctx.clientName || 'Mijoz')}\n` +
+    `📞 <b>Telefon:</b> ${telHref ? `<a href="${telHref}">${cleanPhoneDisplay}</a>` : `<code>${cleanPhoneDisplay}</code>`}\n` +
+    `🌿 <b>O‘simlik:</b> ${escapeScannerHtml(ctx.plantName || ctx.crop || 'Aniqlanmagan')}\n` +
+    `🏡 <b>Sharoit:</b> ${escapeScannerHtml(ctx.conditionLabel || 'Issiqxona')}\n` +
+    `📐 <b>Maydon:</b> ${ctx.areaValue} ${escapeScannerHtml(ctx.areaUnit)} (${ctx.areaSqm} m²)\n` +
+    (ctx.problem ? `🔍 <b>Tashxis:</b> ${escapeScannerHtml(ctx.problem)}\n` : '') +
+    `\n📦 <b>Tanlangan vositalar:</b>\n${itemsLines.join('\n')}\n` +
+    (totalSum > 0
+      ? `\n💰 <b>Jami hisoblangan summa:</b> <b>${totalSum.toLocaleString('uz-UZ')} so‘m</b>`
+      : '\n💰 <b>Jami:</b> Menejer bilan kelishiladi');
+
+  try {
+    const res = await fetch('/api/diagnose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'order_smeta',
+        separateMessage: true,
+        clientName: ctx.clientName || 'Mijoz',
+        clientPhone: ctx.clientPhone || '',
+        telegramOrderMessage: orderMessage,
+        orderItems: smetaCartRows,
+        plantName: ctx.plantName || ctx.crop,
+        conditionLabel: ctx.conditionLabel,
+        areaSqm: ctx.areaSqm,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(data.error || 'Zayafka yuborishda xatolik');
+    }
+
+    if (typeof window.showToast === 'function') {
+      window.showToast('Zayafka Telegramga alohida yuborildi!');
+    }
+
+    if (btnEl) {
+      btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Zayafka yuborildi';
+      btnEl.classList.remove('bg-[#FF6400]', 'hover:bg-[#e55a00]');
+      btnEl.classList.add('bg-emerald-600');
+    }
+  } catch (err) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Xatolik: ${err.message}`);
+    } else {
+      alert(`Xatolik: ${err.message}`);
+    }
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalHtml;
+    }
+  }
+}
+
+async function analyzePlantAI() {
 async function analyzePlantAI() {
   ensureScannerAgronomyInputs();
   syncImagesFromWindowGlobals();
