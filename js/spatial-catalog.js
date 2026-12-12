@@ -39,7 +39,6 @@
         }
     }
 
-    // Mobil va kompyuterda katta sarlavha ustidagi kichik malla badge/yozuvni yashirish
     function hideHeroTopBadge() {
         const home = document.getElementById('homeStageView');
         if (!home) return;
@@ -67,14 +66,12 @@
         }
 
         styleEl.textContent = `
-            /* Mobil va kompyuterda hero sarlavhasi ustidagi kichik badge/pill blokni yashirish */
             #homeStageView .inline-flex.items-center.rounded-full,
             #homeStageView span.rounded-full.uppercase,
             #homeStageView div.rounded-full.uppercase {
                 display: none !important;
             }
 
-            /* Kompyuter (Desktop) Hero ichidagi oynali Katalog tugmasi va dropdown menyusi */
             .hero-catalog-dropdown-wrap {
                 position: relative;
                 display: inline-flex;
@@ -124,7 +121,6 @@
                 display: none !important;
             }
 
-            /* O'ng tarafdagi mahsulotlar ro'yxati uchun silliq ichki skrol */
             #spatialRightGrid {
                 max-height: 515px;
                 overflow-y: auto;
@@ -155,7 +151,6 @@
                 display: none;
             }
 
-            /* FAQAT MOBIL VERSIYA (<= 768px) */
             @media (max-width: 768px) {
                 #heroCatalogDropdownWrap,
                 .hero-catalog-dropdown-wrap,
@@ -164,7 +159,6 @@
                     display: none !important;
                 }
 
-                /* Home page matnlari va tugmalar razmerini normallashtirish */
                 #homeStageView h1 {
                     font-size: 22px !important;
                     line-height: 1.2 !important;
@@ -183,7 +177,6 @@
                     font-size: 12px !important;
                 }
 
-                /* Home page ostidagi 6 ta kategoriya ikonkasi */
                 #quickCategoryCards {
                     display: grid !important;
                     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -219,7 +212,6 @@
                     line-height: 1.2 !important;
                 }
 
-                /* Tepa panelni (#mainHeader) 1 qatorga ixchamlashtirish */
                 #mainHeader {
                     top: 6px !important;
                     padding-left: 8px !important;
@@ -343,7 +335,6 @@
                     font-size: 11.5px !important;
                 }
 
-                /* Xiralashtirmasdan toza fon */
                 #mobileCatBackdrop {
                     display: block !important;
                     position: fixed !important;
@@ -359,7 +350,6 @@
                     pointer-events: auto !important;
                 }
 
-                /* Katalog menyusi oyna ustida tiniq va silliq ochiladi */
                 .mobile-floating-cat-menu {
                     display: block !important;
                     position: fixed !important;
@@ -387,7 +377,6 @@
                     pointer-events: auto !important;
                 }
 
-                /* Mobil mahsulot tafsiloti qalqib chiquvchi oynasi (Modal) */
                 #mobileProductModalBackdrop {
                     display: block !important;
                     position: fixed !important;
@@ -419,12 +408,18 @@
                     padding: 14px !important;
                     box-shadow: 0 24px 64px rgba(15, 23, 42, 0.4) !important;
                     z-index: 2147483647 !important;
+                    touch-action: manipulation;
                     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
                 }
                 #mobileProductModal.is-open {
                     transform: translate(-50%, -50%) scale(1) !important;
                     opacity: 1 !important;
                     pointer-events: auto !important;
+                }
+                #mobileProductModal button {
+                    touch-action: manipulation;
+                    user-select: none;
+                    -webkit-tap-highlight-color: rgba(255, 100, 0, 0.2);
                 }
 
                 #catalogStageView aside.spatial-glass {
@@ -507,6 +502,7 @@
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'mobileProductModal';
+            modal.addEventListener('click', (e) => e.stopPropagation());
             document.body.appendChild(modal);
         }
         return { backdrop, modal };
@@ -518,6 +514,14 @@
         if (backdrop) backdrop.classList.remove('is-open');
         if (modal) modal.classList.remove('is-open');
     };
+
+    function syncAllQtyDisplays() {
+        const modalQtyEl = document.getElementById('mobileModalQtyVal');
+        if (modalQtyEl) modalQtyEl.textContent = String(spatialQty);
+
+        const desktopQtyEl = document.getElementById('spatialQtyVal');
+        if (desktopQtyEl) desktopQtyEl.textContent = String(spatialQty);
+    }
 
     function openMobileProductModal(item) {
         if (!item || !isMobileView()) return;
@@ -553,7 +557,7 @@
                     <span class="absolute top-2.5 right-9 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[9px] font-extrabold text-slate-600">
                         ${skuCode}
                     </span>
-                    <button type="button" onclick="window.closeMobileProductModal()" aria-label="Yopish"
+                    <button type="button" id="mobileModalCloseBtn" aria-label="Yopish"
                             class="absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-100 hover:bg-[#FFF3E6] text-[#431407] flex items-center justify-center text-xs font-black">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -584,12 +588,14 @@
 
                 <div class="flex items-center justify-between gap-2.5">
                     <div class="flex items-center bg-white rounded-full border border-[#EADCC5] px-1.5 py-0.5">
-                        <button type="button" onclick="window.changeSpatialQty(-1)" class="w-7 h-7 rounded-full hover:bg-[#FFF3E6] text-[#431407] font-black text-sm">−</button>
-                        <span id="spatialQtyVal" class="px-3 text-xs font-black text-[#431407]">${spatialQty}</span>
-                        <button type="button" onclick="window.changeSpatialQty(1)" class="w-7 h-7 rounded-full hover:bg-[#FFF3E6] text-[#431407] font-black text-sm">+</button>
+                        <button type="button" id="mobileModalMinusBtn" aria-label="Kamaytirish"
+                                class="w-8 h-8 rounded-full active:bg-[#FFF3E6] hover:bg-[#FFF3E6] text-[#431407] font-black text-base flex items-center justify-center">−</button>
+                        <span id="mobileModalQtyVal" class="px-3 text-xs font-black text-[#431407] min-w-[28px] text-center">${spatialQty}</span>
+                        <button type="button" id="mobileModalPlusBtn" aria-label="Ko‘paytirish"
+                                class="w-8 h-8 rounded-full active:bg-[#FFF3E6] hover:bg-[#FFF3E6] text-[#431407] font-black text-base flex items-center justify-center">+</button>
                     </div>
 
-                    <button type="button" onclick="window.addSpatialSelectedToCart(); window.closeMobileProductModal();"
+                    <button type="button" id="mobileModalAddCartBtn"
                             class="flex-1 py-2.5 px-4 rounded-full bg-[#431407] hover:bg-[#FF6400] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
                         <i class="fa-solid fa-cart-plus text-[#FB923C]"></i>
                         <span>Savatga qo‘shish</span>
@@ -597,6 +603,41 @@
                 </div>
             </div>
         `;
+
+        const closeBtn = modal.querySelector('#mobileModalCloseBtn');
+        const minusBtn = modal.querySelector('#mobileModalMinusBtn');
+        const plusBtn = modal.querySelector('#mobileModalPlusBtn');
+        const addCartBtn = modal.querySelector('#mobileModalAddCartBtn');
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.closeMobileProductModal();
+            });
+        }
+        if (minusBtn) {
+            minusBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.changeSpatialQty(-1);
+            });
+        }
+        if (plusBtn) {
+            plusBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.changeSpatialQty(1);
+            });
+        }
+        if (addCartBtn) {
+            addCartBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.addSpatialSelectedToCart();
+                window.closeMobileProductModal();
+            });
+        }
 
         closeAllFloatingMenus();
         requestAnimationFrame(() => {
@@ -1266,9 +1307,9 @@
     };
 
     window.changeSpatialQty = function (delta) {
-        spatialQty = Math.max(1, spatialQty + delta);
-        const el = document.getElementById('spatialQtyVal');
-        if (el) el.textContent = spatialQty;
+        const step = Number(delta) || 0;
+        spatialQty = Math.max(1, (Number(spatialQty) || 1) + step);
+        syncAllQtyDisplays();
     };
 
     window.addSpatialSelectedToCart = function () {
@@ -1398,7 +1439,8 @@
         if (!e.target.closest('#heroCatalogDropdownWrap') &&
             !e.target.closest('#headerMobileCatalogWrap') &&
             !e.target.closest('#mobileStageCatDropdownWrap') &&
-            !e.target.closest('.mobile-floating-cat-menu')) {
+            !e.target.closest('.mobile-floating-cat-menu') &&
+            !e.target.closest('#mobileProductModal')) {
             closeAllFloatingMenus();
         }
     });
