@@ -1,0 +1,251 @@
+/* BOG'BON AGROMARKET: O'G'IT KALKULYATORI USLUBLARI (Light Mode & Single-Screen) */
+:root {
+  --calc-bg: #f8fafc;
+  --calc-card: #ffffff;
+  --calc-border: #e2e8f0;
+  --calc-primary: #16a34a;
+  --calc-primary-hover: #15803d;
+  --calc-text: #0f172a;
+  --calc-muted: #64748b;
+  --n-color: #2563eb;
+  --p-color: #ea580c;
+  --k-color: #7c3aed;
+}
+
+.fert-calc-wrapper {
+  background: var(--calc-bg);
+  color: var(--calc-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  padding: 16px;
+  border-radius: 16px;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.fert-calc-grid {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 992px) {
+  .fert-calc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.calc-panel {
+  background: var(--calc-card);
+  border: 1px solid var(--calc-border);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.calc-panel-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--calc-text);
+}
+
+.calc-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.calc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.calc-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--calc-muted);
+}
+
+.calc-input, .calc-select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13.5px;
+  background: #ffffff;
+  color: var(--calc-text);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.calc-input:focus, .calc-select:focus {
+  border-color: var(--calc-primary);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+}
+
+/* Qo'shimcha agrokimyoviy tahlil akkordeoni */
+.calc-accordion {
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  background: #f8fafc;
+}
+
+.calc-accordion summary {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  user-select: none;
+}
+
+.calc-accordion-body {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-calc-primary {
+  width: 100%;
+  background: var(--calc-primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-calc-primary:hover {
+  background: var(--calc-primary-hover);
+}
+
+/* O'ng panel ichki tablari */
+.calc-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--calc-border);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.calc-tab-btn {
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.calc-tab-btn.active {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+/* Sof moddalar NPK kartochkalari */
+.npk-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.npk-badge-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--calc-border);
+  background: #ffffff;
+}
+
+.npk-badge-card.n-card { border-left: 4px solid var(--n-color); }
+.npk-badge-card.p-card { border-left: 4px solid var(--p-color); }
+.npk-badge-card.k-card { border-left: 4px solid var(--k-color); }
+
+.npk-label { font-size: 11.5px; color: var(--calc-muted); font-weight: 600; }
+.npk-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+
+/* Fizik o'g'itlar jadvali */
+.fert-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.fert-table th {
+  text-align: left;
+  padding: 8px 10px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 600;
+  border-bottom: 1px solid var(--calc-border);
+}
+
+.fert-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.fert-warning-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
+
+.fert-agrotech-box {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  margin-bottom: 12px;
+}
+
+.calc-actions-footer {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-add-cart-all {
+  flex: 1;
+  background: #16a34a;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.btn-tg-smeta {
+  background: #0284c7;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+}
