@@ -31,15 +31,42 @@
         return Boolean(stage && !stage.classList.contains('hidden') && stage.style.display !== 'none');
     }
 
-    // Faqat mobil ekranda bosh sahifadagi 6 ta tezkor kategoriya kartochkasini (#quickCategoryCards) yashirish
-    function syncQuickCategoryCards() {
-        const quickGrid = document.getElementById('quickCategoryCards');
-        if (!quickGrid) return;
-        if (isMobileView()) {
-            quickGrid.style.setProperty('display', 'none', 'important');
-        } else {
-            quickGrid.style.removeProperty('display');
+    // Mobil bosh sahifada 6 ta kategoriya kartochkasi joylashgan gridni balandligidan qat'i nazar yashirish
+    function hideScatteredHomeCategoryCards() {
+        const homeEl = document.getElementById('homeStageView');
+        if (!homeEl) return;
+
+        if (!isMobileView()) {
+            homeEl.querySelectorAll('[data-mobile-hidden-cat-grid="1"]').forEach(el => {
+                el.style.removeProperty('display');
+                el.removeAttribute('data-mobile-hidden-cat-grid');
+            });
+            return;
         }
+
+        const quickGrid = document.getElementById('quickCategoryCards');
+        if (quickGrid) {
+            quickGrid.style.setProperty('display', 'none', 'important');
+            quickGrid.setAttribute('data-mobile-hidden-cat-grid', '1');
+        }
+
+        const cardsOrGrids = Array.from(homeEl.querySelectorAll('div, section, ul, a, button'));
+        cardsOrGrids.forEach(el => {
+            if (el.id === 'homeStageView' || el.closest('#mainHeader')) return;
+            const txt = (el.textContent || '').toLowerCase();
+
+            // 6 ta kategoriya gridi bo'lsa (ichida "biz haqimizda" bo'lmasa)
+            const isSixCatGrid = txt.includes('mineral o‘g‘itlar') &&
+                                 txt.includes('himoya vositalari') &&
+                                 txt.includes('elita urug‘lar') &&
+                                 txt.includes('sug‘orish') &&
+                                 !txt.includes('biz haqimizda');
+
+            if (isSixCatGrid && el.children.length >= 2 && el.children.length <= 12) {
+                el.style.setProperty('display', 'none', 'important');
+                el.setAttribute('data-mobile-hidden-cat-grid', '1');
+            }
+        });
     }
 
     function applyMobileOnlyCatalogStyles() {
@@ -58,20 +85,18 @@
             }
 
             @media (max-width: 768px) {
-                /* Mobil bosh sahifada 6 ta kategoriya kartochkasini yashirish */
-                #quickCategoryCards,
                 #heroCatalogDropdownWrap,
                 .hero-catalog-dropdown-wrap,
                 #heroGlassCatalogBtn {
                     display: none !important;
                 }
 
-                /* Tepa paneldagi (#mainHeader) ixcham Katalog tugmasi */
                 #headerMobileCatalogWrap {
                     display: inline-flex !important;
                     align-items: center;
                     position: relative !important;
                     flex-shrink: 0 !important;
+                    transform: none !important;
                 }
                 #headerMobileCatalogBtn {
                     display: inline-flex !important;
@@ -87,15 +112,18 @@
                     font-weight: 800;
                     box-shadow: 0 2px 8px rgba(255, 100, 0, 0.25);
                     border: 1px solid rgba(255, 255, 255, 0.45);
+                    position: relative !important;
+                    transform: none !important;
                     flex-shrink: 0 !important;
                 }
 
-                /* Katalog sahifasiga kirganda tepa #mainHeader yashiriladi, o'rniga ixcham #spatialTopToolbar ishlaydi */
                 #mainHeader.mobile-catalog-header-hidden {
                     display: none !important;
+                    transform: translateY(-120%) !important;
+                    opacity: 0 !important;
+                    pointer-events: none !important;
                 }
 
-                /* Katalog ichida sochilib yotgan tugmalarni yig'ish */
                 #spatialCatPills {
                     display: none !important;
                 }
@@ -112,8 +140,9 @@
                 }
 
                 #catalogStageView {
-                    padding-top: 10px !important;
+                    padding-top: 8px !important;
                     padding-bottom: 84px !important;
+                    transition: opacity 0.24s ease;
                 }
                 #spatialTopToolbar {
                     padding: 6px 8px !important;
@@ -131,7 +160,7 @@
                     font-size: 11.5px !important;
                 }
 
-                /* Xiralashtirmasdan toza qoramtir fon (menyu har doim tiniq ko'rinadi) */
+                /* Xiralashtirmasdan toza fon */
                 #mobileCatBackdrop {
                     display: block !important;
                     position: fixed !important;
@@ -147,7 +176,7 @@
                     pointer-events: auto !important;
                 }
 
-                /* Katalog menyusi oyna ustida tiniq va silliq ochiladi */
+                /* Katalog menyusi har doim eng oldinda va ekran markazida tiniq ochiladi */
                 .mobile-floating-cat-menu {
                     display: block !important;
                     position: fixed !important;
@@ -155,7 +184,7 @@
                     top: 50% !important;
                     right: auto !important;
                     bottom: auto !important;
-                    transform: translate(-50%, -46%) scale(0.96) !important;
+                    transform: translate(-50%, -47%) scale(0.96) !important;
                     opacity: 0;
                     pointer-events: none;
                     width: min(90vw, 340px) !important;
@@ -167,7 +196,7 @@
                     padding: 10px !important;
                     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35) !important;
                     z-index: 2147483647 !important;
-                    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+                    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
                 }
                 .mobile-floating-cat-menu.is-visible-smooth {
                     transform: translate(-50%, -50%) scale(1) !important;
@@ -177,7 +206,7 @@
 
                 #spatialLeftDetailStage {
                     min-height: auto !important;
-                    transition: opacity 0.24s ease, transform 0.24s ease;
+                    transition: opacity 0.22s ease;
                 }
                 #spatialLeftDetailStage > div > div:first-child {
                     height: 185px !important;
@@ -196,7 +225,7 @@
                     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
                     gap: 10px !important;
                     align-items: stretch !important;
-                    transition: opacity 0.24s ease, transform 0.24s ease;
+                    transition: opacity 0.22s ease;
                 }
                 #catalogGrid > div,
                 #catalogGrid > article,
@@ -283,6 +312,9 @@
                 el.classList.remove('is-visible-smooth');
                 el.classList.add('hidden');
                 el.classList.remove('mobile-floating-cat-menu');
+                if (el.parentElement === document.body) {
+                    el.setAttribute('data-detached-popover', '1');
+                }
             }
         });
         const backdrop = document.getElementById('mobileCatBackdrop');
@@ -291,6 +323,7 @@
         if (heroBtn) heroBtn.classList.remove('is-open');
     }
 
+    // Popoverni document.body ga ko'chirib ochish — ota blok (header/toolbar) overflow yoki backdrop sabab yashirinib qolmasligi uchun
     function openFloatingMenu(popover) {
         if (!popover) return;
         closeAllFloatingMenus();
@@ -317,28 +350,16 @@
             callback();
             return;
         }
-        if (leftEl) {
-            leftEl.style.opacity = '0.25';
-            leftEl.style.transform = 'translateY(6px)';
-        }
-        if (rightEl) {
-            rightEl.style.opacity = '0.25';
-            rightEl.style.transform = 'translateY(6px)';
-        }
+        if (leftEl) leftEl.style.opacity = '0.35';
+        if (rightEl) rightEl.style.opacity = '0.35';
 
         setTimeout(() => {
             callback();
             requestAnimationFrame(() => {
-                if (leftEl) {
-                    leftEl.style.opacity = '1';
-                    leftEl.style.transform = 'translateY(0)';
-                }
-                if (rightEl) {
-                    rightEl.style.opacity = '1';
-                    rightEl.style.transform = 'translateY(0)';
-                }
+                if (leftEl) leftEl.style.opacity = '1';
+                if (rightEl) rightEl.style.opacity = '1';
             });
-        }, 120);
+        }, 110);
     }
 
     function buildMenuItemsHtml() {
@@ -639,7 +660,7 @@
         setPanelVisibility(stage, false);
         setPanelVisibility(home, true);
         syncHeaderVisibilityForMobileCatalog();
-        syncQuickCategoryCards();
+        hideScatteredHomeCategoryCards();
         injectHeroGlassCatalogButton();
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -650,7 +671,7 @@
         applyMobileOnlyCatalogStyles();
         injectHeaderMobileCatalogIcon();
         syncHeaderVisibilityForMobileCatalog();
-        syncQuickCategoryCards();
+        hideScatteredHomeCategoryCards();
 
         const pillsBox = document.getElementById('spatialCatPills');
         if (pillsBox) {
@@ -978,7 +999,7 @@
             setPanelVisibility(home, true);
             if (stage) setPanelVisibility(stage, false);
             syncHeaderVisibilityForMobileCatalog();
-            syncQuickCategoryCards();
+            hideScatteredHomeCategoryCards();
             injectHeroGlassCatalogButton();
         }
     }
@@ -992,6 +1013,11 @@
 
         const homeEl = document.getElementById('homeStageView');
         if (!homeEl || homeEl.classList.contains('hidden') || homeEl.style.display === 'none') return;
+
+        const quickGrid = document.getElementById('quickCategoryCards');
+        if (quickGrid && quickGrid.style.display !== 'none') {
+            quickGrid.style.setProperty('display', 'none', 'important');
+        }
 
         const heroBtns = Array.from(homeEl.querySelectorAll('button, a')).filter(el => {
             if (el.closest('#mainHeader') || el.closest('#heroCatalogDropdownWrap')) return false;
@@ -1071,7 +1097,7 @@
         applyMobileOnlyCatalogStyles();
         injectHeaderMobileCatalogIcon();
         syncHeaderVisibilityForMobileCatalog();
-        syncQuickCategoryCards();
+        hideScatteredHomeCategoryCards();
         injectHeroGlassCatalogButton();
     });
 
@@ -1088,7 +1114,7 @@
                     injectHeroGlassCatalogButton();
                     injectHeaderMobileCatalogIcon();
                     syncHeaderVisibilityForMobileCatalog();
-                    syncQuickCategoryCards();
+                    hideScatteredHomeCategoryCards();
                     return res;
                 };
             }
@@ -1097,7 +1123,7 @@
         setInterval(() => {
             injectHeaderMobileCatalogIcon();
             syncHeaderVisibilityForMobileCatalog();
-            syncQuickCategoryCards();
+            hideScatteredHomeCategoryCards();
             const home = document.getElementById('homeStageView');
             if (home && !home.classList.contains('hidden') && home.style.display !== 'none' && !document.getElementById('heroCatalogDropdownWrap')) {
                 injectHeroGlassCatalogButton();
@@ -1155,7 +1181,7 @@
             syncVisibleStageState();
             injectHeroGlassCatalogButton();
             injectHeaderMobileCatalogIcon();
-            syncQuickCategoryCards();
+            hideScatteredHomeCategoryCards();
         }, 400);
     });
 })();
