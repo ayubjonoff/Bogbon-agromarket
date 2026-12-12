@@ -31,7 +31,6 @@
         return Boolean(stage && !stage.classList.contains('hidden') && stage.style.display !== 'none');
     }
 
-    // Barcha moslashtirishlar FAQAT telefon ekraniga (max-width: 768px) qo'llanadi
     function applyMobileOnlyCatalogStyles() {
         let styleEl = document.getElementById('mobileOnlyCatalogStyle');
         if (!styleEl) {
@@ -42,12 +41,12 @@
 
         styleEl.textContent = `
             #headerMobileCatalogWrap,
-            #mobileStageCatDropdownWrap {
+            #mobileStageCatDropdownWrap,
+            #mobileCatBackdrop {
                 display: none;
             }
 
             @media (max-width: 768px) {
-                /* Tepa paneldagi AI Agronom yonidagi katalog ikonkasi — qimirlamaydi */
                 #headerMobileCatalogWrap {
                     display: inline-flex !important;
                     align-items: center;
@@ -74,7 +73,6 @@
                     flex-shrink: 0 !important;
                 }
 
-                /* Katalog ichida tepa panel yashirinib tursin */
                 #mainHeader.mobile-catalog-header-hidden {
                     display: none !important;
                     transform: translateY(-120%) !important;
@@ -82,7 +80,6 @@
                     pointer-events: none !important;
                 }
 
-                /* Katalog ichidagi yoyilib ketgan kategoriya tugmalarini to'liq yig'ish */
                 #spatialCatPills {
                     display: none !important;
                 }
@@ -94,26 +91,18 @@
 
                 #catalogStageView {
                     padding-top: 10px !important;
-                }
-                #catalogStageView .spatial-glass:first-child {
-                    flex-direction: row !important;
-                    flex-wrap: wrap !important;
-                    align-items: center !important;
-                    justify-content: space-between !important;
-                    gap: 8px !important;
-                    padding: 8px 10px !important;
-                }
-                #catalogStageView .spatial-glass:first-child > div:first-child {
-                    display: flex !important;
-                    align-items: center !important;
-                    gap: 6px !important;
-                    flex-wrap: nowrap !important;
-                }
-                #catalogStageView .spatial-glass:first-child > div:last-child {
-                    width: 100% !important;
+                    padding-bottom: 84px !important;
                 }
 
-                /* Ochiladigan katalog menyusi mobil ekran markazida chiqadi */
+                #mobileCatBackdrop.is-open {
+                    display: block !important;
+                    position: fixed !important;
+                    inset: 0 !important;
+                    background: rgba(15, 23, 42, 0.42) !important;
+                    backdrop-filter: blur(3px) !important;
+                    z-index: 99990 !important;
+                }
+
                 .mobile-floating-cat-menu {
                     position: fixed !important;
                     left: 50% !important;
@@ -121,18 +110,30 @@
                     right: auto !important;
                     transform: translate(-50%, -50%) !important;
                     width: min(92vw, 350px) !important;
-                    max-height: 70vh !important;
+                    max-height: 72vh !important;
                     overflow-y: auto !important;
-                    background: rgba(255, 255, 255, 0.98) !important;
-                    backdrop-filter: blur(18px);
+                    background: #ffffff !important;
                     border: 1px solid #EADCC5 !important;
                     border-radius: 22px !important;
                     padding: 10px !important;
-                    box-shadow: 0 24px 60px rgba(67, 20, 7, 0.26) !important;
+                    box-shadow: 0 24px 60px rgba(67, 20, 7, 0.32) !important;
                     z-index: 99999 !important;
                 }
 
-                /* Mahsulotlar 2 ustunli ixcham setkada joylashsin */
+                #spatialLeftDetailStage {
+                    min-height: auto !important;
+                }
+                #spatialLeftDetailStage > div > div:first-child {
+                    height: 185px !important;
+                }
+                #spatialLeftDetailStage > div > div:first-child img {
+                    max-height: 160px !important;
+                }
+
+                #catalogStageView aside.spatial-glass {
+                    min-height: auto !important;
+                }
+
                 #catalogGrid,
                 #spatialRightGrid {
                     display: grid !important;
@@ -158,14 +159,14 @@
                 #catalogGrid img,
                 #spatialRightGrid img {
                     width: 100% !important;
-                    height: 104px !important;
-                    max-height: 104px !important;
+                    height: 96px !important;
+                    max-height: 96px !important;
                     object-fit: cover !important;
                     border-radius: 10px !important;
                 }
                 #spatialRightGrid > button > div:first-child {
                     width: 100% !important;
-                    height: 104px !important;
+                    height: 96px !important;
                     padding: 0 !important;
                 }
                 #catalogGrid h3,
@@ -178,17 +179,19 @@
                 #catalogGrid p.line-clamp-3 {
                     display: none !important;
                 }
-                #spatialLeftDetailStage {
-                    min-height: auto !important;
-                }
-                #spatialLeftDetailStage > div > div:first-child {
-                    height: 205px !important;
-                }
-                #spatialLeftDetailStage > div > div:first-child img {
-                    max-height: 180px !important;
-                }
             }
         `;
+    }
+
+    function ensureMobileBackdrop() {
+        let backdrop = document.getElementById('mobileCatBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'mobileCatBackdrop';
+            backdrop.addEventListener('click', () => closeAllFloatingMenus());
+            document.body.appendChild(backdrop);
+        }
+        return backdrop;
     }
 
     function syncHeaderVisibilityForMobileCatalog() {
@@ -224,8 +227,20 @@
                 el.classList.remove('mobile-floating-cat-menu');
             }
         });
+        const backdrop = document.getElementById('mobileCatBackdrop');
+        if (backdrop) backdrop.classList.remove('is-open');
         const heroBtn = document.getElementById('heroGlassCatalogBtn');
         if (heroBtn) heroBtn.classList.remove('is-open');
+    }
+
+    function openFloatingMenu(popover) {
+        if (!popover) return;
+        closeAllFloatingMenus();
+        popover.classList.remove('hidden');
+        if (isMobileView()) {
+            popover.classList.add('mobile-floating-cat-menu');
+            ensureMobileBackdrop().classList.add('is-open');
+        }
     }
 
     function buildMenuItemsHtml() {
@@ -250,7 +265,6 @@
         `).join('');
     }
 
-    // Faqat mobil versiyada tepa paneldagi (#mainHeader) AI Agronom qismiga qimirlamaydigan katalog ikonkasi qo'shadi
     function injectHeaderMobileCatalogIcon() {
         const mainHeader = document.getElementById('mainHeader');
         if (!mainHeader) return;
@@ -283,11 +297,10 @@
         toggleBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const willOpen = popover.classList.contains('hidden');
-            closeAllFloatingMenus();
-            if (willOpen) {
-                popover.classList.remove('hidden');
-                if (isMobileView()) popover.classList.add('mobile-floating-cat-menu');
+            if (popover.classList.contains('hidden')) {
+                openFloatingMenu(popover);
+            } else {
+                closeAllFloatingMenus();
             }
         });
 
@@ -449,7 +462,7 @@
         stage.className = 'page-panel pt-20 pb-8 px-3 sm:px-5';
         stage.innerHTML = `
             <div class="max-w-[1520px] mx-auto space-y-3">
-                <div class="spatial-glass rounded-2xl px-3 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
+                <div id="spatialTopToolbar" class="spatial-glass rounded-2xl px-3 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <button type="button" onclick="window.closeSpatialCatalogToHome()" class="spring-btn px-3 py-1.5 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
                             <i class="fa-solid fa-arrow-left text-[#FB923C]"></i> Bosh sahifa
@@ -567,11 +580,10 @@
                 mToggle.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    const willOpen = mPopover.classList.contains('hidden');
-                    closeAllFloatingMenus();
-                    if (willOpen) {
-                        mPopover.classList.remove('hidden');
-                        if (isMobileView()) mPopover.classList.add('mobile-floating-cat-menu');
+                    if (mPopover.classList.contains('hidden')) {
+                        openFloatingMenu(mPopover);
+                    } else {
+                        closeAllFloatingMenus();
                     }
                 });
                 mPopover.querySelectorAll('[data-cat-key]').forEach(btn => {
@@ -920,12 +932,11 @@
         toggleBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const willOpen = popover.classList.contains('hidden');
-            closeAllFloatingMenus();
-            if (willOpen) {
-                if (isMobileView()) popover.classList.add('mobile-floating-cat-menu');
-                popover.classList.remove('hidden');
+            if (popover.classList.contains('hidden')) {
+                openFloatingMenu(popover);
                 toggleBtn.classList.add('is-open');
+            } else {
+                closeAllFloatingMenus();
             }
         });
 
