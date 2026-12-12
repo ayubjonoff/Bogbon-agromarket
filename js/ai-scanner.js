@@ -1,14 +1,21 @@
-// js/ai-scanner.js — Bog'bon Agromarket AI Agronom Skaner (O'simlik, Sharoit, Maydon, Miqdor Hisobi & Savat)
+// js/ai-scanner.js — Bog'bon Agromarket AI Agronom Skaner (Smeta, Miqdor, Savat & Telegram Buyurtma)
 let uploadedLeafImages = []; // { base64, mimeType, name } (maksimal 4 ta)
 window.uploadedLeafImages = uploadedLeafImages;
 
 let lastScannerContext = {
   plantName: '',
   conditionType: 'issiqxona',
+  conditionLabel: 'Issiqxona',
   areaValue: 100,
   areaUnit: 'm2',
   areaSqm: 100,
+  clientName: '',
+  clientPhone: '',
+  problem: '',
+  crop: '',
 };
+
+let smetaCartRows = []; // { id, name, group, calculatedAmount, waterVolume, priceNum, unit, qty }
 
 function syncImagesFromWindowGlobals() {
   if (Array.isArray(window.bgSelectedPhotos) && window.bgSelectedPhotos.length > 0) {
@@ -44,7 +51,6 @@ function syncImagesFromWindowGlobals() {
 function ensureScannerAgronomyInputs() {
   const modal = document.getElementById('scannerModal');
   if (!modal) return;
-
   if (document.getElementById('aiScannerFieldPanel')) return;
 
   const anchor =
@@ -196,7 +202,6 @@ function closeScannerModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-// Yuklash maydoni tor ustunga siqilib qolmasligi uchun avtomatik tuzatish
 function fixScannerUploadLayout() {
   const dropZone =
     document.getElementById('leafDropZone') ||
@@ -250,7 +255,6 @@ document.addEventListener('DOMContentLoaded', () => {
   fixScannerUploadLayout();
 });
 
-// 1 tadan 4 tagacha rasmni siqib tayyorlash
 function handleLeafUpload(input) {
   const files = Array.from(input?.files || []);
   if (!files.length) return;
@@ -415,16 +419,21 @@ function matchCatalogProduct(recName) {
   );
 }
 
-// Maydon (m²) va sharoitga mos preparat miqdori va ishchi eritma sarfini hisoblash
 function calculateTreatmentDosage(rec, matchedProduct, areaSqm, conditionType) {
+  if (rec && typeof rec === 'object' && rec.calculated_amount) {
+    return {
+      amountFormatted: String(rec.calculated_amount),
+      waterFormatted: String(rec.water_volume || ''),
+      cartQty: Math.max(1, Number(rec.recommended_cart_qty) || Math.ceil(areaSqm / 250)),
+    };
+  }
+
   const text = `${rec?.name || ''} ${rec?.dose || ''} ${rec?.dosage || ''} ${rec?.usage || ''} ${matchedProduct?.comp || ''} ${matchedProduct?.group || ''}`.toLowerCase();
 
-  // 100 m² uchun bazaviy ishchi eritma (litr)
   let waterPer100m2 = 6;
   if (conditionType === 'dala') waterPer100m2 = 4;
   else if (conditionType === 'uy') waterPer100m2 = 3;
 
-  // 100 m² uchun bazaviy preparat miqdori (ml yoki g)
   let dosePer100m2 = 25;
   let unit = 'ml';
 
@@ -442,20 +451,6 @@ function calculateTreatmentDosage(rec, matchedProduct, areaSqm, conditionType) {
     dosePer100m2 = 30;
   }
 
-  // Agar matndan aniq ml/100m² yoki g/100m² ko'rsatilgan bo'lsa
-  const explicitMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(ml|g|gr|gramm|l|litr|kg)\s*(?:\/\s*100\s*m|100\s*m)/i);
-  if (explicitMatch) {
-    const parsedNum = parseFloat(explicitMatch[1].replace(',', '.'));
-    if (!isNaN(parsedNum) && parsedNum > 0) {
-      dosePer100m2 = parsedNum;
-      const u = explicitMatch[2].toLowerCase();
-      if (u.startsWith('g')) unit = 'g';
-      else if (u === 'l' || u === 'litr') unit = 'l';
-      else if (u === 'kg') unit = 'kg';
-      else unit = 'ml';
-    }
-  }
-
   const totalWaterLiters = Math.max(0.5, (areaSqm / 100) * waterPer100m2);
   let totalAmount = (areaSqm / 100) * dosePer100m2;
 
@@ -469,7 +464,6 @@ function calculateTreatmentDosage(rec, matchedProduct, areaSqm, conditionType) {
     totalAmount = totalAmount < 10 ? Number(totalAmount.toFixed(1)) : Math.round(totalAmount);
   }
 
-  // Savatga qo'shiladigan qadoq/birlik soni (kamida 1 ta)
   const cartQty = Math.max(1, Math.ceil(areaSqm / 250));
 
   return {
@@ -479,11 +473,142 @@ function calculateTreatmentDosage(rec, matchedProduct, areaSqm, conditionType) {
   };
 }
 
+// Yuqoridagi tavsiya kartalaridagi ortiqcha "Savatga qo'shildi / Savatga qo'shish" tugmalarini olib tashlash
+function stripRecommendationCartButtons(containerEl) {
+  if (!containerEl) return;
+  const smetaBlock = containerEl.querySelector('#aiCalculatedDosageList');
+
+  containerEl.querySelectorAll('button').forEach((btn) => {
+    if (smetaBlock && smetaBlock.contains(btn)) return;
+    const txt = (btn.textContent || '').trim().toLowerCase();
+    if (
+      txt.includes('savatga') ||
+      txt.includes('savat') ||
+      btn.querySelector('.fa-cart-plus, .fa-shopping-cart, .fa-check')
+    ) {
+      btn.remove();
+    }
+  });
+}
+
+function addSingleRowToMainCart(row, qty) {
+  const count = Math.max(1, Number(qty) || 1);
+  if (row.matchedId && typeof window.addItemToCart === 'function') {
+    for (let i = 0; i < count; i++) {
+      window.addItemToCart(row.matchedId, row.group);
+    }
+  } else if (typeof window.addToCart === 'function') {
+    for (let i = 0; i < count; i++) {
+      window.addToCart(row.matchedId || row.name);
+    }
+  } else {
+    if (!Array.isArray(window.cart)) window.cart = [];
+    const existing = window.cart.find((c) => String(c.id) === String(row.id) || c.name === row.name);
+    if (existing) {
+      existing.qty = (existing.qty || 1) + count;
+    } else {
+      window.cart.push({
+        id: row.id,
+        name: row.name,
+        price: row.priceNum || 0,
+        priceNum: row.priceNum || 0,
+        qty: count,
+        unit: row.unit || 'dona',
+        note: row.calculatedAmount ? `Tavsiya: ${row.calculatedAmount}` : undefined,
+      });
+    }
+    if (typeof window.saveCart === 'function') window.saveCart();
+    if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
+  }
+}
+
+async function sendSmetaOrderToTelegram(btnEl) {
+  if (!smetaCartRows.length) return;
+  const ctx = lastScannerContext || getScannerPlotInfo();
+
+  const originalHtml = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Yuborilmoqda...';
+  }
+
+  let totalSum = 0;
+  const itemsLines = smetaCartRows.map((r, idx) => {
+    const lineSum = (r.priceNum || 0) * (r.qty || 1);
+    totalSum += lineSum;
+    const pricePart = lineSum > 0 ? `${lineSum.toLocaleString('uz-UZ')} so‘m` : 'Narxi kelishiladi';
+    return (
+      `${idx + 1}. <b>${escapeScannerHtml(r.name)}</b> — <b>${r.qty} ta</b>\n` +
+      `   • Kerakli miqdor: <i>${escapeScannerHtml(r.calculatedAmount)}</i>${r.waterVolume ? ` (${escapeScannerHtml(r.waterVolume)})` : ''}\n` +
+      `   • Summa: ${pricePart}`
+    );
+  });
+
+  const orderMessage =
+    `🛒 <b>AI SKANER SMETASI BO‘YICHA BUYURTMA</b>\n` +
+    `👤 <b>Mijoz:</b> ${escapeScannerHtml(ctx.clientName || 'Mijoz')}\n` +
+    `📞 <b>Telefon:</b> <code>${escapeScannerHtml(ctx.clientPhone || '-')}</code>\n` +
+    `🌿 <b>O‘simlik:</b> ${escapeScannerHtml(ctx.plantName || ctx.crop || 'Aniqlanmagan')}\n` +
+    `🏡 <b>Sharoit:</b> ${escapeScannerHtml(ctx.conditionLabel || 'Issiqxona')}\n` +
+    `📐 <b>Maydon:</b> ${ctx.areaValue} ${escapeScannerHtml(ctx.areaUnit)} (${ctx.areaSqm} m²)\n` +
+    (ctx.problem ? `🔍 <b>Tashxis:</b> ${escapeScannerHtml(ctx.problem)}\n` : '') +
+    `\n📦 <b>Tanlangan vositalar:</b>\n${itemsLines.join('\n')}\n` +
+    (totalSum > 0 ? `\n💰 <b>Jami hisoblangan summa:</b> <b>${totalSum.toLocaleString('uz-UZ')} so‘m</b>` : '\n💰 <b>Jami:</b> Menejer bilan kelishiladi');
+
+  try {
+    const res = await fetch('/api/diagnose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'order_smeta',
+        clientName: ctx.clientName || 'Mijoz',
+        clientPhone: ctx.clientPhone || '998900000000',
+        telegramOrderMessage: orderMessage,
+        orderItems: smetaCartRows,
+        plantName: ctx.plantName || ctx.crop,
+        conditionLabel: ctx.conditionLabel,
+        areaSqm: ctx.areaSqm,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(data.error || 'Zayafka yuborishda xatolik');
+    }
+
+    if (typeof window.showToast === 'function') {
+      window.showToast('Buyurtma zayafkasi Telegramga muvaffaqiyatli yuborildi!');
+    } else {
+      alert('Buyurtma zayafkasi Telegramga muvaffaqiyatli yuborildi!');
+    }
+
+    if (btnEl) {
+      btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Zayafka yuborildi';
+      btnEl.classList.remove('bg-[#FF6400]', 'hover:bg-[#e55a00]');
+      btnEl.classList.add('bg-emerald-600');
+    }
+  } catch (err) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Xatolik: ${err.message}`);
+    } else {
+      alert(`Xatolik: ${err.message}`);
+    }
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalHtml;
+    }
+  }
+}
+
 function enhanceDiagnosisWithQuantities(data, containerEl) {
   if (!containerEl) return;
   const info = lastScannerContext || getScannerPlotInfo();
+  if (data?.crop) info.crop = data.crop;
+  if (data?.problem) info.problem = data.problem;
 
-  // Agar avvalgi xulosa ustiga ma'lumot biriktirilmagan bo'lsa, tepasiga maydon/sharoit kartasini qo'shamiz
+  // Yuqoridagi tavsiya kartalaridan ortiqcha savat tugmalarini olib tashlash
+  stripRecommendationCartButtons(containerEl);
+
   if (!containerEl.querySelector('#aiPlotSummaryBanner')) {
     const banner = document.createElement('div');
     banner.id = 'aiPlotSummaryBanner';
@@ -496,7 +621,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
 
     banner.innerHTML = `
       <div class="flex flex-wrap items-center gap-2 font-bold text-[#431407]">
-        <span><i class="fa-solid fa-leaf text-[#FF6400]"></i> O‘simlik: <strong>${escapeScannerHtml(info.plantName || data?.plant || data?.crop || 'Rasmdan aniqlandi')}</strong></span>
+        <span><i class="fa-solid fa-leaf text-[#FF6400]"></i> O‘simlik: <strong>${escapeScannerHtml(info.plantName || data?.crop || 'Rasmdan aniqlandi')}</strong></span>
         <span>•</span>
         <span><i class="fa-solid fa-house-chimney-window text-[#FF6400]"></i> Sharoit: <strong>${escapeScannerHtml(info.conditionLabel)}</strong></span>
         <span>•</span>
@@ -506,7 +631,6 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
     containerEl.prepend(banner);
   }
 
-  // Tavsiya etilgan mahsulotlar blokini topib, har biriga aniq miqdor va Savatga qo'shish tugmasini qo'shamiz
   const recs = Array.isArray(data?.recommendations)
     ? data.recommendations
     : Array.isArray(data?.products)
@@ -516,6 +640,26 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
         : [];
 
   if (!recs.length || containerEl.querySelector('#aiCalculatedDosageList')) return;
+
+  smetaCartRows = recs.map((rec, i) => {
+    const recName = typeof rec === 'string' ? rec : rec.name || rec.product || rec.title || `Vosita ${i + 1}`;
+    const recNote = typeof rec === 'string' ? '' : rec.reason || rec.desc || rec.how_to_use || rec.usage || '';
+    const matched = matchCatalogProduct(recName);
+    const calc = calculateTreatmentDosage(rec, matched, info.areaSqm, info.conditionType);
+
+    return {
+      id: matched?.id || `smeta-${i}-${recName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      matchedId: matched?.id || null,
+      name: matched?.name || recName,
+      group: matched?.group || (typeof rec === 'object' ? rec.group : '') || 'Agropreparat',
+      note: recNote,
+      calculatedAmount: calc.amountFormatted,
+      waterVolume: calc.waterFormatted,
+      priceNum: matched?.priceNum || 0,
+      unit: matched?.unit || 'dona',
+      qty: calc.cartQty,
+    };
+  });
 
   const listBox = document.createElement('div');
   listBox.id = 'aiCalculatedDosageList';
@@ -528,39 +672,38 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
     </div>
   `;
 
-  recs.forEach((rec, i) => {
-    const recName = typeof rec === 'string' ? rec : rec.name || rec.product || rec.title || `Vosita ${i + 1}`;
-    const recNote = typeof rec === 'string' ? '' : rec.reason || rec.desc || rec.how_to_use || rec.usage || '';
-    const matched = matchCatalogProduct(recName);
-    const calc = calculateTreatmentDosage(rec, matched, info.areaSqm, info.conditionType);
-    const unitPrice = matched?.priceNum || 0;
-    const estPrice = unitPrice > 0 ? unitPrice * calc.cartQty : 0;
-
+  smetaCartRows.forEach((row) => {
     const card = document.createElement('div');
     card.className =
       'p-3 rounded-2xl bg-white border border-[#EADCC5] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs';
 
+    const updatePriceText = () => {
+      const priceEl = card.querySelector('.ai-row-price');
+      if (!priceEl) return;
+      const lineSum = (row.priceNum || 0) * row.qty;
+      priceEl.innerHTML =
+        lineSum > 0
+          ? `Taxminiy summa: <strong class="text-[#FF6400]">${lineSum.toLocaleString('uz-UZ')} so‘m</strong>`
+          : 'Narx: menejer bilan kelishiladi';
+    };
+
     card.innerHTML = `
       <div class="space-y-1 min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs sm:text-sm font-black text-[#431407]">${escapeScannerHtml(matched?.name || recName)}</span>
+          <span class="text-xs sm:text-sm font-black text-[#431407]">${escapeScannerHtml(row.name)}</span>
           <span class="px-2 py-0.5 rounded-full bg-[#FFF3E6] text-[#FF6400] text-[11px] font-black">
-            Kerak: ${escapeScannerHtml(calc.amountFormatted)}
+            Kerak: ${escapeScannerHtml(row.calculatedAmount)}
           </span>
-          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">
-            ${escapeScannerHtml(calc.waterFormatted)}
-          </span>
+          ${row.waterVolume ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">${escapeScannerHtml(row.waterVolume)}</span>` : ''}
         </div>
-        ${recNote ? `<p class="text-[11px] text-slate-600 leading-snug">${escapeScannerHtml(recNote)}</p>` : ''}
-        <div class="text-[11px] font-bold text-slate-500">
-          ${estPrice > 0 ? `Taxminiy summa: <strong class="text-[#FF6400]">${estPrice.toLocaleString('uz-UZ')} so‘m</strong>` : 'Narx: menejer bilan kelishiladi'}
-        </div>
+        ${row.note ? `<p class="text-[11px] text-slate-600 leading-snug">${escapeScannerHtml(row.note)}</p>` : ''}
+        <div class="ai-row-price text-[11px] font-bold text-slate-500"></div>
       </div>
 
       <div class="flex items-center justify-end gap-2 shrink-0">
         <div class="flex items-center bg-[#FBF8F1] rounded-full border border-[#EADCC5] px-1 py-0.5">
           <button type="button" class="ai-qty-minus w-7 h-7 rounded-full hover:bg-[#FFF3E6] text-[#431407] font-black text-sm">−</button>
-          <span class="ai-qty-val px-2.5 text-xs font-black text-[#431407] min-w-[24px] text-center">${calc.cartQty}</span>
+          <span class="ai-qty-val px-2.5 text-xs font-black text-[#431407] min-w-[24px] text-center">${row.qty}</span>
           <button type="button" class="ai-qty-plus w-7 h-7 rounded-full hover:bg-[#FFF3E6] text-[#431407] font-black text-sm">+</button>
         </div>
 
@@ -571,7 +714,8 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
       </div>
     `;
 
-    let qty = calc.cartQty;
+    updatePriceText();
+
     const qtyEl = card.querySelector('.ai-qty-val');
     const minusBtn = card.querySelector('.ai-qty-minus');
     const plusBtn = card.querySelector('.ai-qty-plus');
@@ -580,66 +724,55 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
     minusBtn?.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      qty = Math.max(1, qty - 1);
-      if (qtyEl) qtyEl.textContent = String(qty);
+      row.qty = Math.max(1, row.qty - 1);
+      if (qtyEl) qtyEl.textContent = String(row.qty);
+      updatePriceText();
     });
 
     plusBtn?.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      qty += 1;
-      if (qtyEl) qtyEl.textContent = String(qty);
+      row.qty += 1;
+      if (qtyEl) qtyEl.textContent = String(row.qty);
+      updatePriceText();
     });
 
     addBtn?.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      addRecommendedProductToCart(matched, recName, qty, calc.amountFormatted);
+      addSingleRowToMainCart(row, row.qty);
+      if (typeof window.showToast === 'function') {
+        window.showToast(`"${row.name}" (${row.qty} dona, ${row.calculatedAmount}) savatga qo‘shildi`);
+      }
     });
 
     listBox.appendChild(card);
   });
 
+  // Eng pastida Telegramga zayafka yuboradigan "Buyurtma berish" tugmasi
+  const orderWrap = document.createElement('div');
+  orderWrap.id = 'aiSmetaOrderActionBox';
+  orderWrap.className = 'pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5';
+  orderWrap.innerHTML = `
+    <span class="text-[11px] font-bold text-slate-600">
+      <i class="fa-solid fa-paper-plane text-[#FF6400] mr-1"></i>
+      Hisoblangan ro‘yxat bo‘yicha zayafka Telegramga yuboriladi
+    </span>
+    <button type="button" id="aiSendOrderTelegramBtn"
+            class="px-5 py-3 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-md transition cursor-pointer">
+      <i class="fa-brands fa-telegram text-base"></i>
+      <span>Buyurtma berish</span>
+    </button>
+  `;
+
+  orderWrap.querySelector('#aiSendOrderTelegramBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    sendSmetaOrderToTelegram(e.currentTarget);
+  });
+
+  listBox.appendChild(orderWrap);
   containerEl.appendChild(listBox);
-}
-
-function addRecommendedProductToCart(matched, fallbackName, qty, doseLabel) {
-  const count = Math.max(1, Number(qty) || 1);
-  const itemId = matched?.id || `ai-${fallbackName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-  const itemName = matched?.name || fallbackName;
-  const price = matched?.priceNum || 0;
-
-  if (matched?.id && typeof window.addItemToCart === 'function') {
-    for (let i = 0; i < count; i++) {
-      window.addItemToCart(matched.id, matched.group);
-    }
-  } else if (typeof window.addToCart === 'function') {
-    for (let i = 0; i < count; i++) {
-      window.addToCart(matched?.id || itemName);
-    }
-  } else {
-    if (!Array.isArray(window.cart)) window.cart = [];
-    const existing = window.cart.find((c) => String(c.id) === String(itemId) || c.name === itemName);
-    if (existing) {
-      existing.qty = (existing.qty || 1) + count;
-    } else {
-      window.cart.push({
-        id: itemId,
-        name: itemName,
-        price,
-        priceNum: price,
-        qty: count,
-        unit: matched?.unit || 'dona',
-        note: doseLabel ? `Tavsiya: ${doseLabel}` : undefined,
-      });
-    }
-    if (typeof window.saveCart === 'function') window.saveCart();
-    if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
-  }
-
-  if (typeof window.showToast === 'function') {
-    window.showToast(`"${itemName}" (${count} dona, ${doseLabel}) savatga qo‘shildi`);
-  }
 }
 
 async function analyzePlantAI() {
@@ -654,7 +787,14 @@ async function analyzePlantAI() {
   const clientName = nameInput ? nameInput.value.trim() : '';
   const clientPhone = phoneInput ? phoneInput.value.trim() : '';
   const plotInfo = getScannerPlotInfo();
-  lastScannerContext = plotInfo;
+
+  lastScannerContext = {
+    ...plotInfo,
+    clientName,
+    clientPhone,
+    problem: '',
+    crop: plotInfo.plantName,
+  };
 
   if (!clientName || clientName.length < 2) {
     if (typeof showToast === 'function') showToast('Iltimos, avval ismingizni kiriting!');
