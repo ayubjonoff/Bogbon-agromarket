@@ -1,5 +1,37 @@
 // js/ai-scanner.js
 let uploadedLeafImages = []; // { base64, mimeType, name } (maksimal 4 ta)
+window.uploadedLeafImages = uploadedLeafImages;
+
+function syncImagesFromWindowGlobals() {
+  if (Array.isArray(window.bgSelectedPhotos) && window.bgSelectedPhotos.length > 0) {
+    uploadedLeafImages.length = 0;
+    window.bgSelectedPhotos.slice(0, 4).forEach((p, i) => {
+      const src = p.dataUrl || p.base64 || p.imageBase64 || '';
+      if (src) {
+        uploadedLeafImages.push({
+          base64: src,
+          mimeType: p.mimeType || 'image/jpeg',
+          name: p.name || `rasm_${i + 1}.jpg`,
+        });
+      }
+    });
+    return;
+  }
+
+  const fallbackImg =
+    window.uploadedImageBase64 ||
+    window.selectedImageBase64 ||
+    window.currentDiagnosisImage ||
+    '';
+
+  if (fallbackImg && uploadedLeafImages.length === 0) {
+    uploadedLeafImages.push({
+      base64: fallbackImg,
+      mimeType: 'image/jpeg',
+      name: 'rasm_1.jpg',
+    });
+  }
+}
 
 function openScannerModal() {
   const modal = document.getElementById('scannerModal');
@@ -28,7 +60,6 @@ function fixScannerUploadLayout() {
   dropZone.style.textAlign = 'center';
   dropZone.style.padding = '24px 16px';
 
-  // Ichidagi barcha matn bloklariga to'liq kenglik berish
   dropZone.querySelectorAll('p, span, div, label').forEach((el) => {
     if (el.tagName === 'P' || el.tagName === 'DIV') {
       el.style.maxWidth = '100%';
@@ -37,7 +68,6 @@ function fixScannerUploadLayout() {
     }
   });
 
-  // Kamera va Fayl yuklash tugmalari ustma-ust chiqmasligi uchun
   const buttons = dropZone.querySelectorAll('button, label[for]');
   if (buttons.length >= 2) {
     const parent = buttons[0].parentElement;
@@ -139,7 +169,6 @@ function renderUploadedLeafPreviews() {
         : '';
   }
 
-  // Eski bitta previewImg bo'lsa moslashtiramiz
   const singlePreview = document.getElementById('leafPreviewImg');
   if (singlePreview) {
     if (uploadedLeafImages.length > 0) {
@@ -150,7 +179,6 @@ function renderUploadedLeafPreviews() {
     }
   }
 
-  // 4 talik galereya konteynerini topamiz yoki yaratamiz
   let grid = document.getElementById('leafPreviewGrid');
   if (!grid) {
     const dropZone =
@@ -212,6 +240,8 @@ function collectBogbonCatalogItems() {
 }
 
 async function analyzePlantAI() {
+  syncImagesFromWindowGlobals();
+
   const btn = document.getElementById('aiAnalyzeBtn');
   const output = document.getElementById('aiDiagnosisOutput');
   const notes = document.getElementById('aiUserNotes')?.value.trim() || '';
