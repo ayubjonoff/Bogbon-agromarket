@@ -644,29 +644,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 300);
 });
 // =========================================================================
-// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA TO'G'RIDAN-TO'G'RI ULASH
+// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA AVTOMATIK ULASH (UNIVERSAL)
 // =========================================================================
-window.addFertilizerPlanToCart = function(items) {
+function mergeExternalItemsToCart(items) {
     if (!Array.isArray(items) || items.length === 0) return;
 
     items.forEach(item => {
-        const cleanName = item.name || item.title || "Mineral o‘g‘it";
-        const bagsQty = Math.max(1, Math.round(Number(item.qty || item.bags || 1)));
+        const cleanName = String(item.name || item.title || item.fertilizer_name || "Mineral o‘g‘it").trim();
+        const bagsQty = Math.max(1, Math.round(Number(item.qty || item.bags || item.count || 1)));
         const unitPrice = Number(item.priceNum || item.price || 0);
         const itemId = item.id || ('fert_' + normalizeName(cleanName));
 
-        // Katalogdagi asl narxni topishga harakat qilish (agar mavjud bo'lsa)
         const catalogMatch = FERTILIZERS_DATA.find(f => normalizeName(f.name) === normalizeName(cleanName));
         const finalPrice = unitPrice > 0 ? unitPrice : (catalogMatch ? catalogMatch.priceNum : 0);
 
-        const existing = cart.find(c => c.id === itemId || normalizeName(c.name) === normalizeName(cleanName));
+        const labelName = item.kg
+            ? `${cleanName} (${bagsQty} qop / ${item.kg} kg)`
+            : cleanName;
+
+        const existing = cart.find(c => c.id === itemId || normalizeName(c.name) === normalizeName(labelName));
         if (existing) {
             existing.qty += bagsQty;
         } else {
             cart.push({
                 id: itemId,
                 category: "Mineral o‘g‘itlar",
-                name: `${cleanName} (${bagsQty} qop / ${item.kg || (bagsQty * 50)} kg)`,
+                name: labelName,
                 priceNum: finalPrice,
                 qty: bagsQty
             });
@@ -676,7 +679,23 @@ window.addFertilizerPlanToCart = function(items) {
     saveCart();
     syncCartBadges();
     renderCartDrawer();
-    if (typeof showToast === 'function') {
-        showToast(`${items.length} xil o‘g‘it Buyurtmalar Savatiga qo‘shildi!`);
-    }
-};
+}
+
+window.addFertilizerPlanToCart = mergeExternalItemsToCart;
+
+// Agar fertilizer-calc.js to'g'ridan-to'g'ri localStorage('bogbon_cart') ga yozsa, uni ham ushlab bogbon_cart_v2 ga o'tkazish:
+(function interceptLegacyCartWrites() {
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function(key, value) {
+        origSetItem(key, value);
+        if (key === 'bogbon_cart' || key === 'cart' || key === 'fertilizer_cart') {
+            try {
+                const parsed = JSON.parse(value);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    mergeExternalItemsToCart(parsed);
+                    localStorage.removeItem(key);
+                }
+            } catch (e) {}
+        }
+    };
+})();
