@@ -1,4 +1,4 @@
-// Bog'bon Agromarket — 50/50 Split Katalog (Desktop Asl Holatda + Faqat Mobil Uchun 2-Ustunli Setka — js/spatial-catalog.js)
+// Bog'bon Agromarket — 50/50 Split Katalog (Desktop Asl Holatda + Faqat Mobil Uchun Ixcham Filtr va Setka — js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
@@ -38,8 +38,42 @@
         styleEl.textContent = `
             @media (max-width: 768px) {
                 #catalogStageView {
-                    padding-top: 12px !important;
+                    padding-top: 10px !important;
                 }
+                /* Tepa filtr paneli 4 qatorga yoyilib ketmasin: 1 qator kategoriya + qidiruv */
+                #catalogStageView .spatial-glass:first-child {
+                    flex-direction: column !important;
+                    align-items: stretch !important;
+                    gap: 8px !important;
+                    padding: 8px 10px !important;
+                }
+                #catalogStageView .spatial-glass:first-child > div:first-child {
+                    flex-wrap: nowrap !important;
+                    overflow-x: auto !important;
+                    -webkit-overflow-scrolling: touch;
+                    scrollbar-width: none;
+                    padding-bottom: 2px;
+                }
+                #catalogStageView .spatial-glass:first-child > div:first-child::-webkit-scrollbar {
+                    display: none;
+                }
+                #catalogStageView .spatial-glass:first-child > div:first-child > button,
+                #spatialCatPills > button {
+                    flex-shrink: 0 !important;
+                    white-space: nowrap !important;
+                    padding: 5px 10px !important;
+                    font-size: 10.5px !important;
+                }
+                #catalogStageView .spatial-glass:first-child > div:last-child {
+                    width: 100% !important;
+                }
+                #spatialSearchInput {
+                    padding-top: 5px !important;
+                    padding-bottom: 5px !important;
+                    font-size: 11px !important;
+                }
+
+                /* Mahsulotlar 2 ustunli ixcham setkada joylashsin */
                 #catalogGrid,
                 #spatialRightGrid {
                     display: grid !important;
@@ -93,10 +127,10 @@
                     min-height: auto !important;
                 }
                 #spatialLeftDetailStage > div > div:first-child {
-                    height: 210px !important;
+                    height: 205px !important;
                 }
                 #spatialLeftDetailStage > div > div:first-child img {
-                    max-height: 185px !important;
+                    max-height: 180px !important;
                 }
                 #heroCatalogPopover.mobile-centered-popover {
                     position: fixed !important;
@@ -117,7 +151,6 @@
         const mainHeader = document.getElementById('mainHeader');
         if (!mainHeader) return;
 
-        // Desktopda tepa panelga umuman tegilmaydi
         if (!isMobileView()) {
             mainHeader.classList.remove('header-hidden');
             mainHeader.style.removeProperty('transform');
@@ -297,7 +330,6 @@
         return stage;
     }
 
-    // Desktop tuzilmasi asl holicha saqlanadi
     function buildSpatialShell() {
         const stage = getOrCreateStage();
         if (spatialInitialized && document.getElementById('spatialLeftDetailStage')) return;
