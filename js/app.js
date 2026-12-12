@@ -1151,16 +1151,19 @@ function scrollToAboutSection(e) {
 function switchMainView(view, subCategory = 'Barchasi') {
     const homePanel = document.getElementById('homeStageView');
     const catPanel = document.getElementById('catalogStageView');
+    const mainHeader = document.getElementById('mainHeader');
     if (!homePanel || !catPanel) return;
 
     if (view === 'home') {
         catPanel.classList.remove('is-visible');
         homePanel.classList.add('is-visible');
+        if (mainHeader) mainHeader.classList.remove('header-hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         setTimeout(() => { if (bogbonMapInstance) bogbonMapInstance.invalidateSize(); }, 300);
     } else {
         homePanel.classList.remove('is-visible');
         catPanel.classList.add('is-visible');
+        if (mainHeader) mainHeader.classList.add('header-hidden');
         switchCatalogTab(view, subCategory);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
