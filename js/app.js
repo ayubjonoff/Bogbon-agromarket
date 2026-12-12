@@ -12,7 +12,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Mineral o‘g‘itlar katalogi", ru: "Каталог удобрений", en: "Fertilizers Catalog" },
         ctaTab: "fertilizers",
         ctaIcon: "fa-cubes-stacked",
-     image: "/images/hero-4.webp"
+        image: "/images/hero-4.webp"
     },
     {
         badge: "TIMIRYAZEVKA 150 • GRAF • ALEKSEYVICH • YELANCHIK",
@@ -24,7 +24,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Elita urug‘lar katalogi", ru: "Каталог элитных семян", en: "Elite Seeds Catalog" },
         ctaTab: "seeds",
         ctaIcon: "fa-wheat-awn",
-       image: "/images/hero-2.webp"
+        image: "/images/hero-2.webp"
     },
     {
         badge: "TOMCHILATIB VA YOMG‘IRLATIB SUG‘ORISH TIZIMLARI",
@@ -36,7 +36,7 @@ const HERO_SLIDES = [
         ctaLabel: { uz: "Suv kalkulyatori", ru: "Калькулятор полива", en: "Irrigation Calculator" },
         ctaAction: "calculator",
         ctaIcon: "fa-droplet",
-       image: "/images/hero-1.jpg"
+        image: "/images/hero-1.jpg"
     },
     {
         badge: "BOG‘BON GULLARI VA QISHLOQ XO‘JALIGI TOVARLARI",
@@ -54,12 +54,33 @@ const HERO_SLIDES = [
 let currentSlideIdx = 0;
 let slideInterval = null;
 
+function isMobileViewport() {
+    return window.innerWidth <= 768;
+}
+
+function isCatalogStageActive() {
+    const catPanel = document.getElementById('catalogStageView');
+    if (!catPanel) return false;
+    return catPanel.classList.contains('is-visible') || (!catPanel.classList.contains('hidden') && catPanel.style.display !== 'none');
+}
+
+function syncMainHeaderState() {
+    const mainHeader = document.getElementById('mainHeader');
+    if (!mainHeader) return;
+
+    if (isMobileViewport() && isCatalogStageActive()) {
+        mainHeader.classList.add('header-hidden');
+        mainHeader.style.setProperty('display', 'none', 'important');
+    } else {
+        mainHeader.style.removeProperty('display');
+    }
+}
+
 function initHeroCarousel() {
     const wrapper = document.getElementById('heroSlidesWrapper');
     const dots = document.getElementById('heroDots');
     if (!wrapper || !dots) return;
 
-    // 1-rasm original sifatda darhol ochiladi, 2-3-4 rasmlar esa kutib turadi
     wrapper.innerHTML = HERO_SLIDES.map((s, i) => `
         <div class="hero-slide absolute inset-0 transition-opacity duration-700 ease-in-out ${i === 0 ? 'opacity-100 z-[2]' : 'opacity-0 z-[1] pointer-events-none'}">
             <img ${i === 0 ? `src="${s.image}" fetchpriority="high" loading="eager"` : `data-src="${s.image}" loading="lazy"`}
@@ -76,7 +97,6 @@ function initHeroCarousel() {
     renderHeroText();
     startSlideTimer();
 
-    // Sahifa to'liq ochilib bo'lgach, 2.5 soniyadan keyin qolgan 3 ta original rasmni fonda yuklash
     setTimeout(() => {
         wrapper.querySelectorAll('img[data-src]').forEach(img => {
             img.src = img.dataset.src;
@@ -207,14 +227,14 @@ const CALC_METHODS = [
         title: 'Yomg‘irlatib sug‘orish tizimi',
         badge: '35–45% suv tejaladi',
         desc: 'Sprinkler va yomg‘irlatish moslamalari yordamida dalani tabiiy yomg‘ir kabi sug‘orish.',
-       image: '/images/yomgirlatib sugorish home.jpg'
+        image: '/images/yomgirlatib sugorish home.jpg'
     },
     {
         id: 'egiluvchan',
         title: 'Egiluvchan quvur orqali sug‘orish',
         badge: 'Tezkor o‘tkazish',
         desc: 'Yengil yig‘iladigan egiluvchan quvurlar (layflat) bilan suvni dala bo‘ylab yo‘naltirish.',
-       image: '/images/egiluvchan quvur bilan sugorish home.jpg'
+        image: '/images/egiluvchan quvur bilan sugorish home.jpg'
     },
     {
         id: 'plyonka',
@@ -1156,14 +1176,25 @@ function switchMainView(view, subCategory = 'Barchasi') {
 
     if (view === 'home') {
         catPanel.classList.remove('is-visible');
+        catPanel.classList.add('hidden');
+        catPanel.style.removeProperty('display');
         homePanel.classList.add('is-visible');
-        if (mainHeader) mainHeader.classList.remove('header-hidden');
+        homePanel.classList.remove('hidden');
+        homePanel.style.removeProperty('display');
+        if (mainHeader) {
+            mainHeader.classList.remove('header-hidden');
+            mainHeader.style.removeProperty('display');
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
         setTimeout(() => { if (bogbonMapInstance) bogbonMapInstance.invalidateSize(); }, 300);
     } else {
         homePanel.classList.remove('is-visible');
+        homePanel.classList.add('hidden');
+        homePanel.style.setProperty('display', 'none', 'important');
         catPanel.classList.add('is-visible');
-        if (mainHeader) mainHeader.classList.add('header-hidden');
+        catPanel.classList.remove('hidden');
+        catPanel.style.setProperty('display', 'block', 'important');
+        syncMainHeaderState();
         switchCatalogTab(view, subCategory);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1293,7 +1324,7 @@ function setLanguage(lang) {
     currentLang = lang;
     localStorage.setItem('bogbon_lang', lang);
 
-   ['uz', 'ru', 'en'].forEach(code => {
+    ['uz', 'ru', 'en'].forEach(code => {
         const btn = document.getElementById(`langBtn${code.charAt(0).toUpperCase() + code.slice(1)}`);
         if (btn) {
             btn.className = code === lang
@@ -1337,6 +1368,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncCartBadges();
     initBogbonMap();
     syncProductsFromSupabase(false);
+    syncMainHeaderState();
     if (typeof loadAgroNews === 'function') loadAgroNews();
     const searchInput = document.getElementById('catalogSearchInput');
     if (searchInput) {
@@ -1356,19 +1388,23 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('load', () => {
     setTimeout(initBogbonMap, 350);
+    syncMainHeaderState();
 });
+
+window.addEventListener('resize', syncMainHeaderState);
+
 let lastScrollY = window.scrollY;
 window.addEventListener('scroll', () => {
     const mainHeader = document.getElementById('mainHeader');
-    const catPanel = document.getElementById('catalogStageView');
     if (!mainHeader) return;
 
-    const isCatalogOpen = catPanel && catPanel.classList.contains('is-visible');
-    if (isCatalogOpen) {
+    if (isMobileViewport() && isCatalogStageActive()) {
         mainHeader.classList.add('header-hidden');
+        mainHeader.style.setProperty('display', 'none', 'important');
         return;
     }
 
+    mainHeader.style.removeProperty('display');
     const currentY = window.scrollY;
     if (currentY > 120 && currentY > lastScrollY) {
         mainHeader.classList.add('header-hidden');
