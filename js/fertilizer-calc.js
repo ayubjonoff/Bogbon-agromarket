@@ -1,6 +1,6 @@
 /**
  * BOG'BON AGROMARKET - ILMIY AGROKIMYOVIY O'G'IT KALKULYATORI (js/fertilizer-calc.js)
- * Modal oyna (Suv kalkulyatori uslubida), Hero fon rasmi, 46 ta ekin zonal normativlari
+ * Kitobdagi 58 xil o'g'it bazasi (N, P, K, Kompleks, Mikro) + O'g'itlash vaqtlari va berish usullari
  */
 (function () {
   function injectModalAndHeroStyles() {
@@ -17,15 +17,15 @@
         display: none;
         align-items: center;
         justify-content: center;
-        padding: 16px;
+        padding: 14px;
         overflow-y: auto;
       }
       .fc-modal-backdrop.open { display: flex; }
 
       .fc-modal-window {
         width: 100%;
-        max-width: 1280px;
-        max-height: 92vh;
+        max-width: 1320px;
+        max-height: 94vh;
         overflow-y: auto;
         background: #ffffff;
         border-radius: 24px;
@@ -40,95 +40,50 @@
         to   { opacity: 1; transform: scale(1) translateY(0); }
       }
 
-      /* Modal yuqori sarlavha paneli (Suv kalkulyatori uslubida) */
       .fc-modal-topbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 14px 22px;
+        padding: 13px 22px;
         background: #fffaf5;
         border-bottom: 1px solid #eadcc5;
         position: sticky;
         top: 0;
         z-index: 20;
       }
-      .fc-topbar-left {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
+      .fc-topbar-left { display: flex; align-items: center; gap: 12px; }
       .fc-topbar-icon {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
+        width: 40px; height: 40px; border-radius: 12px;
         background: linear-gradient(135deg, #16a34a, #15803d);
-        color: #ffffff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 18px;
-        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+        color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 18px;
       }
-      .fc-topbar-kicker {
-        font-size: 10.5px;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        color: #16a34a;
-        text-transform: uppercase;
-      }
-      .fc-topbar-title {
-        font-size: 18px;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0;
-      }
-      .fc-topbar-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
+      .fc-topbar-kicker { font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #16a34a; text-transform: uppercase; }
+      .fc-topbar-title { font-size: 17px; font-weight: 800; color: #0f172a; margin: 0; }
+      .fc-topbar-actions { display: flex; align-items: center; gap: 8px; }
       .fc-close-pill {
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        color: #334155;
-        padding: 7px 14px;
-        border-radius: 10px;
-        font-size: 12.5px;
-        font-weight: 700;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 6px;
+        background: #ffffff; border: 1px solid #cbd5e1; color: #334155;
+        padding: 7px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+        cursor: pointer; display: flex; align-items: center; gap: 6px;
       }
       .fc-close-pill:hover { background: #f1f5f9; }
       .fc-close-x {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        color: #334155;
-        font-size: 15px;
-        font-weight: 700;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        width: 34px; height: 34px; border-radius: 10px; border: 1px solid #cbd5e1;
+        background: #ffffff; color: #334155; font-size: 15px; font-weight: 700;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
       }
       .fc-close-x:hover { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
 
-      /* Hero fon qismi (2-rasmdagi agronom va o'g'it qoplari o'ngda, forma chapda) */
       .fc-hero-stage {
         position: relative;
         background-image:
-          linear-gradient(90deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.93) 46%, rgba(255,255,255,0.35) 72%, rgba(255,255,255,0.05) 100%),
+          linear-gradient(90deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.93) 47%, rgba(255,255,255,0.35) 73%, rgba(255,255,255,0.05) 100%),
           url('images/fertilizer-hero.webp'),
           linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%);
         background-size: cover;
         background-position: right center;
-        padding: 24px 26px;
+        padding: 20px 24px;
       }
-      @media (max-width: 960px) {
+      @media (max-width: 980px) {
         .fc-hero-stage {
           background-image:
             linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.92) 100%),
@@ -138,289 +93,126 @@
 
       .fc-stage-grid {
         display: grid;
-        grid-template-columns: 52% 48%;
-        gap: 20px;
+        grid-template-columns: 50% 50%;
+        gap: 18px;
         align-items: start;
       }
-      @media (max-width: 960px) {
+      @media (max-width: 980px) {
         .fc-stage-grid { grid-template-columns: 1fr; }
       }
 
       .fc-badge-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #dcfce7;
-        color: #15803d;
-        border: 1px solid #86efac;
-        padding: 4px 12px;
-        border-radius: 999px;
-        font-size: 11.5px;
-        font-weight: 800;
-        margin-bottom: 8px;
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #dcfce7; color: #15803d; border: 1px solid #86efac;
+        padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; margin-bottom: 6px;
       }
-      .fc-main-heading {
-        font-size: 28px;
-        line-height: 1.15;
-        font-weight: 900;
-        color: #14532d;
-        margin: 0 0 6px 0;
-        letter-spacing: -0.02em;
-      }
-      .fc-main-desc {
-        font-size: 13.5px;
-        color: #334155;
-        margin: 0 0 16px 0;
-        max-width: 520px;
-      }
+      .fc-main-heading { font-size: 26px; line-height: 1.15; font-weight: 900; color: #14532d; margin: 0 0 6px 0; }
+      .fc-main-desc { font-size: 13px; color: #334155; margin: 0 0 14px 0; max-width: 540px; }
 
-      /* Chap tarafdagi shaffof oq forma kartochkasi */
       .fc-form-card {
-        background: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.94);
         backdrop-filter: blur(10px);
         border: 1px solid #e2e8f0;
         border-radius: 18px;
-        padding: 18px;
+        padding: 16px;
         box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.12);
       }
-      .fc-f-grid-2 {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 11px;
-        margin-bottom: 11px;
-      }
-      .fc-f-grid-3 {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 9px;
-        margin-bottom: 14px;
-      }
+      .fc-f-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+      .fc-f-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
       @media (max-width: 600px) {
         .fc-f-grid-2, .fc-f-grid-3 { grid-template-columns: 1fr; }
       }
-      .fc-field {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .fc-label {
-        font-size: 11.5px;
-        font-weight: 700;
-        color: #1e293b;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
+      .fc-field { display: flex; flex-direction: column; gap: 4px; }
+      .fc-label { font-size: 11.5px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 5px; }
       .fc-label i { color: #16a34a; width: 14px; text-align: center; }
 
       .fc-input, .fc-select {
-        width: 100%;
-        padding: 9px 11px;
-        border: 1.5px solid #cbd5e1;
-        border-radius: 10px;
-        font-size: 13px;
-        font-weight: 600;
-        color: #0f172a;
-        background: #ffffff;
-        outline: none;
-        box-sizing: border-box;
-        transition: border-color 0.15s;
+        width: 100%; padding: 8.5px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+        font-size: 12.5px; font-weight: 600; color: #0f172a; background: #ffffff;
+        outline: none; box-sizing: border-box;
       }
-      .fc-input:focus, .fc-select:focus {
-        border-color: #16a34a;
-        box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
-      }
+      .fc-input:focus, .fc-select:focus { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14); }
 
-      .fc-btn-row {
-        display: grid;
-        grid-template-columns: 2fr 1fr;
-        gap: 10px;
-      }
+      .fc-btn-row { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 6px; }
       .fc-btn-calc {
         background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-        color: #ffffff;
-        border: none;
-        border-radius: 11px;
-        padding: 12px 16px;
-        font-size: 14px;
-        font-weight: 800;
-        cursor: pointer;
+        color: #ffffff; border: none; border-radius: 11px; padding: 11px 16px;
+        font-size: 14px; font-weight: 800; cursor: pointer;
         box-shadow: 0 6px 16px rgba(22, 163, 74, 0.28);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
       }
       .fc-btn-calc:hover { filter: brightness(1.05); }
       .fc-btn-clear {
-        background: #ffffff;
-        color: #334155;
-        border: 1.5px solid #cbd5e1;
-        border-radius: 11px;
-        padding: 12px 14px;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
+        background: #ffffff; color: #334155; border: 1.5px solid #cbd5e1; border-radius: 11px;
+        padding: 11px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 6px;
       }
-      .fc-btn-clear:hover { background: #f8fafc; }
 
-      /* O'ng tarafdagi natijalar kartochkasi (Hisoblash bosilganda ochiladi) */
       .fc-result-card {
-        background: rgba(255, 255, 255, 0.96);
+        background: rgba(255, 255, 255, 0.97);
         backdrop-filter: blur(12px);
         border: 1px solid #cbd5e1;
         border-radius: 18px;
-        padding: 18px;
+        padding: 16px;
         box-shadow: 0 15px 35px -10px rgba(15, 23, 42, 0.18);
       }
-      .fc-tabs {
-        display: flex;
-        gap: 6px;
-        background: #f1f5f9;
-        padding: 4px;
-        border-radius: 11px;
-        margin-bottom: 14px;
-      }
+      .fc-tabs { display: flex; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 11px; margin-bottom: 12px; }
       .fc-tab {
-        flex: 1;
-        padding: 8px 10px;
-        border: none;
-        border-radius: 8px;
-        background: transparent;
-        color: #475569;
-        font-size: 12.5px;
-        font-weight: 700;
-        cursor: pointer;
+        flex: 1; padding: 8px 10px; border: none; border-radius: 8px;
+        background: transparent; color: #475569; font-size: 12px; font-weight: 700; cursor: pointer;
       }
-      .fc-tab.active {
-        background: #ffffff;
-        color: #15803d;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-      }
+      .fc-tab.active { background: #ffffff; color: #15803d; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
 
-      .fc-npk-cards {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin-bottom: 12px;
-      }
-      .fc-npk-item {
-        padding: 10px 12px;
-        border-radius: 12px;
-        border: 1px solid #e2e8f0;
-      }
+      .fc-npk-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+      .fc-npk-item { padding: 9px 11px; border-radius: 12px; border: 1px solid #e2e8f0; }
       .fc-npk-item.n { background: #eff6ff; border-top: 3px solid #2563eb; }
       .fc-npk-item.p { background: #fff7ed; border-top: 3px solid #ea580c; }
       .fc-npk-item.k { background: #f5f3ff; border-top: 3px solid #7c3aed; }
       .fc-npk-lbl { font-size: 11px; font-weight: 700; color: #475569; }
-      .fc-npk-val { font-size: 17px; font-weight: 900; margin-top: 2px; }
+      .fc-npk-val { font-size: 16px; font-weight: 900; margin-top: 2px; }
       .fc-npk-sub { font-size: 11px; color: #64748b; font-weight: 600; }
 
       .fc-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 12.5px;
-        margin-bottom: 12px;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        overflow: hidden;
+        width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px;
+        border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;
       }
       .fc-table th {
-        background: #f8fafc;
-        color: #334155;
-        font-weight: 700;
-        text-align: left;
-        padding: 8px 10px;
-        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc; color: #334155; font-weight: 700; text-align: left;
+        padding: 7px 9px; border-bottom: 1px solid #e2e8f0;
       }
-      .fc-table td {
-        padding: 8px 10px;
-        border-bottom: 1px solid #f1f5f9;
-      }
-      .fc-bag-tag {
-        background: #dcfce7;
-        color: #15803d;
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-weight: 800;
-        font-size: 12px;
+      .fc-table td { padding: 7px 9px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+      .fc-bag-tag { background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11.5px; }
+      .fc-stage-pill {
+        display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+        padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
       }
       .fc-agro-note {
-        background: #f0fdf4;
-        border: 1px solid #bbf7d0;
-        color: #166534;
-        padding: 9px 12px;
-        border-radius: 10px;
-        font-size: 12px;
-        margin-bottom: 12px;
+        background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
+        padding: 8px 11px; border-radius: 10px; font-size: 12px; margin-bottom: 10px;
       }
       .fc-warn-note {
-        background: #fef2f2;
-        border: 1px solid #fecaca;
-        color: #b91c1c;
-        padding: 9px 12px;
-        border-radius: 10px;
-        font-size: 12px;
-        margin-bottom: 10px;
+        background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+        padding: 8px 11px; border-radius: 10px; font-size: 12px; margin-bottom: 10px;
       }
-      .fc-actions {
-        display: grid;
-        grid-template-columns: 1.3fr 1fr;
-        gap: 8px;
-      }
+      .fc-actions { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
       .fc-btn-cart {
-        background: #FF6400;
-        color: #ffffff;
-        border: none;
-        border-radius: 10px;
-        padding: 11px 14px;
-        font-size: 13px;
-        font-weight: 800;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
+        background: #FF6400; color: #ffffff; border: none; border-radius: 10px;
+        padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 6px;
       }
       .fc-btn-tg {
-        background: #0284c7;
-        color: #ffffff;
-        border: none;
-        border-radius: 10px;
-        padding: 11px 14px;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
+        background: #0284c7; color: #ffffff; border: none; border-radius: 10px;
+        padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 6px;
       }
 
-      /* Pastki 4 ta ishonch belgisi */
       .fc-bottom-trust {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 10px;
-        padding: 12px 24px;
-        background: #ffffff;
-        border-top: 1px solid #e2e8f0;
-        font-size: 12.5px;
-        font-weight: 700;
-        color: #15803d;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+        padding: 11px 24px; background: #ffffff; border-top: 1px solid #e2e8f0;
+        font-size: 12px; font-weight: 700; color: #15803d;
       }
-      @media (max-width: 768px) {
-        .fc-bottom-trust { grid-template-columns: 1fr 1fr; }
-      }
-      .fc-trust-cell {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
+      @media (max-width: 768px) { .fc-bottom-trust { grid-template-columns: 1fr 1fr; } }
+      .fc-trust-cell { display: flex; align-items: center; gap: 7px; }
     `;
     document.head.appendChild(style);
   }
@@ -491,7 +283,7 @@
 
   async function loadCalculatorData() {
     const win = ensureModalContainer();
-    win.innerHTML = `<div style="padding:50px;text-align:center;font-weight:700;color:#15803d;">⏳ Agrokimyoviy baza yuklanmoqda (46 ta ekin)...</div>`;
+    win.innerHTML = `<div style="padding:50px;text-align:center;font-weight:700;color:#15803d;">⏳ Agrokimyoviy baza va o‘g‘itlar katalogi yuklanmoqda...</div>`;
 
     const sb = getSupabase();
     if (!sb) {
@@ -503,7 +295,7 @@
       const [cropsRes, factorsRes, fertsRes, defRes, prodRes] = await Promise.all([
         sb.from("crops").select("*").order("category").order("name_uz"),
         sb.from("soil_correction_factors").select("*"),
-        sb.from("fertilizers").select("*").order("name_uz"),
+        sb.from("fertilizers").select("*").order("id"),
         sb.from("nutrient_deficiency_guide").select("*").order("id"),
         sb.from("products").select("*")
       ]);
@@ -538,16 +330,45 @@
       state.factors.filter(f => f.factor_type === type)
         .map(f => `<option value="${f.code}" ${f.code === defCode ? "selected" : ""}>${f.name_uz}</option>`).join("");
 
-    // O'g'it turlarini qat'iy ajratib chiqarish (Azotli, Fosforli, Kaliyli)
-    const nFerts = state.fertilizers.filter(f => f.category === "mineral_n" && f.n_pct > 0);
-    const pFerts = state.fertilizers.filter(f => (f.category === "mineral_p" || (f.category === "complex" && f.p_pct >= 30)) && f.p_pct > 0);
-    const kFerts = state.fertilizers.filter(f => (f.category === "mineral_k" || (f.category === "complex" && f.k_pct >= 30)) && f.k_pct > 0);
+    // Kitobdagi barcha o'g'itlarni toifalar bo'yicha to'liq chiqarish
+    const nMineral = state.fertilizers.filter(f => f.category === "mineral_n");
+    const nComplex = state.fertilizers.filter(f => f.category === "complex" && f.n_pct >= 13);
 
-    const buildFertOpts = (list, defPrefix) =>
-      list.map(f => `<option value="${f.id}" ${f.name_uz.startsWith(defPrefix) ? "selected" : ""}>${f.name_uz} (${f.n_pct}-${f.p_pct}-${f.k_pct})</option>`).join("");
+    const pMineral = state.fertilizers.filter(f => f.category === "mineral_p");
+    const pComplex = state.fertilizers.filter(f => f.category === "complex" && f.p_pct > 0);
+
+    const kMineral = state.fertilizers.filter(f => f.category === "mineral_k");
+    const kComplex = state.fertilizers.filter(f => f.category === "complex" && f.k_pct > 0);
+
+    const microFerts = state.fertilizers.filter(f => f.category === "micro");
+
+    const formatOpt = (f, defPrefix) => {
+      const formulaStr = f.chemical_formula ? ` [${f.chemical_formula}]` : "";
+      const pctStr = f.category === "micro"
+        ? `${f.micro_element}: ${f.micro_pct}%`
+        : (f.category === "complex" ? `NPK ${f.n_pct}-${f.p_pct}-${f.k_pct}%` : `${Math.max(f.n_pct, f.p_pct, f.k_pct)}%`);
+      return `<option value="${f.id}" ${f.name_uz.startsWith(defPrefix) ? "selected" : ""}>${f.name_uz}${formulaStr} (${pctStr})</option>`;
+    };
+
+    const nOptsHtml = `
+      <optgroup label="Sof azotli o‘g‘itlar">${nMineral.map(f => formatOpt(f, "Karbamid")).join("")}</optgroup>
+      <optgroup label="Murakkab (azot saqlovchi) o‘g‘itlar">${nComplex.map(f => formatOpt(f, "___")).join("")}</optgroup>
+    `;
+
+    const pOptsHtml = `
+      <optgroup label="Murakkab fosfor-azotli o‘g‘itlar">${pComplex.map(f => formatOpt(f, "Ammofos")).join("")}</optgroup>
+      <optgroup label="Sof fosforli o‘g‘itlar">${pMineral.map(f => formatOpt(f, "___")).join("")}</optgroup>
+    `;
+
+    const kOptsHtml = `
+      <optgroup label="Sof kaliyli o‘g‘itlar">${kMineral.map(f => formatOpt(f, "Kaliy sulfat")).join("")}</optgroup>
+      <optgroup label="Murakkab (kaliy saqlovchi) o‘g‘itlar">${kComplex.map(f => formatOpt(f, "___")).join("")}</optgroup>
+    `;
+
+    const microOptsHtml = `<option value="">— Mikro o‘g‘it tanlanmagan —</option>` +
+      microFerts.map(f => formatOpt(f, "___")).join("");
 
     win.innerHTML = `
-      <!-- YUQORI SARLAVHA PANELI (Suv kalkulyatori uslubida) -->
       <div class="fc-modal-topbar">
         <div class="fc-topbar-left">
           <div class="fc-topbar-icon"><i class="fa-solid fa-flask"></i></div>
@@ -564,14 +385,13 @@
         </div>
       </div>
 
-      <!-- ASOSIY HERO FON VA FORMA -->
       <div class="fc-hero-stage">
         <div class="fc-stage-grid">
-          <!-- CHAP TARAF: PARAMETRLAR FORMASI -->
+          <!-- CHAP TARAF: TO'LIQ O'G'IT TURLARI VA PARAMETRLAR -->
           <div>
-            <div class="fc-badge-chip"><i class="fa-solid fa-seedling"></i> Dala va Ekin Parametrlari • ${state.crops.length} ta ekin</div>
+            <div class="fc-badge-chip"><i class="fa-solid fa-seedling"></i> ${state.crops.length} ta ekin • ${state.fertilizers.length} xil o‘g‘it bazasi</div>
             <h3 class="fc-main-heading">Ilmiy AgroKimyoviy O‘g‘it Kalkulyatori</h3>
-            <p class="fc-main-desc">Ekin turini tanlang, maydon va o‘g‘it markalarini ko‘rsating — O‘zbekiston zonal me'yorlariga asoslangan aniq NPK va qop sonini hisoblab oling.</p>
+            <p class="fc-main-desc">Ekin, dala sharoiti va o‘g‘it markalarini tanlang — sof NPK me'yori, fizik qop soni hamda o‘g‘itlash muddatlari va berish usullarini oling.</p>
 
             <div class="fc-form-card">
               <div class="fc-f-grid-2">
@@ -583,7 +403,7 @@
                   <label class="fc-label"><i class="fa-solid fa-ruler-combined"></i> Maydon o‘lchami</label>
                   <div style="display:flex;gap:6px;">
                     <input type="number" id="fc-area" class="fc-input" value="1" min="0.01" step="0.1">
-                    <select id="fc-area-unit" class="fc-select" style="width:100px;">
+                    <select id="fc-area-unit" class="fc-select" style="width:98px;">
                       <option value="ha" selected>Gektar</option>
                       <option value="sotix">Sotix</option>
                     </select>
@@ -606,19 +426,25 @@
                 </div>
               </div>
 
-              <!-- ANIQ AJRATILGAN 3 TA O'G'IT TURI -->
-              <div class="fc-f-grid-3">
+              <div class="fc-f-grid-2">
                 <div class="fc-field">
-                  <label class="fc-label"><i class="fa-solid fa-atom" style="color:#2563eb;"></i> Azotli o‘g‘it</label>
-                  <select id="fc-n-fert" class="fc-select">${buildFertOpts(nFerts, "Karbamid")}</select>
+                  <label class="fc-label"><i class="fa-solid fa-atom" style="color:#2563eb;"></i> Azotli o‘g‘it (N)</label>
+                  <select id="fc-n-fert" class="fc-select">${nOptsHtml}</select>
                 </div>
                 <div class="fc-field">
-                  <label class="fc-label"><i class="fa-solid fa-fire-flame-simple" style="color:#ea580c;"></i> Fosforli o‘g‘it</label>
-                  <select id="fc-p-fert" class="fc-select">${buildFertOpts(pFerts, "Ammofos")}</select>
+                  <label class="fc-label"><i class="fa-solid fa-fire-flame-simple" style="color:#ea580c;"></i> Fosforli o‘g‘it (P₂O₅)</label>
+                  <select id="fc-p-fert" class="fc-select">${pOptsHtml}</select>
+                </div>
+              </div>
+
+              <div class="fc-f-grid-2">
+                <div class="fc-field">
+                  <label class="fc-label"><i class="fa-solid fa-gem" style="color:#7c3aed;"></i> Kaliyli o‘g‘it (K₂O)</label>
+                  <select id="fc-k-fert" class="fc-select">${kOptsHtml}</select>
                 </div>
                 <div class="fc-field">
-                  <label class="fc-label"><i class="fa-solid fa-gem" style="color:#7c3aed;"></i> Kaliyli o‘g‘it</label>
-                  <select id="fc-k-fert" class="fc-select">${buildFertOpts(kFerts, "Kaliy sulfat")}</select>
+                  <label class="fc-label"><i class="fa-solid fa-sparkles" style="color:#0d9488;"></i> Mikro o‘g‘it (B, Mn, Cu, Mo)</label>
+                  <select id="fc-micro-fert" class="fc-select">${microOptsHtml}</select>
                 </div>
               </div>
 
@@ -633,12 +459,12 @@
             </div>
           </div>
 
-          <!-- O'NG TARAF: HISOBLASH BOSILGUNCHA AGRONOM RASMI OCHIQ TURADI, BOSILGANDA NATIJA CHIQADI -->
+          <!-- O'NG TARAF: NATIJALAR, O'G'ITLASH VAQTLARI VA BERISH USULLARI -->
           <div id="fc-right-result-slot" style="display:none;">
             <div class="fc-result-card">
               <div class="fc-tabs">
-                <button type="button" class="fc-tab active" data-tab="smeta">📦 Xarid smetasi</button>
-                <button type="button" class="fc-tab" data-tab="schedule">📅 Qo‘llash muddatlari</button>
+                <button type="button" class="fc-tab active" data-tab="smeta">📦 Smeta va O‘g‘itlash jadvali</button>
+                <button type="button" class="fc-tab" data-tab="schedule">📅 Muddatlar va Usullar</button>
                 <button type="button" class="fc-tab" data-tab="diagnosis">🍃 Barg tashxisi</button>
               </div>
               <div id="fc-tab-content"></div>
@@ -647,7 +473,6 @@
         </div>
       </div>
 
-      <!-- PASTKI ISHONCH PANELI -->
       <div class="fc-bottom-trust">
         <div class="fc-trust-cell"><i class="fa-solid fa-circle-check"></i> Aniq zonal hisob-kitob</div>
         <div class="fc-trust-cell"><i class="fa-solid fa-seedling"></i> Hosildorlikni oshirish</div>
@@ -704,8 +529,28 @@
       });
 
       if (error) throw error;
-      state.lastResult = data;
 
+      // Tanlangan mikro o'g'it bo'lsa uni ham natijaga qo'shamiz
+      const microId = document.getElementById("fc-micro-fert")?.value;
+      if (microId) {
+        const mf = state.fertilizers.find(x => String(x.id) === String(microId));
+        if (mf) {
+          const doseKgHa = mf.micro_pct >= 15 ? 2.5 : (mf.micro_pct >= 1 ? 15 : 50);
+          const totalKg = Math.round(doseKgHa * areaHa * 10) / 10;
+          const pkg = mf.package_weight_kg || 25;
+          data.physical_fertilizers.push({
+            name: `${mf.name_uz} (${mf.chemical_formula || ""})`,
+            kg_per_ha: doseKgHa,
+            total_kg_for_area: totalKg,
+            package_weight_kg: pkg,
+            bags_needed: Math.max(1, Math.ceil(totalKg / pkg)),
+            deducted_n_from_complex_kg_ha: 0,
+            chlorine_warning: false
+          });
+        }
+      }
+
+      state.lastResult = data;
       const slot = document.getElementById("fc-right-result-slot");
       if (slot) slot.style.display = "block";
       renderTabContent();
@@ -723,7 +568,7 @@
 
     if (state.activeTab === "diagnosis") {
       box.innerHTML = `
-        <div style="max-height:360px;overflow-y:auto;">
+        <div style="max-height:380px;overflow-y:auto;">
           <table class="fc-table">
             <thead><tr><th>Element</th><th>Bargdagi belgilar</th><th>Me'yor</th><th>Tavsiya</th></tr></thead>
             <tbody>
@@ -748,28 +593,39 @@
       K2O: Math.round(pureHa.K2O * res.area_ha * 10) / 10
     };
 
+    const scheduleHtml = `
+      <div style="font-size:11px;font-weight:800;color:#1e293b;margin:10px 0 6px 0;text-transform:uppercase;">
+        📅 O‘g‘itlash vaqtlari, berish usullari va chuqurligi (kg/ga)
+      </div>
+      <table class="fc-table">
+        <thead><tr><th>O‘g‘itlash vaqti (Faza)</th><th>Berish usuli va chuqurlik</th><th>N</th><th>P₂O₅</th><th>K₂O</th></tr></thead>
+        <tbody>
+          ${(res.application_schedule || []).map(st => `
+            <tr>
+              <td>
+                <b>${st.stage_name}</b>
+                ${st.notes ? `<br><span style="font-size:11px;color:#64748b;">${st.notes}</span>` : ""}
+              </td>
+              <td>
+                <span class="fc-stage-pill">${st.method}</span>
+                ${st.depth ? `<div style="font-size:11px;color:#475569;margin-top:2px;">Chuqurlik: <b>${st.depth}</b></div>` : ""}
+              </td>
+              <td style="color:#2563eb;font-weight:800;">${st.pure_n_kg_ha} kg</td>
+              <td style="color:#ea580c;font-weight:800;">${st.pure_p_kg_ha} kg</td>
+              <td style="color:#7c3aed;font-weight:800;">${st.pure_k_kg_ha} kg</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    `;
+
     if (state.activeTab === "schedule") {
       box.innerHTML = `
         ${res.special_agrotech ? `<div class="fc-agro-note"><b>💡 Agrotexnik tavsiya:</b> ${res.special_agrotech}</div>` : ""}
-        <div style="max-height:340px;overflow-y:auto;">
-          <table class="fc-table">
-            <thead><tr><th>Bosqich</th><th>Usul</th><th>N (kg/ga)</th><th>P₂O₅</th><th>K₂O</th></tr></thead>
-            <tbody>
-              ${(res.application_schedule || []).map(st => `
-                <tr>
-                  <td><b>${st.stage_name}</b><br><span style="font-size:11px;color:#64748b;">${st.notes || ""}</span></td>
-                  <td>${st.method}</td>
-                  <td style="color:#2563eb;font-weight:800;">${st.pure_n_kg_ha}</td>
-                  <td style="color:#ea580c;font-weight:800;">${st.pure_p_kg_ha}</td>
-                  <td style="color:#7c3aed;font-weight:800;">${st.pure_k_kg_ha}</td>
-                </tr>`).join("")}
-            </tbody>
-          </table>
-        </div>`;
+        <div style="max-height:390px;overflow-y:auto;">${scheduleHtml}</div>`;
       return;
     }
 
-    // XARID SMETASI TAB (Sof oziqa modda kg/ga & jami kg + Fizik o'g'itlar kg & qop)
+    // 1-TAB: XARID SMETASI + O'G'ITLASH VAQTLARI BIRGALIKDA
     let grandTotalUzs = 0;
     const enrichedItems = (res.physical_fertilizers || []).map(f => {
       const matched = matchCatalogProduct(f.name);
@@ -784,49 +640,58 @@
     const chlorineWarning = enrichedItems.find(f => f.chlorine_warning);
 
     box.innerHTML = `
-      <div style="font-size:11.5px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">1. Sof ta'sir etuvchi oziqa moddalar (${res.crop_name} — ${res.area_ha} ga)</div>
-      <div class="fc-npk-cards">
-        <div class="fc-npk-item n">
-          <div class="fc-npk-lbl">Sof Azot (N)</div>
-          <div class="fc-npk-val" style="color:#2563eb;">${pureHa.N} kg/ga</div>
-          <div class="fc-npk-sub">Jami: ${pureTot.N} kg</div>
+      <div style="max-height:430px;overflow-y:auto;padding-right:4px;">
+        <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">
+          1. Sof oziqa moddalar (${res.crop_name} — ${res.area_ha} ga)
         </div>
-        <div class="fc-npk-item p">
-          <div class="fc-npk-lbl">Sof Fosfor (P₂O₅)</div>
-          <div class="fc-npk-val" style="color:#ea580c;">${pureHa.P2O5} kg/ga</div>
-          <div class="fc-npk-sub">Jami: ${pureTot.P2O5} kg</div>
+        <div class="fc-npk-cards">
+          <div class="fc-npk-item n">
+            <div class="fc-npk-lbl">Sof Azot (N)</div>
+            <div class="fc-npk-val" style="color:#2563eb;">${pureHa.N} kg/ga</div>
+            <div class="fc-npk-sub">Jami: ${pureTot.N} kg</div>
+          </div>
+          <div class="fc-npk-item p">
+            <div class="fc-npk-lbl">Sof Fosfor (P₂O₅)</div>
+            <div class="fc-npk-val" style="color:#ea580c;">${pureHa.P2O5} kg/ga</div>
+            <div class="fc-npk-sub">Jami: ${pureTot.P2O5} kg</div>
+          </div>
+          <div class="fc-npk-item k">
+            <div class="fc-npk-lbl">Sof Kaliy (K₂O)</div>
+            <div class="fc-npk-val" style="color:#7c3aed;">${pureHa.K2O} kg/ga</div>
+            <div class="fc-npk-sub">Jami: ${pureTot.K2O} kg</div>
+          </div>
         </div>
-        <div class="fc-npk-item k">
-          <div class="fc-npk-lbl">Sof Kaliy (K₂O)</div>
-          <div class="fc-npk-val" style="color:#7c3aed;">${pureHa.K2O} kg/ga</div>
-          <div class="fc-npk-sub">Jami: ${pureTot.K2O} kg</div>
+
+        ${chlorineWarning ? `<div class="fc-warn-note">⚠️ <b>Diqqat (Xlorofob ekin):</b> ${res.crop_name} uchun xlorli o‘g‘it tavsiya etilmaydi. <b>Kaliy sulfat</b> tanlang!</div>` : ""}
+
+        <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">
+          2. Fizik o‘g‘it massasi (Tovar og‘irligi va qoplar)
         </div>
+        <table class="fc-table">
+          <thead><tr><th>O‘g‘it markasi</th><th>1 ga</th><th>Jami (${res.area_ha} ga)</th><th>Qop</th><th>Summa</th></tr></thead>
+          <tbody>
+            ${enrichedItems.map(f => `
+              <tr>
+                <td>
+                  <b>${f.name}</b>
+                  ${f.deducted_n_from_complex_kg_ha > 0 ? `<br><span style="font-size:10.5px;color:#15803d;">*Murakkab o‘g‘itdan ${f.deducted_n_from_complex_kg_ha} kg/ga N chegirildi</span>` : ""}
+                </td>
+                <td>${f.kg_per_ha} kg</td>
+                <td><b>${f.total_kg_for_area} kg</b></td>
+                <td><span class="fc-bag-tag">${f.bags_needed} qop</span></td>
+                <td style="font-weight:700;">${f.lineTotal > 0 ? f.lineTotal.toLocaleString("uz-UZ") + " so'm" : "<span style='color:#64748b;font-size:11px;'>Kelishilgan</span>"}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+
+        ${grandTotalUzs > 0 ? `<div style="text-align:right;font-weight:800;font-size:14px;margin-bottom:8px;color:#0f172a;">Taxminiy jami: <span style="color:#16a34a;">${grandTotalUzs.toLocaleString("uz-UZ")} so'm</span></div>` : ""}
+
+        ${scheduleHtml}
+
+        ${res.special_agrotech ? `<div class="fc-agro-note"><b>Agronom eslatmasi:</b> ${res.special_agrotech}</div>` : ""}
       </div>
 
-      ${chlorineWarning ? `<div class="fc-warn-note">⚠️ <b>Diqqat (Xlorofob ekin):</b> ${res.crop_name} uchun <b>Kaliy xlorid</b> tavsiya etilmaydi. <b>Kaliy sulfat</b> tanlang!</div>` : ""}
-
-      <div style="font-size:11.5px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">2. Fizik o‘g‘it massasi (Tovar og‘irligi va qoplar)</div>
-      <table class="fc-table">
-        <thead><tr><th>O‘g‘it markasi</th><th>1 ga</th><th>Jami (${res.area_ha} ga)</th><th>Qop</th><th>Summa</th></tr></thead>
-        <tbody>
-          ${enrichedItems.map(f => `
-            <tr>
-              <td>
-                <b>${f.name}</b>
-                ${f.deducted_n_from_complex_kg_ha > 0 ? `<br><span style="font-size:10.5px;color:#15803d;">*Ammofosdan ${f.deducted_n_from_complex_kg_ha} kg/ga N chegirildi</span>` : ""}
-              </td>
-              <td>${f.kg_per_ha} kg</td>
-              <td><b>${f.total_kg_for_area} kg</b></td>
-              <td><span class="fc-bag-tag">${f.bags_needed} qop</span></td>
-              <td style="font-weight:700;">${f.lineTotal > 0 ? f.lineTotal.toLocaleString("uz-UZ") + " so'm" : "<span style='color:#64748b;font-size:11px;'>Kelishilgan</span>"}</td>
-            </tr>`).join("")}
-        </tbody>
-      </table>
-
-      ${grandTotalUzs > 0 ? `<div style="text-align:right;font-weight:800;font-size:14px;margin-bottom:10px;color:#0f172a;">Taxminiy jami: <span style="color:#16a34a;">${grandTotalUzs.toLocaleString("uz-UZ")} so'm</span></div>` : ""}
-      ${res.special_agrotech ? `<div class="fc-agro-note"><b>Agronom eslatmasi:</b> ${res.special_agrotech}</div>` : ""}
-
-      <div class="fc-actions">
+      <div class="fc-actions" style="margin-top:10px;">
         <button type="button" id="fc-add-cart-btn" class="fc-btn-cart"><i class="fa-solid fa-cart-plus"></i> Savatchaga qo‘shish</button>
         <button type="button" id="fc-send-tg-btn" class="fc-btn-tg"><i class="fa-brands fa-telegram"></i> Telegramga smeta</button>
       </div>
@@ -911,7 +776,6 @@
     }
   }
 
-  // Modal oynani ochish va yopish (Suv kalkulyatori kabi qalqib chiqadi)
   window.openCalculatorSection = function () {
     injectModalAndHeroStyles();
     ensureModalContainer();
