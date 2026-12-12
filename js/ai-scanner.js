@@ -14,8 +14,9 @@ let lastScannerContext = {
   problem: '',
   crop: '',
 };
+window.lastScannerContext = lastScannerContext;
 
-let smetaCartRows = []; // { id, name, group, calculatedAmount, waterVolume, priceNum, unit, qty }
+let smetaCartRows = []; // { id, matchedId, name, group, note, calculatedAmount, waterVolume, priceNum, unit, qty }
 
 function syncImagesFromWindowGlobals() {
   if (Array.isArray(window.bgSelectedPhotos) && window.bgSelectedPhotos.length > 0) {
@@ -253,6 +254,7 @@ function fixScannerUploadLayout() {
 document.addEventListener('DOMContentLoaded', () => {
   ensureScannerAgronomyInputs();
   fixScannerUploadLayout();
+  bindMainCartTelegramOrderBridge();
 });
 
 function handleLeafUpload(input) {
@@ -490,40 +492,162 @@ function stripRecommendationCartButtons(containerEl) {
   });
 }
 
+function refreshMainCartDrawer() {
+  const fns = [
+    'renderCart',
+    'renderCartDrawer',
+    'renderCartItems',
+    'updateCartUI',
+    'updateCartDrawer',
+    'syncCartBadges',
+    'updateCartCount',
+  ];
+  fns.forEach((fnName) => {
+    if (typeof window[fnName] === 'function') {
+      try {
+        window[fnName]();
+      } catch (_) {}
+    }
+  });
+}
+
+function fillCartCustomerInputsFromScanner() {
+  const ctx = window.lastScannerContext || lastScannerContext || getScannerPlotInfo();
+  if (!ctx) return;
+
+  if (ctx.clientName) {
+    const nameInputs = document.querySelectorAll(
+      'input[placeholder*="Ism" i], input[name*="name" i], #cartClientName, #orderClientName'
+    );
+    nameInputs.forEach((el) => {
+      if (el && el.id !== 'aiClientName' && !el.value.trim()) {
+        el.value = ctx.clientName;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  }
+
+  if (ctx.clientPhone) {
+    const phoneInputs = document.querySelectorAll(
+      'input[placeholder*="998"], input[type="tel"], #cartClientPhone, #orderClientPhone'
+    );
+    phoneInputs.forEach((el) => {
+      if (el && el.id !== 'aiClientPhone' && !el.value.trim()) {
+        el.value = ctx.clientPhone;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  }
+}
+
 function addSingleRowToMainCart(row, qty) {
   const count = Math.max(1, Number(qty) || 1);
+  const targetId = row.matchedId || row.id;
+  const normName = String(row.name || '').toLowerCase().trim();
+
+  if (!Array.isArray(window.cart)) window.cart = [];
+  const beforeLen = window.cart.length;
+  const existingBefore = window.cart.find(
+    (c) =>
+      (targetId && String(c.id) === String(targetId)) ||
+      String(c.name || '').toLowerCase().trim() === normName
+  );
+  const prevQty = existingBefore ? Number(existingBefore.qty || 0) : 0;
+
+  let calledExisting = false;
   if (row.matchedId && typeof window.addItemToCart === 'function') {
     for (let i = 0; i < count; i++) {
-      window.addItemToCart(row.matchedId, row.group);
+      try {
+        window.addItemToCart(row.matchedId, row.group);
+      } catch (_) {}
     }
+    calledExisting = true;
   } else if (typeof window.addToCart === 'function') {
     for (let i = 0; i < count; i++) {
-      window.addToCart(row.matchedId || row.name);
+      try {
+        window.addToCart(row.matchedId || row.name);
+      } catch (_) {}
     }
-  } else {
-    if (!Array.isArray(window.cart)) window.cart = [];
-    const existing = window.cart.find((c) => String(c.id) === String(row.id) || c.name === row.name);
-    if (existing) {
-      existing.qty = (existing.qty || 1) + count;
+    calledExisting = true;
+  }
+
+  const afterItem = window.cart.find(
+    (c) =>
+      (targetId && String(c.id) === String(targetId)) ||
+      String(c.name || '').toLowerCase().trim() === normName
+  );
+  const didUpdateCart =
+    window.cart.length > beforeLen ||
+    (afterItem && Number(afterItem.qty || 0) > prevQty);
+
+  if (!calledExisting || !didUpdateCart) {
+    if (afterItem) {
+      afterItem.qty = (Number(afterItem.qty) || 0) + count;
+      if (row.calculatedAmount && !afterItem.note) {
+        afterItem.note = `Kerak: ${row.calculatedAmount}`;
+      }
     } else {
       window.cart.push({
-        id: row.id,
+        id: targetId,
         name: row.name,
+        category: row.group || 'Agropreparat',
+        group: row.group || 'Agropreparat',
         price: row.priceNum || 0,
         priceNum: row.priceNum || 0,
         qty: count,
         unit: row.unit || 'dona',
-        note: row.calculatedAmount ? `Tavsiya: ${row.calculatedAmount}` : undefined,
+        note: row.calculatedAmount ? `Kerak: ${row.calculatedAmount}` : undefined,
       });
     }
-    if (typeof window.saveCart === 'function') window.saveCart();
-    if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
   }
+
+  if (typeof window.saveCart === 'function') {
+    try {
+      window.saveCart();
+    } catch (_) {}
+  }
+
+  fillCartCustomerInputsFromScanner();
+  refreshMainCartDrawer();
 }
 
-async function sendSmetaOrderToTelegram(btnEl) {
-  if (!smetaCartRows.length) return;
-  const ctx = lastScannerContext || getScannerPlotInfo();
+function getCurrentCartItemsForOrder() {
+  if (Array.isArray(window.cart) && window.cart.length > 0) {
+    return window.cart.map((c) => ({
+      name: c.name || c.title || 'Mahsulot',
+      group: c.group || c.category || 'Agropreparat',
+      qty: Number(c.qty || 1),
+      priceNum: Number(c.priceNum || c.price || 0),
+      calculatedAmount: c.note || '',
+      waterVolume: '',
+    }));
+  }
+  return smetaCartRows.map((r) => ({ ...r }));
+}
+
+async function sendSmetaOrderToTelegram(btnEl, options = {}) {
+  const fromMainCart = Boolean(options?.fromMainCart);
+  const itemsSource = fromMainCart ? getCurrentCartItemsForOrder() : smetaCartRows;
+  if (!itemsSource || !itemsSource.length) return;
+
+  const ctx = window.lastScannerContext || lastScannerContext || getScannerPlotInfo();
+
+  const domName =
+    Array.from(
+      document.querySelectorAll('input[placeholder*="Ism" i], input[name*="name" i], #cartClientName, #aiClientName')
+    )
+      .map((el) => (el.value || '').trim())
+      .find(Boolean) || '';
+
+  const domPhone =
+    Array.from(
+      document.querySelectorAll('input[placeholder*="998"], input[type="tel"], #cartClientPhone, #aiClientPhone')
+    )
+      .map((el) => (el.value || '').trim())
+      .find(Boolean) || '';
+
+  const finalName = domName || (ctx.clientName || '').trim() || 'Mijoz';
+  const finalPhone = domPhone || (ctx.clientPhone || '').trim() || '-';
 
   const originalHtml = btnEl ? btnEl.innerHTML : '';
   if (btnEl) {
@@ -532,31 +656,34 @@ async function sendSmetaOrderToTelegram(btnEl) {
   }
 
   let totalSum = 0;
-  const itemsLines = smetaCartRows.map((r, idx) => {
-    const lineSum = (r.priceNum || 0) * (r.qty || 1);
+  const itemsLines = itemsSource.map((r, idx) => {
+    const qty = Number(r.qty || 1);
+    const lineSum = (Number(r.priceNum) || 0) * qty;
     totalSum += lineSum;
     const pricePart = lineSum > 0 ? `${lineSum.toLocaleString('uz-UZ')} so‘m` : 'Narxi kelishiladi';
+    const amtText = r.calculatedAmount || r.note || '';
+    const waterText = r.waterVolume ? ` (${r.waterVolume})` : '';
     return (
-      `${idx + 1}. <b>${escapeScannerHtml(r.name)}</b> — <b>${r.qty} ta</b>\n` +
-      `   • Kerakli miqdor: <i>${escapeScannerHtml(r.calculatedAmount)}</i>${r.waterVolume ? ` (${escapeScannerHtml(r.waterVolume)})` : ''}\n` +
+      `${idx + 1}. <b>${escapeScannerHtml(r.name)}</b> — <b>${qty} ta</b>\n` +
+      (amtText ? `   • Kerakli miqdor: <i>${escapeScannerHtml(amtText)}</i>${escapeScannerHtml(waterText)}\n` : '') +
       `   • Summa: ${pricePart}`
     );
   });
 
-  const rawPhone = String(ctx.clientPhone || '').trim();
+  const rawPhone = String(finalPhone || '').trim();
   const digitsOnly = rawPhone.replace(/[^0-9]/g, '');
   const cleanPhoneDisplay = escapeScannerHtml(rawPhone || '-');
   const telHref = digitsOnly ? `tel:+${digitsOnly.replace(/^998/, '998')}` : '';
 
   const orderMessage =
-    `🛒 <b>SKANER SMETASI BO‘YICHA BUYURTMA (ALOHIDA ZAYAFKA)</b>\n` +
-    `👤 <b>Mijoz:</b> ${escapeScannerHtml(ctx.clientName || 'Mijoz')}\n` +
+    `🛒 <b>${fromMainCart ? 'SAVAT BUYURTMASI (ALOHIDA ZAYAFKA)' : 'SKANER SMETASI BO‘YICHA BUYURTMA (ALOHIDA ZAYAFKA)'}</b>\n` +
+    `👤 <b>Mijoz:</b> ${escapeScannerHtml(finalName)}\n` +
     `📞 <b>Telefon:</b> ${telHref ? `<a href="${telHref}">${cleanPhoneDisplay}</a>` : `<code>${cleanPhoneDisplay}</code>`}\n` +
-    `🌿 <b>O‘simlik:</b> ${escapeScannerHtml(ctx.plantName || ctx.crop || 'Aniqlanmagan')}\n` +
-    `🏡 <b>Sharoit:</b> ${escapeScannerHtml(ctx.conditionLabel || 'Issiqxona')}\n` +
-    `📐 <b>Maydon:</b> ${ctx.areaValue} ${escapeScannerHtml(ctx.areaUnit)} (${ctx.areaSqm} m²)\n` +
+    (ctx.plantName || ctx.crop ? `🌿 <b>O‘simlik:</b> ${escapeScannerHtml(ctx.plantName || ctx.crop)}\n` : '') +
+    (ctx.conditionLabel ? `🏡 <b>Sharoit:</b> ${escapeScannerHtml(ctx.conditionLabel)}\n` : '') +
+    (ctx.areaSqm ? `📐 <b>Maydon:</b> ${ctx.areaValue} ${escapeScannerHtml(ctx.areaUnit)} (${ctx.areaSqm} m²)\n` : '') +
     (ctx.problem ? `🔍 <b>Tashxis:</b> ${escapeScannerHtml(ctx.problem)}\n` : '') +
-    `\n📦 <b>Tanlangan vositalar:</b>\n${itemsLines.join('\n')}\n` +
+    `\n📦 <b>Buyurtma vositalari:</b>\n${itemsLines.join('\n')}\n` +
     (totalSum > 0
       ? `\n💰 <b>Jami hisoblangan summa:</b> <b>${totalSum.toLocaleString('uz-UZ')} so‘m</b>`
       : '\n💰 <b>Jami:</b> Menejer bilan kelishiladi');
@@ -568,10 +695,10 @@ async function sendSmetaOrderToTelegram(btnEl) {
       body: JSON.stringify({
         action: 'order_smeta',
         separateMessage: true,
-        clientName: ctx.clientName || 'Mijoz',
-        clientPhone: ctx.clientPhone || '',
+        clientName: finalName,
+        clientPhone: finalPhone,
         telegramOrderMessage: orderMessage,
-        orderItems: smetaCartRows,
+        orderItems: itemsSource,
         plantName: ctx.plantName || ctx.crop,
         conditionLabel: ctx.conditionLabel,
         areaSqm: ctx.areaSqm,
@@ -605,11 +732,35 @@ async function sendSmetaOrderToTelegram(btnEl) {
   }
 }
 
+function bindMainCartTelegramOrderBridge() {
+  if (window.__bogbonCartOrderBridgeBound) return;
+  window.__bogbonCartOrderBridgeBound = true;
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.id === 'aiSendOrderTelegramBtn') return;
+      const txt = (btn.textContent || '').trim().toLowerCase();
+      const inCartArea = btn.closest('#cartModal, #cartDrawer, [id*="cart" i]');
+      if (inCartArea && txt.includes('buyurtmani telegramga yuborish')) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        sendSmetaOrderToTelegram(btn, { fromMainCart: true });
+      }
+    },
+    true
+  );
+}
+
 function enhanceDiagnosisWithQuantities(data, containerEl) {
   if (!containerEl) return;
-  const info = lastScannerContext || getScannerPlotInfo();
+  const info = window.lastScannerContext || lastScannerContext || getScannerPlotInfo();
   if (data?.crop) info.crop = data.crop;
   if (data?.problem) info.problem = data.problem;
+  window.lastScannerContext = info;
+  fillCartCustomerInputsFromScanner();
 
   stripRecommendationCartButtons(containerEl);
 
@@ -798,6 +949,7 @@ async function analyzePlantAI() {
     problem: '',
     crop: plotInfo.plantName,
   };
+  window.lastScannerContext = lastScannerContext;
 
   if (!clientName || clientName.length < 2) {
     if (typeof showToast === 'function') showToast('Iltimos, avval ismingizni kiriting!');
