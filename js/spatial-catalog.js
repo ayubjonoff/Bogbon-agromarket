@@ -47,6 +47,14 @@
             }
 
             @media (max-width: 768px) {
+                /* Ekran o'rtasidagi suzuvchi katalog tugmalarini mobil versiyada yashirish */
+                #heroCatalogDropdownWrap,
+                .hero-catalog-dropdown-wrap,
+                #heroGlassCatalogBtn {
+                    display: none !important;
+                }
+
+                /* Tepa paneldagi (#mainHeader) ixcham katalog tugmasi */
                 #headerMobileCatalogWrap {
                     display: inline-flex !important;
                     align-items: center;
@@ -58,15 +66,15 @@
                     display: inline-flex !important;
                     align-items: center;
                     justify-content: center;
-                    gap: 5px;
-                    height: 30px;
+                    gap: 4px;
+                    height: 28px;
                     padding: 0 9px;
                     border-radius: 9999px;
                     background: linear-gradient(135deg, #FF6400, #FB923C);
                     color: #ffffff;
                     font-size: 10.5px;
                     font-weight: 800;
-                    box-shadow: 0 3px 10px rgba(255, 100, 0, 0.25);
+                    box-shadow: 0 2px 8px rgba(255, 100, 0, 0.25);
                     border: 1px solid rgba(255, 255, 255, 0.45);
                     position: relative !important;
                     transform: none !important;
@@ -80,6 +88,7 @@
                     pointer-events: none !important;
                 }
 
+                /* Katalog ichidagi tepa qismni ixchamlashtirish va kategoriyalarni yig'ish */
                 #spatialCatPills {
                     display: none !important;
                 }
@@ -88,27 +97,59 @@
                     position: relative !important;
                     flex-shrink: 0 !important;
                 }
-
-                #catalogStageView {
-                    padding-top: 10px !important;
-                    padding-bottom: 84px !important;
+                #mobileStageCatToggleBtn {
+                    height: 30px !important;
+                    padding: 0 10px !important;
+                    font-size: 11px !important;
+                    border-radius: 9999px !important;
                 }
 
-                #mobileCatBackdrop.is-open {
+                #catalogStageView {
+                    padding-top: 8px !important;
+                    padding-bottom: 84px !important;
+                }
+                #spatialTopToolbar {
+                    padding: 6px 8px !important;
+                    gap: 6px !important;
+                    border-radius: 16px !important;
+                }
+                #spatialTopToolbar button[onclick*="closeSpatialCatalogToHome"] {
+                    height: 30px !important;
+                    padding: 0 10px !important;
+                    font-size: 11px !important;
+                }
+                #spatialSearchInput {
+                    padding-top: 5px !important;
+                    padding-bottom: 5px !important;
+                    font-size: 11.5px !important;
+                }
+
+                /* Silliq ochiladigan orqa fon va katalog menyusi */
+                #mobileCatBackdrop {
                     display: block !important;
                     position: fixed !important;
                     inset: 0 !important;
                     background: rgba(15, 23, 42, 0.42) !important;
                     backdrop-filter: blur(3px) !important;
                     z-index: 99990 !important;
+                    opacity: 0;
+                    pointer-events: none;
+                    transition: opacity 0.22s ease;
+                }
+                #mobileCatBackdrop.is-open {
+                    opacity: 1;
+                    pointer-events: auto;
                 }
 
                 .mobile-floating-cat-menu {
+                    display: block !important;
                     position: fixed !important;
                     left: 50% !important;
                     top: 50% !important;
                     right: auto !important;
-                    transform: translate(-50%, -50%) !important;
+                    transform: translate(-50%, -44%) scale(0.96) !important;
+                    opacity: 0;
+                    pointer-events: none;
                     width: min(92vw, 350px) !important;
                     max-height: 72vh !important;
                     overflow-y: auto !important;
@@ -118,6 +159,12 @@
                     padding: 10px !important;
                     box-shadow: 0 24px 60px rgba(67, 20, 7, 0.32) !important;
                     z-index: 99999 !important;
+                    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+                }
+                .mobile-floating-cat-menu.is-visible-smooth {
+                    transform: translate(-50%, -50%) scale(1) !important;
+                    opacity: 1 !important;
+                    pointer-events: auto !important;
                 }
 
                 #spatialLeftDetailStage {
@@ -223,6 +270,7 @@
         ['heroCatalogPopover', 'headerMobileCatalogPopover', 'mobileStageCatPopover'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
+                el.classList.remove('is-visible-smooth');
                 el.classList.add('hidden');
                 el.classList.remove('mobile-floating-cat-menu');
             }
@@ -239,7 +287,11 @@
         popover.classList.remove('hidden');
         if (isMobileView()) {
             popover.classList.add('mobile-floating-cat-menu');
-            ensureMobileBackdrop().classList.add('is-open');
+            const backdrop = ensureMobileBackdrop();
+            requestAnimationFrame(() => {
+                backdrop.classList.add('is-open');
+                popover.classList.add('is-visible-smooth');
+            });
         }
     }
 
@@ -878,6 +930,12 @@
     }
 
     function injectHeroGlassCatalogButton() {
+        if (isMobileView()) {
+            const staleWrap = document.getElementById('heroCatalogDropdownWrap');
+            if (staleWrap) staleWrap.remove();
+            return;
+        }
+
         const homeEl = document.getElementById('homeStageView');
         if (!homeEl || homeEl.classList.contains('hidden') || homeEl.style.display === 'none') return;
 
@@ -963,6 +1021,7 @@
         applyMobileOnlyCatalogStyles();
         injectHeaderMobileCatalogIcon();
         syncHeaderVisibilityForMobileCatalog();
+        injectHeroGlassCatalogButton();
     });
 
     let heroWatcherStarted = false;
