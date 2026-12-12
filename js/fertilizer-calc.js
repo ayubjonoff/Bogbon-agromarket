@@ -701,41 +701,63 @@
     document.getElementById("fc-send-tg-btn")?.addEventListener("click", sendSmetaToTelegram);
   }
 
-  function addItemsToMainCart() {
-    if (!state.enrichedItems) return;
+ function addItemsToMainCart() {
+    if (!state.enrichedItems || state.enrichedItems.length === 0) return;
     let addedCount = 0;
+
+    // Saytning haqiqiy savat kaliti: bogbon_cart_v2
+    const CART_KEY = "bogbon_cart_v2";
+    let currentCart = [];
+    try {
+      currentCart = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+      if (!Array.isArray(currentCart)) currentCart = [];
+    } catch (e) {
+      currentCart = [];
+    }
 
     state.enrichedItems.forEach(item => {
       if (item.bags_needed <= 0) return;
       const prod = item.matchedProduct;
+      const pid = prod ? String(prod.id) : ("calc_" + item.name.replace(/\s+/g, "_").toLowerCase());
+      const displayName = prod
+        ? `${prod.name || prod.title} (${item.package_weight_kg} kg qop)`
+        : `${item.name} (${item.package_weight_kg} kg qop)`;
+      const unitPrice = Number(item.unitPrice || (prod ? (prod.priceNum || prod.price || 0) : 0));
 
-      if (typeof window.addToCart === "function" && prod) {
-        for (let i = 0; i < item.bags_needed; i++) window.addToCart(prod.id);
-        addedCount++;
+      const existing = currentCart.find(c => String(c.id) === pid || c.name === displayName);
+      if (existing) {
+        existing.qty = (Number(existing.qty) || 1) + item.bags_needed;
       } else {
-        const key = localStorage.getItem("cart") ? "cart" : "bogbon_cart";
-        const cart = JSON.parse(localStorage.getItem(key) || "[]");
-        const pid = prod ? prod.id : "calc-" + item.name;
-        const existing = cart.find(c => c.id === pid);
-        if (existing) {
-          existing.quantity = (existing.quantity || existing.qty || 1) + item.bags_needed;
-        } else {
-          cart.push({
-            id: pid,
-            name: prod ? (prod.name || prod.title) : `${item.name} (${item.package_weight_kg} kg)`,
-            price: item.unitPrice,
-            quantity: item.bags_needed,
-            image: prod?.image_url || "images/fertilizer-hero.webp"
-          });
-        }
-        localStorage.setItem(key, JSON.stringify(cart));
-        addedCount++;
+        currentCart.push({
+          id: pid,
+          category: "Mineral o‘g‘itlar",
+          name: displayName,
+          priceNum: unitPrice,
+          qty: item.bags_needed
+        });
       }
+      addedCount++;
     });
 
-    if (typeof window.updateCartUI === "function") window.updateCartUI();
-    if (typeof window.renderCart === "function") window.renderCart();
-    alert(`✅ ${addedCount} xil o‘g‘it savatchaga qo‘shildi!`);
+    // 1. localStorage ga saqlash
+    localStorage.setItem(CART_KEY, JSON.stringify(currentCart));
+
+    // 2. catalog.js ichidagi global cart o'zgaruvchisi va UI ni yangilash
+    if (typeof cart !== "undefined" && Array.isArray(cart)) {
+      cart.length = 0;
+      currentCart.forEach(x => cart.push(x));
+    }
+    if (typeof syncCartBadges === "function") syncCartBadges();
+    if (typeof renderCartDrawer === "function") renderCartDrawer();
+
+    // 3. Kalkulyator oynasini yopib, Buyurtmalar Savatini darhol ochib ko'rsatish
+    window.closeCalculatorSection();
+    if (typeof openCartModal === "function") {
+      openCartModal();
+    }
+    if (typeof showToast === "function") {
+      showToast(`${addedCount} xil o‘g‘it Buyurtmalar Savatiga qo‘shildi!`);
+    }
   }
 
   async function sendSmetaToTelegram() {
