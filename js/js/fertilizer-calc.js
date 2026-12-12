@@ -433,6 +433,38 @@
       alert("Telegramga yuborishda xatolik: " + e.message);
     }
   }
+// index.html ichida kalkulyator bo'limini silliq ochish va yopish
+  window.openCalculatorSection = function () {
+    const calcSec = document.getElementById("calculator-section");
+    if (!calcSec) return;
 
+    // Boshqa asosiy bo'limlarni vaqtincha yashirish (single-screen rejim)
+    document.querySelectorAll("main > section, .app-section").forEach(sec => {
+      if (sec.id !== "calculator-section") {
+        sec.dataset.prevDisplay = sec.style.display || "";
+        sec.style.display = "none";
+      }
+    });
+
+    calcSec.style.display = "block";
+    calcSec.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    // Agar hali yuklanmagan bo'lsa, darhol yuklash
+    const root = document.getElementById("fertilizer-calculator-root");
+    if (root && !root.innerHTML.trim()) {
+      initFertilizerCalculator();
+    }
+  };
+
+  window.closeCalculatorSection = function () {
+    const calcSec = document.getElementById("calculator-section");
+    if (calcSec) calcSec.style.display = "none";
+
+    document.querySelectorAll("main > section, .app-section").forEach(sec => {
+      if (sec.id !== "calculator-section") {
+        sec.style.display = sec.dataset.prevDisplay || "";
+      }
+    });
+  };
   document.addEventListener("DOMContentLoaded", initFertilizerCalculator);
 })();
