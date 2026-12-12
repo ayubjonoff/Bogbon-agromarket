@@ -1,4 +1,4 @@
-// Bog'bon Agromarket — 50/50 Split Katalog (Desktop Asl Holatda + Faqat Mobil Uchun Ixcham Filtr va Setka — js/spatial-catalog.js)
+// Bog'bon Agromarket — 50/50 Split Katalog (Desktop Asl Holatda + Faqat Mobil Uchun Yig'ilgan Katalog va Header Ikonka — js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
@@ -26,7 +26,7 @@
         return window.innerWidth <= 768;
     }
 
-    // Barcha yangi uslublar FAQAT telefon ekraniga (max-width: 768px) qo'llanadi
+    // Barcha moslashtirishlar FAQAT telefon ekraniga (max-width: 768px) qo'llanadi
     function applyMobileOnlyCatalogStyles() {
         let styleEl = document.getElementById('mobileOnlyCatalogStyle');
         if (!styleEl) {
@@ -36,41 +36,82 @@
         }
 
         styleEl.textContent = `
+            /* Desktopda tepa paneldagi mobil katalog ikonkasi ko'rinmaydi */
+            #headerMobileCatalogWrap,
+            #mobileStageCatDropdownWrap {
+                display: none;
+            }
+
             @media (max-width: 768px) {
-                #catalogStageView {
-                    padding-top: 10px !important;
+                /* Tepa paneldagi AI Agronom yonidagi katalog ikonkasi */
+                #headerMobileCatalogWrap {
+                    display: inline-flex !important;
+                    align-items: center;
+                    position: relative;
                 }
-                /* Tepa filtr paneli 4 qatorga yoyilib ketmasin: 1 qator kategoriya + qidiruv */
+                #headerMobileCatalogBtn {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 5px;
+                    height: 32px;
+                    padding: 0 10px;
+                    border-radius: 9999px;
+                    background: linear-gradient(135deg, #FF6400, #FB923C);
+                    color: #ffffff;
+                    font-size: 11px;
+                    font-weight: 800;
+                    box-shadow: 0 4px 12px rgba(255, 100, 0, 0.28);
+                    border: 1px solid rgba(255, 255, 255, 0.45);
+                }
+
+                /* Katalog ichidagi yoyilib ketgan pillarni to'liq yig'ish */
+                #spatialCatPills {
+                    display: none !important;
+                }
+                #mobileStageCatDropdownWrap {
+                    display: inline-flex !important;
+                    position: relative;
+                }
+
+                #catalogStageView {
+                    padding-top: 86px !important;
+                }
                 #catalogStageView .spatial-glass:first-child {
-                    flex-direction: column !important;
-                    align-items: stretch !important;
+                    flex-direction: row !important;
+                    flex-wrap: wrap !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
                     gap: 8px !important;
                     padding: 8px 10px !important;
                 }
                 #catalogStageView .spatial-glass:first-child > div:first-child {
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 6px !important;
                     flex-wrap: nowrap !important;
-                    overflow-x: auto !important;
-                    -webkit-overflow-scrolling: touch;
-                    scrollbar-width: none;
-                    padding-bottom: 2px;
-                }
-                #catalogStageView .spatial-glass:first-child > div:first-child::-webkit-scrollbar {
-                    display: none;
-                }
-                #catalogStageView .spatial-glass:first-child > div:first-child > button,
-                #spatialCatPills > button {
-                    flex-shrink: 0 !important;
-                    white-space: nowrap !important;
-                    padding: 5px 10px !important;
-                    font-size: 10.5px !important;
                 }
                 #catalogStageView .spatial-glass:first-child > div:last-child {
                     width: 100% !important;
                 }
-                #spatialSearchInput {
-                    padding-top: 5px !important;
-                    padding-bottom: 5px !important;
-                    font-size: 11px !important;
+
+                /* Ochiladigan katalog menyusi mobil ekran markazida chiqadi */
+                .mobile-floating-cat-menu {
+                    position: fixed !important;
+                    left: 50% !important;
+                    top: 50% !important;
+                    right: auto !important;
+                    transform: translate(-50%, -50%) !important;
+                    width: min(92vw, 350px) !important;
+                    max-height: 70vh !important;
+                    overflow-y: auto !important;
+                    background: rgba(255, 255, 255, 0.98) !important;
+                    backdrop-filter: blur(18px);
+                    border: 1px solid #EADCC5 !important;
+                    border-radius: 22px !important;
+                    padding: 10px !important;
+                    box-shadow: 0 24px 60px rgba(67, 20, 7, 0.26) !important;
+                    z-index: 99999 !important;
                 }
 
                 /* Mahsulotlar 2 ustunli ixcham setkada joylashsin */
@@ -119,10 +160,6 @@
                 #catalogGrid p.line-clamp-3 {
                     display: none !important;
                 }
-                #catalogGrid button {
-                    font-size: 11px !important;
-                    padding: 6px 8px !important;
-                }
                 #spatialLeftDetailStage {
                     min-height: auto !important;
                 }
@@ -132,76 +169,103 @@
                 #spatialLeftDetailStage > div > div:first-child img {
                     max-height: 180px !important;
                 }
-                #heroCatalogPopover.mobile-centered-popover {
-                    position: fixed !important;
-                    left: 50% !important;
-                    top: 50% !important;
-                    right: auto !important;
-                    transform: translate(-50%, -50%) !important;
-                    width: min(92vw, 350px) !important;
-                    max-height: 68vh !important;
-                    overflow-y: auto !important;
-                    z-index: 9999 !important;
-                }
             }
         `;
     }
 
-    function setHeaderHiddenMobileOnly(hidden) {
+    function ensureHeaderAlwaysVisible() {
+        const mainHeader = document.getElementById('mainHeader');
+        if (!mainHeader) return;
+        mainHeader.classList.remove('header-hidden');
+        mainHeader.style.removeProperty('transform');
+        mainHeader.style.removeProperty('opacity');
+        mainHeader.style.removeProperty('pointer-events');
+    }
+
+    function closeAllFloatingMenus() {
+        ['heroCatalogPopover', 'headerMobileCatalogPopover', 'mobileStageCatPopover'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.classList.add('hidden');
+                el.classList.remove('mobile-floating-cat-menu');
+            }
+        });
+        const heroBtn = document.getElementById('heroGlassCatalogBtn');
+        if (heroBtn) heroBtn.classList.remove('is-open');
+    }
+
+    function buildMenuItemsHtml() {
+        const menuItems = [
+            { key: 'fertilizers', icon: 'fa-cubes-stacked', title: 'Mineral o‘g‘itlar',   sub: 'O‘g‘it va biostimulyator' },
+            { key: 'chem',        icon: 'fa-shield-virus',  title: 'Himoya vositalari', sub: 'Gerbitsid va fungitsid' },
+            { key: 'seeds',       icon: 'fa-wheat-awn',     title: 'Elita urug‘lar',     sub: 'Sabzavot va don urug‘lari' },
+            { key: 'irrigation',  icon: 'fa-droplet',       title: 'Sug‘orish',          sub: 'Tizimlar va shlanglar' },
+            { key: 'flowers',     icon: 'fa-spa',           title: 'Bog‘bon gullari',    sub: 'Gullar va ko‘chatlar' },
+            { key: 'agrogoods',   icon: 'fa-tractor',       title: 'Q/X tovarlari',      sub: 'Jihoz va asboblar' }
+        ];
+        return menuItems.map(m => `
+            <button type="button" data-cat-key="${m.key}" class="hero-cat-menu-item w-full text-left flex items-center gap-2.5 p-2 rounded-xl hover:bg-[#FFF3E6] transition">
+                <div class="cat-icon-box w-8 h-8 rounded-lg bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center shrink-0">
+                    <i class="fa-solid ${m.icon}"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="cat-title text-xs font-black text-[#431407] truncate">${m.title}</div>
+                    <div class="cat-sub text-[10px] text-slate-500 truncate">${m.sub}</div>
+                </div>
+            </button>
+        `).join('');
+    }
+
+    // Faqat mobil versiyada tepa paneldagi (#mainHeader) AI Agronom yoniga suzuvchi katalog ikonkasi qo'shadi
+    function injectHeaderMobileCatalogIcon() {
         const mainHeader = document.getElementById('mainHeader');
         if (!mainHeader) return;
 
-        if (!isMobileView()) {
-            mainHeader.classList.remove('header-hidden');
-            mainHeader.style.removeProperty('transform');
-            mainHeader.style.removeProperty('opacity');
-            mainHeader.style.removeProperty('pointer-events');
-            return;
-        }
+        const aiHeaderBtn = Array.from(mainHeader.querySelectorAll('button, a')).find(el => {
+            if (el.closest('#headerMobileCatalogWrap')) return false;
+            return /ai\s*agronom|ии\s*агроном/i.test((el.textContent || '').trim());
+        });
 
-        if (hidden) {
-            mainHeader.classList.add('header-hidden');
-            mainHeader.style.setProperty('transform', 'translateY(-120%)', 'important');
-            mainHeader.style.setProperty('opacity', '0', 'important');
-            mainHeader.style.setProperty('pointer-events', 'none', 'important');
-        } else {
-            mainHeader.classList.remove('header-hidden');
-            mainHeader.style.removeProperty('transform');
-            mainHeader.style.removeProperty('opacity');
-            mainHeader.style.removeProperty('pointer-events');
-        }
-    }
+        if (!aiHeaderBtn || !aiHeaderBtn.parentElement) return;
+        if (aiHeaderBtn.parentElement.querySelector('#headerMobileCatalogWrap')) return;
 
-    function hideHeroCatalogPopover() {
-        const popover = document.getElementById('heroCatalogPopover');
-        const toggleBtn = document.getElementById('heroGlassCatalogBtn');
-        if (popover) {
-            popover.classList.add('hidden');
-            popover.classList.remove('mobile-centered-popover');
-        }
-        if (toggleBtn) toggleBtn.classList.remove('is-open');
-    }
+        const wrap = document.createElement('div');
+        wrap.id = 'headerMobileCatalogWrap';
+        wrap.innerHTML = `
+            <button type="button" id="headerMobileCatalogBtn" title="Katalog">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>Katalog</span>
+            </button>
+            <div id="headerMobileCatalogPopover" class="hidden space-y-1">
+                ${buildMenuItemsHtml()}
+            </div>
+        `;
 
-    function positionPopoverForViewport(popover) {
-        if (!popover) return;
-        if (isMobileView()) {
-            popover.classList.add('mobile-centered-popover');
-        } else {
-            popover.classList.remove('mobile-centered-popover');
-        }
-    }
+        aiHeaderBtn.insertAdjacentElement('afterend', wrap);
 
-    function setPanelVisibility(el, visible) {
-        if (!el) return;
-        if (visible) {
-            el.classList.remove('hidden');
-            el.classList.add('is-visible');
-            el.style.setProperty('display', 'block', 'important');
-        } else {
-            el.classList.add('hidden');
-            el.classList.remove('is-visible');
-            el.style.setProperty('display', 'none', 'important');
-        }
+        const toggleBtn = document.getElementById('headerMobileCatalogBtn');
+        const popover = document.getElementById('headerMobileCatalogPopover');
+
+        toggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const willOpen = popover.classList.contains('hidden');
+            closeAllFloatingMenus();
+            if (willOpen) {
+                popover.classList.remove('hidden');
+                if (isMobileView()) popover.classList.add('mobile-floating-cat-menu');
+            }
+        });
+
+        popover.querySelectorAll('[data-cat-key]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const selectedCat = btn.getAttribute('data-cat-key') || 'fertilizers';
+                closeAllFloatingMenus();
+                openSpatialView(selectedCat, null);
+            });
+        });
     }
 
     function extractNumericPrice(item) {
@@ -330,6 +394,19 @@
         return stage;
     }
 
+    function setPanelVisibility(el, visible) {
+        if (!el) return;
+        if (visible) {
+            el.classList.remove('hidden');
+            el.classList.add('is-visible');
+            el.style.setProperty('display', 'block', 'important');
+        } else {
+            el.classList.add('hidden');
+            el.classList.remove('is-visible');
+            el.style.setProperty('display', 'none', 'important');
+        }
+    }
+
     function buildSpatialShell() {
         const stage = getOrCreateStage();
         if (spatialInitialized && document.getElementById('spatialLeftDetailStage')) return;
@@ -344,6 +421,7 @@
                             <i class="fa-solid fa-arrow-left text-[#FB923C]"></i> Bosh sahifa
                         </button>
                         <div id="spatialCatPills" class="flex items-center gap-1 flex-wrap"></div>
+                        <div id="mobileStageCatDropdownWrap"></div>
                     </div>
 
                     <div class="relative w-full xl:w-64 shrink-0">
@@ -388,8 +466,8 @@
         const home = document.getElementById('homeStageView');
         const stage = getOrCreateStage();
 
-        hideHeroCatalogPopover();
-        setHeaderHiddenMobileOnly(true);
+        closeAllFloatingMenus();
+        ensureHeaderAlwaysVisible();
         setPanelVisibility(home, false);
         setPanelVisibility(stage, true);
 
@@ -405,8 +483,8 @@
         const home = document.getElementById('homeStageView');
         const stage = document.getElementById('catalogStageView');
 
-        hideHeroCatalogPopover();
-        setHeaderHiddenMobileOnly(false);
+        closeAllFloatingMenus();
+        ensureHeaderAlwaysVisible();
         setPanelVisibility(stage, false);
         setPanelVisibility(home, true);
         injectHeroGlassCatalogButton();
@@ -417,6 +495,7 @@
     function renderSpatialCatalog() {
         buildSpatialShell();
         applyMobileOnlyCatalogStyles();
+        injectHeaderMobileCatalogIcon();
 
         const pillsBox = document.getElementById('spatialCatPills');
         if (pillsBox) {
@@ -430,6 +509,47 @@
                     </button>
                 `;
             }).join('');
+        }
+
+        // Telefonda 6 ta yoyilgan tugma o'rniga bitta yig'ilgan "Bo'lim tanlash" tugmasi
+        const mobileDropdownWrap = document.getElementById('mobileStageCatDropdownWrap');
+        if (mobileDropdownWrap) {
+            const curMeta = CAT_META[spatialCurrentCat] || CAT_META.fertilizers;
+            mobileDropdownWrap.innerHTML = `
+                <button type="button" id="mobileStageCatToggleBtn"
+                        class="px-3 py-1.5 rounded-full bg-[#FF6400] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid ${curMeta.icon}"></i>
+                    <span>${curMeta.label}</span>
+                    <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                </button>
+                <div id="mobileStageCatPopover" class="hidden space-y-1">
+                    ${buildMenuItemsHtml()}
+                </div>
+            `;
+
+            const mToggle = document.getElementById('mobileStageCatToggleBtn');
+            const mPopover = document.getElementById('mobileStageCatPopover');
+            if (mToggle && mPopover) {
+                mToggle.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const willOpen = mPopover.classList.contains('hidden');
+                    closeAllFloatingMenus();
+                    if (willOpen) {
+                        mPopover.classList.remove('hidden');
+                        if (isMobileView()) mPopover.classList.add('mobile-floating-cat-menu');
+                    }
+                });
+                mPopover.querySelectorAll('[data-cat-key]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const cat = btn.getAttribute('data-cat-key') || 'fertilizers';
+                        closeAllFloatingMenus();
+                        window.setSpatialCategory(cat);
+                    });
+                });
+            }
         }
 
         const rawItems = getAllItemsByCategory(spatialCurrentCat);
@@ -697,15 +817,15 @@
         const home = document.getElementById('homeStageView');
         const stage = document.getElementById('catalogStageView');
 
+        ensureHeaderAlwaysVisible();
+
         const stageIsActive = stage && !stage.classList.contains('hidden') && stage.style.display !== 'none';
         if (stageIsActive) {
-            hideHeroCatalogPopover();
-            setHeaderHiddenMobileOnly(true);
+            closeAllFloatingMenus();
             setPanelVisibility(stage, true);
             setPanelVisibility(home, false);
             renderSpatialCatalog();
         } else if (home) {
-            setHeaderHiddenMobileOnly(false);
             setPanelVisibility(home, true);
             if (stage) setPanelVisibility(stage, false);
             injectHeroGlassCatalogButton();
@@ -744,15 +864,6 @@
             p = p.parentElement;
         }
 
-        const menuItems = [
-            { key: 'fertilizers', icon: 'fa-cubes-stacked', title: 'Mineral o‘g‘itlar',   sub: 'O‘g‘it va biostimulyator' },
-            { key: 'chem',        icon: 'fa-shield-virus',  title: 'Himoya vositalari', sub: 'Gerbitsid va fungitsid' },
-            { key: 'seeds',       icon: 'fa-wheat-awn',     title: 'Elita urug‘lar',     sub: 'Sabzavot va don urug‘lari' },
-            { key: 'irrigation',  icon: 'fa-droplet',       title: 'Sug‘orish',          sub: 'Tizimlar va shlanglar' },
-            { key: 'flowers',     icon: 'fa-spa',           title: 'Bog‘bon gullari',    sub: 'Gullar va ko‘chatlar' },
-            { key: 'agrogoods',   icon: 'fa-tractor',       title: 'Q/X tovarlari',      sub: 'Jihoz va asboblar' }
-        ];
-
         const wrap = document.createElement('div');
         wrap.id = 'heroCatalogDropdownWrap';
         wrap.className = 'hero-catalog-dropdown-wrap';
@@ -764,15 +875,7 @@
                 <i class="fa-solid fa-chevron-down text-xs opacity-80"></i>
             </button>
             <div id="heroCatalogPopover" class="hero-catalog-popover hidden">
-                ${menuItems.map(m => `
-                    <button type="button" data-cat-key="${m.key}" class="hero-cat-menu-item">
-                        <div class="cat-icon-box"><i class="fa-solid ${m.icon}"></i></div>
-                        <div class="min-w-0">
-                            <div class="cat-title truncate">${m.title}</div>
-                            <div class="cat-sub truncate">${m.sub}</div>
-                        </div>
-                    </button>
-                `).join('')}
+                ${buildMenuItemsHtml()}
             </div>
         `;
 
@@ -785,48 +888,36 @@
             e.preventDefault();
             e.stopPropagation();
             const willOpen = popover.classList.contains('hidden');
+            closeAllFloatingMenus();
             if (willOpen) {
-                positionPopoverForViewport(popover);
+                if (isMobileView()) popover.classList.add('mobile-floating-cat-menu');
+                popover.classList.remove('hidden');
+                toggleBtn.classList.add('is-open');
             }
-            popover.classList.toggle('hidden', !willOpen);
-            toggleBtn.classList.toggle('is-open', willOpen);
         });
 
-        popover.querySelectorAll('.hero-cat-menu-item').forEach(btn => {
+        popover.querySelectorAll('[data-cat-key]').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 const selectedCat = btn.getAttribute('data-cat-key') || 'fertilizers';
-                hideHeroCatalogPopover();
+                closeAllFloatingMenus();
                 openSpatialView(selectedCat, null);
             });
         });
     }
 
     document.addEventListener('click', (e) => {
-        const wrap = document.getElementById('heroCatalogDropdownWrap');
-        const popover = document.getElementById('heroCatalogPopover');
-        const toggleBtn = document.getElementById('heroGlassCatalogBtn');
-        if (wrap && popover && !wrap.contains(e.target)) {
-            popover.classList.add('hidden');
-            popover.classList.remove('mobile-centered-popover');
-            if (toggleBtn) toggleBtn.classList.remove('is-open');
+        if (!e.target.closest('#heroCatalogDropdownWrap') &&
+            !e.target.closest('#headerMobileCatalogWrap') &&
+            !e.target.closest('#mobileStageCatDropdownWrap')) {
+            closeAllFloatingMenus();
         }
     });
 
     window.addEventListener('resize', () => {
         applyMobileOnlyCatalogStyles();
-        const popover = document.getElementById('heroCatalogPopover');
-        if (popover && !popover.classList.contains('hidden')) {
-            positionPopoverForViewport(popover);
-        }
-        const stage = document.getElementById('catalogStageView');
-        const stageIsActive = stage && !stage.classList.contains('hidden') && stage.style.display !== 'none';
-        if (stageIsActive) {
-            setHeaderHiddenMobileOnly(true);
-        } else {
-            setHeaderHiddenMobileOnly(false);
-        }
+        injectHeaderMobileCatalogIcon();
     });
 
     let heroWatcherStarted = false;
@@ -840,12 +931,14 @@
                 window[fnName] = function (...args) {
                     const res = origFn.apply(this, args);
                     injectHeroGlassCatalogButton();
+                    injectHeaderMobileCatalogIcon();
                     return res;
                 };
             }
         });
 
         setInterval(() => {
+            injectHeaderMobileCatalogIcon();
             const home = document.getElementById('homeStageView');
             if (home && !home.classList.contains('hidden') && home.style.display !== 'none' && !document.getElementById('heroCatalogDropdownWrap')) {
                 injectHeroGlassCatalogButton();
@@ -855,6 +948,7 @@
 
     function hookAllCatalogEntryPoints() {
         applyMobileOnlyCatalogStyles();
+        injectHeaderMobileCatalogIcon();
         syncVisibleStageState();
         ensureSupabaseProductsLoaded();
         injectHeroGlassCatalogButton();
@@ -901,6 +995,7 @@
         setTimeout(() => {
             syncVisibleStageState();
             injectHeroGlassCatalogButton();
+            injectHeaderMobileCatalogIcon();
         }, 400);
     });
 })();
