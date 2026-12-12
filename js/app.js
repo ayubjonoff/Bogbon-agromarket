@@ -1357,3 +1357,23 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('load', () => {
     setTimeout(initBogbonMap, 350);
 });
+let lastScrollY = window.scrollY;
+window.addEventListener('scroll', () => {
+    const mainHeader = document.getElementById('mainHeader');
+    const catPanel = document.getElementById('catalogStageView');
+    if (!mainHeader) return;
+
+    const isCatalogOpen = catPanel && catPanel.classList.contains('is-visible');
+    if (isCatalogOpen) {
+        mainHeader.classList.add('header-hidden');
+        return;
+    }
+
+    const currentY = window.scrollY;
+    if (currentY > 120 && currentY > lastScrollY) {
+        mainHeader.classList.add('header-hidden');
+    } else if (currentY < lastScrollY || currentY <= 60) {
+        mainHeader.classList.remove('header-hidden');
+    }
+    lastScrollY = currentY;
+}, { passive: true });
