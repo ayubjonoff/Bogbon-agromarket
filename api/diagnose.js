@@ -374,6 +374,24 @@ export default async function handler(req, res) {
 
   try {
     const body = req.body || {};
+    if (body?.action === 'order_smeta' && body?.telegramOrderMessage) {
+      if (BOT_TOKEN && ADMIN_ID) {
+        await fetchWithTimeout(
+          `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: ADMIN_ID,
+              text: String(body.telegramOrderMessage).slice(0, 4050),
+              parse_mode: 'HTML',
+            }),
+          },
+          3500
+        );
+      }
+      return res.status(200).json({ ok: true, sent: true });
+    }
     const {
       images = [],
       imageBase64,
