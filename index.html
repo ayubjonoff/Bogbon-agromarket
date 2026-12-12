@@ -68,6 +68,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <link rel="stylesheet" href="css/fertilizer-calc.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
     <script>
@@ -126,7 +127,11 @@
                         <span class="hidden sm:inline" data-i18n="nav_calc">Suv kalkulyatori</span>
                         <span class="sm:hidden">Kalkulyator</span>
                     </button>
-
+<button type="button" onclick="openCalculatorSection()" class="spring-btn px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+    <i class="fa-solid fa-flask"></i>
+    <span class="hidden sm:inline" data-i18n="nav_fert_calc">O'g'it kalkulyatori</span>
+    <span class="sm:hidden">O'g'it</span>
+</button>
                     <a href="#biz-haqimizda-section" onclick="scrollToAboutSection(event)" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
                         <i class="fa-solid fa-circle-info"></i> <span data-i18n="nav_about">Biz haqimizda</span>
                     </a>
@@ -241,6 +246,26 @@
                     </button>
                 </div>
             </section>
+            <!-- O'G'IT KALKULYATORI BO'LIMI -->
+<section id="calculator-section" class="app-section max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-10" style="display:none;">
+  <div class="bg-white rounded-3xl border border-[#EADCC5] p-5 sm:p-6 shadow-sm">
+    <div class="flex flex-wrap justify-between items-center gap-3 pb-4 mb-4 border-b border-slate-100">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base">
+          <i class="fa-solid fa-flask"></i>
+        </span>
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#431407] m-0">Ilmiy Agrokimyoviy O'g'it Kalkulyatori</h2>
+          <p class="text-xs text-slate-500 m-0">46 ta ekin uchun NPK me'yori, qop soni va qo'llash muddatlari</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeCalculatorSection()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+        <i class="fa-solid fa-xmark"></i> Yopish
+      </button>
+    </div>
+    <div id="fertilizer-calculator-root"></div>
+  </div>
+</section>
 
             <!-- "BIZ HAQIMIZDA" BO'LIMI -->
             <section id="biz-haqimizda-section" class="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-10 space-y-6">
@@ -930,5 +955,6 @@
     <script src="/js/spatial-catalog.js?v=202612"></script>
     <script src="/js/scanner-multi-camera.js"></script>
      <script src="/js/contact-chat.js"></script>
+    <script src="js/fertilizer-calc.js"></script>
 </body>
 </html>
