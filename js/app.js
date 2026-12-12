@@ -200,21 +200,21 @@ const CALC_METHODS = [
         title: 'Tomchilatib sug‘orish tizimi',
         badge: '45–55% suv tejaladi',
         desc: 'Tomchilatgichli lenta va quvurlar orqali ildiz zonasiga aniq namlik va oziqa yetkazish.',
-        image: 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=80'
+        image: '/images/tomchilatib sugorish home.png'
     },
     {
         id: 'yomgirlatib',
         title: 'Yomg‘irlatib sug‘orish tizimi',
         badge: '35–45% suv tejaladi',
         desc: 'Sprinkler va yomg‘irlatish moslamalari yordamida dalani tabiiy yomg‘ir kabi sug‘orish.',
-        image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+       image: '/images/yomgirlatib sugorish home.jpg'
     },
     {
         id: 'egiluvchan',
         title: 'Egiluvchan quvur orqali sug‘orish',
         badge: 'Tezkor o‘tkazish',
         desc: 'Yengil yig‘iladigan egiluvchan quvurlar (layflat) bilan suvni dala bo‘ylab yo‘naltirish.',
-        image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=80'
+       image: '/images/egiluvchan quvur bilan sugorish home.jpg'
     },
     {
         id: 'plyonka',
@@ -228,14 +228,14 @@ const CALC_METHODS = [
         title: 'Suv tejash va ildiz namligi',
         badge: 'Agro-tejamkorlik',
         desc: 'Ildiz tizimi chuqurligi va tuproq namligiga mos sug‘orish me’yorlarini rejalashtirish.',
-        image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=80'
+        image: '/images/gidrogel home.png'
     },
     {
         id: 'hovuz',
         title: 'Hovuz qurish va hisob-kitob',
         badge: 'Geomembrana • Beton • Hajm',
         desc: 'Suv zaxira hovuzi o‘lchamlari (A, A1, B, B1), hajmi, geomembrana va geotekstil smetasi.',
-        image: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=80'
+        image: '/images/xovuz home.jpg'
     }
 ];
 
@@ -250,7 +250,7 @@ const DRIP_CROPS = [
         headworks: 3500000,
         construction: 8429160,
         otherCosts: 1138000,
-        image: 'https://images.unsplash.com/photo-1599940824399-b87987ceb72a?auto=format&fit=crop&w=900&q=80'
+        image: '/images/paxta. tomchilatib.jpg'
     },
     {
         id: 'ozuqabop_drip',
@@ -262,7 +262,7 @@ const DRIP_CROPS = [
         headworks: 3400000,
         construction: 7780000,
         otherCosts: 1000000,
-        image: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=80'
+        image: '/images/ozuqa bob ekin tomchilatib.png'
     },
     {
         id: 'poliz_drip',
