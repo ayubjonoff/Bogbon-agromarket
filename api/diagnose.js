@@ -59,7 +59,7 @@ function isProductClinicallyCompatible(problemText, causesText, product) {
   const diag = `${problemText || ''} ${causesText || ''}`
     .toLowerCase()
     .replace(/[‘’'`ʻ]/g, "'");
-  const pInfo = `${product.name || ''} ${product.group || ''} ${product.reason || ''} ${product.description || ''}`
+  const pInfo = `${product.name || ''} ${product.group || ''} ${product.reason || ''} ${product.mechanism || ''} ${product.description || ''}`
     .toLowerCase()
     .replace(/[‘’'`ʻ]/g, "'");
 
@@ -97,15 +97,17 @@ function findFallbackBioOrFertilizer(catalogItems) {
   const bioRegex = /biostim|antistress|aminokislota|gumat|isabion|megafol|radifarm|viva|kendal|npk|master|kristalon|plantafol|mikroelement|o'g'it|ugit|mineral|torf|grunt/i;
 
   const matches = catalogItems.filter((item) => {
-    const text = `${item.name || ''} ${item.group || ''} ${item.category || ''} ${item.description || ''}`;
+    const text = `${item.name || ''} ${item.group || ''} ${item.category || ''} ${item.comp || ''} ${item.description || ''}`;
     return bioRegex.test(text);
   });
 
-  return matches.slice(0, 2).map((item) => ({
+  return matches.slice(0, 4).map((item) => ({
     name: item.name,
     group: item.group || item.category || 'O‘g‘it / Biostimulyator',
-    reason: 'O‘simlikni stressdan chiqarish, ildiz tizimini tiklash va ozuqa yetishmovchiligini bartaraf etish uchun',
-    mechanism: 'O‘simlik hujayralarida moddalar almashinuvini faollashtiradi, ildiz o‘sishini tezlashtiradi va immunitetni oshiradi',
+    reason: 'O‘simlikni stressdan chiqarish, ildiz va barg oziqlanishini tiklash hamda o‘sishni barqarorlashtirish uchun',
+    mechanism: item.comp
+      ? `Tarkibidagi faol moddalar (${item.comp}) o‘simlik to‘qimalariga singib, moddalar almashinuvini faollashtiradi va hujayra stressini kamaytiradi`
+      : 'O‘simlik hujayralarida moddalar almashinuvini rag‘batlantiradi, ildiz o‘sishini tezlashtiradi va noqulay sharoitga chidamliligini oshiradi',
     dosage: item.dosage || 'Yo‘riqnoma va agronom tavsiyasi asosida',
   }));
 }
@@ -159,10 +161,10 @@ async function tryGeminiVision(apiKey, promptText, parsedImages, errors) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts }],
-            generationConfig: { temperature: 0.15 },
+            generationConfig: { temperature: 0.2 },
           }),
         },
-        4500
+        5500
       );
 
       const data = await response.json();
@@ -212,11 +214,11 @@ async function tryOpenRouterVision(apiKey, promptText, parsedImages, errors) {
           },
           body: JSON.stringify({
             model,
-            temperature: 0.15,
+            temperature: 0.2,
             messages: [{ role: 'user', content }],
           }),
         },
-        4800
+        5500
       );
 
       const data = await response.json();
@@ -266,12 +268,12 @@ async function tryClaudeVision(apiKey, promptText, parsedImages, errors) {
         },
         body: JSON.stringify({
           model: 'claude-haiku-4-5-20251001',
-          max_tokens: 1100,
-          temperature: 0.15,
+          max_tokens: 1800,
+          temperature: 0.2,
           messages: [{ role: 'user', content }],
         }),
       },
-      4200
+      5000
     );
 
     const data = await response.json();
@@ -320,7 +322,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Iltimos, to‘g‘ri telefon raqamingizni kiriting!' });
     }
 
-    // 1 tadan 4 tagacha rasmlarni yig'ish
     let parsedImages = [];
     if (Array.isArray(images) && images.length > 0) {
       parsedImages = images
@@ -358,10 +359,10 @@ export default async function handler(req, res) {
     let storeProductsList = '';
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       storeProductsList = catalogItems
-        .slice(0, 250)
+        .slice(0, 350)
         .map(
           (p) =>
-            `• "${p.name}" (${p.group || p.category || 'Agropreparat'}${p.dosage ? ` — me'yor: ${p.dosage}` : ''}${p.description ? ` — ${p.description.slice(0, 70)}` : ''})`
+            `• "${p.name}" | Guruh: ${p.group || p.category || 'Agropreparat'}${p.comp ? ` | Tarkibi: ${p.comp}` : ''}${p.dosage ? ` | Me'yor: ${p.dosage}` : ''}${p.description ? ` | Tavsif: ${p.description.slice(0, 80)}` : ''}`
         )
         .join('\n');
     }
@@ -376,11 +377,15 @@ TIL VA SIFAT QOIDALARI:
 - Barcha matnlarni FAQAT sof, tushunarli adabiy o‘zbek tilida yoz (faqat o‘simlik va qo‘zg‘atuvchining ilmiy lotincha nomi qavsda bo‘lsin).
 - Inglizcha ("whitefly", "aphid", "vector") yoki turkcha ("kontrol etish") so‘zlarni ishlatma — o‘zbekcha atamasini yoz ("oqqanot", "o‘simlik biti (shira)", "kasallik tashuvchi hasharotlar").
 - "dosage" maydoniga aniq sarf me'yorini yoz (masalan: "10 litr suvga 10–15 ml (0.2–0.3 l/ga)") yoki "Yo‘riqnoma va agronom tavsiyasi asosida" deb yoz.
-- "mechanism" maydoniga preparatning ta'sir mexanizmini ravon tilda yoz.
+- "mechanism" ("Qanday ta'sir qiladi") maydoniga preparat qanday ishlashini aniq tushuntir: tizimli yoki kontakt ta’sirimi, faol moddasi yoki ozuqa elementlari o‘simlikda qanday jarayonni faollashtiradi, patogen yoki oziqa yetishmasligiga qanday ta’sir ko‘rsatadi.
 - "treatment" maydoniga HECH QACHON "Omborda bunday mahsulot mavjud emas" deb yozma — faqat agrotexnik davolash va parvarish rejasini yoz.
 
+VOSITALARNI KO‘P VA ANIQ TANLASH QOIDASI:
+- Ombordagi ("OMBOR") ro‘yxatdan aniqlangan muammoga eng mos **3 tadan 5 tagacha** preparat yoki o‘g‘itni tanla (agar omborda mos vositalar yetarli bo‘lsa, faqat 1 tasi bilan cheklanma — kompleks yechim uchun asosiy vosita, qo‘shimcha himoya/ozuqa va tiklovchi/biostimulyator vositalarni birga tavsiya et).
+- Har bir tanlangan mahsulotning nomi "OMBOR" ro‘yxatidagi nom bilan aniq mos bo‘lsin.
+
 QAT'IY KLINIK MOSLIK QOIDASI:
-- Agar muammo **noto‘g‘ri parvarish, yorug‘lik yetishmasligi, ortiqcha namlik, tuproq yoki ozuqa yetishmasligi (fiziologik stress)** bo‘lsa:
+- Agar muammo **noto‘g‘ri parvarish, yorug‘lik yetishmasligi, ortiqcha namlik, ortiqcha sug‘orish, tuproq yoki ozuqa yetishmasligi (fiziologik stress)** bo‘lsa:
   1) HECH QACHON insektitsid (masalan, Imidagold), fungitsid yoki gerbitsid tavsiya QILMA!
   2) Ombordagi ro‘yxatdan **o‘g‘it (NPK, mikroelement), biostimulyator, antistress yoki gul tuprog‘i**ni tanla!
 - Agar rasmda **hasharot/zararkunanda** ko‘rinmasa — insektitsid tanlama!
@@ -392,7 +397,7 @@ VAZIFA:
 2. "crop": O‘simlik nomi **O‘zbekcha (Lotincha)** (masalan: "Pomidor (Solanum lycopersicum)").
 3. "visual_symptoms": Barcha yuklangan rasmlarda ko‘ringan klinik belgilarni umumlashtirib 1–2 ta aniq gap bilan yoz.
 4. Quyidagi 199 talik bazada mos muammo bo‘lsa (va is_plant: true bo‘lsa) "matched_kb_id" ga ID raqamini yoz, bo‘lmasa null yoz.
-5. "products": FAQAT yuqoridagi klinik moslik qoidasiga 100% mos keladigan ombor preparatlarini tanla.
+5. "products": Yuqoridagi qoidalarga 100% mos keladigan **3–5 ta** ombor vositasini tanla.
 
 FAQAT sof JSON qaytar:
 {
@@ -401,7 +406,7 @@ FAQAT sof JSON qaytar:
   "confidence": "Yuqori",
   "crop": "Pomidor (Solanum lycopersicum)",
   "visual_symptoms": "Yuqori barglar sarg‘aygan, chetlari yuqoriga buralgan va o‘sish nuqtasi zaiflashgan",
-  "problem": "Sariq barg buralishi virusi",
+  "problem": "Muammo nomi",
   "causes": "Sabablari va belgilari",
   "treatment": "Oldini olish va davolash rejasi",
   "products": [
@@ -409,7 +414,7 @@ FAQAT sof JSON qaytar:
       "name": "Ombordagi aniq mahsulot nomi",
       "group": "Guruhi",
       "reason": "Nima uchun tavsiya etilgani",
-      "mechanism": "Ta'sir mexanizmi",
+      "mechanism": "Qanday ta'sir qilishi (tizimli/kontakt ta'siri, ta'sir mexanizmi)",
       "dosage": "Qo'llash me'yori"
     }
   ]
@@ -503,6 +508,7 @@ ${storeProductsList || 'Bo‘sh'}`;
     if (Array.isArray(catalogItems) && catalogItems.length > 0) {
       const validNames = catalogItems.map((c) => c.name.toLowerCase().trim());
       productsArr = productsArr
+        .slice(0, 5)
         .filter((p) => {
           const pName = (p.name || '').toLowerCase().trim();
           const existsInStore = validNames.some((v) => v.includes(pName) || pName.includes(v));
@@ -514,8 +520,19 @@ ${storeProductsList || 'Bo‘sh'}`;
             !p.dosage ||
             p.dosage.toLowerCase().includes("qo'llash me'yori") ||
             p.dosage.toLowerCase().includes('qo‘llash me’yori');
+          const matchedCatalog = catalogItems.find(
+            (c) =>
+              c.name.toLowerCase().includes((p.name || '').toLowerCase().trim()) ||
+              (p.name || '').toLowerCase().trim().includes(c.name.toLowerCase())
+          );
           return {
             ...p,
+            group: p.group || matchedCatalog?.group || 'Agropreparat',
+            mechanism:
+              p.mechanism ||
+              (matchedCatalog?.comp
+                ? `${matchedCatalog.comp} faol moddasi orqali o‘simlikdagi muammoga ta’sir ko‘rsatadi`
+                : 'O‘simlik to‘qimalariga singib, muammoni bartaraf etishga yordam beradi'),
             dosage: badDosage ? 'Yo‘riqnoma va agronom tavsiyasi asosida' : p.dosage,
           };
         });
