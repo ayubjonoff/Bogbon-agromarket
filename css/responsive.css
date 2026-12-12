@@ -43,8 +43,9 @@ html, body {
     transition: transform 0.42s var(--smooth), opacity 0.35s ease;
 }
 #mainHeader.header-hidden {
-    transform: translateY(-120%);
-    opacity: 0;
+    transform: translateY(-130%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
 
 @keyframes slowKenBurnsZoom {
@@ -90,8 +91,16 @@ footer.bogbon-orange-footer a { color: #ffffff !important; }
         padding-right: 8px !important;
     }
 
+    #mainHeader.header-hidden {
+        transform: translateY(-130%) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+
     #mainHeader > div {
         background: #FBF8F1 !important;
+        background-image: none !important;
+        opacity: 1 !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         border-radius: 16px !important;
@@ -102,6 +111,19 @@ footer.bogbon-orange-footer a { color: #ffffff !important; }
     #mainHeader button,
     #mainHeader a {
         font-size: 11px !important;
+    }
+
+    /* Katalog menyusi o'ngga chiqib ketmasligi uchun */
+    [id*="catalogDropdown"],
+    [id*="catalogMenu"],
+    [class*="catalog-dropdown"],
+    [class*="catalog-menu"] {
+        position: fixed !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        max-width: calc(100vw - 24px) !important;
+        transform: none !important;
     }
 
     #homeStageView > section:first-child {
