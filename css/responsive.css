@@ -80,14 +80,80 @@ footer.bogbon-orange-footer a { color: #ffffff !important; }
 
 /* 1. TELEFON VERSIYA (639px gacha) */
 @media (max-width: 639px) {
-    #mainHeader { top: 6px !important; padding-left: 8px !important; padding-right: 8px !important; }
-    #mainHeader > div { border-radius: 18px !important; padding: 8px 10px !important; }
-    #homeStageView > section:first-child { min-height: 510px !important; height: auto !important; padding-top: 104px !important; padding-bottom: 42px !important; }
-    #heroTextContainer h1, #heroTextContainer .text-4xl, #heroTextContainer .text-5xl { font-size: 1.5rem !important; line-height: 1.25 !important; }
-    #quickCategoryCards { margin-top: 20px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
-    #quickCategoryCards > button { padding: 12px !important; }
+    body {
+        padding-bottom: 92px !important;
+    }
+
+    #mainHeader {
+        top: 6px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+
+    #mainHeader > div {
+        background: #FBF8F1 !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border-radius: 16px !important;
+        padding: 7px 10px !important;
+        box-shadow: 0 8px 24px rgba(67, 20, 7, 0.12) !important;
+    }
+
+    #mainHeader button,
+    #mainHeader a {
+        font-size: 11px !important;
+    }
+
+    #homeStageView > section:first-child {
+        min-height: 490px !important;
+        height: auto !important;
+        padding-top: 96px !important;
+        padding-bottom: 38px !important;
+    }
+
+    #heroTextContainer h1,
+    #heroTextContainer .text-4xl,
+    #heroTextContainer .text-5xl {
+        font-size: 1.45rem !important;
+        line-height: 1.25 !important;
+    }
+
+    #quickCategoryCards {
+        margin-top: 18px !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    #quickCategoryCards > button {
+        padding: 11px !important;
+    }
+
+    #catalogStageView .flex-wrap,
+    #catalogCategories {
+        gap: 6px !important;
+    }
+
+    #catalogCategories > button {
+        padding: 7px 11px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+    }
+
+    #catalogProductGrid > div {
+        overflow: visible !important;
+    }
+
     #aboutVideoContainer { height: 220px !important; }
     #bogbonMap { height: 280px !important; }
+
+    /* Pastki tezkor tugmalar paneli (Qo'ng'iroq / Telegram / AI Agronom) */
+    .fixed.bottom-0,
+    [id*="bottomBar"],
+    [class*="mobile-bottom"] {
+        background: #FBF8F1 !important;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+        z-index: 40 !important;
+    }
 }
 
 /* 2. PLANSHET VERSIYA (640px – 1024px) */
