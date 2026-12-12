@@ -1,4 +1,4 @@
-// Bog'bon Agromarket — 50/50 Split Katalog (Desktop + Mobil Moslashuvchan — js/spatial-catalog.js)
+// Bog'bon Agromarket — 50/50 Split Katalog (Desktop Asl Holatda + Mobil 6-Ikonka & Matn Razmeri — js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
@@ -33,8 +33,11 @@
 
     function syncQuickCategoryCards() {
         const quickGrid = document.getElementById('quickCategoryCards');
-        if (quickGrid) {
-            quickGrid.style.setProperty('display', 'none', 'important');
+        if (!quickGrid) return;
+        if (isMobileView()) {
+            quickGrid.style.setProperty('display', 'grid', 'important');
+        } else {
+            quickGrid.style.removeProperty('display');
         }
     }
 
@@ -47,11 +50,6 @@
         }
 
         styleEl.textContent = `
-            /* Bosh sahifa ostidagi 6 ta kartochkani hamma qurilmada yashirish */
-            #quickCategoryCards {
-                display: none !important;
-            }
-
             /* Kompyuter (Desktop) Hero ichidagi oynali Katalog tugmasi va dropdown menyusi */
             .hero-catalog-dropdown-wrap {
                 position: relative;
@@ -66,7 +64,6 @@
                 padding: 12px 22px;
                 border-radius: 9999px;
                 background: rgba(255, 255, 255, 0.16);
-                hover: background: rgba(255, 255, 255, 0.26);
                 backdrop-filter: blur(14px);
                 -webkit-backdrop-filter: blur(14px);
                 border: 1px solid rgba(255, 255, 255, 0.35);
@@ -115,6 +112,61 @@
                 .hero-catalog-dropdown-wrap,
                 #heroGlassCatalogBtn {
                     display: none !important;
+                }
+
+                /* Home page matnlari va tugmalar razmerini normallashtirish */
+                #homeStageView h1 {
+                    font-size: 22px !important;
+                    line-height: 1.2 !important;
+                }
+                #homeStageView h2 {
+                    font-size: 18px !important;
+                    line-height: 1.25 !important;
+                }
+                #homeStageView p {
+                    font-size: 12.5px !important;
+                    line-height: 1.45 !important;
+                }
+                #homeStageView a.spring-btn,
+                #homeStageView button.spring-btn {
+                    padding: 8px 14px !important;
+                    font-size: 12px !important;
+                }
+
+                /* Home page ostidagi 6 ta kategoriya ikonkasi */
+                #quickCategoryCards {
+                    display: grid !important;
+                    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                    gap: 8px !important;
+                    padding-left: 10px !important;
+                    padding-right: 10px !important;
+                    margin-top: 10px !important;
+                }
+                #quickCategoryCards > a,
+                #quickCategoryCards > button,
+                #quickCategoryCards > div {
+                    padding: 8px 6px !important;
+                    border-radius: 14px !important;
+                    min-height: auto !important;
+                    gap: 4px !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    text-align: center !important;
+                }
+                #quickCategoryCards > a > div:first-child,
+                #quickCategoryCards > button > div:first-child,
+                #quickCategoryCards > div > div:first-child {
+                    width: 30px !important;
+                    height: 30px !important;
+                    border-radius: 10px !important;
+                    font-size: 13px !important;
+                }
+                #quickCategoryCards span,
+                #quickCategoryCards p {
+                    font-size: 10.5px !important;
+                    line-height: 1.2 !important;
                 }
 
                 /* Tepa panelni (#mainHeader) 1 qatorga ixchamlashtirish */
