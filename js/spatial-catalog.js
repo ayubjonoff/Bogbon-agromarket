@@ -31,42 +31,15 @@
         return Boolean(stage && !stage.classList.contains('hidden') && stage.style.display !== 'none');
     }
 
-    // Mobil bosh sahifada sochilib yotgan 6 ta kategoriya kartochkasi gridini topib yashirish
-    function hideScatteredHomeCategoryCards() {
-        const homeEl = document.getElementById('homeStageView');
-        if (!homeEl) return;
-
-        if (!isMobileView()) {
-            homeEl.querySelectorAll('[data-mobile-hidden-cat-grid="1"]').forEach(el => {
-                el.style.removeProperty('display');
-                el.removeAttribute('data-mobile-hidden-cat-grid');
-            });
-            return;
-        }
-
+    // Faqat mobil ekranda bosh sahifadagi 6 ta tezkor kategoriya kartochkasini (#quickCategoryCards) yashirish
+    function syncQuickCategoryCards() {
         const quickGrid = document.getElementById('quickCategoryCards');
-        if (quickGrid) {
+        if (!quickGrid) return;
+        if (isMobileView()) {
             quickGrid.style.setProperty('display', 'none', 'important');
-            quickGrid.setAttribute('data-mobile-hidden-cat-grid', '1');
+        } else {
+            quickGrid.style.removeProperty('display');
         }
-
-        // Bosh sahifa ichidagi kategoriya kartochkalari turgan grid/container bloklarni aniqlash
-        const candidates = Array.from(homeEl.querySelectorAll('div, section, ul'));
-        candidates.forEach(box => {
-            if (box.id === 'homeStageView' || box.closest('#mainHeader')) return;
-            const txt = (box.textContent || '');
-            const hasCatKeywords = /mineral o‘g‘itlar/i.test(txt) &&
-                                   /himoya vositalari/i.test(txt) &&
-                                   /elita urug‘lar/i.test(txt);
-            if (!hasCatKeywords) return;
-
-            // Ichida boshqa katta bo'limlar (masalan "BIZ HAQIMIZDA") yo'q bo'lsa, aynan shu kategoriya gridi
-            const isLeafCategoryBlock = !/biz haqimizda/i.test(txt);
-            if (isLeafCategoryBlock && box.offsetHeight > 40 && box.offsetHeight < 900) {
-                box.style.setProperty('display', 'none', 'important');
-                box.setAttribute('data-mobile-hidden-cat-grid', '1');
-            }
-        });
     }
 
     function applyMobileOnlyCatalogStyles() {
@@ -85,18 +58,20 @@
             }
 
             @media (max-width: 768px) {
+                /* Mobil bosh sahifada 6 ta kategoriya kartochkasini yashirish */
+                #quickCategoryCards,
                 #heroCatalogDropdownWrap,
                 .hero-catalog-dropdown-wrap,
                 #heroGlassCatalogBtn {
                     display: none !important;
                 }
 
+                /* Tepa paneldagi (#mainHeader) ixcham Katalog tugmasi */
                 #headerMobileCatalogWrap {
                     display: inline-flex !important;
                     align-items: center;
                     position: relative !important;
                     flex-shrink: 0 !important;
-                    transform: none !important;
                 }
                 #headerMobileCatalogBtn {
                     display: inline-flex !important;
@@ -112,18 +87,15 @@
                     font-weight: 800;
                     box-shadow: 0 2px 8px rgba(255, 100, 0, 0.25);
                     border: 1px solid rgba(255, 255, 255, 0.45);
-                    position: relative !important;
-                    transform: none !important;
                     flex-shrink: 0 !important;
                 }
 
+                /* Katalog sahifasiga kirganda tepa #mainHeader yashiriladi, o'rniga ixcham #spatialTopToolbar ishlaydi */
                 #mainHeader.mobile-catalog-header-hidden {
                     display: none !important;
-                    transform: translateY(-120%) !important;
-                    opacity: 0 !important;
-                    pointer-events: none !important;
                 }
 
+                /* Katalog ichida sochilib yotgan tugmalarni yig'ish */
                 #spatialCatPills {
                     display: none !important;
                 }
@@ -140,9 +112,8 @@
                 }
 
                 #catalogStageView {
-                    padding-top: 8px !important;
+                    padding-top: 10px !important;
                     padding-bottom: 84px !important;
-                    transition: opacity 0.24s ease;
                 }
                 #spatialTopToolbar {
                     padding: 6px 8px !important;
@@ -165,11 +136,11 @@
                     display: block !important;
                     position: fixed !important;
                     inset: 0 !important;
-                    background: rgba(15, 23, 42, 0.48) !important;
-                    z-index: 999990 !important;
+                    background: rgba(15, 23, 42, 0.45) !important;
+                    z-index: 2147483640 !important;
                     opacity: 0;
                     pointer-events: none;
-                    transition: opacity 0.2s ease;
+                    transition: opacity 0.18s ease;
                 }
                 #mobileCatBackdrop.is-open {
                     opacity: 1 !important;
@@ -183,18 +154,19 @@
                     left: 50% !important;
                     top: 50% !important;
                     right: auto !important;
+                    bottom: auto !important;
                     transform: translate(-50%, -46%) scale(0.96) !important;
                     opacity: 0;
                     pointer-events: none;
-                    width: min(92vw, 350px) !important;
-                    max-height: 74vh !important;
+                    width: min(90vw, 340px) !important;
+                    max-height: 76vh !important;
                     overflow-y: auto !important;
                     background: #ffffff !important;
                     border: 1px solid #EADCC5 !important;
                     border-radius: 22px !important;
                     padding: 10px !important;
                     box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35) !important;
-                    z-index: 1000000 !important;
+                    z-index: 2147483647 !important;
                     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
                 }
                 .mobile-floating-cat-menu.is-visible-smooth {
@@ -205,7 +177,7 @@
 
                 #spatialLeftDetailStage {
                     min-height: auto !important;
-                    transition: opacity 0.22s ease, transform 0.22s ease;
+                    transition: opacity 0.24s ease, transform 0.24s ease;
                 }
                 #spatialLeftDetailStage > div > div:first-child {
                     height: 185px !important;
@@ -224,7 +196,7 @@
                     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
                     gap: 10px !important;
                     align-items: stretch !important;
-                    transition: opacity 0.22s ease;
+                    transition: opacity 0.24s ease, transform 0.24s ease;
                 }
                 #catalogGrid > div,
                 #catalogGrid > article,
@@ -324,6 +296,9 @@
         closeAllFloatingMenus();
         popover.classList.remove('hidden');
         if (isMobileView()) {
+            if (popover.parentElement !== document.body) {
+                document.body.appendChild(popover);
+            }
             popover.classList.add('mobile-floating-cat-menu');
             const backdrop = ensureMobileBackdrop();
             requestAnimationFrame(() => {
@@ -342,16 +317,28 @@
             callback();
             return;
         }
-        if (leftEl) leftEl.style.opacity = '0.35';
-        if (rightEl) rightEl.style.opacity = '0.35';
+        if (leftEl) {
+            leftEl.style.opacity = '0.25';
+            leftEl.style.transform = 'translateY(6px)';
+        }
+        if (rightEl) {
+            rightEl.style.opacity = '0.25';
+            rightEl.style.transform = 'translateY(6px)';
+        }
 
         setTimeout(() => {
             callback();
             requestAnimationFrame(() => {
-                if (leftEl) leftEl.style.opacity = '1';
-                if (rightEl) rightEl.style.opacity = '1';
+                if (leftEl) {
+                    leftEl.style.opacity = '1';
+                    leftEl.style.transform = 'translateY(0)';
+                }
+                if (rightEl) {
+                    rightEl.style.opacity = '1';
+                    rightEl.style.transform = 'translateY(0)';
+                }
             });
-        }, 110);
+        }, 120);
     }
 
     function buildMenuItemsHtml() {
@@ -374,6 +361,19 @@
                 </div>
             </button>
         `).join('');
+    }
+
+    function bindPopoverCategoryClicks(popover) {
+        if (!popover) return;
+        popover.querySelectorAll('[data-cat-key]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const selectedCat = btn.getAttribute('data-cat-key') || 'fertilizers';
+                closeAllFloatingMenus();
+                openSpatialView(selectedCat, null);
+            });
+        });
     }
 
     function injectHeaderMobileCatalogIcon() {
@@ -404,25 +404,17 @@
 
         const toggleBtn = document.getElementById('headerMobileCatalogBtn');
         const popover = document.getElementById('headerMobileCatalogPopover');
+        bindPopoverCategoryClicks(popover);
 
         toggleBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (popover.classList.contains('hidden')) {
-                openFloatingMenu(popover);
+            const pop = document.getElementById('headerMobileCatalogPopover');
+            if (pop && pop.classList.contains('hidden')) {
+                openFloatingMenu(pop);
             } else {
                 closeAllFloatingMenus();
             }
-        });
-
-        popover.querySelectorAll('[data-cat-key]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const selectedCat = btn.getAttribute('data-cat-key') || 'fertilizers';
-                closeAllFloatingMenus();
-                openSpatialView(selectedCat, null);
-            });
         });
     }
 
@@ -647,7 +639,7 @@
         setPanelVisibility(stage, false);
         setPanelVisibility(home, true);
         syncHeaderVisibilityForMobileCatalog();
-        hideScatteredHomeCategoryCards();
+        syncQuickCategoryCards();
         injectHeroGlassCatalogButton();
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -658,7 +650,7 @@
         applyMobileOnlyCatalogStyles();
         injectHeaderMobileCatalogIcon();
         syncHeaderVisibilityForMobileCatalog();
-        hideScatteredHomeCategoryCards();
+        syncQuickCategoryCards();
 
         const pillsBox = document.getElementById('spatialCatPills');
         if (pillsBox) {
@@ -677,6 +669,15 @@
         const mobileDropdownWrap = document.getElementById('mobileStageCatDropdownWrap');
         if (mobileDropdownWrap) {
             const curMeta = CAT_META[spatialCurrentCat] || CAT_META.fertilizers;
+            let stagePopover = document.getElementById('mobileStageCatPopover');
+            if (!stagePopover) {
+                stagePopover = document.createElement('div');
+                stagePopover.id = 'mobileStageCatPopover';
+                stagePopover.className = 'hidden space-y-1';
+                stagePopover.innerHTML = buildMenuItemsHtml();
+                bindPopoverCategoryClicks(stagePopover);
+            }
+
             mobileDropdownWrap.innerHTML = `
                 <button type="button" id="mobileStageCatToggleBtn"
                         class="px-3 py-1.5 rounded-full bg-[#FF6400] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
@@ -684,31 +685,20 @@
                     <span>${curMeta.label}</span>
                     <i class="fa-solid fa-chevron-down text-[10px]"></i>
                 </button>
-                <div id="mobileStageCatPopover" class="hidden space-y-1">
-                    ${buildMenuItemsHtml()}
-                </div>
             `;
+            mobileDropdownWrap.appendChild(stagePopover);
 
             const mToggle = document.getElementById('mobileStageCatToggleBtn');
-            const mPopover = document.getElementById('mobileStageCatPopover');
-            if (mToggle && mPopover) {
+            if (mToggle) {
                 mToggle.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (mPopover.classList.contains('hidden')) {
-                        openFloatingMenu(mPopover);
+                    const pop = document.getElementById('mobileStageCatPopover');
+                    if (pop && pop.classList.contains('hidden')) {
+                        openFloatingMenu(pop);
                     } else {
                         closeAllFloatingMenus();
                     }
-                });
-                mPopover.querySelectorAll('[data-cat-key]').forEach(btn => {
-                    btn.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const cat = btn.getAttribute('data-cat-key') || 'fertilizers';
-                        closeAllFloatingMenus();
-                        window.setSpatialCategory(cat);
-                    });
                 });
             }
         }
@@ -988,7 +978,7 @@
             setPanelVisibility(home, true);
             if (stage) setPanelVisibility(stage, false);
             syncHeaderVisibilityForMobileCatalog();
-            hideScatteredHomeCategoryCards();
+            syncQuickCategoryCards();
             injectHeroGlassCatalogButton();
         }
     }
@@ -1002,11 +992,6 @@
 
         const homeEl = document.getElementById('homeStageView');
         if (!homeEl || homeEl.classList.contains('hidden') || homeEl.style.display === 'none') return;
-
-        const quickGrid = document.getElementById('quickCategoryCards');
-        if (quickGrid && quickGrid.style.display !== 'none') {
-            quickGrid.style.setProperty('display', 'none', 'important');
-        }
 
         const heroBtns = Array.from(homeEl.querySelectorAll('button, a')).filter(el => {
             if (el.closest('#mainHeader') || el.closest('#heroCatalogDropdownWrap')) return false;
@@ -1076,7 +1061,8 @@
     document.addEventListener('click', (e) => {
         if (!e.target.closest('#heroCatalogDropdownWrap') &&
             !e.target.closest('#headerMobileCatalogWrap') &&
-            !e.target.closest('#mobileStageCatDropdownWrap')) {
+            !e.target.closest('#mobileStageCatDropdownWrap') &&
+            !e.target.closest('.mobile-floating-cat-menu')) {
             closeAllFloatingMenus();
         }
     });
@@ -1085,7 +1071,7 @@
         applyMobileOnlyCatalogStyles();
         injectHeaderMobileCatalogIcon();
         syncHeaderVisibilityForMobileCatalog();
-        hideScatteredHomeCategoryCards();
+        syncQuickCategoryCards();
         injectHeroGlassCatalogButton();
     });
 
@@ -1102,7 +1088,7 @@
                     injectHeroGlassCatalogButton();
                     injectHeaderMobileCatalogIcon();
                     syncHeaderVisibilityForMobileCatalog();
-                    hideScatteredHomeCategoryCards();
+                    syncQuickCategoryCards();
                     return res;
                 };
             }
@@ -1111,7 +1097,7 @@
         setInterval(() => {
             injectHeaderMobileCatalogIcon();
             syncHeaderVisibilityForMobileCatalog();
-            hideScatteredHomeCategoryCards();
+            syncQuickCategoryCards();
             const home = document.getElementById('homeStageView');
             if (home && !home.classList.contains('hidden') && home.style.display !== 'none' && !document.getElementById('heroCatalogDropdownWrap')) {
                 injectHeroGlassCatalogButton();
@@ -1169,7 +1155,7 @@
             syncVisibleStageState();
             injectHeroGlassCatalogButton();
             injectHeaderMobileCatalogIcon();
-            hideScatteredHomeCategoryCards();
+            syncQuickCategoryCards();
         }, 400);
     });
 })();
