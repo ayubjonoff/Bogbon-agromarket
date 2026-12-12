@@ -1,4 +1,4 @@
-// Bog'bon Agromarket — 50/50 Split Katalog (Desktop Asl Holatda + Faqat Mobil Uchun Yig'ilgan Katalog va Header Ikonka — js/spatial-catalog.js)
+// Bog'bon Agromarket — 50/50 Split Katalog (Desktop Asl Holatda + Faqat Mobil Uchun Sozlamalar — js/spatial-catalog.js)
 (function () {
     let spatialCurrentCat = 'fertilizers';
     let spatialSearchQuery = '';
@@ -26,6 +26,11 @@
         return window.innerWidth <= 768;
     }
 
+    function isCatalogStageVisible() {
+        const stage = document.getElementById('catalogStageView');
+        return Boolean(stage && !stage.classList.contains('hidden') && stage.style.display !== 'none');
+    }
+
     // Barcha moslashtirishlar FAQAT telefon ekraniga (max-width: 768px) qo'llanadi
     function applyMobileOnlyCatalogStyles() {
         let styleEl = document.getElementById('mobileOnlyCatalogStyle');
@@ -36,46 +41,59 @@
         }
 
         styleEl.textContent = `
-            /* Desktopda tepa paneldagi mobil katalog ikonkasi ko'rinmaydi */
             #headerMobileCatalogWrap,
             #mobileStageCatDropdownWrap {
                 display: none;
             }
 
             @media (max-width: 768px) {
-                /* Tepa paneldagi AI Agronom yonidagi katalog ikonkasi */
+                /* Tepa paneldagi AI Agronom yonidagi katalog ikonkasi — qimirlamaydi */
                 #headerMobileCatalogWrap {
                     display: inline-flex !important;
                     align-items: center;
-                    position: relative;
+                    position: relative !important;
+                    flex-shrink: 0 !important;
+                    transform: none !important;
                 }
                 #headerMobileCatalogBtn {
-                    display: inline-flex;
+                    display: inline-flex !important;
                     align-items: center;
                     justify-content: center;
                     gap: 5px;
-                    height: 32px;
-                    padding: 0 10px;
+                    height: 30px;
+                    padding: 0 9px;
                     border-radius: 9999px;
                     background: linear-gradient(135deg, #FF6400, #FB923C);
                     color: #ffffff;
-                    font-size: 11px;
+                    font-size: 10.5px;
                     font-weight: 800;
-                    box-shadow: 0 4px 12px rgba(255, 100, 0, 0.28);
+                    box-shadow: 0 3px 10px rgba(255, 100, 0, 0.25);
                     border: 1px solid rgba(255, 255, 255, 0.45);
+                    position: relative !important;
+                    transform: none !important;
+                    flex-shrink: 0 !important;
                 }
 
-                /* Katalog ichidagi yoyilib ketgan pillarni to'liq yig'ish */
+                /* Katalog ichida tepa panel yashirinib tursin */
+                #mainHeader.mobile-catalog-header-hidden {
+                    display: none !important;
+                    transform: translateY(-120%) !important;
+                    opacity: 0 !important;
+                    pointer-events: none !important;
+                }
+
+                /* Katalog ichidagi yoyilib ketgan kategoriya tugmalarini to'liq yig'ish */
                 #spatialCatPills {
                     display: none !important;
                 }
                 #mobileStageCatDropdownWrap {
                     display: inline-flex !important;
-                    position: relative;
+                    position: relative !important;
+                    flex-shrink: 0 !important;
                 }
 
                 #catalogStageView {
-                    padding-top: 86px !important;
+                    padding-top: 10px !important;
                 }
                 #catalogStageView .spatial-glass:first-child {
                     flex-direction: row !important;
@@ -173,13 +191,29 @@
         `;
     }
 
-    function ensureHeaderAlwaysVisible() {
+    function syncHeaderVisibilityForMobileCatalog() {
         const mainHeader = document.getElementById('mainHeader');
         if (!mainHeader) return;
-        mainHeader.classList.remove('header-hidden');
-        mainHeader.style.removeProperty('transform');
-        mainHeader.style.removeProperty('opacity');
-        mainHeader.style.removeProperty('pointer-events');
+
+        if (!isMobileView()) {
+            mainHeader.classList.remove('mobile-catalog-header-hidden', 'header-hidden');
+            mainHeader.style.removeProperty('display');
+            mainHeader.style.removeProperty('transform');
+            mainHeader.style.removeProperty('opacity');
+            mainHeader.style.removeProperty('pointer-events');
+            return;
+        }
+
+        if (isCatalogStageVisible()) {
+            mainHeader.classList.add('mobile-catalog-header-hidden');
+            mainHeader.style.setProperty('display', 'none', 'important');
+        } else {
+            mainHeader.classList.remove('mobile-catalog-header-hidden', 'header-hidden');
+            mainHeader.style.removeProperty('display');
+            mainHeader.style.removeProperty('transform');
+            mainHeader.style.removeProperty('opacity');
+            mainHeader.style.removeProperty('pointer-events');
+        }
     }
 
     function closeAllFloatingMenus() {
@@ -216,7 +250,7 @@
         `).join('');
     }
 
-    // Faqat mobil versiyada tepa paneldagi (#mainHeader) AI Agronom yoniga suzuvchi katalog ikonkasi qo'shadi
+    // Faqat mobil versiyada tepa paneldagi (#mainHeader) AI Agronom qismiga qimirlamaydigan katalog ikonkasi qo'shadi
     function injectHeaderMobileCatalogIcon() {
         const mainHeader = document.getElementById('mainHeader');
         if (!mainHeader) return;
@@ -467,9 +501,9 @@
         const stage = getOrCreateStage();
 
         closeAllFloatingMenus();
-        ensureHeaderAlwaysVisible();
         setPanelVisibility(home, false);
         setPanelVisibility(stage, true);
+        syncHeaderVisibilityForMobileCatalog();
 
         if (catKey && CAT_META[catKey]) spatialCurrentCat = catKey;
         if (productId !== undefined && productId !== null) spatialSelectedId = productId;
@@ -484,9 +518,9 @@
         const stage = document.getElementById('catalogStageView');
 
         closeAllFloatingMenus();
-        ensureHeaderAlwaysVisible();
         setPanelVisibility(stage, false);
         setPanelVisibility(home, true);
+        syncHeaderVisibilityForMobileCatalog();
         injectHeroGlassCatalogButton();
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -496,6 +530,7 @@
         buildSpatialShell();
         applyMobileOnlyCatalogStyles();
         injectHeaderMobileCatalogIcon();
+        syncHeaderVisibilityForMobileCatalog();
 
         const pillsBox = document.getElementById('spatialCatPills');
         if (pillsBox) {
@@ -511,7 +546,6 @@
             }).join('');
         }
 
-        // Telefonda 6 ta yoyilgan tugma o'rniga bitta yig'ilgan "Bo'lim tanlash" tugmasi
         const mobileDropdownWrap = document.getElementById('mobileStageCatDropdownWrap');
         if (mobileDropdownWrap) {
             const curMeta = CAT_META[spatialCurrentCat] || CAT_META.fertilizers;
@@ -817,17 +851,16 @@
         const home = document.getElementById('homeStageView');
         const stage = document.getElementById('catalogStageView');
 
-        ensureHeaderAlwaysVisible();
-
-        const stageIsActive = stage && !stage.classList.contains('hidden') && stage.style.display !== 'none';
-        if (stageIsActive) {
+        if (isCatalogStageVisible()) {
             closeAllFloatingMenus();
             setPanelVisibility(stage, true);
             setPanelVisibility(home, false);
+            syncHeaderVisibilityForMobileCatalog();
             renderSpatialCatalog();
         } else if (home) {
             setPanelVisibility(home, true);
             if (stage) setPanelVisibility(stage, false);
+            syncHeaderVisibilityForMobileCatalog();
             injectHeroGlassCatalogButton();
         }
     }
@@ -918,6 +951,7 @@
     window.addEventListener('resize', () => {
         applyMobileOnlyCatalogStyles();
         injectHeaderMobileCatalogIcon();
+        syncHeaderVisibilityForMobileCatalog();
     });
 
     let heroWatcherStarted = false;
@@ -932,6 +966,7 @@
                     const res = origFn.apply(this, args);
                     injectHeroGlassCatalogButton();
                     injectHeaderMobileCatalogIcon();
+                    syncHeaderVisibilityForMobileCatalog();
                     return res;
                 };
             }
@@ -939,6 +974,7 @@
 
         setInterval(() => {
             injectHeaderMobileCatalogIcon();
+            syncHeaderVisibilityForMobileCatalog();
             const home = document.getElementById('homeStageView');
             if (home && !home.classList.contains('hidden') && home.style.display !== 'none' && !document.getElementById('heroCatalogDropdownWrap')) {
                 injectHeroGlassCatalogButton();
