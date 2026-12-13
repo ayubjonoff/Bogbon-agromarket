@@ -1,6 +1,7 @@
 /**
  * BOG'BON AGROMARKET - ILMIY AGROKIMYOVIY O'G'IT KALKULYATORI (js/fertilizer-calc.js)
- * Kitobdagi 58 xil o'g'it bazasi (N, P, K, Kompleks, Mikro) + Sof va Fizik o'g'it nisbatlari + O'g'itlash jadvali
+ * Kitobdagi 58 xil o'g'it bazasi (N, P, K, Kompleks, Mikro) + Sof va Fizik o'g'it nisbatlari
+ * + 5 darajali tuproq ta'minlanganlik koeffitsiyentlari (N, P, K alohida) + O'g'itlash jadvali
  */
 (function () {
   function injectModalAndHeroStyles() {
@@ -126,6 +127,24 @@
       .fc-label { font-size: 11.5px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 5px; }
       .fc-label i { color: #16a34a; width: 14px; text-align: center; }
 
+      .fc-supply-box {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 10px 10px 4px 10px;
+        margin-bottom: 10px;
+      }
+      .fc-supply-title {
+        font-size: 11px;
+        font-weight: 800;
+        color: #475569;
+        margin-bottom: 7px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        text-transform: uppercase;
+      }
+
       .fc-input, .fc-select {
         width: 100%; padding: 8.5px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px;
         font-size: 12.5px; font-weight: 600; color: #0f172a; background: #ffffff;
@@ -235,6 +254,31 @@
     sitrus: "Sitrus mevalar"
   };
 
+  // 5 darajali tuproq ta'minlanganlik koeffitsiyentlari (VMQ 510 tamoyili asosida)
+  const SOIL_SUPPLY_LEVELS = {
+    n: [
+      { value: "1.20", label: "Juda kam (+20%)" },
+      { value: "1.10", label: "Kam (+10%)" },
+      { value: "1.00", label: "O‘rtacha (bazaviy)", default: true },
+      { value: "0.85", label: "Yuqori (-15%)" },
+      { value: "0.70", label: "Juda yuqori (-30%)" }
+    ],
+    p: [
+      { value: "1.30", label: "Juda kam (+30%)" },
+      { value: "1.15", label: "Kam (+15%)" },
+      { value: "1.00", label: "O‘rtacha (bazaviy)", default: true },
+      { value: "0.75", label: "Yuqori (-25%)" },
+      { value: "0.40", label: "Juda yuqori (-60%)" }
+    ],
+    k: [
+      { value: "1.30", label: "Juda kam (+30%)" },
+      { value: "1.15", label: "Kam (+15%)" },
+      { value: "1.00", label: "O‘rtacha (bazaviy)", default: true },
+      { value: "0.70", label: "Yuqori (-30%)" },
+      { value: "0.40", label: "Juda yuqori (-60%)" }
+    ]
+  };
+
   let state = {
     crops: [],
     factors: [],
@@ -243,10 +287,15 @@
     catalogProducts: [],
     lastResult: null,
     selectedFerts: { n: null, p: null, k: null, micro: null },
+    supplyCoefs: { n: 1, p: 1, k: 1, nLabel: "O‘rtacha (bazaviy)", pLabel: "O‘rtacha (bazaviy)", kLabel: "O‘rtacha (bazaviy)" },
     selectedCropName: "",
     activeTab: "smeta",
     isLoaded: false
   };
+
+  function round1(val) {
+    return Math.round(Number(val || 0) * 10) / 10;
+  }
 
   function getSupabase() {
     if (window.supabaseClient) return window.supabaseClient;
@@ -308,6 +357,84 @@
     return Math.round(((pureKg * 100) / pct) * 10) / 10;
   }
 
+  // Tuproq ta'minlanganlik koeffitsiyentlari va to'g'rilangan o'g'it foizlari asosida natijani qayta hisoblash
+  function applySupplyAndPurityAdjustments(data, areaHa, nCoef, pCoef, kCoef) {
+    if (!data || !data.pure_nutrients_kg_ha) return data;
+
+    const adjN = round1(Number(data.pure_nutrients_kg_ha.N || 0) * nCoef);
+    const adjP = round1(Number(data.pure_nutrients_kg_ha.P2O5 || 0) * pCoef);
+    const adjK = round1(Number(data.pure_nutrients_kg_ha.K2O || 0) * kCoef);
+
+    data.pure_nutrients_kg_ha = { N: adjN, P2O5: adjP, K2O: adjK };
+    data.pure_nutrients_total_kg = {
+      N: round1(adjN * areaHa),
+      P2O5: round1(adjP * areaHa),
+      K2O: round1(adjK * areaHa)
+    };
+
+    if (Array.isArray(data.application_schedule)) {
+      data.application_schedule = data.application_schedule.map(st => ({
+        ...st,
+        pure_n_kg_ha: round1(Number(st.pure_n_kg_ha || 0) * nCoef),
+        pure_p_kg_ha: round1(Number(st.pure_p_kg_ha || 0) * pCoef),
+        pure_k_kg_ha: round1(Number(st.pure_k_kg_ha || 0) * kCoef)
+      }));
+    }
+
+    const nMeta = resolveFertilizerMeta(state.selectedFerts.n);
+    const pMeta = resolveFertilizerMeta(state.selectedFerts.p);
+    const kMeta = resolveFertilizerMeta(state.selectedFerts.k);
+
+    const pKgHa = pMeta.pPct > 0 ? calcPhysicalFromPure(adjP, pMeta.pPct) : 0;
+    const bonusNFromP = pMeta.nPct > 0 ? round1((pKgHa * pMeta.nPct) / 100) : 0;
+    const bonusKFromP = pMeta.kPct > 0 ? round1((pKgHa * pMeta.kPct) / 100) : 0;
+
+    const remK = Math.max(0, round1(adjK - bonusKFromP));
+    const kKgHa = kMeta.kPct > 0 ? calcPhysicalFromPure(remK, kMeta.kPct) : 0;
+    const bonusNFromK = kMeta.nPct > 0 ? round1((kKgHa * kMeta.nPct) / 100) : 0;
+
+    const totalDeductedN = round1(bonusNFromP + bonusNFromK);
+    const remN = Math.max(0, round1(adjN - totalDeductedN));
+    const nKgHa = nMeta.nPct > 0 ? calcPhysicalFromPure(remN, nMeta.nPct) : 0;
+
+    if (Array.isArray(data.physical_fertilizers)) {
+      const pId = state.selectedFerts.p ? String(state.selectedFerts.p.id) : null;
+      const nId = state.selectedFerts.n ? String(state.selectedFerts.n.id) : null;
+      const kId = state.selectedFerts.k ? String(state.selectedFerts.k.id) : null;
+
+      data.physical_fertilizers = data.physical_fertilizers.map(item => {
+        if (item.is_micro) return item;
+        const fid = String(item.fert_id || "");
+        const pkg = Number(item.package_weight_kg || 50);
+
+        let newKgHa = item.kg_per_ha;
+        let deductedN = Number(item.deducted_n_from_complex_kg_ha || 0);
+
+        if (pId && fid === pId) {
+          newKgHa = pKgHa;
+        } else if (nId && fid === nId) {
+          newKgHa = nKgHa;
+          deductedN = totalDeductedN;
+        } else if (kId && fid === kId) {
+          newKgHa = kKgHa;
+        }
+
+        const totalKg = round1(newKgHa * areaHa);
+        const bags = totalKg > 0 ? Math.max(1, Math.ceil(totalKg / pkg)) : 0;
+
+        return {
+          ...item,
+          kg_per_ha: newKgHa,
+          total_kg_for_area: totalKg,
+          bags_needed: bags,
+          deducted_n_from_complex_kg_ha: deductedN
+        };
+      });
+    }
+
+    return data;
+  }
+
   function ensureModalContainer() {
     let modal = document.getElementById("fc-modal-backdrop");
     if (!modal) {
@@ -350,7 +477,13 @@
 
       state.crops = cropsRes.data || [];
       state.factors = factorsRes.data || [];
-      state.fertilizers = fertsRes.data || [];
+      // Ammiakli selitra GOST standarti 34.4% N (bazada 36.4% bo'lsa tuzatib olamiz)
+      state.fertilizers = (fertsRes.data || []).map(f => {
+        if ((f.name_uz || "").toLowerCase().includes("ammiakli selitra") && Number(f.n_pct) === 36.4) {
+          return { ...f, n_pct: 34.4 };
+        }
+        return f;
+      });
       state.deficiencies = defRes.data || [];
       state.catalogProducts = prodRes.data || [];
       state.isLoaded = true;
@@ -377,6 +510,11 @@
     const factorOpts = (type, defCode) =>
       state.factors.filter(f => f.factor_type === type)
         .map(f => `<option value="${f.code}" ${f.code === defCode ? "selected" : ""}>${f.name_uz}</option>`).join("");
+
+    const supplyOpts = (elKey) =>
+      SOIL_SUPPLY_LEVELS[elKey]
+        .map(o => `<option value="${o.value}" ${o.default ? "selected" : ""}>${o.label}</option>`)
+        .join("");
 
     const nMineral = state.fertilizers.filter(f => f.category === "mineral_n");
     const nComplex = state.fertilizers.filter(f => f.category === "complex" && f.n_pct >= 13);
@@ -473,6 +611,28 @@
                 </div>
               </div>
 
+              <!-- 5 DARAJALI TUPROQ TA'MINLANGANLIK DARAJASI (N, P, K ALOHIDA) -->
+              <div class="fc-supply-box">
+                <div class="fc-supply-title">
+                  <i class="fa-solid fa-vial-circle-check" style="color:#16a34a;"></i>
+                  Tuproq tahlili: oziqa moddalar bilan ta’minlanganlik (ixtiyoriy)
+                </div>
+                <div class="fc-f-grid-3" style="margin-bottom:4px;">
+                  <div class="fc-field">
+                    <label class="fc-label" style="color:#2563eb;">Azot (N) holati</label>
+                    <select id="fc-n-supply" class="fc-select">${supplyOpts("n")}</select>
+                  </div>
+                  <div class="fc-field">
+                    <label class="fc-label" style="color:#ea580c;">Fosfor (P₂O₅) holati</label>
+                    <select id="fc-p-supply" class="fc-select">${supplyOpts("p")}</select>
+                  </div>
+                  <div class="fc-field">
+                    <label class="fc-label" style="color:#7c3aed;">Kaliy (K₂O) holati</label>
+                    <select id="fc-k-supply" class="fc-select">${supplyOpts("k")}</select>
+                  </div>
+                </div>
+              </div>
+
               <div class="fc-f-grid-2">
                 <div class="fc-field">
                   <label class="fc-label"><i class="fa-solid fa-atom" style="color:#2563eb;"></i> Azotli o‘g‘it (N)</label>
@@ -533,6 +693,9 @@
     document.getElementById("fc-submit-btn")?.addEventListener("click", runCalculation);
     document.getElementById("fc-reset-btn")?.addEventListener("click", () => {
       document.getElementById("fc-area").value = "1";
+      document.getElementById("fc-n-supply").value = "1.00";
+      document.getElementById("fc-p-supply").value = "1.00";
+      document.getElementById("fc-k-supply").value = "1.00";
       state.lastResult = null;
       const slot = document.getElementById("fc-right-result-slot");
       if (slot) slot.style.display = "none";
@@ -565,6 +728,22 @@
     const kFertId = document.getElementById("fc-k-fert").value;
     const microId = document.getElementById("fc-micro-fert")?.value;
 
+    const nSupplySel = document.getElementById("fc-n-supply");
+    const pSupplySel = document.getElementById("fc-p-supply");
+    const kSupplySel = document.getElementById("fc-k-supply");
+    const nCoef = parseFloat(nSupplySel?.value || "1.00");
+    const pCoef = parseFloat(pSupplySel?.value || "1.00");
+    const kCoef = parseFloat(kSupplySel?.value || "1.00");
+
+    state.supplyCoefs = {
+      n: nCoef,
+      p: pCoef,
+      k: kCoef,
+      nLabel: nSupplySel?.options[nSupplySel.selectedIndex]?.text || "O‘rtacha (bazaviy)",
+      pLabel: pSupplySel?.options[pSupplySel.selectedIndex]?.text || "O‘rtacha (bazaviy)",
+      kLabel: kSupplySel?.options[kSupplySel.selectedIndex]?.text || "O‘rtacha (bazaviy)"
+    };
+
     state.selectedCropName = cropSelect.options[cropSelect.selectedIndex]?.text || "";
     state.selectedFerts = {
       n: state.fertilizers.find(x => String(x.id) === String(nFertId)) || null,
@@ -589,6 +768,9 @@
       });
 
       if (error) throw error;
+
+      // Tuproq ta'minlanganligi (N, P, K) va tuzatilgan foizlar bo'yicha qayta hisoblash
+      applySupplyAndPurityAdjustments(data, areaHa, nCoef, pCoef, kCoef);
 
       // Mikro o'g'it tanlangan bo'lsa ro'yxatga qo'shamiz
       if (state.selectedFerts.micro) {
@@ -653,12 +835,10 @@
       K2O: Math.round(pureHa.K2O * res.area_ha * 10) / 10
     };
 
-    // Tanlangan o'g'itlarning foiz meta-ma'lumotlari
     const nMeta = resolveFertilizerMeta(state.selectedFerts.n);
     const pMeta = resolveFertilizerMeta(state.selectedFerts.p);
     const kMeta = resolveFertilizerMeta(state.selectedFerts.k);
 
-    // O'g'itlash fazalari jadvali: har bir faza uchun SOF va FIZIK miqdorlarni hisoblash
     const scheduleHtml = `
       <div style="font-size:11px;font-weight:800;color:#1e293b;margin:12px 0 6px 0;text-transform:uppercase;">
         📅 O‘g‘itlash vaqtlari, berish usullari va chuqurligi (Sof modda / Fizik o‘g‘it)
@@ -679,7 +859,6 @@
             const pureP = Number(st.pure_p_kg_ha || 0);
             const pureK = Number(st.pure_k_kg_ha || 0);
 
-            // Shu fazada P o'g'iti (masalan Ammofos) berilsa, undagi qo'shimcha N ni ham hisobga olamiz
             const physP = calcPhysicalFromPure(pureP, pMeta.pPct);
             const bonusNFromP = pMeta.nPct > 0 ? Math.round(((physP * pMeta.nPct) / 100) * 10) / 10 : 0;
             const netPureNForNFert = Math.max(0, Math.round((pureN - bonusNFromP) * 10) / 10);
@@ -728,7 +907,6 @@
       return;
     }
 
-    // 1-TAB: SOF + FIZIK O'G'ITLAR SMETASI VA O'G'ITLASH JADVALI
     let grandTotalUzs = 0;
     const enrichedItems = (res.physical_fertilizers || []).map((f, idx) => {
       const matched = matchCatalogProduct(f.name);
@@ -736,7 +914,6 @@
       const lineTotal = unitPrice * f.bags_needed;
       grandTotalUzs += lineTotal;
 
-      // Har bir qator uchun tanlangan o'g'itning foizi va beradigan sof moddasini aniqlaymiz
       let matchedFertObj = f.is_micro ? state.selectedFerts.micro : null;
       if (!matchedFertObj) {
         const candidates = [state.selectedFerts.p, state.selectedFerts.n, state.selectedFerts.k].filter(Boolean);
@@ -744,7 +921,6 @@
       }
       const meta = resolveFertilizerMeta(matchedFertObj, f.name);
 
-      // Fizik massadan hosil bo'ladigan aniq sof modda miqdorini hisoblash
       const pureDeliveredParts = [];
       if (meta.nPct > 0) pureDeliveredParts.push(`${Math.round((f.kg_per_ha * meta.nPct) / 10) / 10} kg N`);
       if (meta.pPct > 0) pureDeliveredParts.push(`${Math.round((f.kg_per_ha * meta.pPct) / 10) / 10} kg P₂O₅`);
@@ -767,12 +943,19 @@
     state.grandTotalUzs = grandTotalUzs;
 
     const chlorineWarning = enrichedItems.find(f => f.chlorine_warning);
+    const hasCustomSupply = state.supplyCoefs.n !== 1 || state.supplyCoefs.p !== 1 || state.supplyCoefs.k !== 1;
 
     box.innerHTML = `
       <div style="max-height:445px;overflow-y:auto;padding-right:4px;">
         <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">
-          1. Sof oziqa moddalar talabi (${displayCropName} — ${res.area_ha} ga)
+1. Sof oziqa moddalar talabi (${displayCropName} — ${res.area_ha} ga)
         </div>
+        ${hasCustomSupply ? `
+          <div class="fc-agro-note" style="font-size:11px;padding:6px 10px;">
+            <b>Tuproq ta’minlanganligi bo‘yicha tuzatish:</b>
+            N: ${state.supplyCoefs.nLabel} • P₂O₅: ${state.supplyCoefs.pLabel} • K₂O: ${state.supplyCoefs.kLabel}
+          </div>
+        ` : ""}
         <div class="fc-npk-cards">
           <div class="fc-npk-item n">
             <div class="fc-npk-lbl">Sof Azot (N)</div>
@@ -794,7 +977,7 @@
         ${chlorineWarning ? `<div class="fc-warn-note">⚠️ <b>Diqqat (Xlorofob ekin):</b> ${displayCropName} uchun xlorli o‘g‘it tavsiya etilmaydi. <b>Kaliy sulfat</b> tanlang!</div>` : ""}
 
         <div style="font-size:11px;font-weight:800;color:#475569;margin-bottom:6px;text-transform:uppercase;">
-          2. Sof va Fizik o‘g‘it massasi (Tovar og‘irligi va qoplar)
+2. Sof va Fizik o‘g‘it massasi (Tovar og‘irligi va qoplar)
         </div>
         <table class="fc-table">
           <thead>
