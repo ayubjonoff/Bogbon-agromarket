@@ -1712,16 +1712,122 @@ window.closeAgroAssistantHub = function () {
     document.body.style.overflow = '';
 };
 
+window.returnToAgroHub = function () {
+    // 1. O'g'it kalkulyatorini yopish
+    if (typeof window.closeCalculatorSection === 'function') window.closeCalculatorSection();
+    const fcModal = document.getElementById('fc-modal-backdrop');
+    if (fcModal) {
+        fcModal.classList.remove('open');
+        fcModal.style.display = 'none';
+    }
+
+    // 2. Suv kalkulyatorini yopish
+    if (typeof window.closeCalcModal === 'function') window.closeCalcModal();
+    if (typeof window.closeIrrigationHubModal === 'function') window.closeIrrigationHubModal();
+
+    // 3. AI Agronom skanerini yopish
+    if (typeof window.closeScannerModal === 'function') window.closeScannerModal();
+    if (typeof window.closeAgronomModal === 'function') window.closeAgronomModal();
+
+    // 4. AI Agronom Markazi oynasini qayta ochish
+    if (typeof window.openAgroAssistantHub === 'function') {
+        window.openAgroAssistantHub();
+    }
+};
+
+window.injectHubBackButton = function (modalSelector, headerSelector) {
+    setTimeout(() => {
+        const modal = document.querySelector(modalSelector);
+        if (!modal) return;
+        const header = headerSelector ? modal.querySelector(headerSelector) : modal.firstElementChild;
+        if (!header || modal.querySelector('.bah-back-to-hub-btn')) return;
+
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'bah-back-to-hub-btn';
+        backBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> <span>Markazga qaytish</span>';
+        backBtn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;border:1px solid #BBF7D0;background:#ECFDF5;color:#15803D;font-size:12.5px;font-weight:800;cursor:pointer;margin-right:8px;transition:all 0.15s;white-space:nowrap;';
+        backBtn.onmouseover = () => { backBtn.style.background = '#DCFCE7'; };
+        backBtn.onmouseout = () => { backBtn.style.background = '#ECFDF5'; };
+        backBtn.onclick = function (e) {
+            e.stopPropagation();
+            window.returnToAgroHub();
+        };
+
+        const rightActions = header.querySelector('.fc-topbar-actions')
+            || header.lastElementChild;
+        if (rightActions && rightActions.parentElement === header) {
+            rightActions.insertBefore(backBtn, rightActions.firstChild);
+        } else {
+            header.insertBefore(backBtn, header.firstChild);
+        }
+    }, 80);
+};
+
+window.returnToAgroHub = function () {
+    // 1. O'g'it kalkulyatorini yopish
+    if (typeof window.closeCalculatorSection === 'function') window.closeCalculatorSection();
+    const fcModal = document.getElementById('fc-modal-backdrop');
+    if (fcModal) {
+        fcModal.classList.remove('open');
+        fcModal.style.display = 'none';
+    }
+
+    // 2. Suv kalkulyatorini yopish
+    if (typeof window.closeCalcModal === 'function') window.closeCalcModal();
+    if (typeof window.closeIrrigationHubModal === 'function') window.closeIrrigationHubModal();
+
+    // 3. AI Agronom skanerini yopish
+    if (typeof window.closeScannerModal === 'function') window.closeScannerModal();
+    if (typeof window.closeAgronomModal === 'function') window.closeAgronomModal();
+
+    // 4. AI Agronom Markazi oynasini qayta ochish
+    if (typeof window.openAgroAssistantHub === 'function') {
+        window.openAgroAssistantHub();
+    }
+};
+
+window.injectHubBackButton = function (modalSelector, headerSelector) {
+    setTimeout(() => {
+        const modal = document.querySelector(modalSelector);
+        if (!modal) return;
+        const header = headerSelector ? modal.querySelector(headerSelector) : modal.firstElementChild;
+        if (!header || modal.querySelector('.bah-back-to-hub-btn')) return;
+
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'bah-back-to-hub-btn';
+        backBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> <span>Markazga qaytish</span>';
+        backBtn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;border:1px solid #BBF7D0;background:#ECFDF5;color:#15803D;font-size:12.5px;font-weight:800;cursor:pointer;margin-right:8px;transition:all 0.15s;white-space:nowrap;';
+        backBtn.onmouseover = () => { backBtn.style.background = '#DCFCE7'; };
+        backBtn.onmouseout = () => { backBtn.style.background = '#ECFDF5'; };
+        backBtn.onclick = function (e) {
+            e.stopPropagation();
+            window.returnToAgroHub();
+        };
+
+        const rightActions = header.querySelector('.fc-topbar-actions')
+            || header.lastElementChild;
+        if (rightActions && rightActions.parentElement === header) {
+            rightActions.insertBefore(backBtn, rightActions.firstChild);
+        } else {
+            header.insertBefore(backBtn, header.firstChild);
+        }
+    }, 80);
+};
+
 window.launchHubTool = function (toolType) {
     window.closeAgroAssistantHub();
 
     if (toolType === 'scanner') {
-        if (typeof window.openAgronomModal === 'function') return window.openAgronomModal();
-        if (typeof window.openScannerModal === 'function') return window.openScannerModal();
+        if (typeof window.openAgronomModal === 'function') window.openAgronomModal();
+        else if (typeof window.openScannerModal === 'function') window.openScannerModal();
+        window.injectHubBackButton('#scannerModal, #agronomModal, [id*="scanner" i], [id*="agronom" i]', 'div');
     } 
     else if (toolType === 'water') {
-        if (typeof window.openCalcModal === 'function') return window.openCalcModal();
-        if (typeof window.openIrrigationHubModal === 'function') return window.openIrrigationHubModal();
+        if (typeof window.openCalcModal === 'function') window.openCalcModal();
+        else if (typeof window.openIrrigationHubModal === 'function') window.openIrrigationHubModal();
+        window.injectHubBackButton('#calcModal, #irrigationHubModal, [id*="calcModal" i], [id*="irrigation" i]', 'div');
     } 
     else if (toolType === 'fertilizer') {
         if (typeof window.openCalculatorSection === 'function') {
@@ -1732,5 +1838,6 @@ window.launchHubTool = function (toolType) {
             fcModal.classList.add('open');
             document.body.style.overflow = 'hidden';
         }
+        window.injectHubBackButton('#fc-modal-backdrop', '.fc-modal-topbar');
     }
 };
