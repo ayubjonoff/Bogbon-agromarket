@@ -1413,3 +1413,97 @@ window.addEventListener('scroll', () => {
     }
     lastScrollY = currentY;
 }, { passive: true });
+// =========================================================================
+// AGRO YORDAMCHI MARKAZI (AI Agronom + Suv Kalkulyatori + O'g'it Kalkulyatori)
+// =========================================================================
+window.openAgroAssistantHub = function () {
+    let modal = document.getElementById('agroAssistantHubModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'agroAssistantHubModal';
+        modal.className = 'fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.onclick = function (e) {
+            if (e.target === modal) window.closeAgroAssistantHub();
+        };
+
+        modal.innerHTML = `
+            <div class="bg-[#FBF8F1] rounded-3xl max-w-2xl w-full shadow-2xl border-2 border-[#EADCC5] overflow-hidden animate-modal">
+                <div class="px-6 py-4 bg-white border-b border-[#EADCC5] flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-[#FF6400] text-white flex items-center justify-center shadow-sm">
+                            <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF6400] block">Bog‘bon Agromarket</span>
+                            <h3 class="text-lg font-black text-[#431407]">Agro Yordamchi Markazi</h3>
+                        </div>
+                    </div>
+                    <button type="button" onclick="window.closeAgroAssistantHub()"
+                            class="spring-btn w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <!-- 1. AI Agronom -->
+                    <button type="button" onclick="window.closeAgroAssistantHub(); if(typeof openScannerModal==='function') openScannerModal();"
+                            class="spring-btn group text-left bg-white hover:bg-[#FFF3E6] border-2 border-[#EADCC5] hover:border-[#FF6400] rounded-2xl p-4 transition shadow-sm hover:shadow-md flex flex-col justify-between gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-[#FFF3E6] group-hover:bg-[#FF6400] text-[#FF6400] group-hover:text-white flex items-center justify-center text-xl transition">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-black text-[#431407]">AI Agronom</h4>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                                O‘simlik kasalliklarini rasm orqali aniqlash va jonli agronom chati.
+                            </p>
+                        </div>
+                        <span class="text-xs font-extrabold text-[#FF6400] inline-flex items-center gap-1">
+                            Ochish <i class="fa-solid fa-arrow-right"></i>
+                        </span>
+                    </button>
+
+                    <!-- 2. Suv kalkulyatori -->
+                    <button type="button" onclick="window.closeAgroAssistantHub(); if(typeof openCalcModal==='function') openCalcModal();"
+                            class="spring-btn group text-left bg-white hover:bg-sky-50 border-2 border-[#EADCC5] hover:border-sky-600 rounded-2xl p-4 transition shadow-sm hover:shadow-md flex flex-col justify-between gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-sky-100 group-hover:bg-sky-600 text-sky-600 group-hover:text-white flex items-center justify-center text-xl transition">
+                            <i class="fa-solid fa-droplet"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-black text-[#431407]">Suv kalkulyatori</h4>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                                Tomchilatib, yomg‘irlatib sug‘orish va hovuz smetasini hisoblash.
+                            </p>
+                        </div>
+                        <span class="text-xs font-extrabold text-sky-600 inline-flex items-center gap-1">
+                            Hisoblash <i class="fa-solid fa-arrow-right"></i>
+                        </span>
+                    </button>
+
+                    <!-- 3. O'g'it kalkulyatori -->
+                    <button type="button" onclick="window.closeAgroAssistantHub(); if(typeof openCalculatorSection==='function') openCalculatorSection();"
+                            class="spring-btn group text-left bg-white hover:bg-emerald-50 border-2 border-[#EADCC5] hover:border-emerald-600 rounded-2xl p-4 transition shadow-sm hover:shadow-md flex flex-col justify-between gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white flex items-center justify-center text-xl transition">
+                            <i class="fa-solid fa-flask"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-black text-[#431407]">O‘g‘it kalkulyatori</h4>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                                46 ta ekin uchun sof NPK me’yori va fizik qop sonini aniqlash.
+                            </p>
+                        </div>
+                        <span class="text-xs font-extrabold text-emerald-600 inline-flex items-center gap-1">
+                            Hisoblash <i class="fa-solid fa-arrow-right"></i>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+    modal.classList.remove('hidden');
+};
+
+window.closeAgroAssistantHub = function () {
+    const modal = document.getElementById('agroAssistantHubModal');
+    if (modal) modal.classList.add('hidden');
+};
