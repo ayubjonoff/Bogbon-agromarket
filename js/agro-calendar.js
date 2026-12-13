@@ -1,45 +1,36 @@
 // =========================================================================
-// BOG'BON AGROMARKET — 3-RASM DIZAYNI (1-GA-1) + AVTO-GPS + AGRO-KALENDAR
-// (js/agro-calendar.js)
+// BOG'BON AGROMARKET — 100% IZOLYATSIYALANGAN 3-RASM DIZAYNI (1-GA-1)
+// (js/agro-calendar.js) — Barcha tugmalar, rangli ikonkalar, GPS va Modallar
 // =========================================================================
 (function () {
     const STORE_KEYS = {
-        LOCATION: 'bogbon_auto_location_v7',
-        WEATHER_CACHE: 'bogbon_weather_cache_v7',
-        FIELDS: 'bogbon_farmer_fields_v7',
-        CUSTOM_EVENTS: 'bogbon_custom_events_v7',
-        DONE_TASKS: 'bogbon_done_tasks_v7',
-        NOTES: 'bogbon_farmer_notes_v7',
-        NOTIFY: 'bogbon_notify_prefs_v7'
+        LOCATION: 'bogbon_auto_location_v8',
+        WEATHER_CACHE: 'bogbon_weather_cache_v8',
+        FIELDS: 'bogbon_farmer_fields_v8',
+        CUSTOM_EVENTS: 'bogbon_custom_events_v8',
+        DONE_TASKS: 'bogbon_done_tasks_v8',
+        NOTES: 'bogbon_farmer_notes_v8',
+        NOTIFY: 'bogbon_notify_prefs_v8'
     };
 
     const CACHE_TTL_MS = 30 * 60 * 1000;
-
     const MONTHS_UZ = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"];
-    const MONTHS_SHORT = ["dek", "yan", "fev", "mar", "apr", "may", "iyun", "iyul", "avg", "sen", "okt", "noy"];
-    const MONTHS_REAL_SHORT = ["yan", "fev", "mar", "apr", "may", "iyun", "iyul", "avg", "sen", "okt", "noy", "dek"];
+    const MONTHS_SHORT = ["yan", "fev", "mar", "apr", "may", "iyun", "iyul", "avg", "sen", "okt", "noy", "dek"];
     const WEEKDAYS_SHORT = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
-    const WEEKDAYS_EN_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const WEEKDAYS_UZ_SHORT = ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"];
 
     const PHOTOS = {
-        heroFarmer: "https://images.pexels.com/photos/2252584/pexels-photo-2252584.jpeg?auto=compress&cs=tinysrgb&w=1600",
-        sproutCard: "https://images.pexels.com/photos/1072824/pexels-photo-1072824.jpeg?auto=compress&cs=tinysrgb&w=900",
-        footerTractor: "https://images.pexels.com/photos/2933243/pexels-photo-2933243.jpeg?auto=compress&cs=tinysrgb&w=900",
-        wheatSpikes: "https://images.pexels.com/photos/326082/pexels-photo-326082.jpeg?auto=compress&cs=tinysrgb&w=800",
-        cotton: "https://images.pexels.com/photos/6129010/pexels-photo-6129010.jpeg?auto=compress&cs=tinysrgb&w=800",
-        tomato: "https://images.pexels.com/photos/533280/pexels-photo-533280.jpeg?auto=compress&cs=tinysrgb&w=800",
-        cucumber: "https://images.pexels.com/photos/2329440/pexels-photo-2329440.jpeg?auto=compress&cs=tinysrgb&w=800",
-        greenhouse: "https://images.pexels.com/photos/2886937/pexels-photo-2886937.jpeg?auto=compress&cs=tinysrgb&w=800",
-        orchard: "https://images.pexels.com/photos/102104/pexels-photo-102104.jpeg?auto=compress&cs=tinysrgb&w=800",
-        vegetable: "https://images.pexels.com/photos/1458694/pexels-photo-1458694.jpeg?auto=compress&cs=tinysrgb&w=800",
-        melon: "https://images.pexels.com/photos/1313267/pexels-photo-1313267.jpeg?auto=compress&cs=tinysrgb&w=800",
-        soilSeedling: "https://images.pexels.com/photos/4503273/pexels-photo-4503273.jpeg?auto=compress&cs=tinysrgb&w=600",
-        fertilizer: "https://images.pexels.com/photos/7728082/pexels-photo-7728082.jpeg?auto=compress&cs=tinysrgb&w=600",
-        irrigation: "https://images.pexels.com/photos/2132227/pexels-photo-2132227.jpeg?auto=compress&cs=tinysrgb&w=600"
+        heroFarmer: "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1200&q=80",
+        sproutHand: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=700&q=80",
+        tractorField: "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80",
+        wheat: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=400&q=80",
+        soilPlant: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=400&q=80",
+        fertilizer: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=400&q=80",
+        irrigation: "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=400&q=80",
+        tomato: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=400&q=80",
+        orchard: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=400&q=80"
     };
 
-    // O'zbekiston viloyatlari va tumanlari koordinatalari (GPS bo'yicha eng yaqin hududni topish uchun)
     const UZ_LOCATIONS = {
         "Samarqand viloyati": { lat: 39.6542, lon: 66.9597, districts: { "Ishtixon tumani": [39.9664, 66.4861], "Jomboy tumani": [39.6989, 67.0933], "Samarqand shahri": [39.6542, 66.9597], "Urgut tumani": [39.4022, 67.2431], "Pastdarg‘om tumani": [39.6156, 66.6525], "Bulung‘ur tumani": [39.7647, 67.2714], "Kattaqo‘rg‘on tumani": [39.8989, 66.2561], "Oqdaryo tumani": [39.8569, 66.7167] } },
         "Toshkent viloyati": { lat: 41.3111, lon: 69.2797, districts: { "Toshkent tumani": [41.39, 69.24], "Zangiota tumani": [41.20, 69.14], "Qibray tumani": [41.38, 69.46], "Yangiyo‘l tumani": [41.11, 69.05], "Bo‘stonliq tumani": [41.58, 69.77] } },
@@ -56,12 +47,10 @@
         "Qoraqalpog‘iston": { lat: 42.4619, lon: 59.6166, districts: { "Nukus tumani": [42.46, 59.61], "To‘rtko‘l tumani": [41.55, 61.00], "Beruniy tumani": [41.69, 60.75] } }
     };
 
-    // GPS koordinatalaridan eng yaqin tuman va viloyatni aniqlash
     function findNearestUzLocation(lat, lon) {
         let bestRegion = "Samarqand viloyati";
         let bestDistrict = "Ishtixon tumani";
         let minDist = Infinity;
-
         Object.entries(UZ_LOCATIONS).forEach(([regName, regObj]) => {
             Object.entries(regObj.districts || {}).forEach(([distName, coords]) => {
                 const dLat = lat - coords[0];
@@ -74,50 +63,49 @@
                 }
             });
         });
-
         return { region: bestRegion, district: bestDistrict };
     }
 
     // 46 TA EKIN KATALOGI
     const ALL_46_CROPS = [
-        { id: "kuzgi_bugdoy", name: "Kuzgi bug‘doy", group: "don", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N180 P90 K60", cycleDays: 245, frostSensitive: false, varieties: "Yumshoq bug‘doy, Timiryazevka 150, Yelanchik, Alekseyvich, Graf" },
-        { id: "bahorgi_bugdoy", name: "Bahorgi bug‘doy", group: "don", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N140 P80 K50", cycleDays: 115, frostSensitive: false, varieties: "Sanzar-4, Hazrati Bashir" },
-        { id: "arpa", name: "Arpa (kuzgi / bahorgi)", group: "don", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N120 P70 K45", cycleDays: 210, frostSensitive: false, varieties: "Lalmikor, Qizilqo‘rg‘on" },
-        { id: "makkajo_don", name: "Makkajo‘xori (don uchun)", group: "don", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N200 P100 K80", cycleDays: 125, frostSensitive: true, varieties: "O‘zbekiston-306, Qorasuv-350" },
-        { id: "makkajo_silos", name: "Makkajo‘xori (silos uchun)", group: "don", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N220 P100 K90", cycleDays: 105, frostSensitive: true, varieties: "Vatan, Perejaslavskiy" },
-        { id: "sholi", name: "Sholi", group: "don", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N180 P90 K90", cycleDays: 120, frostSensitive: true, varieties: "Avangard, Lazurniy, Iskandar" },
-        { id: "mosh", name: "Mosh (takroriy va asosiy)", group: "don", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N40 P70 K50", cycleDays: 75, frostSensitive: true, varieties: "Durdona, Marjon, Zilola" },
-        { id: "loviya", name: "Loviya", group: "don", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N45 P75 K55", cycleDays: 85, frostSensitive: true, varieties: "Ravot, Mahalliy oq" },
-        { id: "noxat", name: "No‘xat", group: "don", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N35 P65 K45", cycleDays: 95, frostSensitive: false, varieties: "Yulduz, Umid" },
-        { id: "soya", name: "Soya", group: "don", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N60 P90 K60", cycleDays: 115, frostSensitive: true, varieties: "Do‘stlik, Orzu, Nafis" },
-        { id: "goza", name: "G‘o‘za (Paxta)", group: "texnik", env: "Ochiq dala", img: PHOTOS.cotton, npk: "N200 P140 K100", cycleDays: 145, frostSensitive: true, varieties: "S-6524, Buxoro-102, Andijon-36, Porloq-4" },
-        { id: "kungaboqar", name: "Kungaboqar", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N100 P80 K80", cycleDays: 110, frostSensitive: false, varieties: "Jahongir, Rodnik" },
-        { id: "qand_lavlagi", name: "Qand lavlagi", group: "texnik", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N180 P120 K140", cycleDays: 150, frostSensitive: false, varieties: "Bordo, Yaltushkovskaya" },
-        { id: "tamaki", name: "Tamaki", group: "texnik", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N110 P90 K120", cycleDays: 130, frostSensitive: true, varieties: "Dyubek, Izmir" },
-        { id: "raps", name: "Raps (moyli)", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N150 P80 K70", cycleDays: 220, frostSensitive: false, varieties: "Neman, Loris" },
-        { id: "kunjut", name: "Kunjut", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N70 P60 K50", cycleDays: 100, frostSensitive: true, varieties: "Toshkent-122, Qora-shahzoda" },
-        { id: "kartoshka", name: "Kartoshka", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N160 P120 K180", cycleDays: 95, frostSensitive: true, varieties: "Gala, Arizona, Pikasso, Sante" },
+        { id: "kuzgi_bugdoy", name: "Kuzgi bug‘doy", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N180 P90 K60", cycleDays: 245, frostSensitive: false, varieties: "Yumshoq bug‘doy, Timiryazevka 150, Yelanchik, Alekseyvich, Graf" },
+        { id: "bahorgi_bugdoy", name: "Bahorgi bug‘doy", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N140 P80 K50", cycleDays: 115, frostSensitive: false, varieties: "Sanzar-4, Hazrati Bashir" },
+        { id: "arpa", name: "Arpa (kuzgi / bahorgi)", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N120 P70 K45", cycleDays: 210, frostSensitive: false, varieties: "Lalmikor, Qizilqo‘rg‘on" },
+        { id: "makkajo_don", name: "Makkajo‘xori (don uchun)", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N200 P100 K80", cycleDays: 125, frostSensitive: true, varieties: "O‘zbekiston-306, Qorasuv-350" },
+        { id: "makkajo_silos", name: "Makkajo‘xori (silos uchun)", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N220 P100 K90", cycleDays: 105, frostSensitive: true, varieties: "Vatan, Perejaslavskiy" },
+        { id: "sholi", name: "Sholi", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N180 P90 K90", cycleDays: 120, frostSensitive: true, varieties: "Avangard, Lazurniy, Iskandar" },
+        { id: "mosh", name: "Mosh (takroriy va asosiy)", group: "don", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N40 P70 K50", cycleDays: 75, frostSensitive: true, varieties: "Durdona, Marjon, Zilola" },
+        { id: "loviya", name: "Loviya", group: "don", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N45 P75 K55", cycleDays: 85, frostSensitive: true, varieties: "Ravot, Mahalliy oq" },
+        { id: "noxat", name: "No‘xat", group: "don", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N35 P65 K45", cycleDays: 95, frostSensitive: false, varieties: "Yulduz, Umid" },
+        { id: "soya", name: "Soya", group: "don", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N60 P90 K60", cycleDays: 115, frostSensitive: true, varieties: "Do‘stlik, Orzu, Nafis" },
+        { id: "goza", name: "G‘o‘za (Paxta)", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N200 P140 K100", cycleDays: 145, frostSensitive: true, varieties: "S-6524, Buxoro-102, Andijon-36, Porloq-4" },
+        { id: "kungaboqar", name: "Kungaboqar", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N100 P80 K80", cycleDays: 110, frostSensitive: false, varieties: "Jahongir, Rodnik" },
+        { id: "qand_lavlagi", name: "Qand lavlagi", group: "texnik", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N180 P120 K140", cycleDays: 150, frostSensitive: false, varieties: "Bordo, Yaltushkovskaya" },
+        { id: "tamaki", name: "Tamaki", group: "texnik", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N110 P90 K120", cycleDays: 130, frostSensitive: true, varieties: "Dyubek, Izmir" },
+        { id: "raps", name: "Raps (moyli)", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N150 P80 K70", cycleDays: 220, frostSensitive: false, varieties: "Neman, Loris" },
+        { id: "kunjut", name: "Kunjut", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N70 P60 K50", cycleDays: 100, frostSensitive: true, varieties: "Toshkent-122, Qora-shahzoda" },
+        { id: "kartoshka", name: "Kartoshka", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N160 P120 K180", cycleDays: 95, frostSensitive: true, varieties: "Gala, Arizona, Pikasso, Sante" },
         { id: "pomidor_dala", name: "Pomidor (ochiq dala)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.tomato, npk: "N180 P120 K200", cycleDays: 105, frostSensitive: true, varieties: "Bobkat F1, Volgogradskiy, Rio Grande" },
-        { id: "bodring_dala", name: "Bodring (ochiq dala)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.cucumber, npk: "N140 P100 K160", cycleDays: 75, frostSensitive: true, varieties: "O‘zbekiston-740, Orzu F1" },
-        { id: "piyoz", name: "Piyoz (bosh piyoz)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N180 P120 K140", cycleDays: 130, frostSensitive: false, varieties: "Istiqbol, Banko, Manas F1" },
-        { id: "sabzi", name: "Sabzi", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N140 P100 K150", cycleDays: 100, frostSensitive: false, varieties: "Mirzoyi sariq, Mirzoyi qizil, Shantane" },
-        { id: "karam", name: "Karam (oq bosh)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N200 P120 K180", cycleDays: 110, frostSensitive: false, varieties: "Saratoni, Toshkent-10, Aggressor F1" },
-        { id: "gulkaram", name: "Gulkaram va Brokkoli", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N180 P110 K160", cycleDays: 85, frostSensitive: false, varieties: "Snoubol, Parthenon F1" },
-        { id: "baqlajon", name: "Baqlajon", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N170 P110 K180", cycleDays: 110, frostSensitive: true, varieties: "Almaz, Qora shahzoda, Epic F1" },
-        { id: "qalampir_shirin", name: "Shirin qalampir (bolgarskiy)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N160 P110 K180", cycleDays: 105, frostSensitive: true, varieties: "Zarya, Kalifornia Wonder, Vedrana F1" },
-        { id: "qalampir_achchiq", name: "Achchiq qalampir", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N140 P90 K150", cycleDays: 100, frostSensitive: true, varieties: "Marg‘ilon-330, Uchqun" },
-        { id: "sarimsoq", name: "Sarimsoqpiyoz (chesnok)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N140 P100 K120", cycleDays: 210, frostSensitive: false, varieties: "Janubiy binafsha, Mayskiy" },
-        { id: "osh_lavlagi", name: "Osh lavlagi (qizil)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N130 P90 K150", cycleDays: 95, frostSensitive: false, varieties: "Bordo-237, Pablo F1" },
-        { id: "turp_sholgom", name: "Turp va Sholg‘om", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N100 P70 K110", cycleDays: 70, frostSensitive: false, varieties: "Marg‘ilon turpi, Namangan sholg‘omi" },
-        { id: "kokatlar_dala", name: "Ko‘katlar (ukrop, kashnich, ismaloq)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.vegetable, npk: "N90 P50 K70", cycleDays: 45, frostSensitive: false, varieties: "Orom, Uzbekskiy-243" },
+        { id: "bodring_dala", name: "Bodring (ochiq dala)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N140 P100 K160", cycleDays: 75, frostSensitive: true, varieties: "O‘zbekiston-740, Orzu F1" },
+        { id: "piyoz", name: "Piyoz (bosh piyoz)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N180 P120 K140", cycleDays: 130, frostSensitive: false, varieties: "Istiqbol, Banko, Manas F1" },
+        { id: "sabzi", name: "Sabzi", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N140 P100 K150", cycleDays: 100, frostSensitive: false, varieties: "Mirzoyi sariq, Mirzoyi qizil, Shantane" },
+        { id: "karam", name: "Karam (oq bosh)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N200 P120 K180", cycleDays: 110, frostSensitive: false, varieties: "Saratoni, Toshkent-10, Aggressor F1" },
+        { id: "gulkaram", name: "Gulkaram va Brokkoli", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N180 P110 K160", cycleDays: 85, frostSensitive: false, varieties: "Snoubol, Parthenon F1" },
+        { id: "baqlajon", name: "Baqlajon", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N170 P110 K180", cycleDays: 110, frostSensitive: true, varieties: "Almaz, Qora shahzoda, Epic F1" },
+        { id: "qalampir_shirin", name: "Shirin qalampir (bolgarskiy)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N160 P110 K180", cycleDays: 105, frostSensitive: true, varieties: "Zarya, Kalifornia Wonder, Vedrana F1" },
+        { id: "qalampir_achchiq", name: "Achchiq qalampir", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N140 P90 K150", cycleDays: 100, frostSensitive: true, varieties: "Marg‘ilon-330, Uchqun" },
+        { id: "sarimsoq", name: "Sarimsoqpiyoz (chesnok)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N140 P100 K120", cycleDays: 210, frostSensitive: false, varieties: "Janubiy binafsha, Mayskiy" },
+        { id: "osh_lavlagi", name: "Osh lavlagi (qizil)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N130 P90 K150", cycleDays: 95, frostSensitive: false, varieties: "Bordo-237, Pablo F1" },
+        { id: "turp_sholgom", name: "Turp va Sholg‘om", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N100 P70 K110", cycleDays: 70, frostSensitive: false, varieties: "Marg‘ilon turpi, Namangan sholg‘omi" },
+        { id: "kokatlar_dala", name: "Ko‘katlar (ukrop, kashnich, ismaloq)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N90 P50 K70", cycleDays: 45, frostSensitive: false, varieties: "Orom, Uzbekskiy-243" },
         { id: "pomidor_issiqxona", name: "Pomidor (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.tomato, npk: "N280 P150 K360", cycleDays: 160, frostSensitive: true, varieties: "Pink Paradise F1, Alamina F1, Torry F1" },
-        { id: "bodring_issiqxona", name: "Bodring (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.cucumber, npk: "N240 P130 K300", cycleDays: 120, frostSensitive: true, varieties: "Multistar F1, Kuraj F1, Merenga F1" },
-        { id: "qulupnay_issiqxona", name: "Qulupnay (issiqxona / ochiq dala)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.greenhouse, npk: "N140 P90 K180", cycleDays: 110, frostSensitive: true, varieties: "Albion, San Andreas, Murano, Kabrillo" },
-        { id: "qalampir_issiqxona", name: "Shirin qalampir (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.greenhouse, npk: "N220 P130 K280", cycleDays: 150, frostSensitive: true, varieties: "Magno F1, Ferrari F1" },
-        { id: "salat_issiqxona", name: "Salat bargi va ko‘katlar (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.greenhouse, npk: "N110 P60 K120", cycleDays: 40, frostSensitive: true, varieties: "Lollo Bionda, Aysberg" },
-        { id: "qovun", name: "Qovun", group: "poliz", env: "Ochiq dala", img: PHOTOS.melon, npk: "N110 P90 K120", cycleDays: 90, frostSensitive: true, varieties: "Obi novvot, Bo‘rikalla, Ko‘kcha, Amiri" },
-        { id: "tarvuz", name: "Tarvuz", group: "poliz", env: "Ochiq dala", img: PHOTOS.melon, npk: "N120 P90 K130", cycleDays: 85, frostSensitive: true, varieties: "Krimson Svit, Chillaki, Dolbi F1" },
-        { id: "qovoq", name: "Qovoq (oshqovoq)", group: "poliz", env: "Ochiq dala", img: PHOTOS.melon, npk: "N100 P80 K110", cycleDays: 110, frostSensitive: true, varieties: "Ispanskiy-73, Palov kadu" },
+        { id: "bodring_issiqxona", name: "Bodring (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.soilPlant, npk: "N240 P130 K300", cycleDays: 120, frostSensitive: true, varieties: "Multistar F1, Kuraj F1, Merenga F1" },
+        { id: "qulupnay_issiqxona", name: "Qulupnay (issiqxona / ochiq dala)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.tomato, npk: "N140 P90 K180", cycleDays: 110, frostSensitive: true, varieties: "Albion, San Andreas, Murano, Kabrillo" },
+        { id: "qalampir_issiqxona", name: "Shirin qalampir (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.soilPlant, npk: "N220 P130 K280", cycleDays: 150, frostSensitive: true, varieties: "Magno F1, Ferrari F1" },
+        { id: "salat_issiqxona", name: "Salat bargi va ko‘katlar (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.soilPlant, npk: "N110 P60 K120", cycleDays: 40, frostSensitive: true, varieties: "Lollo Bionda, Aysberg" },
+        { id: "qovun", name: "Qovun", group: "poliz", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N110 P90 K120", cycleDays: 90, frostSensitive: true, varieties: "Obi novvot, Bo‘rikalla, Ko‘kcha, Amiri" },
+        { id: "tarvuz", name: "Tarvuz", group: "poliz", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N120 P90 K130", cycleDays: 85, frostSensitive: true, varieties: "Krimson Svit, Chillaki, Dolbi F1" },
+        { id: "qovoq", name: "Qovoq (oshqovoq)", group: "poliz", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N100 P80 K110", cycleDays: 110, frostSensitive: true, varieties: "Ispanskiy-73, Palov kadu" },
         { id: "olxori", name: "Olxo‘ri (Vengerka domashnaya)", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N150 P90 K160", cycleDays: 165, frostSensitive: true, varieties: "Vengerka domashnaya, Stenli, Ispolinskaya" },
         { id: "olma", name: "Olma (intensiv va an’anaviy)", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N160 P90 K180", cycleDays: 180, frostSensitive: false, varieties: "Golden Delishes, Semerenko, Fuji, Gala" },
         { id: "nok", name: "Nok", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N140 P85 K150", cycleDays: 175, frostSensitive: false, varieties: "Lesnaya krasavitsa, Konferens" },
@@ -125,35 +113,17 @@
         { id: "shaftoli_orik", name: "Shaftoli va O‘rik", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N150 P85 K160", cycleDays: 135, frostSensitive: true, varieties: "Subxoni, Arzami, Elberta, Nektarin" },
         { id: "uzum", name: "Uzum (tokzor)", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N140 P100 K180", cycleDays: 160, frostSensitive: true, varieties: "Kishmish qora, Husayni, Toyfi, Rizamat" },
         { id: "yongoq_bodom", name: "Yong‘oq va Bodom", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N160 P100 K140", cycleDays: 180, frostSensitive: true, varieties: "Chandler, Ideal, Bo‘stonliq" },
-        { id: "beda", name: "Beda (ko‘p yillik ozuqa)", group: "don", env: "Ochiq dala", img: PHOTOS.wheatSpikes, npk: "N40 P120 K100", cycleDays: 180, frostSensitive: false, varieties: "Toshkent-1, Xiva, Boygul" }
+        { id: "beda", name: "Beda (ko‘p yillik ozuqa)", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N40 P120 K100", cycleDays: 180, frostSensitive: false, varieties: "Toshkent-1, Xiva, Boygul" }
     ];
 
     function buildIndividualCarePlan(crop) {
         const d = crop.cycleDays || 120;
-        if (crop.group === "issiqxona") {
-            return [
-                { offsetDays: -5, dayBadge: "Ekishdan 5 kun oldin", title: "Issiqxonani tayyorlash va zararsizlantirish", shortDesc: "Tuproqni tayyorlash va asosiy oziqa", rowPhoto: PHOTOS.fertilizer, fertNorm: `${crop.npk} (bazaviy 30%)`, product: "Bioammofos + Kaliy sulfat", actionType: "fert", detailSteps: [`Issiqxona ichini tozalang va tuproqni +16...+18°C gacha qizdiring.`, `Asosiy fosfor-kaliy o‘g‘itlari va biologik ildiz himoyachisini soling.`, `Tomchilatib sug‘orish lentalari bosimi va filtrlarni tekshiring.`] },
-                { offsetDays: 0, dayBadge: "1-kun (Ekish)", title: "Ko‘chat o‘tqazish va ildiz oldirish", shortDesc: "Sog‘lom ko‘chat ekish va stressni kamaytirish", rowPhoto: PHOTOS.soilSeedling, fertNorm: "Fosforli start + Aminokislota (2 l/ga)", product: "Izabion / Aminomass", actionType: "chem", detailSteps: [`${crop.name} ko‘chatlarini ertalabki salqin soatlarda eking.`, `Ekishdan so‘ng darhol aminokislotali biostimulyator bilan sug‘oring.`, `Tungi haroratni +15°C dan tushirmaslikka harakat qiling.`] },
-                { offsetDays: Math.round(d * 0.16), dayBadge: `${Math.round(d * 0.16)}-kun`, title: "Palakka bog‘lash va Kalsiy-Azot berish", shortDesc: "Poya baquvvatligi va uchki chirish oldini olish", rowPhoto: PHOTOS.greenhouse, fertNorm: "Kalsiy nitrat + Magniy sulfat", product: "Kalsiy nitrat", actionType: "fert", detailSteps: [`Poyani ipga o‘rang va ortiqcha yon novdalarni 5–7 sm da olib tashlang.`, `Uchki chirish oldini olish uchun Kalsiy nitrat bilan fertigatsiya qiling.`, `Issiqxonada havo aylanishini ta’minlang.`] },
-                { offsetDays: Math.round(d * 0.35), dayBadge: `${Math.round(d * 0.35)}-kun`, title: "Gullash davri: Bor mikroo‘g‘iti va himoya", shortDesc: "Gul to‘kilmasligi va zararkunandalar nazorati", rowPhoto: PHOTOS.irrigation, fertNorm: "Bor xelat (0.5–1 kg/ga)", product: "Bor xelat", actionType: "chem", detailSteps: [`Changlanishni kuchaytirish uchun bargdan Bor mikroo‘g‘iti purkang.`, `Yopishqoq tuzoqlar orqali oqqanot va trips sonini nazorat qiling.`, `Issiqxona namligini 65–75% atrofida ushlang.`] },
-                { offsetDays: Math.round(d * 0.60), dayBadge: `${Math.round(d * 0.60)}-kun`, title: "Meva quyilish: Kaliyli oziqlantirish va terim", shortDesc: "Hosil salmog‘i, ta’mi va rangini yaxshilash", rowPhoto: PHOTOS.tomato, fertNorm: "Kaliy sulfat / Monokaliy fosfat", product: "Kaliy sulfat", actionType: "fert", detailSteps: [`Mevalar yiriklashishi va shakar to‘plashi uchun Kaliy ulushini oshiring.`, `Pishgan hosilni muntazam terib oling.`, `Kutish muddati qisqa biologik preparatlardan foydalaning.`] }
-            ];
-        }
-        if (crop.group === "bog") {
-            return [
-                { offsetDays: 0, dayBadge: "1-bosqich (Bahor)", title: "Shakl berish (kesish) va 1-purkash", shortDesc: "Qishlagan kasallik va zararkunandalarga qarshi", rowPhoto: PHOTOS.orchard, fertNorm: `${crop.npk} (mavsumiy taqsimot)`, product: "Mis kuporosi / Bordo", actionType: "chem", detailSteps: [`Qurigan va shox-shabbani quyosh nurini to‘sayotgan novdalarni kesing.`, `Kurtaklar bo‘rtishidan oldin shamolsiz (+5°C dan yuqori) kunda misli preparat purkang.`, `Bog‘ atrofidagi qoldiqlarni tozalang.`] },
-                { offsetDays: 22, dayBadge: "22-kun", title: "G‘unchalash davri: Bor va kasallik nazorati", shortDesc: "Monilioz, kalmaraz va shira profilaktikasi", rowPhoto: PHOTOS.fertilizer, fertNorm: "Bor xelat + Fungitsid", product: "Bor xelat", actionType: "chem", detailSteps: [`Gullar ochilishidan oldin Bor va rux mikroo‘g‘itlari bilan bargdan oziqlantiring.`, `Shiraga qarshi ishlov bering (gullashda asalarilarni asrang).`, `Tuproq yuza qatlamini yumshating.`] },
-                { offsetDays: 50, dayBadge: "50-kun", title: "Meva tugish va 1-fertigatsiya", shortDesc: "Tugunchalar to‘kilmasligi va sug‘orish", rowPhoto: PHOTOS.irrigation, fertNorm: "Ammofos + Karbamid", product: "Ammofos", actionType: "irr", detailSteps: [`Mevalar no‘xat kattaligiga yetganda Azot va Fosfor bering.`, `Tomchilatib yoki egatlab sug‘orishda ildiz zonasini 50–60 sm namlang.`, `Meva qurtiga qarshi himoya choralarini ko‘ring.`] },
-                { offsetDays: 95, dayBadge: "95-kun", title: "Meva to‘lishishi: Kaliy va Kalsiy berish", shortDesc: "Meva yirikligi, shirinligi va saqlanuvchanligi", rowPhoto: PHOTOS.orchard, fertNorm: "Kaliy sulfat + Kalsiy nitrat", product: "Kaliy sulfat", actionType: "fert", detailSteps: [`Kaliy va Kalsiy bilan oziqlantiring — meva po‘sti mustahkamlanadi.`, `Issiq kunlarda sug‘orish oralig‘ini qisqartiring.`, `Dorilash kutish muddatlariga rioya qiling.`] },
-                { offsetDays: d, dayBadge: `${d}-kun`, title: "Hosil terimi va kuzgi oziqlantirish", shortDesc: "Yig‘im-terim va qishki zaxira", rowPhoto: PHOTOS.footerTractor, fertNorm: "Fosfor + Kaliy kuzgi me’yori", product: "Ammofos + Kaliy", actionType: "fert", detailSteps: [`Pishgan mevalarni ehtiyotkorlik bilan terib oling.`, `Hosil yig‘ilgach qishlashga chidamlilik uchun Fosfor va Kaliy bering.`, `Kech kuzda yaxob suvi bering.`] }
-            ];
-        }
         return [
-            { offsetDays: 0, dayBadge: "1-bosqich (Ekish)", title: "Yer tayyorlash va urug‘/ko‘chat ekish", shortDesc: `${crop.name} uchun asosiy o‘g‘it va ekish`, rowPhoto: PHOTOS.soilSeedling, fertNorm: `${crop.npk} (30% asosiy o‘g‘it)`, product: "Ammofos + Urug‘lik", actionType: "fert", detailSteps: [`Dalani tekislang va ${crop.npk} me’yoridagi asosiy fosfor-kaliy o‘g‘itini kiriting.`, `Tavsiya etilgan navlar (${crop.varieties}) urug‘ini optimal chuqurlikka eking.`, `Tuproq namligini 65–70% atrofida saqlang.`] },
+            { offsetDays: 0, dayBadge: "1-bosqich (Ekish)", title: "Yer tayyorlash va urug‘/ko‘chat ekish", shortDesc: `${crop.name} uchun asosiy o‘g‘it va ekish`, rowPhoto: PHOTOS.soilPlant, fertNorm: `${crop.npk} (30% asosiy o‘g‘it)`, product: "Ammofos + Urug‘lik", actionType: "fert", detailSteps: [`Dalani tekislang va ${crop.npk} me’yoridagi asosiy fosfor-kaliy o‘g‘itini kiriting.`, `Tavsiya etilgan navlar (${crop.varieties}) urug‘ini optimal chuqurlikka eking.`, `Tuproq namligini 65–70% atrofida saqlang.`] },
             { offsetDays: Math.round(d * 0.15), dayBadge: `${Math.round(d * 0.15)}-kun`, title: "Nihollash va ildizni mustahkamlash", shortDesc: "Nihollar holatini tekshirish va yumshatish", rowPhoto: crop.img, fertNorm: "Biostimulyator + Engil azot", product: "Aminomass / Izabion", actionType: "chem", detailSteps: [`Qator oralig‘idagi qatqaloqni yumshating.`, `Ildiz tizimi tez rivojlanishi uchun biostimulyator qo‘llang.`, `Dastlabki zararkunandalarni tekshiring.`] },
             { offsetDays: Math.round(d * 0.35), dayBadge: `${Math.round(d * 0.35)}-kun`, title: "1-kompleks oziqlantirish va parvarish", shortDesc: "Vegetativ o‘sish va begona o‘tlarga qarshi", rowPhoto: PHOTOS.fertilizer, fertNorm: "Karbamid / Ammiakli selitra", product: "Karbamid / Selitra", actionType: "fert", detailSteps: [`Jadal o‘sish bosqichida 1-azotli o‘g‘itlashni o‘tkazing.`, `Begona o‘tlarga qarshi kultivatsiya yoki gerbitsid qo‘llang.`, `O‘g‘itlashdan keyin me’yorida sug‘oring.`] },
             { offsetDays: Math.round(d * 0.60), dayBadge: `${Math.round(d * 0.60)}-kun`, title: "Gullash – Hosil tugish va sug‘orish", shortDesc: "Hosil tugishni qo‘llab-quvvatlash", rowPhoto: PHOTOS.irrigation, fertNorm: "Kaliy + Fosfor + Mikroelementlar", product: "NPK + Sug‘orish", actionType: "irr", detailSteps: [`Gullash va hosil tugishda namlikni keskin pasaytirib yubormang.`, `Tugunchalar to‘kilishini kamaytirish uchun kaliy va mikroelementlar bering.`, `Kasallik va zararkunandalarni ko‘zdan kechiring.`] },
-            { offsetDays: Math.round(d * 0.88), dayBadge: `${Math.round(d * 0.88)}-kun`, title: "Pishish va hosil yig‘im-terimiga tayyorgarlik", shortDesc: "Hosilni nobudgarchiliksiz yig‘ib olish", rowPhoto: PHOTOS.footerTractor, fertNorm: "Kaliy sulfat (sifat uchun)", product: "Qoplar va jihozlar", actionType: "goods", detailSteps: [`Hosil pishish arafasida ortiqcha azot berishni to‘xtating.`, `O‘rim-terim texnikasi va qoplarni tayyorlang.`, `Quruq ob-havo kunlarida hosilni yig‘ib oling.`] }
+            { offsetDays: Math.round(d * 0.88), dayBadge: `${Math.round(d * 0.88)}-kun`, title: "Pishish va hosil yig‘im-terimiga tayyorgarlik", shortDesc: "Hosilni nobudgarchiliksiz yig‘ib olish", rowPhoto: PHOTOS.tractorField, fertNorm: "Kaliy sulfat (sifat uchun)", product: "Qoplar va jihozlar", actionType: "goods", detailSteps: [`Hosil pishish arafasida ortiqcha azot berishni to‘xtating.`, `O‘rim-terim texnikasi va qoplarni tayyorlang.`, `Quruq ob-havo kunlarida hosilni yig‘ib oling.`] }
         ];
     }
 
@@ -161,7 +131,7 @@
     ALL_46_CROPS.forEach(c => { CROP_MAP[c.id] = { ...c, plan: buildIndividualCarePlan(c) }; });
 
     // =========================================================================
-    // 1. AVTOMATIK JOYLASHUV VA 10 KUNLIK WEATHER SERVICE
+    // 1. RANGLI OB-HAVO IKONKALARI (CSS BILAN KAFOLATLANGAN)
     // =========================================================================
     function windDegToDirUz(deg) {
         const dirs = ["Shimol", "Shimoli-sharq", "Sharq", "Janubi-sharq", "Janub", "Janubi-g‘arb", "G‘arb", "Shimoli-g‘arb"];
@@ -169,64 +139,62 @@
     }
 
     function wmoCodeToMeta(code) {
-        if (code === 0) return { text: "Ochiq quyoshli", icon: "fa-sun text-amber-400" };
-        if ([1, 2].includes(code)) return { text: "Qisman bulutli", icon: "fa-cloud-sun text-amber-400" };
-        if (code === 3 || [45, 48].includes(code)) return { text: "Bulutli", icon: "fa-cloud text-slate-400" };
-        if ([71, 73, 75, 77, 85, 86].includes(code)) return { text: "Qor yog‘ishi", icon: "fa-snowflake text-sky-400" };
-        if ([51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(code)) return { text: "Yomg‘ir kutilmoqda", icon: "fa-cloud-rain text-sky-500" };
-        return { text: "Qisman bulutli", icon: "fa-cloud-sun text-amber-400" };
+        if (code === 0) return { text: "Ochiq quyoshli", icon: "fa-sun", color: "#F59E0B" };
+        if ([1, 2].includes(code)) return { text: "Qisman bulutli", icon: "fa-cloud-sun", color: "#F59E0B" };
+        if (code === 3 || [45, 48].includes(code)) return { text: "Bulutli", icon: "fa-cloud", color: "#94A3B8" };
+        if ([71, 73, 75, 77, 85, 86].includes(code)) return { text: "Qor yog‘ishi", icon: "fa-snowflake", color: "#38BDF8" };
+        if ([51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(code)) return { text: "Yomg‘ir kutilmoqda", icon: "fa-cloud-rain", color: "#0EA5E9" };
+        return { text: "Qisman bulutli", icon: "fa-cloud-sun", color: "#F59E0B" };
     }
 
     function generateAgroAlertsFromForecast(forecastDays, activeCrop) {
-        const alerts = [];
         const next3 = (forecastDays || []).slice(0, 3);
-        const rainDay = next3.find(d => d.precipMm >= 3.5 || d.precipProb >= 60);
-        const windDay = next3.find(d => d.windMax >= 18);
+        const rainDay = next3.find(d => d.precipMm >= 2 || d.precipProb >= 55);
+        const windDay = next3.find(d => d.windMax >= 16);
         const frostDay = next3.find(d => d.tMin <= 2);
-        const hotDay = next3.find(d => d.tMax >= 34);
+        const cropContext = activeCrop ? activeCrop.name : "ekinlar";
 
-        const cropContext = activeCrop ? `${activeCrop.name}` : "ekinlar";
-
-        alerts.push({
-            icon: "fa-cloud-rain text-sky-500",
-            bg: "bg-sky-50",
-            title: "Yomg‘ir kutilmoqda",
-            desc: rainDay
-                ? `${rainDay.label} kuni ${rainDay.precipMm.toFixed(1)} mm yomg‘ir bo‘lishi mumkin. Sug‘orish rejasini qayta ko‘rib chiqing.`
-                : "Yaqin kunlarda yomg‘ir bo‘lishi mumkin. Sug‘orish rejasini qayta ko‘rib chiqing."
-        });
-
-        alerts.push({
-            icon: "fa-wind text-amber-500",
-            bg: "bg-amber-50",
-            title: "Kuchli shamol",
-            desc: windDay
-                ? `${windDay.label} kuni shamol ${windDay.windMax} km/soat (${windDay.windDir}) gacha kuchayadi. Purkash ishlarini kechiktiring.`
-                : "Purkash ishlarini shamol sharoitiga qarab rejalashtiring."
-        });
-
-        alerts.push({
-            icon: "fa-snowflake text-sky-400",
-            bg: "bg-sky-50",
-            title: "Sovuq xavfi",
-            desc: frostDay
-                ? `${frostDay.label} kechasi harorat ${frostDay.tMin}°C gacha pasayadi. ${cropContext} va issiqsevar ko‘chatlarni himoyalang.`
-                : hotDay
-                    ? `${hotDay.label} kuni harorat +${hotDay.tMax}°C ga ko‘tariladi — suv rejimini nazorat qiling.`
+        return [
+            {
+                icon: "fa-cloud-rain",
+                iconColor: "#0EA5E9",
+                bg: "#E0F2FE",
+                title: "Yomg‘ir kutilmoqda",
+                desc: rainDay
+                    ? `${rainDay.label} kuni ${rainDay.precipMm} mm yomg‘ir bo‘lishi mumkin. Sug‘orish rejasini qayta ko‘rib chiqing.`
+                    : "Yaqin kunlarda yomg‘ir bo‘lishi mumkin. Sug‘orish rejasini qayta ko‘rib chiqing."
+            },
+            {
+                icon: "fa-wind",
+                iconColor: "#F59E0B",
+                bg: "#FEF3C7",
+                title: "Kuchli shamol",
+                desc: windDay
+                    ? `${windDay.label} kuni shamol ${windDay.windMax} km/soat (${windDay.windDir}) gacha kuchayadi. Purkash ishlarini kechiktiring.`
+                    : "Purkash ishlarini shamol sharoitiga qarab rejalashtiring."
+            },
+            {
+                icon: "fa-snowflake",
+                iconColor: "#38BDF8",
+                bg: "#E0F2FE",
+                title: "Sovuq xavfi",
+                desc: frostDay
+                    ? `${frostDay.label} kechasi harorat ${frostDay.tMin}°C gacha pasayadi. ${cropContext} va issiqsevar ko‘chatlarni himoyalang.`
                     : "Past harorat sezgir ekinlarga ta’sir qilishi mumkin."
-        });
-
-        return alerts;
+            }
+        ];
     }
 
+    // =========================================================================
+    // 2. AVTOMATIK JOYLASHUV VA 10 KUNLIK WEATHER SERVICE
+    // =========================================================================
     const WeatherService = {
         state: {
             region: "Samarqand viloyati",
             district: "Ishtixon tumani",
             lat: 39.9664,
             lon: 66.4861,
-            source: "auto",
-            current: { temp: 12, tMax: 15, tMin: 7, condText: "Qisman bulutli", icon: "fa-cloud-sun text-amber-400", humidity: 65, windSpeed: 8, windDir: "Shimoli-sharq", precipMm: 0, sunrise: "06:42", sunset: "17:21" },
+            current: { temp: 12, tMax: 15, tMin: 7, condText: "Qisman bulutli", icon: "fa-cloud-sun", color: "#F59E0B", humidity: 65, windSpeed: 8, windDir: "Shimoli-sharq", precipMm: 0, sunrise: "06:42", sunset: "17:21" },
             days10: [],
             updatedAt: 0
         },
@@ -234,58 +202,43 @@
         init() {
             try {
                 const savedLoc = JSON.parse(localStorage.getItem(STORE_KEYS.LOCATION) || 'null');
-                if (savedLoc && savedLoc.region) {
-                    Object.assign(this.state, savedLoc);
-                }
+                if (savedLoc && savedLoc.region) Object.assign(this.state, savedLoc);
                 const cached = JSON.parse(localStorage.getItem(STORE_KEYS.WEATHER_CACHE) || 'null');
-                if (cached && Array.isArray(cached.days10) && cached.days10.length >= 10) {
-                    Object.assign(this.state, cached);
-                }
+                if (cached && Array.isArray(cached.days10) && cached.days10.length >= 10) Object.assign(this.state, cached);
             } catch (_) {}
             this.buildFallback10DaysIfEmpty();
-            this.syncGlobalWindowBridge();
+            this.syncTopHeader();
         },
 
         buildFallback10DaysIfEmpty() {
             if (this.state.days10.length >= 10) return;
             const base = new Date();
-            const sampleHighs = [12, 10, 11, 14, 13, 15, 16, 15, 14, 13];
-            const sampleLows = [7, 5, 6, 7, 8, 9, 10, 9, 8, 7];
-            const sampleCodes = [2, 61, 2, 1, 2, 2, 0, 2, 2, 2];
-            const samplePrecip = [0, 5, 0, 0, 0, 0, 1, 0, 0, 0];
-
+            const highs = [12, 10, 11, 14, 13, 15, 16, 15, 14, 13];
+            const lows = [7, 5, 6, 7, 8, 9, 10, 9, 8, 7];
+            const codes = [2, 61, 2, 1, 2, 2, 0, 2, 2, 2];
+            const precips = [0, 5, 0, 0, 0, 0, 1, 0, 0, 0];
             this.state.days10 = Array.from({ length: 10 }, (_, i) => {
                 const d = new Date(base);
                 d.setDate(base.getDate() + i);
-                const meta = wmoCodeToMeta(sampleCodes[i]);
+                const m = wmoCodeToMeta(codes[i]);
                 return {
                     dateStr: d.toISOString().slice(0, 10),
                     label: i === 0 ? "Bugun" : WEEKDAYS_SHORT[(d.getDay() + 6) % 7],
-                    dateLabel: `${d.getDate()}-${MONTHS_REAL_SHORT[d.getMonth()]}`,
-                    fullDateLabel: `${d.getDate()}-${MONTHS_REAL_SHORT[d.getMonth()]}, ${WEEKDAYS_UZ_SHORT[d.getDay()]}`,
-                    tMax: sampleHighs[i],
-                    tMin: sampleLows[i],
-                    precipProb: samplePrecip[i] > 0 ? 75 : 10,
-                    precipMm: samplePrecip[i],
-                    windMax: 8 + (i % 4) * 2,
-                    windDir: "Shimoli-sharq",
-                    humidity: 60 + (i % 3) * 5,
-                    condText: meta.text,
-                    icon: meta.icon,
-                    sunrise: "06:42",
-                    sunset: "17:21"
+                    dateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}`,
+                    fullDateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}, ${WEEKDAYS_UZ_SHORT[d.getDay()]}`,
+                    tMax: highs[i], tMin: lows[i], precipProb: precips[i] > 0 ? 75 : 10,
+                    precipMm: precips[i], windMax: 8 + (i % 4) * 3, windDir: "Shimoli-sharq",
+                    humidity: 60 + (i % 3) * 5, condText: m.text, icon: m.icon, color: m.color,
+                    sunrise: "06:42", sunset: "17:21"
                 };
             });
         },
 
         async autoDetectLocationOnStartup() {
-            const savedLoc = localStorage.getItem(STORE_KEYS.LOCATION);
-            if (savedLoc) {
+            if (localStorage.getItem(STORE_KEYS.LOCATION)) {
                 await this.fetch10DayForecast(false);
                 return;
             }
-
-            // 1-urinish: Brauzer GPS geolokatsiyasi
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     async (pos) => {
@@ -294,21 +247,11 @@
                         this.state.lon = pos.coords.longitude;
                         this.state.region = nearest.region;
                         this.state.district = nearest.district;
-                        this.state.source = "gps";
-                        localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({
-                            region: this.state.region,
-                            district: this.state.district,
-                            lat: this.state.lat,
-                            lon: this.state.lon,
-                            source: "gps"
-                        }));
+                        localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({ region: this.state.region, district: this.state.district, lat: this.state.lat, lon: this.state.lon }));
                         await this.fetch10DayForecast(true);
                         rerenderBothViews();
                     },
-                    async () => {
-                        // 2-urinish: GPS rad etilsa IP orqali avtomatik joylashuv
-                        await this.detectByIPFallback();
-                    },
+                    async () => { await this.detectByIPFallback(); },
                     { timeout: 6000 }
                 );
             } else {
@@ -327,14 +270,7 @@
                         this.state.lon = Number(ipData.longitude);
                         this.state.region = nearest.region;
                         this.state.district = nearest.district;
-                        this.state.source = "ip";
-                        localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({
-                            region: this.state.region,
-                            district: this.state.district,
-                            lat: this.state.lat,
-                            lon: this.state.lon,
-                            source: "ip"
-                        }));
+                        localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({ region: this.state.region, district: this.state.district, lat: this.state.lat, lon: this.state.lon }));
                     }
                 }
             } catch (_) {}
@@ -346,27 +282,23 @@
             const now = Date.now();
             const cacheKey = `${this.state.lat.toFixed(2)}_${this.state.lon.toFixed(2)}`;
             if (!forceRefresh && this.state.cacheKey === cacheKey && (now - this.state.updatedAt) < CACHE_TTL_MS && this.state.days10.length >= 10) {
-                this.syncGlobalWindowBridge();
+                this.syncTopHeader();
                 return this.state;
             }
-
             const url = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=auto`;
-
             try {
                 const res = await fetch(url);
                 if (!res.ok) throw new Error("API error");
                 const data = await res.json();
-
-                const curCode = data.current?.weather_code ?? 2;
-                const curMeta = wmoCodeToMeta(curCode);
+                const curMeta = wmoCodeToMeta(data.current?.weather_code ?? 2);
                 const days10 = (data.daily?.time || []).map((iso, idx) => {
                     const d = new Date(iso + 'T00:00:00');
                     const m = wmoCodeToMeta(data.daily.weather_code[idx]);
                     return {
                         dateStr: iso,
                         label: idx === 0 ? "Bugun" : WEEKDAYS_SHORT[(d.getDay() + 6) % 7],
-                        dateLabel: `${d.getDate()}-${MONTHS_REAL_SHORT[d.getMonth()]}`,
-                        fullDateLabel: `${d.getDate()}-${MONTHS_REAL_SHORT[d.getMonth()]}, ${WEEKDAYS_UZ_SHORT[d.getDay()]}`,
+                        dateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}`,
+                        fullDateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}, ${WEEKDAYS_UZ_SHORT[d.getDay()]}`,
                         tMax: Math.round(data.daily.temperature_2m_max[idx]),
                         tMin: Math.round(data.daily.temperature_2m_min[idx]),
                         precipProb: Math.round(data.daily.precipitation_probability_max?.[idx] ?? 0),
@@ -374,29 +306,22 @@
                         windMax: Math.round(data.daily.wind_speed_10m_max?.[idx] ?? 0),
                         windDir: windDegToDirUz(data.daily.wind_direction_10m_dominant?.[idx] ?? 0),
                         humidity: Math.round(data.daily.relative_humidity_2m_mean?.[idx] ?? data.current?.relative_humidity_2m ?? 60),
-                        condText: m.text,
-                        icon: m.icon,
+                        condText: m.text, icon: m.icon, color: m.color,
                         sunrise: (data.daily.sunrise?.[idx] || "T06:42").split('T')[1] || "06:42",
                         sunset: (data.daily.sunset?.[idx] || "T17:21").split('T')[1] || "17:21"
                     };
                 });
-
                 this.state = {
-                    ...this.state,
-                    cacheKey,
-                    updatedAt: now,
+                    ...this.state, cacheKey, updatedAt: now,
                     current: {
                         temp: Math.round(data.current?.temperature_2m ?? days10[0]?.tMax ?? 12),
-                        tMax: days10[0]?.tMax ?? 15,
-                        tMin: days10[0]?.tMin ?? 7,
-                        condText: curMeta.text,
-                        icon: curMeta.icon,
+                        tMax: days10[0]?.tMax ?? 15, tMin: days10[0]?.tMin ?? 7,
+                        condText: curMeta.text, icon: curMeta.icon, color: curMeta.color,
                         humidity: Math.round(data.current?.relative_humidity_2m ?? 65),
                         windSpeed: Math.round(data.current?.wind_speed_10m ?? 8),
                         windDir: windDegToDirUz(data.current?.wind_direction_10m ?? 0),
                         precipMm: Math.round(Number(data.current?.precipitation ?? 0)),
-                        sunrise: days10[0]?.sunrise || "06:42",
-                        sunset: days10[0]?.sunset || "17:21"
+                        sunrise: days10[0]?.sunrise || "06:42", sunset: days10[0]?.sunset || "17:21"
                     },
                     days10
                 };
@@ -404,8 +329,7 @@
             } catch (_) {
                 this.buildFallback10DaysIfEmpty();
             }
-
-            this.syncGlobalWindowBridge();
+            this.syncTopHeader();
             return this.state;
         },
 
@@ -414,30 +338,17 @@
             const distNames = Object.keys(regObj.districts || {});
             const finalDist = (district && regObj.districts[district]) ? district : (distNames[0] || region);
             const coords = regObj.districts[finalDist] || [regObj.lat, regObj.lon];
-
             this.state.region = region;
             this.state.district = finalDist;
             this.state.lat = coords[0];
             this.state.lon = coords[1];
-            this.state.source = "manual";
-
-            localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({
-                region: this.state.region,
-                district: this.state.district,
-                lat: this.state.lat,
-                lon: this.state.lon,
-                source: "manual"
-            }));
-
+            localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({ region, district: finalDist, lat: coords[0], lon: coords[1] }));
             await this.fetch10DayForecast(true);
             rerenderBothViews();
         },
 
         detectGPSLocation() {
-            if (!navigator.geolocation) {
-                if (typeof window.showToast === 'function') window.showToast("Brauzeringiz GPS joylashuvni qo‘llab-quvvatlamaydi");
-                return;
-            }
+            if (!navigator.geolocation) return;
             if (typeof window.showToast === 'function') window.showToast("Joylashuv aniqlanmoqda...");
             navigator.geolocation.getCurrentPosition(
                 async (pos) => {
@@ -446,26 +357,19 @@
                     this.state.lon = pos.coords.longitude;
                     this.state.region = nearest.region;
                     this.state.district = nearest.district;
-                    this.state.source = "gps";
-                    localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({
-                        region: this.state.region,
-                        district: this.state.district,
-                        lat: this.state.lat,
-                        lon: this.state.lon,
-                        source: "gps"
-                    }));
+                    localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({ region: nearest.region, district: nearest.district, lat: this.state.lat, lon: this.state.lon }));
                     await this.fetch10DayForecast(true);
                     rerenderBothViews();
                     if (typeof window.showToast === 'function') window.showToast(`Joylashuv aniqlandi: ${nearest.district}, ${nearest.region}`);
                 },
                 () => {
-                    if (typeof window.showToast === 'function') window.showToast("GPS ruxsati rad etildi — viloyatni ro‘yxatdan tanlang");
+                    if (typeof window.showToast === 'function') window.showToast("GPS ruxsati berilmadi — ro‘yxatdan tanlang");
                 },
                 { timeout: 8000 }
             );
         },
 
-        syncGlobalWindowBridge() {
+        syncTopHeader() {
             const tempEl = document.getElementById('headerWeatherTemp') || document.querySelector('[data-weather-temp]');
             const regEl = document.getElementById('headerWeatherRegion') || document.querySelector('[data-weather-region]');
             if (tempEl) tempEl.textContent = `${this.state.current.temp > 0 ? '+' : ''}${this.state.current.temp}°C`;
@@ -476,10 +380,10 @@
     window.BogbonWeatherService = WeatherService;
 
     // =========================================================================
-    // 2. AGRO-KALENDAR VA MENING DALALARIM HOLATI
+    // 3. AGRO-KALENDAR HOLATI VA SAQLASH
     // =========================================================================
     let calState = {
-        drawerTab: 'my_fields', // 'my_fields' | 'catalog' | 'alerts'
+        drawerTab: 'my_fields',
         selectedGroup: 'all',
         cropSearch: '',
         selectedCropId: 'kuzgi_bugdoy',
@@ -492,7 +396,7 @@
         customEvents: [],
         doneTaskIds: [],
         notes: [],
-        notifyPrefs: { browserEnabled: false, telegramPhone: '' }
+        notifyPrefs: { browserEnabled: false }
     };
 
     function loadCalendarStorage() {
@@ -538,28 +442,13 @@
                 const taskId = `${field.id}_p_${idx}`;
                 const isDone = calState.doneTaskIds.includes(taskId);
                 const diffDays = Math.round((dateObj - today) / (1000 * 60 * 60 * 24));
-
                 events.push({
-                    id: taskId,
-                    fieldId: field.id,
-                    isCustom: false,
-                    cropId: field.cropId,
-                    cropName: tpl.name,
-                    area: field.area,
-                    variety: field.variety || tpl.varieties.split(',')[0],
-                    location: `${field.district}, ${field.region}`,
-                    dateObj,
-                    dateStr: dateObj.toISOString().slice(0, 10),
-                    dayBadge: item.dayBadge,
-                    diffDays,
-                    title: item.title,
-                    shortDesc: item.shortDesc,
-                    rowPhoto: item.rowPhoto || tpl.img,
-                    detailSteps: item.detailSteps,
-                    fertNorm: item.fertNorm,
-                    product: item.product,
-                    actionType: item.actionType,
-                    isDone
+                    id: taskId, fieldId: field.id, isCustom: false, cropId: field.cropId,
+                    cropName: tpl.name, area: field.area, variety: field.variety || tpl.varieties.split(',')[0],
+                    location: `${field.district}, ${field.region}`, dateObj, dateStr: dateObj.toISOString().slice(0, 10),
+                    dayBadge: item.dayBadge, diffDays, title: item.title, shortDesc: item.shortDesc,
+                    rowPhoto: item.rowPhoto || tpl.img, detailSteps: item.detailSteps,
+                    fertNorm: item.fertNorm, product: item.product, actionType: item.actionType, isDone
                 });
             });
         });
@@ -571,25 +460,13 @@
             const tpl = CROP_MAP[ev.cropId] || CROP_MAP.kuzgi_bugdoy;
             const isDone = calState.doneTaskIds.includes(ev.id) || ev.isDone;
             const diffDays = Math.round((dateObj - today) / (1000 * 60 * 60 * 24));
-
             events.push({
-                id: ev.id,
-                fieldId: ev.fieldId || null,
-                isCustom: true,
-                cropId: ev.cropId,
-                cropName: tpl.name,
-                dateObj,
-                dateStr: ev.dateStr,
-                dayBadge: `${dateObj.getDate()}-${MONTHS_REAL_SHORT[dateObj.getMonth()]}`,
-                diffDays,
-                title: ev.title,
-                shortDesc: ev.desc || "Shaxsiy agrotexnik tadbir",
-                rowPhoto: tpl.img,
+                id: ev.id, fieldId: ev.fieldId || null, isCustom: true, cropId: ev.cropId,
+                cropName: tpl.name, dateObj, dateStr: ev.dateStr,
+                dayBadge: `${dateObj.getDate()}-${MONTHS_SHORT[dateObj.getMonth()]}`, diffDays,
+                title: ev.title, shortDesc: ev.desc || "Shaxsiy agrotexnik tadbir", rowPhoto: tpl.img,
                 detailSteps: [ev.desc || ev.title, ev.extraNote || "Ob-havo sharoitiga mos holda bajaring."],
-                fertNorm: tpl.npk,
-                product: "Agrotexnik tadbir",
-                actionType: "fert",
-                isDone
+                fertNorm: tpl.npk, product: "Agrotexnik tadbir", actionType: "fert", isDone
             });
         });
 
@@ -597,7 +474,208 @@
     }
 
     // =========================================================================
-    // 3. "BATAFSIL KO'RISH" BOSILGANDA OCHILADIGAN MENING DALALARIM + AGRO-ESLATMALAR + 46 EKIN MODALI
+    // 4. IZOLYATSIYALANGAN CSS USLUBLAR (TUGMALAR VA IKONKALAR BUZILMASLIGI UCHUN)
+    // =========================================================================
+    function injectIsolatedStyles() {
+        if (document.getElementById('bogbonAgroCalStyles')) return;
+        const style = document.createElement('style');
+        style.id = 'bogbonAgroCalStyles';
+        style.textContent = `
+            #bogbonAgroCalRoot {
+                font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+                background: #F4F9F4;
+                border: 1px solid #DCEAD9;
+                border-radius: 28px;
+                padding: 18px;
+                box-shadow: 0 10px 30px -10px rgba(15, 76, 36, 0.08);
+                color: #0F172A;
+            }
+            #bogbonAgroCalRoot * { box-sizing: border-box; }
+            .bac-top-grid {
+                display: grid;
+                grid-template-columns: 1.25fr 1.15fr 0.85fr;
+                gap: 16px;
+                margin-bottom: 16px;
+            }
+            .bac-main-grid {
+                display: grid;
+                grid-template-columns: 1.05fr 1.25fr 0.85fr;
+                gap: 16px;
+                align-items: stretch;
+            }
+            @media (max-width: 1024px) {
+                .bac-top-grid, .bac-main-grid { grid-template-columns: 1fr; }
+            }
+            .bac-card {
+                background: #FFFFFF;
+                border: 1px solid #DCEAD9;
+                border-radius: 22px;
+                padding: 16px;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+            }
+            .bac-hero-card {
+                position: relative;
+                border-radius: 22px;
+                overflow: hidden;
+                min-height: 220px;
+                padding: 22px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                background-size: cover;
+                background-position: center right;
+                border: 1px solid #DCEAD9;
+            }
+            .bac-hero-overlay {
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(95deg, rgba(246,250,244,0.97) 0%, rgba(246,250,244,0.88) 48%, rgba(246,250,244,0.18) 100%);
+            }
+            .bac-btn-green {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                background: #16803C;
+                color: #FFFFFF !important;
+                font-weight: 800;
+                font-size: 13px;
+                padding: 10px 18px;
+                border-radius: 999px;
+                border: none;
+                cursor: pointer;
+                box-shadow: 0 4px 12px rgba(22, 128, 60, 0.25);
+                transition: all 0.2s;
+                width: fit-content;
+            }
+            .bac-btn-green:hover { background: #116530; transform: translateY(-1px); }
+            .bac-btn-soft {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                background: #EEF7EE;
+                color: #16803C !important;
+                font-weight: 800;
+                font-size: 12px;
+                padding: 7px 13px;
+                border-radius: 999px;
+                border: 1px solid #C8E6C9;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+            .bac-btn-soft:hover { background: #16803C; color: #FFFFFF !important; }
+            .bac-advice-card {
+                position: relative;
+                border-radius: 22px;
+                overflow: hidden;
+                min-height: 220px;
+                padding: 18px;
+                color: #FFFFFF;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                background: linear-gradient(155deg, #16803C 0%, #0C5728 60%, #063819 100%);
+                box-shadow: 0 6px 18px rgba(12, 87, 40, 0.22);
+            }
+            .bac-advice-thumb {
+                position: absolute;
+                right: -6px;
+                bottom: -6px;
+                width: 135px;
+                height: 135px;
+                object-fit: cover;
+                border-radius: 24px 0 0 0;
+                opacity: 0.55;
+                pointer-events: none;
+            }
+            .bac-btn-glass {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                background: rgba(255,255,255,0.22);
+                color: #FFFFFF !important;
+                font-weight: 800;
+                font-size: 12px;
+                padding: 7px 14px;
+                border-radius: 999px;
+                border: 1px solid rgba(255,255,255,0.25);
+                cursor: pointer;
+                width: fit-content;
+            }
+            .bac-btn-glass:hover { background: rgba(255,255,255,0.34); }
+            .bac-10day-strip {
+                display: grid;
+                grid-template-columns: repeat(10, minmax(52px, 1fr));
+                gap: 6px;
+                overflow-x: auto;
+                padding-bottom: 4px;
+            }
+            .bac-day-pill {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                padding: 8px 4px;
+                border-radius: 14px;
+                border: 1px solid #E2E8F0;
+                background: #F8FBF8;
+                cursor: pointer;
+                transition: all 0.15s;
+            }
+            .bac-day-pill.active {
+                background: #EEF7EE;
+                border-color: #16803C;
+            }
+            .bac-cal-grid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                gap: 4px;
+            }
+            .bac-cal-day {
+                height: 32px;
+                border-radius: 9px;
+                border: none;
+                background: transparent;
+                font-size: 12px;
+                font-weight: 700;
+                color: #334155;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+            }
+            .bac-cal-day.selected { background: #16803C !important; color: #FFFFFF !important; font-weight: 900; }
+            .bac-cal-day.warn { background: #FEF3C7; color: #92400E; }
+            .bac-cal-day.future { background: #E0F2FE; color: #075985; }
+            .bac-task-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 10px 0;
+                border-bottom: 1px solid #F1F5F9;
+            }
+            .bac-task-row:last-child { border-bottom: none; }
+            .bac-footer-banner {
+                position: relative;
+                border-radius: 22px;
+                overflow: hidden;
+                min-height: 138px;
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                background-size: cover;
+                background-position: center right;
+                border: 1px solid #DCEAD9;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    // =========================================================================
+    // 5. "BATAFSIL KO'RISH" MODALI (MENING DALALARIM + 46 EKIN + AGRO-ESLATMALAR)
     // =========================================================================
     window.openAgroWorkspaceModal = function (tabName = 'my_fields') {
         calState.drawerTab = tabName;
@@ -605,17 +683,17 @@
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'bogbonAgroWorkspaceModal';
-            modal.className = 'fixed inset-0 z-[9998] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
-            modal.onclick = function (e) { if (e.target === modal) modal.classList.add('hidden'); };
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,0.75);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+            modal.onclick = function (e) { if (e.target === modal) modal.style.display = 'none'; };
             document.body.appendChild(modal);
         }
-        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
         renderAgroWorkspaceModal();
     };
 
     function renderAgroWorkspaceModal() {
         const modal = document.getElementById('bogbonAgroWorkspaceModal');
-        if (!modal || modal.classList.contains('hidden')) return;
+        if (!modal || modal.style.display === 'none') return;
 
         const w = WeatherService.state;
         const activeField = calState.fields.find(f => f.id === calState.activeFieldId) || calState.fields[0] || null;
@@ -625,93 +703,73 @@
 
         let bodyHtml = '';
 
-        // 1) MENING DALALARIM
         if (calState.drawerTab === 'my_fields') {
             if (calState.fields.length === 0) {
                 bodyHtml = `
-                    <div class="bg-white rounded-2xl border border-[#DCEAD9] p-8 text-center space-y-3.5">
-                        <div class="w-14 h-14 rounded-2xl bg-[#E8F5E9] text-[#16803C] flex items-center justify-center text-2xl mx-auto">
+                    <div style="background:#fff;border:1px solid #DCEAD9;border-radius:20px;padding:32px;text-align:center;">
+                        <div style="width:52px;height:52px;border-radius:16px;background:#E8F5E9;color:#16803C;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 12px;">
                             <i class="fa-solid fa-seedling"></i>
                         </div>
-                        <h4 class="text-lg font-black text-slate-900">Hali dalangiz qo‘shilmagan</h4>
-                        <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-                            O‘simlik turini (46 xil ochiq dala va issiqxona ekinlaridan birini), yer maydonini va ekish sanasini kiriting — rejadagi agrotexnik ishlar ro‘yxati avtomatik tuziladi.
+                        <h4 style="font-size:18px;font-weight:900;color:#0F172A;margin:0 0 6px;">Hali dalangiz qo‘shilmagan</h4>
+                        <p style="font-size:13px;color:#475569;max-width:440px;margin:0 auto 16px;">
+                            46 xil ochiq dala va issiqxona ekinlaridan birini tanlang, maydon va ekish sanasini kiriting — rejadagi agrotexnik ishlar ro‘yxati avtomatik tuziladi.
                         </p>
-                        <div class="flex flex-wrap justify-center gap-2.5 pt-1">
-                            <button type="button" onclick="window.openAddFieldModal()"
-                                    class="px-5 py-2.5 rounded-full bg-[#16803C] hover:bg-[#116530] text-white text-xs font-extrabold shadow-sm transition">
-                                + Yangi dala qo‘shish
-                            </button>
-                            <button type="button" onclick="window.switchAgroWorkspaceTab('catalog')"
-                                    class="px-5 py-2.5 rounded-full bg-[#EEF7EE] text-[#16803C] border border-[#C8E6C9] text-xs font-extrabold">
-                                46 ta ekin parvarish rejasini ko‘rish
-                            </button>
+                        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
+                            <button type="button" onclick="window.openAddFieldModal()" class="bac-btn-green">+ Yangi dala qo‘shish</button>
+                            <button type="button" onclick="window.switchAgroWorkspaceTab('catalog')" class="bac-btn-soft">46 ta ekin rejasini ko‘rish</button>
                         </div>
                     </div>
                 `;
             } else {
                 const fieldCrop = CROP_MAP[activeField.cropId] || CROP_MAP.kuzgi_bugdoy;
                 const fieldEvents = buildAllAgroEvents(activeField.id);
-
-                const fieldSwitchBar = calState.fields.length > 1 ? `
-                    <div class="flex flex-wrap items-center gap-1.5 pb-3 border-b border-slate-100">
+                const switchBtns = calState.fields.length > 1
+                    ? `<div style="display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px;border-bottom:1px solid #F1F5F9;margin-bottom:12px;">
                         ${calState.fields.map(f => {
                             const cObj = CROP_MAP[f.cropId] || CROP_MAP.kuzgi_bugdoy;
                             const isCur = f.id === activeField.id;
-                            return `<button type="button" onclick="window.selectActiveFarmerField('${f.id}')" class="px-3 py-1 rounded-full text-xs font-extrabold ${isCur ? 'bg-[#16803C] text-white' : 'bg-[#EEF7EE] text-[#16803C]'}">${cObj.name} (${f.area} ga)</button>`;
+                            return `<button type="button" onclick="window.selectActiveFarmerField('${f.id}')" style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;border:none;cursor:pointer;background:${isCur ? '#16803C' : '#EEF7EE'};color:${isCur ? '#fff' : '#16803C'};">${cObj.name} (${f.area} ga)</button>`;
                         }).join('')}
-                    </div>
-                ` : '';
+                       </div>` : '';
 
                 bodyHtml = `
-                    <div class="bg-white rounded-2xl border border-[#DCEAD9] p-4 sm:p-5 space-y-4">
-                        ${fieldSwitchBar}
-                        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                            <div class="flex items-center gap-3">
-                                <img src="${fieldCrop.img}" alt="${fieldCrop.name}" class="w-14 h-14 rounded-xl object-cover">
+                    <div style="background:#fff;border:1px solid #DCEAD9;border-radius:20px;padding:18px;">
+                        ${switchBtns}
+                        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #F1F5F9;margin-bottom:12px;">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <img src="${fieldCrop.img}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;">
                                 <div>
-                                    <h4 class="text-base font-black text-slate-900">${fieldCrop.name} — ${activeField.area} ga</h4>
-                                    <p class="text-xs text-slate-500">Ekish sanasi: <strong>${activeField.plantedDate}</strong> • Nav: <strong>${activeField.variety || fieldCrop.varieties.split(',')[0]}</strong> • ${activeField.district}, ${activeField.region}</p>
+                                    <div style="font-size:16px;font-weight:900;color:#0F172A;">${fieldCrop.name} — ${activeField.area} ga</div>
+                                    <div style="font-size:12px;color:#64748B;">Ekilgan: <strong>${activeField.plantedDate}</strong> • Nav: <strong>${activeField.variety || fieldCrop.varieties.split(',')[0]}</strong> • ${activeField.district}</div>
                                 </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <button type="button" onclick="window.openCustomEventModal()" class="px-3.5 py-2 rounded-xl bg-sky-50 text-sky-700 text-xs font-extrabold">+ Tadbir qo‘shish</button>
-                                <button type="button" onclick="window.openAddFieldModal()" class="px-3.5 py-2 rounded-xl bg-[#EEF7EE] text-[#16803C] text-xs font-extrabold">+ Yana dala</button>
-                                <button type="button" onclick="window.deleteFarmerField('${activeField.id}')" class="px-2.5 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-600">O‘chirish</button>
+                            <div style="display:flex;gap:8px;">
+                                <button type="button" onclick="window.openCustomEventModal()" class="bac-btn-soft">+ Tadbir</button>
+                                <button type="button" onclick="window.openAddFieldModal()" class="bac-btn-green">+ Dala</button>
+                                <button type="button" onclick="window.deleteFarmerField('${activeField.id}')" style="background:#FFF1F2;color:#E11D48;border:none;border-radius:999px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer;">O‘chirish</button>
                             </div>
                         </div>
 
-                        <div class="space-y-2">
+                        <div style="display:flex;flex-direction:column;gap:8px;">
                             ${fieldEvents.map((ev, idx) => `
-                                <div class="p-3 rounded-xl border ${ev.isDone ? 'bg-slate-50 border-slate-200' : 'bg-[#FAFCFA] border-[#DCEAD9]'} flex items-center justify-between gap-2.5">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        <input type="checkbox" ${ev.isDone ? 'checked' : ''} onchange="window.toggleAgroTaskDone('${ev.id}')" class="w-4 h-4 accent-[#16803C] cursor-pointer shrink-0">
-                                        <img src="${ev.rowPhoto}" alt="${ev.title}" class="w-11 h-9 rounded-lg object-cover shrink-0">
-                                        <div class="min-w-0">
-                                            <div class="text-[11px] font-extrabold text-[#16803C]">${ev.dateObj.getDate()}-${MONTHS_REAL_SHORT[ev.dateObj.getMonth()]} • ${ev.dayBadge}</div>
-                                            <div class="text-xs sm:text-sm font-black text-slate-900 truncate ${ev.isDone ? 'line-through text-slate-400' : ''}">${ev.title}</div>
-                                            <div class="text-[11px] text-slate-500 truncate">${ev.shortDesc}</div>
+                                <div style="padding:10px 12px;border-radius:14px;border:1px solid #DCEAD9;background:${ev.isDone ? '#F8FAFC' : '#FAFCFA'};display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                                        <input type="checkbox" ${ev.isDone ? 'checked' : ''} onchange="window.toggleAgroTaskDone('${ev.id}')" style="width:17px;height:17px;accent-color:#16803C;cursor:pointer;">
+                                        <img src="${ev.rowPhoto}" style="width:44px;height:36px;border-radius:8px;object-fit:cover;">
+                                        <div>
+                                            <div style="font-size:11px;font-weight:800;color:#16803C;">${ev.dateObj.getDate()}-${MONTHS_SHORT[ev.dateObj.getMonth()]} • ${ev.dayBadge}</div>
+                                            <div style="font-size:13px;font-weight:900;color:#0F172A;text-decoration:${ev.isDone ? 'line-through' : 'none'};">${ev.title}</div>
+                                            <div style="font-size:11px;color:#64748B;">${ev.shortDesc}</div>
                                         </div>
                                     </div>
-                                    <div class="flex items-center gap-1.5 shrink-0">
-                                        ${ev.isCustom ? `
-                                            <button type="button" onclick="window.openCustomEventModal('${ev.id}')" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs"><i class="fa-solid fa-pen"></i></button>
-                                            <button type="button" onclick="window.deleteCustomAgroEvent('${ev.id}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
-                                        ` : ''}
-                                        <button type="button" onclick="window.openTaskDetailModal('${ev.cropId}', ${idx}, '${ev.id}')"
-                                                class="px-3 py-1.5 rounded-xl bg-[#EEF7EE] hover:bg-[#16803C] text-[#16803C] hover:text-white text-xs font-extrabold transition">
-                                            Batafsil →
-                                        </button>
-                                    </div>
+                                    <button type="button" onclick="window.openTaskDetailModal('${ev.cropId}', ${idx}, '${ev.id}')" class="bac-btn-soft">Batafsil →</button>
                                 </div>
                             `).join('')}
                         </div>
                     </div>
                 `;
             }
-        }
-        // 2) 46 TA O'SIMLIK PARVARISH REJASI
-        else if (calState.drawerTab === 'catalog') {
+        } else if (calState.drawerTab === 'catalog') {
             const groups = [
                 { id: 'all', label: `Barchasi (${ALL_46_CROPS.length})` },
                 { id: 'issiqxona', label: 'Issiqxona' },
@@ -722,242 +780,155 @@
                 { id: 'bog', label: 'Mevali bog‘' }
             ];
             const q = calState.cropSearch.toLowerCase().trim();
-            const filtered = ALL_46_CROPS.filter(c => {
-                const mg = calState.selectedGroup === 'all' || c.group === calState.selectedGroup;
-                const mt = !q || c.name.toLowerCase().includes(q) || c.varieties.toLowerCase().includes(q);
-                return mg && mt;
-            });
-
+            const filtered = ALL_46_CROPS.filter(c => (calState.selectedGroup === 'all' || c.group === calState.selectedGroup) && (!q || c.name.toLowerCase().includes(q) || c.varieties.toLowerCase().includes(q)));
             let curCrop = CROP_MAP[calState.selectedCropId] || ALL_46_CROPS[0];
             if (filtered.length > 0 && !filtered.some(c => c.id === curCrop.id)) {
                 curCrop = CROP_MAP[filtered[0].id];
                 calState.selectedCropId = curCrop.id;
             }
-
             const optsHtml = filtered.map(c => `<option value="${c.id}" ${c.id === curCrop.id ? 'selected' : ''}>${c.name} (${c.env})</option>`).join('');
 
             bodyHtml = `
-                <div class="rounded-2xl p-4 sm:p-5 space-y-3.5 border border-[#C8E6C9]" style="background: linear-gradient(180deg, #F2FAF2 0%, #E6F4E6 100%);">
-                    <div class="flex flex-wrap gap-1.5">
-                        ${groups.map(g => `
-                            <button type="button" onclick="window.setAgroCalendarGroup('${g.id}')"
-                                    class="px-3 py-1 rounded-full text-xs font-extrabold transition ${calState.selectedGroup === g.id ? 'bg-[#16803C] text-white' : 'bg-white text-[#0F4C24] border border-[#C8E6C9]'}">
-                                ${g.label}
-                            </button>
-                        `).join('')}
+                <div style="background:linear-gradient(180deg,#F2FAF2 0%,#E6F4E6 100%);border:1px solid #C8E6C9;border-radius:20px;padding:16px;">
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+                        ${groups.map(g => `<button type="button" onclick="window.setAgroCalendarGroup('${g.id}')" style="padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid #C8E6C9;background:${calState.selectedGroup === g.id ? '#16803C' : '#fff'};color:${calState.selectedGroup === g.id ? '#fff' : '#0F4C24'};">${g.label}</button>`).join('')}
                     </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                        <input type="text" value="${calState.cropSearch}" oninput="window.searchAgroCalendarCrop(this.value)"
-                               placeholder="46 ta ekin ichidan qidirish..."
-                               class="sm:col-span-5 px-3.5 py-2.5 rounded-xl bg-white border border-[#C8E6C9] text-xs font-semibold outline-none focus:border-[#16803C]">
-                        <select onchange="window.selectGeneralCalendarCrop(this.value)"
-                                class="sm:col-span-7 px-3.5 py-2.5 rounded-xl bg-white border border-[#C8E6C9] text-xs font-extrabold outline-none focus:border-[#16803C]">
-                            ${optsHtml || '<option>Topilmadi</option>'}
-                        </select>
+                    <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-bottom:12px;">
+                        <input type="text" value="${calState.cropSearch}" oninput="window.searchAgroCalendarCrop(this.value)" placeholder="46 ta ekin ichidan qidirish..." style="padding:9px 12px;border-radius:12px;border:1px solid #C8E6C9;font-size:12px;font-weight:700;background:#fff;">
+                        <select onchange="window.selectGeneralCalendarCrop(this.value)" style="padding:9px 12px;border-radius:12px;border:1px solid #C8E6C9;font-size:12px;font-weight:800;background:#fff;">${optsHtml}</select>
                     </div>
-
-                    <div class="p-3.5 rounded-2xl bg-white border border-[#C8E6C9] flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <img src="${curCrop.img}" alt="${curCrop.name}" class="w-12 h-12 rounded-xl object-cover">
+                    <div style="background:#fff;border:1px solid #C8E6C9;border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <img src="${curCrop.img}" style="width:48px;height:48px;border-radius:12px;object-fit:cover;">
                             <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-sm font-black text-slate-900">${curCrop.name}</span>
-                                    <span class="px-2 py-0.5 rounded-full bg-[#EEF7EE] text-[#16803C] text-[10px] font-extrabold">${curCrop.env}</span>
-                                </div>
-                                <p class="text-[11px] text-slate-600 mt-0.5">NPK: <strong>${curCrop.npk}</strong> • Navlar: ${curCrop.varieties}</p>
+                                <div style="font-size:15px;font-weight:900;color:#0F172A;">${curCrop.name} <span style="background:#EEF7EE;color:#16803C;font-size:10px;padding:2px 8px;border-radius:999px;">${curCrop.env}</span></div>
+                                <div style="font-size:11px;color:#475569;margin-top:2px;">NPK: <strong>${curCrop.npk}</strong> • Navlar: ${curCrop.varieties}</div>
                             </div>
                         </div>
-                        <button type="button" onclick="window.openAddFieldModal(null, '${curCrop.id}')"
-                                class="px-4 py-2 rounded-xl bg-[#16803C] hover:bg-[#116530] text-white text-xs font-extrabold">
-                            + Dalaga qo‘shish
-                        </button>
+                        <button type="button" onclick="window.openAddFieldModal(null, '${curCrop.id}')" class="bac-btn-green">+ Dalaga qo‘shish</button>
                     </div>
-
-                    <div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                    <div style="display:flex;flex-direction:column;gap:8px;max-height:310px;overflow-y:auto;">
                         ${curCrop.plan.map((st, idx) => `
-                            <div class="p-3 rounded-xl bg-white border border-[#DCEAD9] flex items-center justify-between gap-2.5">
+                            <div style="background:#fff;border:1px solid #DCEAD9;border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
                                 <div>
-                                    <div class="text-[10px] font-extrabold text-[#16803C]">${idx + 1}-bosqich • ${st.dayBadge}</div>
-                                    <div class="text-xs sm:text-sm font-black text-slate-900">${st.title}</div>
-                                    <div class="text-[11px] text-slate-600">${st.shortDesc}</div>
+                                    <div style="font-size:11px;font-weight:800;color:#16803C;">${idx + 1}-bosqich • ${st.dayBadge}</div>
+                                    <div style="font-size:13px;font-weight:900;color:#0F172A;">${st.title}</div>
+                                    <div style="font-size:11px;color:#64748B;">${st.shortDesc}</div>
                                 </div>
-                                <button type="button" onclick="window.openTaskDetailModal('${curCrop.id}', ${idx})"
-                                        class="px-3 py-1.5 rounded-xl bg-[#EEF7EE] hover:bg-[#16803C] text-[#16803C] hover:text-white text-xs font-extrabold shrink-0 transition">
-                                    Batafsil →
-                                </button>
+                                <button type="button" onclick="window.openTaskDetailModal('${curCrop.id}', ${idx})" class="bac-btn-soft">Batafsil →</button>
                             </div>
                         `).join('')}
                     </div>
                 </div>
             `;
-        }
-        // 3) AGRO-ESLATMALAR VA BILDIRISHNOMALAR
-        else if (calState.drawerTab === 'alerts') {
+        } else {
             const notifGranted = ('Notification' in window) && Notification.permission === 'granted' && calState.notifyPrefs.browserEnabled;
             bodyHtml = `
-                <div class="bg-white rounded-2xl border border-[#DCEAD9] p-4 sm:p-5 space-y-4">
-                    <div class="space-y-2">
-                        <h4 class="text-sm font-black text-slate-900">Ob-havo asosidagi real agro-ogohlantirishlar (${w.district}, ${w.region})</h4>
+                <div style="background:#fff;border:1px solid #DCEAD9;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;">
+                    <div>
+                        <div style="font-size:14px;font-weight:900;margin-bottom:8px;">Ob-havo asosidagi agro-ogohlantirishlar (${w.district}, ${w.region})</div>
                         ${alerts.map(a => `
-                            <div class="p-3 rounded-xl bg-[#F4F9F4] border border-[#DCEAD9] text-xs">
-                                <div class="font-black text-[#16803C]">${a.title}</div>
-                                <div class="text-slate-600 mt-0.5">${a.desc}</div>
+                            <div style="padding:10px 12px;border-radius:12px;background:#F4F9F4;border:1px solid #DCEAD9;margin-bottom:6px;">
+                                <div style="font-size:12px;font-weight:900;color:#16803C;">${a.title}</div>
+                                <div style="font-size:11px;color:#475569;">${a.desc}</div>
                             </div>
                         `).join('')}
                     </div>
-
-                    <div class="p-3.5 rounded-xl bg-[#EEF7EE] border border-[#DCEAD9] flex items-center justify-between gap-2">
-                        <div class="text-xs">
-                            <div class="font-extrabold text-slate-900">Brauzer / Telefon bildirishnomalari</div>
-                            <div class="text-[11px] text-slate-600">${notifGranted ? '✅ Bildirishnomalar yoqilgan' : 'Muddati kelgan agro-ishlar haqida eslatma'}</div>
+                    <div style="padding:12px;border-radius:14px;background:#EEF7EE;border:1px solid #C8E6C9;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                        <div>
+                            <div style="font-size:12px;font-weight:900;">Brauzer / Telefon bildirishnomalari</div>
+                            <div style="font-size:11px;color:#475569;">${notifGranted ? '✅ Bildirishnomalar yoqilgan' : 'Muddati kelgan agro-ishlar haqida eslatma'}</div>
                         </div>
                         ${notifGranted
-                            ? `<button type="button" onclick="window.sendTestAgroNotification()" class="px-3.5 py-2 rounded-xl bg-[#16803C] text-white text-xs font-extrabold">Sinov xabari</button>`
-                            : `<button type="button" onclick="window.enableAgroBrowserNotifications()" class="px-4 py-2 rounded-xl bg-[#16803C] text-white text-xs font-extrabold">Yoqish</button>`
-                        }
+                            ? `<button type="button" onclick="window.sendTestAgroNotification()" class="bac-btn-green">Sinov xabari</button>`
+                            : `<button type="button" onclick="window.enableAgroBrowserNotifications()" class="bac-btn-green">Yoqish</button>`}
                     </div>
-
-                    <form onsubmit="window.saveFarmerQuickNote(event)" class="space-y-2 text-xs">
-                        <div class="font-extrabold text-slate-900">Fermerning shaxsiy eslatmasi</div>
-                        <div class="flex gap-2">
-                            <input type="text" id="farmerQuickNoteInp" placeholder="Masalan: Ertaga Ammofos va Karbamid olib kelish..."
-                                   class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 font-semibold outline-none focus:border-[#16803C]">
-                            <button type="submit" class="px-4 py-2 rounded-xl bg-[#16803C] text-white font-extrabold shrink-0">Saqlash</button>
+                    <form onsubmit="window.saveFarmerQuickNote(event)" style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="font-size:12px;font-weight:900;">Fermerning shaxsiy eslatmasi</div>
+                        <div style="display:flex;gap:8px;">
+                            <input type="text" id="farmerQuickNoteInp" placeholder="Masalan: Ertaga Ammofos va Karbamid olib kelish..." style="flex:1;padding:9px 12px;border-radius:12px;border:1px solid #CBD5E1;font-size:12px;">
+                            <button type="submit" class="bac-btn-green">Saqlash</button>
                         </div>
-                        <div class="space-y-1.5 pt-1">
-                            ${calState.notes.map(n => `
-                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                                    <span>📝 <strong>${n.date}</strong>: ${n.text}</span>
-                                    <button type="button" onclick="window.deleteFarmerQuickNote('${n.id}')" class="text-rose-500 font-bold">✕</button>
-                                </div>
-                            `).join('')}
-                        </div>
+                        ${calState.notes.map(n => `
+                            <div style="padding:8px 12px;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0;display:flex;justify-content:space-between;font-size:12px;">
+                                <span>📝 <strong>${n.date}</strong>: ${n.text}</span>
+                                <button type="button" onclick="window.deleteFarmerQuickNote('${n.id}')" style="color:#E11D48;border:none;background:none;font-weight:900;cursor:pointer;">✕</button>
+                            </div>
+                        `).join('')}
                     </form>
                 </div>
             `;
         }
 
         modal.innerHTML = `
-            <div class="bg-[#F6FAF5] rounded-3xl max-w-4xl w-full shadow-2xl border border-[#DCEAD9] overflow-hidden my-auto">
-                <div class="px-5 py-4 bg-white border-b border-[#DCEAD9] flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-9 h-9 rounded-xl bg-[#16803C] text-white flex items-center justify-center">
+            <div style="background:#F4F9F4;border:1px solid #DCEAD9;border-radius:26px;max-width:880px;width:100%;overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,0.3);">
+                <div style="background:#fff;padding:16px 20px;border-bottom:1px solid #DCEAD9;display:flex;align-items:center;justify-content:space-between;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="width:36px;height:36px;border-radius:12px;background:#16803C;color:#fff;display:flex;align-items:center;justify-content:center;">
                             <i class="fa-solid fa-seedling"></i>
                         </span>
                         <div>
-                            <h3 class="text-base font-black text-slate-900">Bog‘bon Agro-kalendar — Boshqaruv markazi</h3>
-                            <p class="text-[11px] text-slate-500">${w.district}, ${w.region} • Jami tadbirlar: ${allEvents.length}</p>
+                            <div style="font-size:16px;font-weight:900;color:#0F172A;">Bog‘bon Agro-kalendar — Boshqaruv markazi</div>
+                            <div style="font-size:11px;color:#64748B;">${w.district}, ${w.region} • Jami tadbirlar: ${allEvents.length}</div>
                         </div>
                     </div>
-                    <button type="button" onclick="document.getElementById('bogbonAgroWorkspaceModal').classList.add('hidden')"
-                            class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+                    <button type="button" onclick="document.getElementById('bogbonAgroWorkspaceModal').style.display='none'" style="width:32px;height:32px;border-radius:10px;border:1px solid #E2E8F0;background:#F8FAFC;cursor:pointer;">✕</button>
                 </div>
-
-                <div class="px-5 pt-3 flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="window.switchAgroWorkspaceTab('my_fields')"
-                            class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${calState.drawerTab === 'my_fields' ? 'bg-[#16803C] text-white' : 'bg-white text-slate-800 border border-[#DCEAD9]'}">
-                        <i class="fa-solid fa-seedling mr-1"></i> Mening dalalarim (${calState.fields.length})
-                    </button>
-                    <button type="button" onclick="window.switchAgroWorkspaceTab('catalog')"
-                            class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${calState.drawerTab === 'catalog' ? 'bg-[#16803C] text-white' : 'bg-white text-slate-800 border border-[#DCEAD9]'}">
-                        <i class="fa-solid fa-leaf mr-1"></i> 46 ta ekin parvarish rejasi
-                    </button>
-                    <button type="button" onclick="window.switchAgroWorkspaceTab('alerts')"
-                            class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${calState.drawerTab === 'alerts' ? 'bg-[#16803C] text-white' : 'bg-white text-slate-800 border border-[#DCEAD9]'}">
-                        <i class="fa-solid fa-bell mr-1"></i> Agro-eslatmalar
-                    </button>
+                <div style="padding:12px 20px 0;display:flex;flex-wrap:wrap;gap:8px;">
+                    <button type="button" onclick="window.switchAgroWorkspaceTab('my_fields')" style="padding:8px 14px;border-radius:12px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid #DCEAD9;background:${calState.drawerTab === 'my_fields' ? '#16803C' : '#fff'};color:${calState.drawerTab === 'my_fields' ? '#fff' : '#0F172A'};">🌱 Mening dalalarim (${calState.fields.length})</button>
+                    <button type="button" onclick="window.switchAgroWorkspaceTab('catalog')" style="padding:8px 14px;border-radius:12px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid #DCEAD9;background:${calState.drawerTab === 'catalog' ? '#16803C' : '#fff'};color:${calState.drawerTab === 'catalog' ? '#fff' : '#0F172A'};">🌿 46 ta ekin parvarish rejasi</button>
+                    <button type="button" onclick="window.switchAgroWorkspaceTab('alerts')" style="padding:8px 14px;border-radius:12px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid #DCEAD9;background:${calState.drawerTab === 'alerts' ? '#16803C' : '#fff'};color:${calState.drawerTab === 'alerts' ? '#fff' : '#0F172A'};">🔔 Agro-eslatmalar</button>
                 </div>
-
-                <div class="p-4 sm:p-5 max-h-[78vh] overflow-y-auto">${bodyHtml}</div>
+                <div style="padding:16px 20px 20px;max-height:76vh;overflow-y:auto;">${bodyHtml}</div>
             </div>
         `;
     }
 
     // =========================================================================
-    // 4. BATAFSIL TOPSHIRIQ, 10 KUNLIK OB-HAVO, TADBIR VA DALA MODALLARI
+    // 6. BATAFSIL TOPSHIRIQ, 10 KUNLIK OB-HAVO, TADBIR VA DALA MODALLARI
     // =========================================================================
     window.openTaskDetailModal = function (cropId, stepIndex, eventId) {
         let modal = document.getElementById('agroTaskDetailModal');
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'agroTaskDetailModal';
-            modal.className = 'fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5';
-            modal.onclick = function (e) { if (e.target === modal) modal.classList.add('hidden'); };
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.75);display:flex;align-items:center;justify-content:center;padding:16px;';
+            modal.onclick = function (e) { if (e.target === modal) modal.style.display = 'none'; };
             document.body.appendChild(modal);
         }
-        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
 
         let crop = CROP_MAP[cropId] || CROP_MAP[calState.selectedCropId] || CROP_MAP.kuzgi_bugdoy;
         let step = crop.plan[stepIndex] || crop.plan[0];
         let foundEvent = eventId ? buildAllAgroEvents().find(ev => ev.id === eventId) : null;
-
         if (foundEvent) {
             crop = CROP_MAP[foundEvent.cropId] || crop;
-            step = {
-                dayBadge: `${foundEvent.dateObj.getDate()}-${MONTHS_REAL_SHORT[foundEvent.dateObj.getMonth()]} (${foundEvent.dayBadge})`,
-                title: foundEvent.title,
-                detailSteps: foundEvent.detailSteps,
-                fertNorm: foundEvent.fertNorm,
-                product: foundEvent.product,
-                actionType: foundEvent.actionType
-            };
+            step = { dayBadge: `${foundEvent.dateObj.getDate()}-${MONTHS_SHORT[foundEvent.dateObj.getMonth()]}`, title: foundEvent.title, detailSteps: foundEvent.detailSteps, fertNorm: foundEvent.fertNorm, product: foundEvent.product, actionType: foundEvent.actionType };
         }
 
-        const targetIso = foundEvent ? foundEvent.dateStr : calState.selectedDateStr;
-        const dayW = WeatherService.state.days10.find(d => d.dateStr === targetIso) || WeatherService.state.days10[0];
-        const weatherBanner = dayW ? `
-            <div class="p-3 rounded-xl bg-[#EEF7EE] border border-[#C8E6C9] flex items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid ${dayW.icon} text-lg"></i>
-                    <div>
-                        <div class="font-extrabold text-slate-900">Ob-havo (${dayW.fullDateLabel}): +${dayW.tMax}° / ${dayW.tMin}°C</div>
-                        <div class="text-[11px] text-slate-600">${dayW.condText} • Yog‘in: ${dayW.precipMm} mm • Shamol: ${dayW.windMax} km/s (${dayW.windDir})</div>
-                    </div>
-                </div>
-            </div>
-        ` : '';
-
+        const dayW = WeatherService.state.days10[0];
         modal.innerHTML = `
-            <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-[#DCEAD9] overflow-hidden max-h-[90vh] flex flex-col">
-                <div class="px-5 py-4 bg-[#F4F9F4] border-b border-[#DCEAD9] flex items-center justify-between gap-2">
+            <div style="background:#fff;border-radius:24px;max-width:540px;width:100%;overflow:hidden;border:1px solid #DCEAD9;box-shadow:0 20px 45px rgba(0,0,0,0.28);">
+                <div style="padding:16px 20px;background:#F4F9F4;border-bottom:1px solid #DCEAD9;display:flex;align-items:center;justify-content:space-between;">
                     <div>
-                        <span class="px-2.5 py-0.5 rounded-full bg-[#16803C] text-white text-[11px] font-extrabold">${step.dayBadge}</span>
-                        <h3 class="text-base sm:text-lg font-black text-slate-900 mt-1">${step.title}</h3>
+                        <span style="background:#16803C;color:#fff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;">${step.dayBadge}</span>
+                        <h3 style="font-size:17px;font-weight:900;margin:6px 0 0;color:#0F172A;">${step.title}</h3>
                     </div>
-                    <button type="button" onclick="document.getElementById('agroTaskDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+                    <button type="button" onclick="document.getElementById('agroTaskDetailModal').style.display='none'" style="width:32px;height:32px;border-radius:10px;border:1px solid #E2E8F0;background:#fff;cursor:pointer;">✕</button>
                 </div>
-
-                <div class="p-5 overflow-y-auto space-y-3.5">
-                    ${weatherBanner}
-                    <div class="p-3.5 rounded-2xl bg-[#F9FCF8] border border-[#DCEAD9] space-y-2">
-                        <div class="text-xs font-black text-slate-900 uppercase">Batafsil nima qilish kerak:</div>
-                        <ul class="space-y-2">
-                            ${(step.detailSteps || []).map((txt, i) => `
-                                <li class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700">
-                                    <span class="w-5 h-5 rounded-full bg-[#E8F5E9] text-[#16803C] font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
-                                    <span>${txt}</span>
-                                </li>
-                            `).join('')}
-                        </ul>
+                <div style="padding:18px 20px;display:flex;flex-direction:column;gap:12px;">
+                    ${dayW ? `<div style="padding:10px 12px;border-radius:12px;background:#EEF7EE;border:1px solid #C8E6C9;font-size:12px;"><strong>Ob-havo (${dayW.fullDateLabel}):</strong> +${dayW.tMax}° / ${dayW.tMin}°C • ${dayW.condText} • Shamol: ${dayW.windMax} km/s</div>` : ''}
+                    <div style="padding:12px 14px;border-radius:14px;background:#F9FCF8;border:1px solid #DCEAD9;">
+                        <div style="font-size:11px;font-weight:900;text-transform:uppercase;margin-bottom:8px;">Batafsil nima qilish kerak:</div>
+                        ${(step.detailSteps || []).map((txt, i) => `<div style="display:flex;gap:8px;font-size:13px;color:#334155;margin-bottom:6px;"><strong style="color:#16803C;">${i + 1}.</strong><span>${txt}</span></div>`).join('')}
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5 text-xs">
-                        <div class="p-3 rounded-xl bg-[#EFF6EE] border border-[#DCEAD9]">
-                            <div class="text-[10px] font-bold text-slate-500">Me’yor</div>
-                            <div class="font-black text-slate-900 mt-0.5">${step.fertNorm || crop.npk}</div>
-                        </div>
-                        <div class="p-3 rounded-xl bg-[#EFF6EE] border border-[#DCEAD9]">
-                            <div class="text-[10px] font-bold text-slate-500">Kerakli vosita</div>
-                            <div class="font-black text-[#16803C] mt-0.5">${step.product || "O‘g‘it va himoya vositasi"}</div>
-                        </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;">
+                        <div style="padding:10px;border-radius:12px;background:#EFF6EE;"><strong>Me’yor:</strong><br>${step.fertNorm || crop.npk}</div>
+                        <div style="padding:10px;border-radius:12px;background:#EFF6EE;"><strong>Vosita:</strong><br><span style="color:#16803C;font-weight:800;">${step.product || "O‘g‘it va himoya"}</span></div>
                     </div>
-                    <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" onclick="document.getElementById('agroTaskDetailModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">Yopish</button>
-                        <button type="button" onclick="document.getElementById('agroTaskDetailModal').classList.add('hidden'); window.navigateFromAgroTask('${step.actionType || 'fert'}');" class="px-4 py-2 rounded-xl bg-[#16803C] text-white text-xs font-extrabold">Kalkulyator / Katalog →</button>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                        <button type="button" onclick="document.getElementById('agroTaskDetailModal').style.display='none'" class="bac-btn-soft">Yopish</button>
+                        <button type="button" onclick="document.getElementById('agroTaskDetailModal').style.display='none'; window.navigateFromAgroTask('${step.actionType || 'fert'}');" class="bac-btn-green">Kalkulyator / Katalog →</button>
                     </div>
                 </div>
             </div>
@@ -969,40 +940,37 @@
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'agro10DayAdviceModal';
-            modal.className = 'fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
-            modal.onclick = function (e) { if (e.target === modal) modal.classList.add('hidden'); };
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.75);display:flex;align-items:center;justify-content:center;padding:16px;';
+            modal.onclick = function (e) { if (e.target === modal) modal.style.display = 'none'; };
             document.body.appendChild(modal);
         }
-        modal.classList.remove('hidden');
-
+        modal.style.display = 'flex';
         const w = WeatherService.state;
         modal.innerHTML = `
-            <div class="bg-[#F6FAF5] rounded-3xl max-w-3xl w-full shadow-2xl border border-[#DCEAD9] overflow-hidden max-h-[90vh] flex flex-col">
-                <div class="px-5 py-4 bg-[#16803C] text-white flex items-center justify-between">
+            <div style="background:#F4F9F4;border-radius:24px;max-width:720px;width:100%;overflow:hidden;border:1px solid #DCEAD9;">
+                <div style="padding:16px 20px;background:#16803C;color:#fff;display:flex;align-items:center;justify-content:space-between;">
                     <div>
-                        <h3 class="text-base font-black">10 kunlik batafsil ob-havo prognozi</h3>
-                        <p class="text-[11px] text-emerald-100">${w.district}, ${w.region}</p>
+                        <div style="font-size:16px;font-weight:900;">10 kunlik batafsil ob-havo prognozi</div>
+                        <div style="font-size:11px;opacity:0.9;">${w.district}, ${w.region}</div>
                     </div>
-                    <button type="button" onclick="document.getElementById('agro10DayAdviceModal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-white/15 text-white flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+                    <button type="button" onclick="document.getElementById('agro10DayAdviceModal').style.display='none'" style="width:32px;height:32px;border-radius:10px;border:none;background:rgba(255,255,255,0.2);color:#fff;cursor:pointer;">✕</button>
                 </div>
-                <div class="p-4 overflow-y-auto space-y-2">
+                <div style="padding:16px;max-height:74vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
                     ${w.days10.map(d => `
-                        <div class="p-3 rounded-xl bg-white border border-[#DCEAD9] flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div class="flex items-center gap-2.5 min-w-[175px]">
-                                <i class="fa-solid ${d.icon} text-lg w-6 text-center"></i>
+                        <div style="background:#fff;border:1px solid #DCEAD9;border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
+                            <div style="display:flex;align-items:center;gap:10px;min-width:170px;">
+                                <i class="fa-solid ${d.icon}" style="color:${d.color};font-size:18px;width:24px;text-align:center;"></i>
                                 <div>
-                                    <div class="font-black text-slate-900">${d.fullDateLabel}</div>
-                                    <div class="text-[11px] text-slate-500">${d.condText} • Quyosh: ${d.sunrise}–${d.sunset}</div>
+                                    <div style="font-weight:900;color:#0F172A;">${d.fullDateLabel}</div>
+                                    <div style="font-size:11px;color:#64748B;">${d.condText} • Quyosh: ${d.sunrise}–${d.sunset}</div>
                                 </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 font-semibold">
-                                <span>💧 Yog‘in: <strong>${d.precipMm} mm (${d.precipProb}%)</strong></span>
-                                <span>💨 Shamol: <strong>${d.windMax} km/s (${d.windDir})</strong></span>
-                                <span>💦 Namlik: <strong>${d.humidity}%</strong></span>
+                            <div style="display:flex;gap:12px;font-size:11px;color:#475569;">
+                                <span>💧 ${d.precipMm} mm (${d.precipProb}%)</span>
+                                <span>💨 ${d.windMax} km/s (${d.windDir})</span>
+                                <span>💦 ${d.humidity}%</span>
                             </div>
-                            <div class="font-black text-sm text-[#16803C]">+${d.tMax}° / ${d.tMin}°C</div>
+                            <div style="font-weight:900;font-size:14px;color:#16803C;">+${d.tMax}° / ${d.tMin}°C</div>
                         </div>
                     `).join('')}
                 </div>
@@ -1010,84 +978,63 @@
         `;
     };
 
-    window.openCustomEventModal = function (editEventId = null) {
+    window.openCustomEventModal = function () {
         let modal = document.getElementById('agroCustomEventModal');
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'agroCustomEventModal';
-            modal.className = 'fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4';
-            modal.onclick = function (e) { if (e.target === modal) modal.classList.add('hidden'); };
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.75);display:flex;align-items:center;justify-content:center;padding:16px;';
+            modal.onclick = function (e) { if (e.target === modal) modal.style.display = 'none'; };
             document.body.appendChild(modal);
         }
-
-        const editing = editEventId ? calState.customEvents.find(e => e.id === editEventId) : null;
-        const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${c.id === (editing?.cropId || calState.selectedCropId) ? 'selected' : ''}>${c.name}</option>`).join('');
-
+        const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${c.id === calState.selectedCropId ? 'selected' : ''}>${c.name}</option>`).join('');
         modal.innerHTML = `
-            <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#DCEAD9] space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 class="text-base font-black text-slate-900">${editing ? 'Tadbirni tahrirlash' : 'Yangi agrotexnik tadbir qo‘shish'}</h3>
-                    <button type="button" onclick="document.getElementById('agroCustomEventModal').classList.add('hidden')" class="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+            <div style="background:#fff;border-radius:24px;max-width:440px;width:100%;padding:20px;border:1px solid #DCEAD9;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                    <h3 style="font-size:16px;font-weight:900;margin:0;">Yangi ish qo‘shish</h3>
+                    <button type="button" onclick="document.getElementById('agroCustomEventModal').style.display='none'" style="border:none;background:#F1F5F9;width:30px;height:30px;border-radius:8px;cursor:pointer;">✕</button>
                 </div>
-
-                <form onsubmit="window.saveCustomAgroEvent(event, '${editing ? editing.id : ''}')" class="space-y-3 text-xs">
+                <form onsubmit="window.saveCustomAgroEvent(event)" style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
                     <div>
-                        <label class="block font-extrabold text-slate-800 mb-1">Tadbir nomi *</label>
-                        <input type="text" id="evTitleInp" value="${editing?.title || ''}" required placeholder="Masalan: O‘g‘itlash yoki Sug‘orish nazorati"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-[#16803C]">
+                        <label style="font-weight:800;display:block;margin-bottom:4px;">Tadbir nomi *</label>
+                        <input type="text" id="evTitleInp" required placeholder="Masalan: O‘g‘itlash yoki Sug‘orish" style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                         <div>
-                            <label class="block font-extrabold text-slate-800 mb-1">Ekin turi *</label>
-                            <select id="evCropInp" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-[#16803C]">${cropOpts}</select>
+                            <label style="font-weight:800;display:block;margin-bottom:4px;">Ekin turi *</label>
+                            <select id="evCropInp" style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">${cropOpts}</select>
                         </div>
                         <div>
-                            <label class="block font-extrabold text-slate-800 mb-1">Sana *</label>
-                            <input type="date" id="evDateInp" value="${editing?.dateStr || calState.selectedDateStr}" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-[#16803C]">
+                            <label style="font-weight:800;display:block;margin-bottom:4px;">Sana *</label>
+                            <input type="date" id="evDateInp" value="${calState.selectedDateStr}" required style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">
                         </div>
                     </div>
                     <div>
-                        <label class="block font-extrabold text-slate-800 mb-1">Tavsif</label>
-                        <textarea id="evDescInp" rows="2" placeholder="Qilinadigan ish tafsiloti..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-semibold outline-none focus:border-[#16803C]">${editing?.desc || ''}</textarea>
+                        <label style="font-weight:800;display:block;margin-bottom:4px;">Tavsif</label>
+                        <textarea id="evDescInp" rows="2" placeholder="Qilinadigan ish..." style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid #CBD5E1;"></textarea>
                     </div>
-                    <div>
-                        <label class="block font-extrabold text-slate-800 mb-1">Qo‘shimcha izoh</label>
-                        <input type="text" id="evNoteInp" value="${editing?.extraNote || ''}" placeholder="Masalan: Shamolsiz kunda bajarish" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-semibold outline-none focus:border-[#16803C]">
-                    </div>
-                    <button type="submit" class="w-full py-3 rounded-xl bg-[#16803C] hover:bg-[#116530] text-white font-extrabold text-xs sm:text-sm shadow-md transition">Saqlash</button>
+                    <button type="submit" class="bac-btn-green" style="width:100%;padding:11px;">Saqlash</button>
                 </form>
             </div>
         `;
-        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
     };
 
-    window.saveCustomAgroEvent = function (e, editingId) {
+    window.saveCustomAgroEvent = function (e) {
         e.preventDefault();
-        const title = document.getElementById('evTitleInp').value.trim();
-        const cropId = document.getElementById('evCropInp').value;
-        const dateStr = document.getElementById('evDateInp').value;
-        const desc = document.getElementById('evDescInp').value.trim();
-        const extraNote = document.getElementById('evNoteInp').value.trim();
-
-        if (editingId) {
-            const idx = calState.customEvents.findIndex(x => x.id === editingId);
-            if (idx >= 0) calState.customEvents[idx] = { ...calState.customEvents[idx], title, cropId, dateStr, desc, extraNote };
-        } else {
-            calState.customEvents.push({ id: 'cev_' + Date.now(), title, cropId, dateStr, fieldId: calState.activeFieldId, desc, extraNote, isDone: false });
-        }
-
+        calState.customEvents.push({
+            id: 'cev_' + Date.now(),
+            title: document.getElementById('evTitleInp').value.trim(),
+            cropId: document.getElementById('evCropInp').value,
+            dateStr: document.getElementById('evDateInp').value,
+            fieldId: calState.activeFieldId,
+            desc: document.getElementById('evDescInp').value.trim(),
+            isDone: false
+        });
         saveCalendarStorage();
-        document.getElementById('agroCustomEventModal').classList.add('hidden');
+        document.getElementById('agroCustomEventModal').style.display = 'none';
         rerenderBothViews();
         if (typeof window.showToast === 'function') window.showToast("Yangi ish rejadagi ishlar ro‘yxatiga qo‘shildi!");
-    };
-
-    window.deleteCustomAgroEvent = function (id) {
-        calState.customEvents = calState.customEvents.filter(x => x.id !== id);
-        saveCalendarStorage();
-        rerenderBothViews();
     };
 
     window.openAddFieldModal = function (_, preselectedCropId) {
@@ -1095,64 +1042,56 @@
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'addFarmerFieldModal';
-            modal.className = 'fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4';
-            modal.onclick = function (e) { if (e.target === modal) modal.classList.add('hidden'); };
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.75);display:flex;align-items:center;justify-content:center;padding:16px;';
+            modal.onclick = function (e) { if (e.target === modal) modal.style.display = 'none'; };
             document.body.appendChild(modal);
         }
-
         const targetCropId = preselectedCropId || calState.selectedCropId || 'kuzgi_bugdoy';
         const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${c.id === targetCropId ? 'selected' : ''}>${c.name} (${c.env})</option>`).join('');
         const defReg = UZ_LOCATIONS[WeatherService.state.region] ? WeatherService.state.region : "Samarqand viloyati";
-        const defDist = WeatherService.state.district;
         const regOpts = Object.keys(UZ_LOCATIONS).map(r => `<option value="${r}" ${r === defReg ? 'selected' : ''}>${r}</option>`).join('');
-        const distOpts = Object.keys(UZ_LOCATIONS[defReg].districts).map(d => `<option value="${d}" ${d === defDist ? 'selected' : ''}>${d}</option>`).join('');
-        const todayIso = new Date().toISOString().slice(0, 10);
+        const distOpts = Object.keys(UZ_LOCATIONS[defReg].districts).map(d => `<option value="${d}" ${d === WeatherService.state.district ? 'selected' : ''}>${d}</option>`).join('');
 
         modal.innerHTML = `
-            <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#DCEAD9] space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 class="text-base font-black text-slate-900">Yangi dala qo‘shish</h3>
-                    <button type="button" onclick="document.getElementById('addFarmerFieldModal').classList.add('hidden')" class="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+            <div style="background:#fff;border-radius:24px;max-width:440px;width:100%;padding:20px;border:1px solid #DCEAD9;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                    <h3 style="font-size:16px;font-weight:900;margin:0;">Yangi dala qo‘shish</h3>
+                    <button type="button" onclick="document.getElementById('addFarmerFieldModal').style.display='none'" style="border:none;background:#F1F5F9;width:30px;height:30px;border-radius:8px;cursor:pointer;">✕</button>
                 </div>
-
-                <form onsubmit="window.submitFarmerFieldForm(event)" class="space-y-3 text-xs">
+                <form onsubmit="window.submitFarmerFieldForm(event)" style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
                     <div>
-                        <label class="block font-extrabold text-slate-800 mb-1">O‘simlik / Ekin turi (46 xil) *</label>
-                        <select id="fieldCropInput" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-[#16803C]">${cropOpts}</select>
+                        <label style="font-weight:800;display:block;margin-bottom:4px;">Ekin turi (46 xil) *</label>
+                        <select id="fieldCropInput" style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">${cropOpts}</select>
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                         <div>
-                            <label class="block font-extrabold text-slate-800 mb-1">Yer maydoni (ga) *</label>
-                            <input type="number" id="fieldAreaInput" step="0.05" min="0.05" value="5" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-[#16803C]">
+                            <label style="font-weight:800;display:block;margin-bottom:4px;">Maydon (ga) *</label>
+                            <input type="number" id="fieldAreaInput" step="0.05" min="0.05" value="5" required style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">
                         </div>
                         <div>
-                            <label class="block font-extrabold text-slate-800 mb-1">Ekish sanasi *</label>
-                            <input type="date" id="fieldDateInput" value="${todayIso}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-[#16803C]">
+                            <label style="font-weight:800;display:block;margin-bottom:4px;">Ekish sanasi *</label>
+                            <input type="date" id="fieldDateInput" value="${new Date().toISOString().slice(0, 10)}" required style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                         <div>
-                            <label class="block font-extrabold text-slate-800 mb-1">Viloyat *</label>
-                            <select id="fieldRegionInput" onchange="window.updateFieldModalDistricts(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-[#16803C]">${regOpts}</select>
+                            <label style="font-weight:800;display:block;margin-bottom:4px;">Viloyat *</label>
+                            <select id="fieldRegionInput" onchange="window.updateFieldModalDistricts(this.value)" style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">${regOpts}</select>
                         </div>
                         <div>
-                            <label class="block font-extrabold text-slate-800 mb-1">Tuman *</label>
-                            <select id="fieldDistrictInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-[#16803C]">${distOpts}</select>
+                            <label style="font-weight:800;display:block;margin-bottom:4px;">Tuman *</label>
+                            <select id="fieldDistrictInput" style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">${distOpts}</select>
                         </div>
                     </div>
                     <div>
-                        <label class="block font-extrabold text-slate-800 mb-1">Ekin navi (ixtiyoriy)</label>
-                        <input type="text" id="fieldVarietyInput" placeholder="Masalan: Graf / Pink Paradise F1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold outline-none focus:border-[#16803C]">
+                        <label style="font-weight:800;display:block;margin-bottom:4px;">Ekin navi</label>
+                        <input type="text" id="fieldVarietyInput" placeholder="Masalan: Graf / Pink Paradise F1" style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;">
                     </div>
-                    <button type="submit" class="w-full py-3 rounded-xl bg-[#16803C] hover:bg-[#116530] text-white font-extrabold text-xs sm:text-sm shadow-md transition">
-                        Saqlash va jadval tuzish
-                    </button>
+                    <button type="submit" class="bac-btn-green" style="width:100%;padding:11px;">Saqlash va jadval tuzish</button>
                 </form>
             </div>
         `;
-        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
     };
 
     window.updateFieldModalDistricts = function (regionName) {
@@ -1176,25 +1115,24 @@
         calState.selectedCropId = cropId;
         calState.drawerTab = 'my_fields';
         saveCalendarStorage();
-        document.getElementById('addFarmerFieldModal').classList.add('hidden');
+        document.getElementById('addFarmerFieldModal').style.display = 'none';
         await WeatherService.setRegionAndDistrict(region, district);
         renderAgroWorkspaceModal();
         if (typeof window.showToast === 'function') window.showToast("Dala qo‘shildi va rejadagi ishlar shakllantirildi!");
     };
 
     // =========================================================================
-    // 5. ASOSIY UI RENDER — 3-RASM BILAN 1-GA-1 BIRLASHTIRILGAN KO'RINISH
+    // 7. ASOSIY UI RENDER — 3-RASM BILAN 1-GA-1 BIR XIL (TUGMALAR VA IKONKALAR KAFOLATLANGAN)
     // =========================================================================
     function mountAgroCalendarSection() {
         if (document.getElementById('bogbon-agro-calendar-section')) return;
         const quickCardsSection = document.getElementById('quickCategoryCards')?.closest('section');
         if (!quickCardsSection) return;
-
+        injectIsolatedStyles();
         const section = document.createElement('section');
         section.id = 'bogbon-agro-calendar-section';
         section.className = 'max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-6';
         quickCardsSection.insertAdjacentElement('afterend', section);
-
         renderAgroCalendarSection();
     }
 
@@ -1207,302 +1145,244 @@
         const activeCrop = CROP_MAP[activeField?.cropId || calState.selectedCropId] || CROP_MAP.kuzgi_bugdoy;
         const alerts = generateAgroAlertsFromForecast(w.days10, activeCrop);
         const allEvents = buildAllAgroEvents();
-
         const regOpts = Object.keys(UZ_LOCATIONS).map(r => `<option value="${r}" ${r === w.region ? 'selected' : ''}>${r}</option>`).join('');
 
-        // 10 KUNLIK OB-HAVO GORIZONTAL QATORI (3-RASM CHAP O'RTA BLOK)
+        // 10 kunlik ob-havo
         const forecastStripHtml = w.days10.map((d, idx) => `
-            <button type="button" onclick="window.selectForecastDay('${d.dateStr}')"
-                    class="flex flex-col items-center justify-between py-2.5 px-1.5 rounded-xl border transition min-w-[54px] ${idx === 0 ? 'bg-[#EEF7EE] border-[#A7D7B5]' : 'bg-[#F8FBF8] border-slate-100 hover:border-[#16803C]/40'}">
-                <span class="text-[11px] font-extrabold text-slate-800">${d.label}</span>
-                <span class="text-[9px] font-semibold text-slate-400">${d.dateLabel}</span>
-                <i class="fa-solid ${d.icon} text-base my-1.5"></i>
-                <span class="text-[11px] font-black text-slate-900">${d.tMax > 0 ? '+' : ''}${d.tMax}°</span>
-                <span class="text-[10px] font-bold text-slate-400">${d.tMin > 0 ? '+' : ''}${d.tMin}°</span>
-                <span class="mt-1 text-[9px] font-bold text-sky-600 flex items-center gap-0.5">
-                    <i class="fa-solid fa-droplet text-[8px]"></i>${d.precipMm} mm
-                </span>
+            <button type="button" onclick="window.selectForecastDay('${d.dateStr}')" class="bac-day-pill ${idx === 0 ? 'active' : ''}">
+                <span style="font-size:11px;font-weight:800;color:#0F172A;">${d.label}</span>
+                <span style="font-size:9px;color:#64748B;">${d.dateLabel}</span>
+                <i class="fa-solid ${d.icon}" style="color:${d.color};font-size:16px;margin:6px 0;"></i>
+                <span style="font-size:11px;font-weight:900;color:#0F172A;">${d.tMax > 0 ? '+' : ''}${d.tMax}°</span>
+                <span style="font-size:10px;font-weight:700;color:#64748B;">${d.tMin > 0 ? '+' : ''}${d.tMin}°</span>
+                <span style="font-size:9px;font-weight:700;color:#0284C7;margin-top:3px;">💧${d.precipMm} mm</span>
             </button>
         `).join('');
 
-        // OYLIK AGRO-KALENDAR KATAKLARI (3-RASM CHAP PASTKI BLOK)
+        // Oylik taqvim kataklari
         const firstDay = new Date(calState.viewYear, calState.viewMonth, 1);
         const daysInMonth = new Date(calState.viewYear, calState.viewMonth + 1, 0).getDate();
         let startWeekday = firstDay.getDay() - 1;
         if (startWeekday < 0) startWeekday = 6;
 
-        let calCellsHtml = WEEKDAYS_SHORT.map(d => `<div class="text-center text-[11px] font-bold text-slate-400 py-1">${d}</div>`).join('');
+        let calCellsHtml = WEEKDAYS_SHORT.map(d => `<div style="text-align:center;font-size:11px;font-weight:700;color:#94A3B8;padding:4px 0;">${d}</div>`).join('');
         for (let i = 0; i < startWeekday; i++) calCellsHtml += `<div></div>`;
 
         for (let day = 1; day <= daysInMonth; day++) {
             const cellIso = `${calState.viewYear}-${String(calState.viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             const isSelected = calState.selectedDateStr === cellIso;
             const dayEvs = allEvents.filter(e => e.dateStr === cellIso);
-
-            let cls = "hover:bg-emerald-50 text-slate-700 font-semibold";
-            let dotHtml = "";
-
+            let cls = "bac-cal-day";
+            let dot = "";
             if (dayEvs.length > 0) {
                 const ev = dayEvs[0];
-                if (ev.isDone) dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-[#16803C]"></span>`;
-                else if (ev.diffDays < 0) dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>`;
-                else if (ev.diffDays <= 3) {
-                    cls = "bg-[#FFF8E1] text-slate-900 font-extrabold ring-1 ring-amber-300";
-                    dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>`;
-                } else {
-                    cls = "bg-sky-50 text-sky-900 font-bold";
-                    dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>`;
-                }
+                if (ev.isDone) dot = `<span style="width:5px;height:5px;border-radius:50%;background:#16803C;"></span>`;
+                else if (ev.diffDays <= 3) { cls += " warn"; dot = `<span style="width:5px;height:5px;border-radius:50%;background:#D97706;"></span>`; }
+                else { cls += " future"; dot = `<span style="width:5px;height:5px;border-radius:50%;background:#0284C7;"></span>`; }
             } else if (day === 16) {
-                cls = "bg-[#FFF8E1] text-slate-900 font-extrabold ring-1 ring-amber-300";
-                dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>`;
+                cls += " warn"; dot = `<span style="width:5px;height:5px;border-radius:50%;background:#D97706;"></span>`;
             } else if (day === 20) {
-                cls = "bg-sky-50 text-sky-900 font-bold";
-                dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>`;
+                cls += " future"; dot = `<span style="width:5px;height:5px;border-radius:50%;background:#0284C7;"></span>`;
             }
-
-            if (isSelected) cls = "bg-[#16803C] text-white font-black shadow-sm";
-
-            calCellsHtml += `
-                <button type="button" onclick="window.selectAgroCalendarDate('${cellIso}', ${day})"
-                        class="h-8 rounded-lg text-xs flex flex-col items-center justify-center transition ${cls}">
-                    <span>${day}</span>
-                    ${dotHtml}
-                </button>
-            `;
+            if (isSelected) cls += " selected";
+            calCellsHtml += `<button type="button" onclick="window.selectAgroCalendarDate('${cellIso}', ${day})" class="${cls}"><span>${day}</span>${dot}</button>`;
         }
 
-        // MARKAZIY USTUN: REJALASHTIRILGAN ISHLAR (3-RASM MARKAZ)
         const plannedRows = allEvents.length > 0
             ? allEvents.slice(0, 5).map((ev, idx) => ({
-                dateTxt: `${ev.dateObj.getDate()}-${MONTHS_REAL_SHORT[ev.dateObj.getMonth()]}`,
-                weekTxt: `(${WEEKDAYS_EN_SHORT[ev.dateObj.getDay()]})`,
+                dateTxt: `${ev.dateObj.getDate()}-${MONTHS_SHORT[ev.dateObj.getMonth()]}`,
+                weekTxt: `(${WEEKDAYS_UZ_SHORT[ev.dateObj.getDay()]})`,
                 title: ev.title,
                 sub: `${ev.cropName} • ${ev.shortDesc}`,
                 img: ev.rowPhoto,
-                dotColor: ev.isDone ? "bg-[#16803C]" : ev.diffDays < 0 ? "bg-rose-500" : ev.diffDays <= 3 ? "bg-amber-400" : "bg-sky-500",
+                dotColor: ev.isDone ? "#16803C" : ev.diffDays <= 3 ? "#F59E0B" : "#0EA5E9",
                 btnText: ev.isDone ? "Bajarildi ✓" : ev.diffDays <= 3 ? "Eslatma" : "Ko‘rish",
-                btnCls: ev.isDone
-                    ? "bg-[#E8F5E9] text-[#16803C] border border-emerald-200"
-                    : ev.diffDays <= 3
-                        ? "bg-[#FFF8E1] text-amber-800 border border-amber-200"
-                        : "bg-sky-50 text-sky-700 border border-sky-200",
+                btnBg: ev.isDone ? "#E8F5E9" : ev.diffDays <= 3 ? "#FEF3C7" : "#E0F2FE",
+                btnColor: ev.isDone ? "#16803C" : ev.diffDays <= 3 ? "#B45309" : "#0369A1",
                 onClick: `window.openTaskDetailModal('${ev.cropId}', ${idx}, '${ev.id}')`
             }))
             : [
-                { dateTxt: "13-dekabr", weekTxt: "(Sun)", title: "Bug‘doy holatini kuzatish", sub: "O‘simlik rivojlanishini tekshiring", img: PHOTOS.wheatSpikes, dotColor: "bg-[#16803C]", btnText: "Bajarildi ✓", btnCls: "bg-[#E8F5E9] text-[#16803C] border border-emerald-200", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 0)` },
-                { dateTxt: "16-dekabr", weekTxt: "(Chor)", title: "Dala holatini tekshirish", sub: "Tuproq namligini baholang", img: PHOTOS.soilSeedling, dotColor: "bg-amber-400", btnText: "Eslatma", btnCls: "bg-[#FFF8E1] text-amber-800 border border-amber-200", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 1)` },
-                { dateTxt: "20-dekabr", weekTxt: "(Yak)", title: "Keyingi agrotexnik ish", sub: "Sharoitga qarab rejalashtiriladi", img: PHOTOS.footerTractor, dotColor: "bg-sky-500", btnText: "Ko‘rish", btnCls: "bg-sky-50 text-sky-700 border border-sky-200", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 2)` },
-                { dateTxt: "25-dekabr", weekTxt: "(Jum)", title: "O‘g‘itlash", sub: "Hosildorlikni oshirish uchun", img: PHOTOS.fertilizer, dotColor: "bg-slate-400", btnText: "Ko‘rish", btnCls: "bg-slate-50 text-slate-700 border border-slate-200", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 3)` },
-                { dateTxt: "28-dekabr", weekTxt: "(Dush)", title: "Sug‘orish nazorati", sub: "Tuproq namligini tekshiring", img: PHOTOS.irrigation, dotColor: "bg-slate-400", btnText: "Ko‘rish", btnCls: "bg-slate-50 text-slate-700 border border-slate-200", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 4)` }
+                { dateTxt: "13-dekabr", weekTxt: "(Yak)", title: "Bug‘doy holatini kuzatish", sub: "O‘simlik rivojlanishini tekshiring", img: PHOTOS.wheat, dotColor: "#16803C", btnText: "Bajarildi ✓", btnBg: "#E8F5E9", btnColor: "#16803C", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 0)` },
+                { dateTxt: "16-dekabr", weekTxt: "(Chor)", title: "Dala holatini tekshirish", sub: "Tuproq namligini baholang", img: PHOTOS.soilPlant, dotColor: "#F59E0B", btnText: "Eslatma", btnBg: "#FEF3C7", btnColor: "#B45309", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 1)` },
+                { dateTxt: "20-dekabr", weekTxt: "(Yak)", title: "Keyingi agrotexnik ish", sub: "Sharoitga qarab rejalashtiriladi", img: PHOTOS.tractorField, dotColor: "#0EA5E9", btnText: "Ko‘rish", btnBg: "#E0F2FE", btnColor: "#0369A1", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 2)` },
+                { dateTxt: "25-dekabr", weekTxt: "(Jum)", title: "O‘g‘itlash", sub: "Hosildorlikni oshirish uchun", img: PHOTOS.fertilizer, dotColor: "#94A3B8", btnText: "Ko‘rish", btnBg: "#F1F5F9", btnColor: "#334155", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 3)` },
+                { dateTxt: "28-dekabr", weekTxt: "(Dush)", title: "Sug‘orish nazorati", sub: "Tuproq namligini tekshiring", img: PHOTOS.irrigation, dotColor: "#94A3B8", btnText: "Ko‘rish", btnBg: "#F1F5F9", btnColor: "#334155", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 4)` }
             ];
 
         section.innerHTML = `
-            <div class="bg-[#F4F9F4] rounded-[28px] border border-[#DCEAD9] p-4 sm:p-5 shadow-md space-y-4">
-                <!-- 1-QATOR: HERO KARTA + BUGUNGI OB-HAVO KO'RSATKICHLARI + BUGUNGI TAVSIYA (3-RASM) -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    <!-- 1.1 Chap Hero Banner -->
-                    <div class="lg:col-span-5 relative rounded-2xl overflow-hidden min-h-[215px] p-5 flex flex-col justify-between shadow-2xs">
-                        <img src="${PHOTOS.heroFarmer}" alt="Dalada fermer" class="absolute inset-0 w-full h-full object-cover object-center">
-                        <div class="absolute inset-0 bg-gradient-to-r from-[#F6F9F2]/95 via-[#F6F9F2]/75 to-transparent"></div>
-
-                        <div class="relative z-10 space-y-2 max-w-[240px]">
-                            <h2 class="text-2xl sm:text-[30px] font-black text-slate-900 leading-[1.1]">
-                                Bog‘bon <br>
-                                <span class="text-[#16803C]">Agro-kalendar</span>
+            <div id="bogbonAgroCalRoot">
+                <!-- 1-QATOR: HERO + BUGUNGI OB-HAVO + BUGUNGI TAVSIYA -->
+                <div class="bac-top-grid">
+                    <!-- 1.1 Hero karta -->
+                    <div class="bac-hero-card" style="background-image:url('${PHOTOS.heroFarmer}');">
+                        <div class="bac-hero-overlay"></div>
+                        <div style="position:relative;z-index:2;max-width:250px;">
+                            <h2 style="font-size:32px;font-weight:900;line-height:1.08;margin:0 0 8px;color:#0F172A;">
+                                Bog‘bon <br><span style="color:#16803C;">Agro-kalendar</span>
                             </h2>
-                            <p class="text-xs font-semibold text-slate-700 leading-snug">
+                            <p style="font-size:12.5px;font-weight:600;color:#334155;margin:0;line-height:1.4;">
                                 Ekinlaringiz uchun eng yaxshi vaqt va to‘g‘ri tavsiyalar
                             </p>
                         </div>
-
-                        <div class="relative z-10 pt-2">
-                            <button type="button" onclick="window.openAgroWorkspaceModal('my_fields')"
-                                    class="px-4 py-2 rounded-full bg-[#16803C] hover:bg-[#116530] text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-md transition">
+                        <div style="position:relative;z-index:2;padding-top:12px;">
+                            <button type="button" onclick="window.openAgroWorkspaceModal('my_fields')" class="bac-btn-green">
                                 <span>Batafsil ko‘rish</span>
-                                <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                                <i class="fa-solid fa-arrow-right"></i>
                             </button>
                         </div>
                     </div>
 
-                    <!-- 1.2 O'rta Bugungi Ob-havo Asosiy Ko'rsatkichlari -->
-                    <div class="lg:col-span-4 bg-white rounded-2xl border border-[#DCEAD9] p-4 flex flex-col justify-between shadow-2xs space-y-3">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="flex items-center gap-1.5 text-xs">
-                                <i class="fa-solid fa-location-dot text-[#16803C] text-sm"></i>
+                    <!-- 1.2 Bugungi ob-havo asosiy ko'rsatkichlari -->
+                    <div class="bac-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <i class="fa-solid fa-location-dot" style="color:#16803C;font-size:15px;"></i>
                                 <div>
-                                    <span class="block text-[10px] font-semibold text-slate-400">Sizning hududingiz:</span>
-                                    <select onchange="window.BogbonWeatherService.setRegionAndDistrict(this.value)"
-                                            class="font-black text-slate-900 bg-transparent outline-none cursor-pointer text-xs">
+                                    <div style="font-size:10px;color:#64748B;font-weight:600;">Sizning hududingiz:</div>
+                                    <select onchange="window.BogbonWeatherService.setRegionAndDistrict(this.value)" style="font-size:13px;font-weight:900;color:#0F172A;border:none;background:transparent;cursor:pointer;padding:0;">
                                         ${regOpts}
                                     </select>
-                                    <span class="block text-[10px] font-bold text-[#16803C]">${w.district}</span>
+                                    <div style="font-size:10px;font-weight:800;color:#16803C;">${w.district}</div>
                                 </div>
                             </div>
-
-                            <button type="button" onclick="window.BogbonWeatherService.detectGPSLocation()"
-                                    class="px-2.5 py-1 rounded-full bg-[#F4F9F4] hover:bg-[#E8F5E9] border border-[#DCEAD9] text-[10px] font-extrabold text-slate-700 inline-flex items-center gap-1 shrink-0 transition">
-                                <i class="fa-solid fa-crosshairs text-[#16803C]"></i>
+                            <button type="button" onclick="window.BogbonWeatherService.detectGPSLocation()" class="bac-btn-soft" style="font-size:10px;padding:5px 10px;">
+                                <i class="fa-solid fa-crosshairs"></i>
                                 <span>Joylashuvni o‘zgartirish</span>
                             </button>
                         </div>
 
-                        <div class="flex items-center justify-between gap-3 py-1">
-                            <div class="flex items-center gap-3">
-                                <i class="fa-solid ${w.current.icon} text-4xl"></i>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <i class="fa-solid ${w.current.icon}" style="color:${w.current.color};font-size:38px;"></i>
                                 <div>
-                                    <div class="text-3xl font-black text-slate-900 leading-none">${w.current.temp > 0 ? '+' : ''}${w.current.temp}°C</div>
-                                    <div class="text-xs font-bold text-slate-500 mt-1">${w.current.condText}</div>
+                                    <div style="font-size:32px;font-weight:900;line-height:1;color:#0F172A;">${w.current.temp > 0 ? '+' : ''}${w.current.temp}°C</div>
+                                    <div style="font-size:12px;font-weight:700;color:#64748B;margin-top:4px;">${w.current.condText}</div>
                                 </div>
                             </div>
-
-                            <div class="text-right text-xs border-l border-slate-100 pl-3 space-y-0.5 font-bold">
-                                <div class="text-slate-700">Yuqori: <span class="text-slate-900 font-black">+${w.current.tMax}°</span></div>
-                                <div class="text-slate-500">Past: <span class="text-slate-800 font-black">${w.current.tMin > 0 ? '+' : ''}${w.current.tMin}°</span></div>
+                            <div style="border-left:1px solid #E2E8F0;padding-left:12px;font-size:12px;font-weight:700;text-align:right;">
+                                <div style="color:#334155;">Yuqori: <strong style="color:#0F172A;">+${w.current.tMax}°</strong></div>
+                                <div style="color:#64748B;margin-top:2px;">Past: <strong style="color:#0F172A;">${w.current.tMin > 0 ? '+' : ''}${w.current.tMin}°</strong></div>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-5 gap-1 pt-2.5 border-t border-slate-100 text-center">
+                        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-top:10px;border-top:1px solid #F1F5F9;text-align:center;">
                             <div>
-                                <i class="fa-solid fa-droplet text-sky-500 text-xs"></i>
-                                <span class="block text-[9px] text-slate-400 font-bold mt-0.5">Namlik</span>
-                                <span class="text-[11px] font-black text-slate-800">${w.current.humidity}%</span>
+                                <i class="fa-solid fa-droplet" style="color:#0EA5E9;font-size:12px;"></i>
+                                <div style="font-size:9px;color:#94A3B8;font-weight:700;">Namlik</div>
+                                <div style="font-size:11px;font-weight:900;">${w.current.humidity}%</div>
                             </div>
                             <div>
-                                <i class="fa-solid fa-wind text-teal-600 text-xs"></i>
-                                <span class="block text-[9px] text-slate-400 font-bold mt-0.5">Shamol</span>
-                                <span class="text-[11px] font-black text-slate-800">${w.current.windSpeed} km/s</span>
+                                <i class="fa-solid fa-wind" style="color:#14B8A6;font-size:12px;"></i>
+                                <div style="font-size:9px;color:#94A3B8;font-weight:700;">Shamol</div>
+                                <div style="font-size:11px;font-weight:900;">${w.current.windSpeed} km/s</div>
                             </div>
                             <div>
-                                <i class="fa-solid fa-cloud-rain text-sky-500 text-xs"></i>
-                                <span class="block text-[9px] text-slate-400 font-bold mt-0.5">Yog‘in</span>
-                                <span class="text-[11px] font-black text-slate-800">${w.current.precipMm} mm</span>
+                                <i class="fa-solid fa-cloud-rain" style="color:#0284C7;font-size:12px;"></i>
+                                <div style="font-size:9px;color:#94A3B8;font-weight:700;">Yog‘in</div>
+                                <div style="font-size:11px;font-weight:900;">${w.current.precipMm} mm</div>
                             </div>
                             <div>
-                                <i class="fa-solid fa-sun text-amber-400 text-xs"></i>
-                                <span class="block text-[9px] text-slate-400 font-bold mt-0.5">Quyosh</span>
-                                <span class="text-[11px] font-black text-slate-800">${w.current.sunrise}</span>
+                                <i class="fa-solid fa-sun" style="color:#F59E0B;font-size:12px;"></i>
+                                <div style="font-size:9px;color:#94A3B8;font-weight:700;">Quyosh</div>
+                                <div style="font-size:11px;font-weight:900;">${w.current.sunrise}</div>
                             </div>
                             <div>
-                                <i class="fa-solid fa-cloud-sun text-orange-400 text-xs"></i>
-                                <span class="block text-[9px] text-slate-400 font-bold mt-0.5">Botish</span>
-                                <span class="text-[11px] font-black text-slate-800">${w.current.sunset}</span>
+                                <i class="fa-solid fa-cloud-sun" style="color:#FB923C;font-size:12px;"></i>
+                                <div style="font-size:9px;color:#94A3B8;font-weight:700;">Botish</div>
+                                <div style="font-size:11px;font-weight:900;">${w.current.sunset}</div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 1.3 O'ng Zumrad "Bugungi tavsiya" Kartasi -->
-                    <div class="lg:col-span-3 relative rounded-2xl overflow-hidden min-h-[215px] p-4 text-white flex flex-col justify-between shadow-md"
-                         style="background: linear-gradient(155deg, #16803C 0%, #0C5728 60%, #063819 100%);">
-                        <img src="${PHOTOS.sproutCard}" alt="Bugungi tavsiya" class="absolute right-0 bottom-0 w-36 h-36 object-cover opacity-45 rounded-tl-3xl pointer-events-none">
-
-                        <div class="relative z-10 space-y-2">
-                            <div class="flex items-center gap-2">
-                                <span class="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center text-xs">
+                    <!-- 1.3 Zumrad Bugungi tavsiya kartasi -->
+                    <div class="bac-advice-card">
+                        <img src="${PHOTOS.sproutHand}" alt="Nihol" class="bac-advice-thumb">
+                        <div style="position:relative;z-index:2;">
+                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                                <span style="width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;">
                                     <i class="fa-solid fa-shield-halved"></i>
                                 </span>
-                                <h3 class="text-sm font-black">Bugungi tavsiya</h3>
+                                <span style="font-size:15px;font-weight:900;">Bugungi tavsiya</span>
                             </div>
-                            <p class="text-xs text-emerald-50 font-semibold leading-relaxed max-w-[180px]">
+                            <p style="font-size:12.5px;line-height:1.45;color:#ECFDF5;margin:0;max-width:185px;">
                                 Tuproq namligini tekshiring va kerak bo‘lsa sug‘oring.
                             </p>
                         </div>
-
-                        <div class="relative z-10">
-                            <button type="button" onclick="window.openAgroWorkspaceModal('catalog')"
-                                    class="px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
+                        <div style="position:relative;z-index:2;">
+                            <button type="button" onclick="window.openAgroWorkspaceModal('catalog')" class="bac-btn-glass">
                                 <span>Batafsil</span>
-                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                <i class="fa-solid fa-arrow-right" style="font-size:10px;"></i>
                             </button>
                         </div>
                     </div>
                 </div>
 
                 <!-- 2-QATOR: CHAPDA 10 KUNLIK OB-HAVO + KALENDAR, MARKAZDA REJALASHTIRILGAN ISHLAR, O'NGDA MUHIM OGOHLANTIRISHLAR -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    <!-- 2.1 Chap Ustun (4 col): 10 kunlik ob-havo + Oylik Agro-kalendar -->
-                    <div class="lg:col-span-4 space-y-4 flex flex-col justify-between">
-                        <!-- 10 kunlik ob-havo -->
-                        <div class="bg-white rounded-2xl border border-[#DCEAD9] p-4 space-y-3 shadow-2xs">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-6 h-6 rounded-lg bg-[#E8F5E9] text-[#16803C] flex items-center justify-center text-xs">
+                <div class="bac-main-grid">
+                    <!-- 2.1 Chap Ustun -->
+                    <div style="display:flex;flex-direction:column;gap:16px;">
+                        <div class="bac-card">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <span style="width:26px;height:26px;border-radius:8px;background:#E8F5E9;color:#16803C;display:flex;align-items:center;justify-content:center;font-size:12px;">
                                         <i class="fa-solid fa-calendar-day"></i>
                                     </span>
-                                    <h4 class="text-xs sm:text-sm font-black text-slate-900">10 kunlik ob-havo</h4>
+                                    <strong style="font-size:14px;">10 kunlik ob-havo</strong>
                                 </div>
-                                <button type="button" onclick="window.open10DayAgroAdviceModal()" class="text-[11px] font-extrabold text-[#16803C] hover:underline">
-                                    Batafsil prognoz →
-                                </button>
+                                <button type="button" onclick="window.open10DayAgroAdviceModal()" style="background:none;border:none;color:#16803C;font-size:11px;font-weight:800;cursor:pointer;">Batafsil prognoz →</button>
                             </div>
-
-                            <div class="flex items-stretch gap-1.5 overflow-x-auto pb-1 custom-scroll">
-                                ${forecastStripHtml}
-                            </div>
+                            <div class="bac-10day-strip">${forecastStripHtml}</div>
                         </div>
 
-                        <!-- Oylik Agro-kalendar -->
-                        <div class="bg-white rounded-2xl border border-[#DCEAD9] p-4 space-y-3 shadow-2xs flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <i class="fa-solid fa-leaf text-[#16803C]"></i>
-                                    <h4 class="text-xs sm:text-sm font-black text-slate-900">Agro-kalendar</h4>
+                        <div class="bac-card" style="flex:1;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                                <div style="display:flex;align-items:center;gap:6px;">
+                                    <i class="fa-solid fa-leaf" style="color:#16803C;"></i>
+                                    <strong style="font-size:14px;">Agro-kalendar</strong>
                                 </div>
-
-                                <div class="flex items-center gap-1">
-                                    <span class="px-2.5 py-1 rounded-full bg-[#16803C] text-white text-[11px] font-extrabold">
-                                        ${MONTHS_UZ[calState.viewMonth]} ${calState.viewYear}
-                                    </span>
-                                    <button type="button" onclick="window.shiftAgroCalendarMonth(1)" class="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-600 text-[10px]">
-                                        <i class="fa-solid fa-chevron-right"></i>
-                                    </button>
+                                <div style="display:flex;align-items:center;gap:4px;">
+                                    <span style="background:#16803C;color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;">${MONTHS_UZ[calState.viewMonth]} ${calState.viewYear}</span>
+                                    <button type="button" onclick="window.shiftAgroCalendarMonth(1)" style="width:24px;height:24px;border-radius:50%;border:none;background:#F1F5F9;cursor:pointer;font-size:10px;">›</button>
                                 </div>
                             </div>
-
-                            <div class="grid grid-cols-7 gap-1">${calCellsHtml}</div>
-
-                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-bold text-slate-500">
-                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#16803C]"></span>Bajarilgan</span>
-                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Muddati yaqin</span>
-                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Kutilmoqda</span>
+                            <div class="bac-cal-grid">${calCellsHtml}</div>
+                            <div style="display:flex;justify-content:space-between;padding-top:10px;margin-top:8px;border-top:1px solid #F1F5F9;font-size:10px;font-weight:700;color:#64748B;">
+                                <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#16803C;margin-right:4px;"></span>Bajarilgan</span>
+                                <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#F59E0B;margin-right:4px;"></span>Muddati yaqin</span>
+                                <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#0EA5E9;margin-right:4px;"></span>Kutilmoqda</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 2.2 Markaziy Ustun (5 col): Rejalashtirilgan ishlar -->
-                    <div class="lg:col-span-5 bg-white rounded-2xl border border-[#DCEAD9] p-4 flex flex-col justify-between shadow-2xs space-y-3">
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between gap-2 pb-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-6 h-6 rounded-lg bg-[#16803C] text-white flex items-center justify-center text-xs">
+                    <!-- 2.2 Markaziy Ustun: Rejalashtirilgan ishlar -->
+                    <div class="bac-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+                        <div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <span style="width:24px;height:24px;border-radius:7px;background:#16803C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;">
                                         <i class="fa-solid fa-check"></i>
                                     </span>
-                                    <h4 class="text-sm sm:text-base font-black text-slate-900">Rejalashtirilgan ishlar</h4>
+                                    <strong style="font-size:15px;">Rejalashtirilgan ishlar</strong>
                                 </div>
-                                <button type="button" onclick="window.openCustomEventModal()"
-                                        class="px-3 py-1 rounded-full bg-[#EEF7EE] hover:bg-[#16803C] text-[#16803C] hover:text-white border border-[#C8E6C9] text-[11px] font-extrabold transition">
-                                    Yangi ish qo‘shish +
-                                </button>
+                                <button type="button" onclick="window.openCustomEventModal()" class="bac-btn-soft">Yangi ish qo‘shish +</button>
                             </div>
 
-                            <div class="divide-y divide-slate-100">
+                            <div>
                                 ${plannedRows.map(r => `
-                                    <div class="py-2.5 flex items-center justify-between gap-2">
-                                        <div class="flex items-center gap-2.5 min-w-0">
-                                            <span class="w-2.5 h-2.5 rounded-full ${r.dotColor} shrink-0"></span>
-                                            <div class="w-16 shrink-0 leading-tight">
-                                                <div class="text-[11px] font-extrabold text-slate-800">${r.dateTxt}</div>
-                                                <div class="text-[10px] text-slate-400 font-semibold">${r.weekTxt}</div>
+                                    <div class="bac-task-row">
+                                        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+                                            <span style="width:9px;height:9px;border-radius:50%;background:${r.dotColor};flex-shrink:0;"></span>
+                                            <div style="width:62px;flex-shrink:0;line-height:1.2;">
+                                                <div style="font-size:11px;font-weight:800;color:#1E293B;">${r.dateTxt}</div>
+                                                <div style="font-size:10px;color:#94A3B8;font-weight:600;">${r.weekTxt}</div>
                                             </div>
-                                            <img src="${r.img}" alt="${r.title}" class="w-12 h-9 rounded-lg object-cover shrink-0">
-                                            <div class="min-w-0">
-                                                <div class="text-xs font-extrabold text-slate-900 truncate">${r.title}</div>
-                                                <div class="text-[10px] text-slate-500 truncate">${r.sub}</div>
+                                            <img src="${r.img}" style="width:46px;height:36px;border-radius:9px;object-fit:cover;flex-shrink:0;">
+                                            <div style="min-width:0;">
+                                                <div style="font-size:12.5px;font-weight:800;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.title}</div>
+                                                <div style="font-size:10.5px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.sub}</div>
                                             </div>
                                         </div>
-
-                                        <button type="button" onclick="${r.onClick}"
-                                                class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold shrink-0 transition ${r.btnCls}">
+                                        <button type="button" onclick="${r.onClick}" style="background:${r.btnBg};color:${r.btnColor};border:none;border-radius:8px;padding:5px 10px;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0;">
                                             ${r.btnText}
                                         </button>
                                     </div>
@@ -1510,60 +1390,49 @@
                             </div>
                         </div>
 
-                        <button type="button" onclick="window.openAgroWorkspaceModal('my_fields')"
-                                class="w-full py-2.5 px-4 rounded-xl bg-[#EEF7EE] hover:bg-[#16803C] text-[#16803C] hover:text-white text-xs font-extrabold flex items-center justify-center gap-2 transition">
+                        <button type="button" onclick="window.openAgroWorkspaceModal('my_fields')" class="bac-btn-soft" style="width:100%;border-radius:14px;padding:10px;margin-top:10px;">
                             <i class="fa-solid fa-leaf"></i>
                             <span>Barcha ishlar va tavsiyalarni ko‘rish</span>
-                            <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                            <i class="fa-solid fa-arrow-right"></i>
                         </button>
                     </div>
 
-                    <!-- 2.3 O'ng Ustun (3 col): Muhim ogohlantirishlar + Pastki traktor kartasi -->
-                    <div class="lg:col-span-3 flex flex-col justify-between gap-4">
-                        <div class="bg-white rounded-2xl border border-[#DCEAD9] p-4 space-y-3 shadow-2xs flex-1">
-                            <div class="flex items-center justify-between gap-2 pb-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-5 h-5 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center text-[11px]">
+                    <!-- 2.3 O'ng Ustun: Muhim ogohlantirishlar + Pastki traktor kartasi -->
+                    <div style="display:flex;flex-direction:column;gap:16px;">
+                        <div class="bac-card" style="flex:1;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                                <div style="display:flex;align-items:center;gap:6px;">
+                                    <span style="width:22px;height:22px;border-radius:6px;background:#FEF3C7;color:#D97706;display:flex;align-items:center;justify-content:center;font-size:11px;">
                                         <i class="fa-solid fa-triangle-exclamation"></i>
                                     </span>
-                                    <h4 class="text-xs sm:text-sm font-black text-slate-900">Muhim ogohlantirishlar</h4>
+                                    <strong style="font-size:13.5px;">Muhim ogohlantirishlar</strong>
                                 </div>
-                                <button type="button" onclick="window.openAgroWorkspaceModal('alerts')" class="text-[11px] font-extrabold text-amber-600 hover:underline">
-                                    Barchasi →
-                                </button>
+                                <button type="button" onclick="window.openAgroWorkspaceModal('alerts')" style="background:none;border:none;color:#D97706;font-size:11px;font-weight:800;cursor:pointer;">Barchasi →</button>
                             </div>
-
-                            <div class="divide-y divide-slate-100">
+                            <div>
                                 ${alerts.map(a => `
-                                    <div class="py-3 flex items-start gap-2.5">
-                                        <div class="w-8 h-8 rounded-xl ${a.bg} flex items-center justify-center text-base shrink-0 mt-0.5">
-                                            <i class="fa-solid ${a.icon}"></i>
+                                    <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:32px;height:32px;border-radius:10px;background:${a.bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                            <i class="fa-solid ${a.icon}" style="color:${a.iconColor};font-size:15px;"></i>
                                         </div>
-                                        <div class="space-y-0.5">
-                                            <div class="text-xs font-black text-slate-900">${a.title}</div>
-                                            <p class="text-[11px] text-slate-500 leading-snug">${a.desc}</p>
+                                        <div>
+                                            <div style="font-size:12px;font-weight:900;color:#0F172A;">${a.title}</div>
+                                            <div style="font-size:11px;color:#64748B;line-height:1.35;margin-top:2px;">${a.desc}</div>
                                         </div>
                                     </div>
                                 `).join('')}
                             </div>
                         </div>
 
-                        <!-- O'ng pastki traktorli "Sizning hosilingiz biz uchun muhim!" kartasi -->
-                        <div class="relative rounded-2xl overflow-hidden min-h-[135px] p-4 flex flex-col justify-between shadow-md">
-                            <img src="${PHOTOS.footerTractor}" alt="Traktor dalada" class="absolute inset-0 w-full h-full object-cover object-center">
-                            <div class="absolute inset-0 bg-gradient-to-r from-[#F4F9F2]/95 via-[#F4F9F2]/75 to-transparent"></div>
-
-                            <div class="relative z-10 max-w-[155px]">
-                                <h4 class="text-xs sm:text-sm font-black text-slate-900 leading-snug">
-                                    Sizning hosilingiz biz uchun muhim!
-                                </h4>
+                        <div class="bac-footer-banner" style="background-image:url('${PHOTOS.tractorField}');">
+                            <div class="bac-hero-overlay"></div>
+                            <div style="position:relative;z-index:2;max-width:155px;font-size:13.5px;font-weight:900;line-height:1.25;color:#0F172A;">
+                                Sizning hosilingiz biz uchun muhim!
                             </div>
-
-                            <div class="relative z-10">
-                                <button type="button" onclick="if(typeof window.switchMainView==='function') window.switchMainView('fertilizers');"
-                                        class="px-3.5 py-1.5 rounded-full bg-[#16803C] hover:bg-[#116530] text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+                            <div style="position:relative;z-index:2;">
+                                <button type="button" onclick="if(typeof window.switchMainView==='function') window.switchMainView('fertilizers');" class="bac-btn-green" style="font-size:11px;padding:7px 14px;">
                                     <span>Agromarket</span>
-                                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                    <i class="fa-solid fa-arrow-right"></i>
                                 </button>
                             </div>
                         </div>
@@ -1578,104 +1447,22 @@
         renderAgroWorkspaceModal();
     }
 
-    // =========================================================================
-    // BOSHQARUV FUNKSIYALARI
-    // =========================================================================
     window.switchAgroWorkspaceTab = function (tab) { calState.drawerTab = tab; renderAgroWorkspaceModal(); };
     window.setAgroCalendarGroup = function (g) { calState.selectedGroup = g; renderAgroWorkspaceModal(); };
     window.searchAgroCalendarCrop = function (q) { calState.cropSearch = q; renderAgroWorkspaceModal(); };
     window.selectGeneralCalendarCrop = function (id) { calState.selectedCropId = id; renderAgroWorkspaceModal(); };
     window.selectActiveFarmerField = function (id) { calState.activeFieldId = id; renderAgroWorkspaceModal(); };
-
-    window.deleteFarmerField = function (id) {
-        calState.fields = calState.fields.filter(f => f.id !== id);
-        calState.activeFieldId = calState.fields[0]?.id || null;
-        saveCalendarStorage();
-        rerenderBothViews();
-    };
-
-    window.shiftAgroCalendarMonth = function (delta) {
-        let m = calState.viewMonth + delta, y = calState.viewYear;
-        if (m < 0) { m = 11; y--; }
-        if (m > 11) { m = 0; y++; }
-        calState.viewMonth = m;
-        calState.viewYear = y;
-        renderAgroCalendarSection();
-    };
-
-    window.selectAgroCalendarDate = function (isoStr, day) {
-        calState.selectedDateStr = isoStr;
-        calState.selectedDayNum = day;
-        renderAgroCalendarSection();
-    };
-
-    window.selectForecastDay = function (isoStr) {
-        const d = new Date(isoStr + 'T00:00:00');
-        calState.selectedDateStr = isoStr;
-        calState.viewYear = d.getFullYear();
-        calState.viewMonth = d.getMonth();
-        calState.selectedDayNum = d.getDate();
-        renderAgroCalendarSection();
-    };
-
-    window.toggleAgroTaskDone = function (id) {
-        const idx = calState.doneTaskIds.indexOf(id);
-        if (idx >= 0) calState.doneTaskIds.splice(idx, 1);
-        else calState.doneTaskIds.push(id);
-        saveCalendarStorage();
-        rerenderBothViews();
-    };
-
-    window.saveFarmerQuickNote = function (e) {
-        e.preventDefault();
-        const inp = document.getElementById('farmerQuickNoteInp');
-        if (!inp || !inp.value.trim()) return;
-        calState.notes.unshift({ id: 'nt_' + Date.now(), date: calState.selectedDateStr, text: inp.value.trim() });
-        inp.value = '';
-        saveCalendarStorage();
-        renderAgroWorkspaceModal();
-    };
-
-    window.deleteFarmerQuickNote = function (id) {
-        calState.notes = calState.notes.filter(n => n.id !== id);
-        saveCalendarStorage();
-        renderAgroWorkspaceModal();
-    };
-
-    window.enableAgroBrowserNotifications = async function () {
-        if (!('Notification' in window)) return;
-        const p = await Notification.requestPermission();
-        if (p === 'granted') {
-            calState.notifyPrefs.browserEnabled = true;
-            saveCalendarStorage();
-            renderAgroWorkspaceModal();
-            window.sendTestAgroNotification();
-        }
-    };
-
-    window.sendTestAgroNotification = function () {
-        if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification(`🌱 Bog‘bon Agro-Kalendar (${WeatherService.state.district})`, {
-                body: `${WeatherService.state.current.temp}°C, ${WeatherService.state.current.condText}`
-            });
-        }
-        if (typeof window.showToast === 'function') window.showToast("Bildirishnoma yuborildi!");
-    };
-
-    window.navigateFromAgroTask = function (actionType) {
-        const modal = document.getElementById('bogbonAgroWorkspaceModal');
-        if (modal) modal.classList.add('hidden');
-        if (actionType === 'fert' && typeof window.openCalculatorSection === 'function') window.openCalculatorSection();
-        else if (actionType === 'irr' && typeof window.openCalcModal === 'function') window.openCalcModal();
-        else if (typeof window.switchMainView === 'function') {
-            const map = { seeds: 'seeds', chem: 'chem', goods: 'agrogoods', fert: 'fertilizers', irr: 'irrigation' };
-            window.switchMainView(map[actionType] || 'fertilizers');
-        }
-    };
-
-    window.changeBogbonWeatherRegion = function (regionName) {
-        WeatherService.setRegionAndDistrict(regionName);
-    };
+    window.deleteFarmerField = function (id) { calState.fields = calState.fields.filter(f => f.id !== id); calState.activeFieldId = calState.fields[0]?.id || null; saveCalendarStorage(); rerenderBothViews(); };
+    window.shiftAgroCalendarMonth = function (delta) { let m = calState.viewMonth + delta, y = calState.viewYear; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } calState.viewMonth = m; calState.viewYear = y; renderAgroCalendarSection(); };
+    window.selectAgroCalendarDate = function (isoStr, day) { calState.selectedDateStr = isoStr; calState.selectedDayNum = day; renderAgroCalendarSection(); };
+    window.selectForecastDay = function (isoStr) { const d = new Date(isoStr + 'T00:00:00'); calState.selectedDateStr = isoStr; calState.viewYear = d.getFullYear(); calState.viewMonth = d.getMonth(); calState.selectedDayNum = d.getDate(); renderAgroCalendarSection(); };
+    window.toggleAgroTaskDone = function (id) { const idx = calState.doneTaskIds.indexOf(id); if (idx >= 0) calState.doneTaskIds.splice(idx, 1); else calState.doneTaskIds.push(id); saveCalendarStorage(); rerenderBothViews(); };
+    window.saveFarmerQuickNote = function (e) { e.preventDefault(); const inp = document.getElementById('farmerQuickNoteInp'); if (!inp || !inp.value.trim()) return; calState.notes.unshift({ id: 'nt_' + Date.now(), date: calState.selectedDateStr, text: inp.value.trim() }); inp.value = ''; saveCalendarStorage(); renderAgroWorkspaceModal(); };
+    window.deleteFarmerQuickNote = function (id) { calState.notes = calState.notes.filter(n => n.id !== id); saveCalendarStorage(); renderAgroWorkspaceModal(); };
+    window.enableAgroBrowserNotifications = async function () { if (!('Notification' in window)) return; const p = await Notification.requestPermission(); if (p === 'granted') { calState.notifyPrefs.browserEnabled = true; saveCalendarStorage(); renderAgroWorkspaceModal(); window.sendTestAgroNotification(); } };
+    window.sendTestAgroNotification = function () { if ('Notification' in window && Notification.permission === 'granted') new Notification(`🌱 Bog‘bon Agro-Kalendar (${WeatherService.state.district})`, { body: `${WeatherService.state.current.temp}°C, ${WeatherService.state.current.condText}` }); if (typeof window.showToast === 'function') window.showToast("Bildirishnoma yuborildi!"); };
+    window.navigateFromAgroTask = function (actionType) { const modal = document.getElementById('bogbonAgroWorkspaceModal'); if (modal) modal.style.display = 'none'; if (actionType === 'fert' && typeof window.openCalculatorSection === 'function') window.openCalculatorSection(); else if (actionType === 'irr' && typeof window.openCalcModal === 'function') window.openCalcModal(); else if (typeof window.switchMainView === 'function') { const map = { seeds: 'seeds', chem: 'chem', goods: 'agrogoods', fert: 'fertilizers', irr: 'irrigation' }; window.switchMainView(map[actionType] || 'fertilizers'); } };
+    window.changeBogbonWeatherRegion = function (regionName) { WeatherService.setRegionAndDistrict(regionName); };
 
     async function initUnifiedSystem() {
         loadCalendarStorage();
