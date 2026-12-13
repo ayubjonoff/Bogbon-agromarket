@@ -18,7 +18,6 @@
     const WEEKDAYS_SHORT = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
     const WEEKDAYS_UZ_SHORT = ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"];
 
-    // GitHub images/ papkasiga yuklangan rasmlar + zaxira rasmlar
     const PHOTOS = {
         heroBanner: "images/calendar%20home.png",
         bottomBanner: "images/calendar%20ost.png",
@@ -81,7 +80,6 @@
         return { region: bestRegion, district: bestDistrict };
     }
 
-    // 46 TA EKIN KATALOGI
     const ALL_46_CROPS = [
         { id: "kuzgi_bugdoy", name: "Kuzgi bug‘doy", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N180 P90 K60", cycleDays: 245, varieties: "Yumshoq bug‘doy, Timiryazevka 150, Yelanchik, Alekseyvich, Graf" },
         { id: "bahorgi_bugdoy", name: "Bahorgi bug‘doy", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N140 P80 K50", cycleDays: 115, varieties: "Sanzar-4, Hazrati Bashir" },
@@ -295,7 +293,7 @@
             district: "Jomboy tumani",
             lat: 39.6989,
             lon: 67.0933,
-            selectedForecastDateStr: null, // null = Bugungi jonli ob-havo, aks holda 10 kunlikdan tanlangan sana
+            selectedForecastDateStr: null,
             current: {
                 temp: null, tMax: null, tMin: null,
                 condText: "Yuklanmoqda...", icon: "fa-cloud-sun", color: "#F59E0B", animType: "partly_cloudy",
@@ -325,7 +323,6 @@
             this.arrangeHeaderLogoFirstThenWeather();
         },
 
-        // Asosiy ob-havo kartasi va header tugmasi uchun faol ko'rsatkichlarni olish
         getActiveDisplayWeather() {
             const selIso = this.state.selectedForecastDateStr;
             if (selIso) {
@@ -541,12 +538,18 @@
             }
         },
 
-        // Tepa panelda BIRINCHI BOG'BON LOGOTIPI, KEYIN AGRO-KALENDAR + OB-HAVO turishi
+        // Tepa panelda BIRINCHI BOG'BON LOGOTIPI, KEYIN IXCHAM OB-HAVO IKONKASI + SANA
         arrangeHeaderLogoFirstThenWeather() {
+            injectIsolatedStyles();
             const disp = this.getActiveDisplayWeather();
-            const tempStr = disp.temp !== null ? `${disp.temp > 0 ? '+' : ''}${disp.temp}°C` : '...';
+            const tempStr = disp.temp !== null ? `${disp.temp > 0 ? '+' : ''}${disp.temp}°` : '...';
             const iconCls = disp.icon || 'fa-cloud-sun';
             const iconClr = disp.color || '#F59E0B';
+
+            const targetDateObj = disp.isForecastPreview && this.state.selectedForecastDateStr
+                ? new Date(this.state.selectedForecastDateStr + 'T00:00:00')
+                : new Date();
+            const shortDateStr = `${targetDateObj.getDate()}-${MONTHS_SHORT[targetDateObj.getMonth()]}`;
 
             let pill = document.getElementById('bogbonHeaderAgroWeatherBtn');
             if (!pill) {
@@ -563,44 +566,40 @@
 
                 if (oldWeatherEl) oldWeatherEl.remove();
 
-                // Header ichidagi Bog'bon logotipini topamiz va UNING YONIGA (keyin) joylashtiramiz
                 const headerEl = document.querySelector('header, nav');
                 if (headerEl) {
                     const logoEl = headerEl.querySelector('a[href="/"], a[href="#"], .logo, [data-logo]')
-                        || Array.from(headerEl.querySelectorAll('a, div, button')).find(el => /BOG.?BON/i.test(el.textContent || '') && el.offsetWidth > 60 && el.offsetWidth < 340);
+                        || Array.from(headerEl.querySelectorAll('a, div, button')).find(el => /BOG.?BON/i.test(el.textContent || '') && el.offsetWidth > 50 && el.offsetWidth < 360);
 
                     if (logoEl && logoEl.parentNode) {
                         logoEl.insertAdjacentElement('afterend', pill);
                     } else {
-                        const container = headerEl.querySelector('.flex.items-center') || headerEl;
-                        container.appendChild(pill);
+                        const container = headerEl.querySelector('.flex') || headerEl;
+                        container.insertBefore(pill, container.children[1] || null);
                     }
                 }
             }
 
-          if (pill) {
-                injectIsolatedStyles();
+            if (pill) {
                 const alerts = generateStrictMax3WeatherAlerts(this.state.days10);
                 const hasDanger = alerts.some(a => a.type === 'frost' || a.type === 'rain' || a.type === 'wind');
-                const subLabel = disp.isForecastPreview ? disp.dateBadge : this.state.district;
 
                 pill.removeAttribute('style');
                 pill.innerHTML = `
-                    <span class="bhaw-icon-wrap">
-                        <i class="fa-solid ${iconCls}" style="color:${iconClr};font-size:14px;"></i>
-                        ${hasDanger ? `<span style="position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#DC2626;color:#fff;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;">!</span>` : ''}
+                    <span class="bhaw-weather-part">
+                        <span class="bhaw-icon-wrap">
+                            <i class="fa-solid ${iconCls}" style="color:${iconClr};font-size:13px;"></i>
+                            ${hasDanger ? `<span style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#DC2626;color:#fff;font-size:7.5px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;">!</span>` : ''}
+                        </span>
+                        <span class="bhaw-temp-val" style="font-size:12px;font-weight:900;color:#0F172A;">${tempStr}</span>
                     </span>
-                    <span class="bhaw-text-col">
-                        <span style="font-size:12px;font-weight:900;color:#0F172A;display:flex;align-items:center;gap:5px;">
-                            <span class="bhaw-temp-val">${tempStr}</span>
-                            <span class="bhaw-cal-label" style="color:#16803C;font-size:11px;font-weight:800;">• Agro-kalendar</span>
-                        </span>
-                        <span class="bhaw-sub-label" style="font-size:10px;font-weight:700;color:#64748B;max-width:135px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                            ${subLabel}
-                        </span>
+                    <span class="bhaw-date-part">
+                        <i class="fa-regular fa-calendar-days" style="font-size:11.5px;"></i>
+                        <span>${shortDateStr}</span>
                     </span>
                 `;
             }
+        }
     };
 
     window.BogbonWeatherService = WeatherService;
@@ -695,60 +694,77 @@
         const style = document.createElement('style');
         style.id = 'bogbonAgroPopupStyles';
         style.textContent = `
-            /* HEADER DAGI OB-HAVO VA AGRO-KALENDAR TUGMASI (DESKTOP + MOBIL) */
+            /* HEADER DAGI OB-HAVO VA SANA IKONKASI (DESKTOP + MOBIL) */
             #bogbonHeaderAgroWeatherBtn {
-                display: inline-flex;
+                display: inline-flex !important;
                 align-items: center;
-                gap: 8px;
-                padding: 5px 12px;
+                gap: 7px;
+                padding: 4px 10px;
                 margin-left: 8px;
                 border-radius: 999px;
-                background: #F0FDF4;
+                background: rgba(255, 255, 255, 0.95);
                 border: 1px solid #BBF7D0;
                 cursor: pointer;
-                transition: all 0.2s;
-                box-shadow: 0 2px 6px rgba(22,128,60,0.08);
+                transition: all 0.2s ease;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
                 flex-shrink: 0;
+                z-index: 30;
+            }
+            #bogbonHeaderAgroWeatherBtn:hover {
+                transform: translateY(-1px);
+                background: #FFFFFF;
+                box-shadow: 0 4px 12px rgba(22, 128, 60, 0.2);
+            }
+            #bogbonHeaderAgroWeatherBtn .bhaw-weather-part {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding-right: 7px;
+                border-right: 1px solid #E2E8F0;
             }
             #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap {
                 position: relative;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                width: 28px;
-                height: 28px;
+                width: 24px;
+                height: 24px;
                 border-radius: 50%;
-                background: #FFFFFF;
-                box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+                background: #F0FDF4;
                 flex-shrink: 0;
             }
-            #bogbonHeaderAgroWeatherBtn .bhaw-text-col {
-                display: flex;
-                flex-direction: column;
-                align-items: flex-start;
-                line-height: 1.15;
-                text-align: left;
+            #bogbonHeaderAgroWeatherBtn .bhaw-date-part {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                font-size: 11.5px;
+                font-weight: 800;
+                color: #16803C;
+                white-space: nowrap;
             }
 
             @media (max-width: 640px) {
                 #bogbonHeaderAgroWeatherBtn {
-                    padding: 4px 8px !important;
+                    padding: 3px 8px !important;
                     margin-left: 4px !important;
                     gap: 5px !important;
                 }
+                #bogbonHeaderAgroWeatherBtn .bhaw-weather-part {
+                    padding-right: 5px !important;
+                    gap: 4px !important;
+                }
                 #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap {
-                    width: 24px !important;
-                    height: 24px !important;
+                    width: 20px !important;
+                    height: 20px !important;
                 }
                 #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap i {
-                    font-size: 12px !important;
-                }
-                #bogbonHeaderAgroWeatherBtn .bhaw-cal-label,
-                #bogbonHeaderAgroWeatherBtn .bhaw-sub-label {
-                    display: none !important;
+                    font-size: 11px !important;
                 }
                 #bogbonHeaderAgroWeatherBtn .bhaw-temp-val {
-                    font-size: 12px !important;
+                    font-size: 11.5px !important;
+                }
+                #bogbonHeaderAgroWeatherBtn .bhaw-date-part {
+                    font-size: 10.5px !important;
                 }
             }
 
@@ -1190,7 +1206,6 @@
         if (calState.activeView === 'my_fields') subTabHtml = renderMyFieldsSubView();
         else if (calState.activeView === 'catalog') subTabHtml = renderCatalogSubView();
 
-        // 10 kunlik ob-havo lentasi (birortasi bosilganda tepa ob-havo kartasi va ikonkasi o'zgaradi)
         const activeDateIso = w.selectedForecastDateStr || w.days10[0]?.dateStr || calState.selectedDateStr;
         const forecastStripHtml = w.days10.length > 0
             ? w.days10.map(d => `
@@ -1205,7 +1220,6 @@
             `).join('')
             : `<div style="padding:14px;font-size:12px;color:#64748B;">Open-Meteo dan 10 kunlik prognoz yuklanmoqda...</div>`;
 
-        // Rangli kalendar
         const firstDay = new Date(calState.viewYear, calState.viewMonth, 1);
         const daysInMonth = new Date(calState.viewYear, calState.viewMonth + 1, 0).getDate();
         let startWeekday = firstDay.getDay() - 1;
@@ -1243,7 +1257,6 @@
 
         backdrop.innerHTML = `
             <div id="bogbonAgroCalRoot">
-                <!-- TOP HEADER BAR -->
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #DCEAD9;flex-wrap:wrap;">
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                         <span style="width:36px;height:36px;border-radius:12px;background:#16803C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;">
@@ -1263,9 +1276,7 @@
                 </div>
 
                 ${calState.activeView !== 'dashboard' ? subTabHtml : `
-                    <!-- 1-QATOR: KENGAYTIRILGAN BOG'BON AGRO-KALENDAR (calendar home.png) + LIVE ANIMATSIYALI OB-HAVO (O'NG YUQORI) -->
                     <div class="bac-top-grid">
-                        <!-- 1.1 Kengaytirilgan Bog'bon Agro-kalendar Hero kartasi -->
                         <div class="bac-hero-card" style="background-image:url('${PHOTOS.heroBanner}'), url('${PHOTOS.fallbackHero}');">
                             <div class="bac-hero-overlay"></div>
                             <div style="position:relative;z-index:2;max-width:310px;">
@@ -1288,7 +1299,6 @@
                             </div>
                         </div>
 
-                        <!-- 1.2 O'ng yuqori: LIVE ANIMATSIYALI OB-HAVO KARTASI -->
                         <div class="bac-live-weather-card theme-${disp.animType || 'partly_cloudy'}">
                             ${renderLiveWeatherAnimationLayer(disp.animType || 'partly_cloudy')}
 
@@ -1371,9 +1381,7 @@
                         </div>
                     </div>
 
-                    <!-- 2-QATOR: CHAPDA RANGLI KALENDAR, O'NGDA 10 KUNLIK OB-HAVO + PASTGA TUSHIRILGAN QIZIL UNDOVLI OGOHLANTIRISHLAR -->
                     <div class="bac-bottom-grid">
-                        <!-- 2.1 Chapda: Rangli Kalendar (Muddat tanlash + belgilar + eng ostida tavsif) -->
                         <div class="bac-cal-colorful-box" style="display:flex;flex-direction:column;justify-content:space-between;">
                             <div>
                                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
@@ -1391,7 +1399,6 @@
                                 <div class="bac-cal-grid">${calCellsHtml}</div>
                             </div>
 
-                            <!-- Eng ostida ogohlantirish belgilari tavsifi (kichik qism) -->
                             <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E1;">
                                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:10px;font-weight:800;color:#475569;">
                                     <span style="display:inline-flex;align-items:center;gap:4px;">
@@ -1414,7 +1421,6 @@
                             </div>
                         </div>
 
-                        <!-- 2.2 O'ngda: 10 kunlik ob-havo (bosilganda tepaga chiqadi) + Pastga tushirilgan ogohlantirishlar -->
                         <div style="display:flex;flex-direction:column;gap:12px;">
                             <div class="bac-card">
                                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
@@ -1423,7 +1429,6 @@
                                 <div class="bac-10day-strip">${forecastStripHtml}</div>
                             </div>
 
-                            <!-- Pastga tushirilgan Qizil undovli ogohlantirishlar (maks. 3 ta) -->
                             <div class="bac-alerts-box">
                                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                                     <div style="display:flex;align-items:center;gap:7px;">
@@ -1448,7 +1453,6 @@
                         </div>
                     </div>
 
-                    <!-- 3-QATOR (ENG OSTKI UZUN BANNER — images/calendar ost.png) -->
                     <div class="bac-full-bottom-banner" style="background-image:url('${PHOTOS.bottomBanner}'), url('${PHOTOS.fallbackBottom}');">
                         <div class="bac-bottom-banner-overlay"></div>
                         <div style="position:relative;z-index:2;max-width:440px;">
@@ -1592,7 +1596,6 @@
         renderAgroCalendarPopup();
     }
 
-    // Global boshqaruv funksiyalari
     window.switchAgroPopupView = function (v) { calState.activeView = v; renderAgroCalendarPopup(); };
     window.searchAgroCalendarCrop = function (q) { calState.cropSearch = q; renderAgroCalendarPopup(); };
     window.selectGeneralCalendarCrop = function (id) { calState.selectedCropId = id; renderAgroCalendarPopup(); };
@@ -1616,7 +1619,6 @@
         }
         rerenderAll();
     };
-    // 10 kunlik ob-havoda birorta kun bosilganda tepa ob-havo kartasi va ikonkasi jonli yangilanadi
     window.selectForecastDay = function (isoStr) {
         const d = new Date(isoStr + 'T00:00:00');
         calState.selectedDateStr = isoStr;
