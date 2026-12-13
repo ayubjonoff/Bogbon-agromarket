@@ -1,6 +1,6 @@
 // =========================================================================
-// BOG'BON AGROMARKET — 100% IZOLYATSIYALANGAN 3-RASM DIZAYNI (1-GA-1)
-// (js/agro-calendar.js) — Barcha tugmalar, rangli ikonkalar, GPS va Modallar
+// BOG'BON AGROMARKET — AGRO-KALENDAR VA OB-HAVO OGOHLANTIRISHLARI
+// (js/agro-calendar.js) — Qizil undovli ob-havo eslatmalari (maks. 3 ta) + Yangilash
 // =========================================================================
 (function () {
     const STORE_KEYS = {
@@ -32,7 +32,7 @@
     };
 
     const UZ_LOCATIONS = {
-        "Samarqand viloyati": { lat: 39.6542, lon: 66.9597, districts: { "Ishtixon tumani": [39.9664, 66.4861], "Jomboy tumani": [39.6989, 67.0933], "Samarqand shahri": [39.6542, 66.9597], "Urgut tumani": [39.4022, 67.2431], "Pastdarg‘om tumani": [39.6156, 66.6525], "Bulung‘ur tumani": [39.7647, 67.2714], "Kattaqo‘rg‘on tumani": [39.8989, 66.2561], "Oqdaryo tumani": [39.8569, 66.7167] } },
+        "Samarqand viloyati": { lat: 39.6542, lon: 66.9597, districts: { "Jomboy tumani": [39.6989, 67.0933], "Ishtixon tumani": [39.9664, 66.4861], "Samarqand shahri": [39.6542, 66.9597], "Urgut tumani": [39.4022, 67.2431], "Pastdarg‘om tumani": [39.6156, 66.6525], "Bulung‘ur tumani": [39.7647, 67.2714], "Kattaqo‘rg‘on tumani": [39.8989, 66.2561], "Oqdaryo tumani": [39.8569, 66.7167] } },
         "Toshkent viloyati": { lat: 41.3111, lon: 69.2797, districts: { "Toshkent tumani": [41.39, 69.24], "Zangiota tumani": [41.20, 69.14], "Qibray tumani": [41.38, 69.46], "Yangiyo‘l tumani": [41.11, 69.05], "Bo‘stonliq tumani": [41.58, 69.77] } },
         "Andijon viloyati": { lat: 40.7821, lon: 72.3442, districts: { "Andijon tumani": [40.80, 72.35], "Asaka tumani": [40.64, 72.24], "Shahrixon tumani": [40.71, 72.05] } },
         "Farg‘ona viloyati": { lat: 40.3842, lon: 71.7843, districts: { "Farg‘ona tumani": [40.38, 71.78], "Quva tumani": [40.52, 72.07], "Oltiariq tumani": [40.39, 71.47] } },
@@ -49,7 +49,7 @@
 
     function findNearestUzLocation(lat, lon) {
         let bestRegion = "Samarqand viloyati";
-        let bestDistrict = "Ishtixon tumani";
+        let bestDistrict = "Jomboy tumani";
         let minDist = Infinity;
         Object.entries(UZ_LOCATIONS).forEach(([regName, regObj]) => {
             Object.entries(regObj.districts || {}).forEach(([distName, coords]) => {
@@ -131,7 +131,7 @@
     ALL_46_CROPS.forEach(c => { CROP_MAP[c.id] = { ...c, plan: buildIndividualCarePlan(c) }; });
 
     // =========================================================================
-    // 1. RANGLI OB-HAVO IKONKALARI (CSS BILAN KAFOLATLANGAN)
+    // 1. OB-HAVO IKONKALARI VA QIZIL UNDOVLI ESLATMALAR (MAKSIMUM 3 TA)
     // =========================================================================
     function windDegToDirUz(deg) {
         const dirs = ["Shimol", "Shimoli-sharq", "Sharq", "Janubi-sharq", "Janub", "Janubi-g‘arb", "G‘arb", "Shimoli-g‘arb"];
@@ -147,42 +147,61 @@
         return { text: "Qisman bulutli", icon: "fa-cloud-sun", color: "#F59E0B" };
     }
 
-    function generateAgroAlertsFromForecast(forecastDays, activeCrop) {
-        const next3 = (forecastDays || []).slice(0, 3);
-        const rainDay = next3.find(d => d.precipMm >= 2 || d.precipProb >= 55);
-        const windDay = next3.find(d => d.windMax >= 16);
-        const frostDay = next3.find(d => d.tMin <= 2);
-        const cropContext = activeCrop ? activeCrop.name : "ekinlar";
+    function generateStrictMax3WeatherAlerts(forecastDays) {
+        const days = (forecastDays || []).slice(0, 5);
+        const list = [];
 
-        return [
-            {
-                icon: "fa-cloud-rain",
-                iconColor: "#0EA5E9",
-                bg: "#E0F2FE",
-                title: "Yomg‘ir kutilmoqda",
-                desc: rainDay
-                    ? `${rainDay.label} kuni ${rainDay.precipMm} mm yomg‘ir bo‘lishi mumkin. Sug‘orish rejasini qayta ko‘rib chiqing.`
-                    : "Yaqin kunlarda yomg‘ir bo‘lishi mumkin. Sug‘orish rejasini qayta ko‘rib chiqing."
-            },
-            {
-                icon: "fa-wind",
-                iconColor: "#F59E0B",
-                bg: "#FEF3C7",
-                title: "Kuchli shamol",
-                desc: windDay
-                    ? `${windDay.label} kuni shamol ${windDay.windMax} km/soat (${windDay.windDir}) gacha kuchayadi. Purkash ishlarini kechiktiring.`
-                    : "Purkash ishlarini shamol sharoitiga qarab rejalashtiring."
-            },
-            {
-                icon: "fa-snowflake",
-                iconColor: "#38BDF8",
-                bg: "#E0F2FE",
-                title: "Sovuq xavfi",
-                desc: frostDay
-                    ? `${frostDay.label} kechasi harorat ${frostDay.tMin}°C gacha pasayadi. ${cropContext} va issiqsevar ko‘chatlarni himoyalang.`
-                    : "Past harorat sezgir ekinlarga ta’sir qilishi mumkin."
-            }
-        ];
+        // 1. Harorat minusga (0°C dan pastga) o'tishi haqida shoshilinch ogohlantirish
+        const minusDay = days.find(d => d.tMin < 0);
+        if (minusDay) {
+            const whenTxt = minusDay.label === "Bugun"
+                ? "Bugun kechasi"
+                : `${minusDay.fullDateLabel} kechasi`;
+            list.push({
+                badge: minusDay.label === "Bugun" ? "Bugun kechasi" : minusDay.dateLabel,
+                title: `Harorat minusga (${minusDay.tMin}°C) tushadi!`,
+                desc: `${whenTxt} havo harorati ${minusDay.tMin}°C gacha pasayadi. Issiqsevar ko‘chatlar, issiqxona isitish tizimi va ochiq maydondagi ekinlarni sovuqdan himoyalang.`
+            });
+        } else if (days[0] && days[0].tMin <= 3) {
+            list.push({
+                badge: "Bugun kechasi",
+                title: `Kechasi harorat +${days[0].tMin}°C gacha pasayadi`,
+                desc: `Kechasi havo salqinlashadi. Nozik ko‘chatlar va issiqxona haroratini nazorat qiling.`
+            });
+        }
+
+        // 2. Yomg'ir / qor yog'ishi haqida ogohlantirish
+        const precipDay = days.find(d => d.precipMm >= 1 || d.precipProb >= 50);
+        if (precipDay) {
+            const whenTxt = precipDay.label === "Bugun" ? "Bugun" : precipDay.fullDateLabel;
+            list.push({
+                badge: precipDay.label === "Bugun" ? "Bugun" : precipDay.dateLabel,
+                title: precipDay.tMin < 0 ? "Qor va yog‘ingarchilik kutilmoqda" : "Yomg‘ir yog‘ishi kutilmoqda",
+                desc: `${whenTxt} kuni ${precipDay.precipMm} mm yog‘in (${precipDay.precipProb}% ehtimol) kutilmoqda. Sug‘orish va bargdan o‘g‘itlash ishlarini qayta rejalashtiring.`
+            });
+        }
+
+        // 3. Kuchli shamol haqida ogohlantirish
+        const windDay = days.find(d => d.windMax >= 15);
+        if (windDay) {
+            const whenTxt = windDay.label === "Bugun" ? "Bugun" : windDay.fullDateLabel;
+            list.push({
+                badge: windDay.label === "Bugun" ? "Bugun" : windDay.dateLabel,
+                title: `Shamol ${windDay.windMax} km/soat gacha kuchayadi`,
+                desc: `${whenTxt} shamol tezligi ${windDay.windMax} km/soat (${windDay.windDir}) bo‘ladi. Kimyoviy purkash (dorilash) ishlarini kechiktiring.`
+            });
+        }
+
+        // Agar yuqoridagilardan 3 tadan kam chiqsa, joriy havo bo'yicha umumiy eslatma qo'shamiz (jami 3 tadan oshmaydi)
+        if (list.length === 0 && days[0]) {
+            list.push({
+                badge: "Bugun",
+                title: "Ob-havo agrotexnik ishlar uchun qulay",
+                desc: `Bugun harorat +${days[0].tMax}° / ${days[0].tMin}°C atrofida. Tuproq namligini tekshirib, rejadagi parvarish ishlarini bajarishingiz mumkin.`
+            });
+        }
+
+        return list.slice(0, 3);
     }
 
     // =========================================================================
@@ -191,10 +210,10 @@
     const WeatherService = {
         state: {
             region: "Samarqand viloyati",
-            district: "Ishtixon tumani",
-            lat: 39.9664,
-            lon: 66.4861,
-            current: { temp: 12, tMax: 15, tMin: 7, condText: "Qisman bulutli", icon: "fa-cloud-sun", color: "#F59E0B", humidity: 65, windSpeed: 8, windDir: "Shimoli-sharq", precipMm: 0, sunrise: "06:42", sunset: "17:21" },
+            district: "Jomboy tumani",
+            lat: 39.6989,
+            lon: 67.0933,
+            current: { temp: 4, tMax: 5, tMin: -2, condText: "Qisman bulutli", icon: "fa-cloud-sun", color: "#F59E0B", humidity: 70, windSpeed: 6, windDir: "Shimoli-sharq", precipMm: 0, sunrise: "07:43", sunset: "17:07" },
             days10: [],
             updatedAt: 0
         },
@@ -213,10 +232,10 @@
         buildFallback10DaysIfEmpty() {
             if (this.state.days10.length >= 10) return;
             const base = new Date();
-            const highs = [12, 10, 11, 14, 13, 15, 16, 15, 14, 13];
-            const lows = [7, 5, 6, 7, 8, 9, 10, 9, 8, 7];
-            const codes = [2, 61, 2, 1, 2, 2, 0, 2, 2, 2];
-            const precips = [0, 5, 0, 0, 0, 0, 1, 0, 0, 0];
+            const highs = [5, 7, 8, 9, 9, 5, 8, 4, -2, -3];
+            const lows = [-2, -3, -2, -2, -3, -3, -1, -7, -9, -9];
+            const codes = [61, 3, 3, 3, 3, 61, 61, 61, 71, 71];
+            const precips = [1, 0, 0, 0, 0, 2, 0, 2, 4, 0];
             this.state.days10 = Array.from({ length: 10 }, (_, i) => {
                 const d = new Date(base);
                 d.setDate(base.getDate() + i);
@@ -226,10 +245,10 @@
                     label: i === 0 ? "Bugun" : WEEKDAYS_SHORT[(d.getDay() + 6) % 7],
                     dateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}`,
                     fullDateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}, ${WEEKDAYS_UZ_SHORT[d.getDay()]}`,
-                    tMax: highs[i], tMin: lows[i], precipProb: precips[i] > 0 ? 75 : 10,
-                    precipMm: precips[i], windMax: 8 + (i % 4) * 3, windDir: "Shimoli-sharq",
-                    humidity: 60 + (i % 3) * 5, condText: m.text, icon: m.icon, color: m.color,
-                    sunrise: "06:42", sunset: "17:21"
+                    tMax: highs[i], tMin: lows[i], precipProb: precips[i] > 0 ? 75 : 15,
+                    precipMm: precips[i], windMax: 6 + (i % 4) * 5, windDir: "Sharq",
+                    humidity: 70, condText: m.text, icon: m.icon, color: m.color,
+                    sunrise: "07:43", sunset: "17:07"
                 };
             });
         },
@@ -305,23 +324,23 @@
                         precipMm: Math.round(Number(data.daily.precipitation_sum?.[idx] ?? 0)),
                         windMax: Math.round(data.daily.wind_speed_10m_max?.[idx] ?? 0),
                         windDir: windDegToDirUz(data.daily.wind_direction_10m_dominant?.[idx] ?? 0),
-                        humidity: Math.round(data.daily.relative_humidity_2m_mean?.[idx] ?? data.current?.relative_humidity_2m ?? 60),
+                        humidity: Math.round(data.daily.relative_humidity_2m_mean?.[idx] ?? data.current?.relative_humidity_2m ?? 65),
                         condText: m.text, icon: m.icon, color: m.color,
-                        sunrise: (data.daily.sunrise?.[idx] || "T06:42").split('T')[1] || "06:42",
-                        sunset: (data.daily.sunset?.[idx] || "T17:21").split('T')[1] || "17:21"
+                        sunrise: (data.daily.sunrise?.[idx] || "T07:43").split('T')[1] || "07:43",
+                        sunset: (data.daily.sunset?.[idx] || "T17:07").split('T')[1] || "17:07"
                     };
                 });
                 this.state = {
                     ...this.state, cacheKey, updatedAt: now,
                     current: {
-                        temp: Math.round(data.current?.temperature_2m ?? days10[0]?.tMax ?? 12),
-                        tMax: days10[0]?.tMax ?? 15, tMin: days10[0]?.tMin ?? 7,
+                        temp: Math.round(data.current?.temperature_2m ?? days10[0]?.tMax ?? 4),
+                        tMax: days10[0]?.tMax ?? 5, tMin: days10[0]?.tMin ?? -2,
                         condText: curMeta.text, icon: curMeta.icon, color: curMeta.color,
-                        humidity: Math.round(data.current?.relative_humidity_2m ?? 65),
-                        windSpeed: Math.round(data.current?.wind_speed_10m ?? 8),
+                        humidity: Math.round(data.current?.relative_humidity_2m ?? 70),
+                        windSpeed: Math.round(data.current?.wind_speed_10m ?? 6),
                         windDir: windDegToDirUz(data.current?.wind_direction_10m ?? 0),
                         precipMm: Math.round(Number(data.current?.precipitation ?? 0)),
-                        sunrise: days10[0]?.sunrise || "06:42", sunset: days10[0]?.sunset || "17:21"
+                        sunrise: days10[0]?.sunrise || "07:43", sunset: days10[0]?.sunset || "17:07"
                     },
                     days10
                 };
@@ -347,26 +366,54 @@
             rerenderBothViews();
         },
 
-        detectGPSLocation() {
-            if (!navigator.geolocation) return;
-            if (typeof window.showToast === 'function') window.showToast("Joylashuv aniqlanmoqda...");
-            navigator.geolocation.getCurrentPosition(
-                async (pos) => {
-                    const nearest = findNearestUzLocation(pos.coords.latitude, pos.coords.longitude);
-                    this.state.lat = pos.coords.latitude;
-                    this.state.lon = pos.coords.longitude;
-                    this.state.region = nearest.region;
-                    this.state.district = nearest.district;
-                    localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({ region: nearest.region, district: nearest.district, lat: this.state.lat, lon: this.state.lon }));
-                    await this.fetch10DayForecast(true);
-                    rerenderBothViews();
-                    if (typeof window.showToast === 'function') window.showToast(`Joylashuv aniqlandi: ${nearest.district}, ${nearest.region}`);
-                },
-                () => {
-                    if (typeof window.showToast === 'function') window.showToast("GPS ruxsati berilmadi — ro‘yxatdan tanlang");
-                },
-                { timeout: 8000 }
-            );
+        async refreshWeatherAndLocation(useGPS = false) {
+            const iconEl = document.getElementById('bacRefreshIcon');
+            if (iconEl) iconEl.classList.add('fa-spin');
+            if (typeof window.showToast === 'function') {
+                window.showToast(useGPS ? "Joylashuv va ob-havo aniqlanmoqda..." : "Ob-havo va joylashuv yangilanmoqda...");
+            }
+
+            const doneSpin = () => {
+                const el = document.getElementById('bacRefreshIcon');
+                if (el) el.classList.remove('fa-spin');
+            };
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        const nearest = findNearestUzLocation(pos.coords.latitude, pos.coords.longitude);
+                        this.state.lat = pos.coords.latitude;
+                        this.state.lon = pos.coords.longitude;
+                        this.state.region = nearest.region;
+                        this.state.district = nearest.district;
+                        localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({
+                            region: nearest.region,
+                            district: nearest.district,
+                            lat: this.state.lat,
+                            lon: this.state.lon
+                        }));
+                        await this.fetch10DayForecast(true);
+                        rerenderBothViews();
+                        doneSpin();
+                        if (typeof window.showToast === 'function') {
+                            window.showToast(`Yangilandi: ${nearest.district}, ${nearest.region}`);
+                        }
+                    },
+                    async () => {
+                        await this.fetch10DayForecast(true);
+                        rerenderBothViews();
+                        doneSpin();
+                        if (typeof window.showToast === 'function') {
+                            window.showToast(`Ob-havo yangilandi: ${this.state.district}, ${this.state.region}`);
+                        }
+                    },
+                    { timeout: 6000 }
+                );
+            } else {
+                await this.fetch10DayForecast(true);
+                rerenderBothViews();
+                doneSpin();
+            }
         },
 
         syncTopHeader() {
@@ -474,7 +521,7 @@
     }
 
     // =========================================================================
-    // 4. IZOLYATSIYALANGAN CSS USLUBLAR (TUGMALAR VA IKONKALAR BUZILMASLIGI UCHUN)
+    // 4. IZOLYATSIYALANGAN CSS USLUBLAR
     // =========================================================================
     function injectIsolatedStyles() {
         if (document.getElementById('bogbonAgroCalStyles')) return;
@@ -493,18 +540,18 @@
             #bogbonAgroCalRoot * { box-sizing: border-box; }
             .bac-top-grid {
                 display: grid;
-                grid-template-columns: 1.25fr 1.15fr 0.85fr;
+                grid-template-columns: 1.2fr 1.25fr 0.85fr;
                 gap: 16px;
                 margin-bottom: 16px;
             }
-            .bac-main-grid {
+            .bac-bottom-grid {
                 display: grid;
-                grid-template-columns: 1.05fr 1.25fr 0.85fr;
+                grid-template-columns: 1.05fr 1.25fr;
                 gap: 16px;
                 align-items: stretch;
             }
             @media (max-width: 1024px) {
-                .bac-top-grid, .bac-main-grid { grid-template-columns: 1fr; }
+                .bac-top-grid, .bac-bottom-grid { grid-template-columns: 1fr; }
             }
             .bac-card {
                 background: #FFFFFF;
@@ -557,8 +604,8 @@
                 background: #EEF7EE;
                 color: #16803C !important;
                 font-weight: 800;
-                font-size: 12px;
-                padding: 7px 13px;
+                font-size: 11px;
+                padding: 6px 11px;
                 border-radius: 999px;
                 border: 1px solid #C8E6C9;
                 cursor: pointer;
@@ -648,27 +695,45 @@
             .bac-cal-day.selected { background: #16803C !important; color: #FFFFFF !important; font-weight: 900; }
             .bac-cal-day.warn { background: #FEF3C7; color: #92400E; }
             .bac-cal-day.future { background: #E0F2FE; color: #075985; }
-            .bac-task-row {
+            .bac-red-alert-item {
+                display: flex;
+                align-items: flex-start;
+                gap: 12px;
+                padding: 13px 14px;
+                border-radius: 16px;
+                background: #FFF8F8;
+                border: 1px solid #FECACA;
+                margin-bottom: 10px;
+            }
+            .bac-red-alert-item:last-child { margin-bottom: 0; }
+            .bac-red-excl-badge {
+                width: 34px;
+                height: 34px;
+                border-radius: 11px;
+                background: #DC2626;
+                color: #FFFFFF;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 17px;
+                font-weight: 900;
+                flex-shrink: 0;
+                box-shadow: 0 4px 10px rgba(220, 38, 38, 0.28);
+            }
+            .bac-footer-banner {
+                position: relative;
+                border-radius: 18px;
+                overflow: hidden;
+                min-height: 112px;
+                padding: 16px 20px;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 10px;
-                padding: 10px 0;
-                border-bottom: 1px solid #F1F5F9;
-            }
-            .bac-task-row:last-child { border-bottom: none; }
-            .bac-footer-banner {
-                position: relative;
-                border-radius: 22px;
-                overflow: hidden;
-                min-height: 138px;
-                padding: 16px;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
+                gap: 12px;
                 background-size: cover;
-                background-position: center right;
+                background-position: center;
                 border: 1px solid #DCEAD9;
+                margin-top: 14px;
             }
         `;
         document.head.appendChild(style);
@@ -697,8 +762,7 @@
 
         const w = WeatherService.state;
         const activeField = calState.fields.find(f => f.id === calState.activeFieldId) || calState.fields[0] || null;
-        const activeCrop = CROP_MAP[activeField?.cropId || calState.selectedCropId] || CROP_MAP.kuzgi_bugdoy;
-        const alerts = generateAgroAlertsFromForecast(w.days10, activeCrop);
+        const alerts = generateStrictMax3WeatherAlerts(w.days10);
         const allEvents = buildAllAgroEvents();
 
         let bodyHtml = '';
@@ -826,18 +890,21 @@
             bodyHtml = `
                 <div style="background:#fff;border:1px solid #DCEAD9;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;">
                     <div>
-                        <div style="font-size:14px;font-weight:900;margin-bottom:8px;">Ob-havo asosidagi agro-ogohlantirishlar (${w.district}, ${w.region})</div>
+                        <div style="font-size:14px;font-weight:900;margin-bottom:8px;">Ob-havo bo‘yicha shoshilinch ogohlantirishlar (${w.district}, ${w.region})</div>
                         ${alerts.map(a => `
-                            <div style="padding:10px 12px;border-radius:12px;background:#F4F9F4;border:1px solid #DCEAD9;margin-bottom:6px;">
-                                <div style="font-size:12px;font-weight:900;color:#16803C;">${a.title}</div>
-                                <div style="font-size:11px;color:#475569;">${a.desc}</div>
+                            <div class="bac-red-alert-item">
+                                <div class="bac-red-excl-badge">!</div>
+                                <div>
+                                    <div style="font-size:13px;font-weight:900;color:#991B1B;">${a.title}</div>
+                                    <div style="font-size:12px;color:#475569;margin-top:2px;">${a.desc}</div>
+                                </div>
                             </div>
                         `).join('')}
                     </div>
                     <div style="padding:12px;border-radius:14px;background:#EEF7EE;border:1px solid #C8E6C9;display:flex;align-items:center;justify-content:space-between;gap:10px;">
                         <div>
                             <div style="font-size:12px;font-weight:900;">Brauzer / Telefon bildirishnomalari</div>
-                            <div style="font-size:11px;color:#475569;">${notifGranted ? '✅ Bildirishnomalar yoqilgan' : 'Muddati kelgan agro-ishlar haqida eslatma'}</div>
+                            <div style="font-size:11px;color:#475569;">${notifGranted ? '✅ Bildirishnomalar yoqilgan' : 'Harorat minusga tushishi va agro-ishlar haqida ogohlantirish'}</div>
                         </div>
                         ${notifGranted
                             ? `<button type="button" onclick="window.sendTestAgroNotification()" class="bac-btn-green">Sinov xabari</button>`
@@ -970,7 +1037,7 @@
                                 <span>💨 ${d.windMax} km/s (${d.windDir})</span>
                                 <span>💦 ${d.humidity}%</span>
                             </div>
-                            <div style="font-weight:900;font-size:14px;color:#16803C;">+${d.tMax}° / ${d.tMin}°C</div>
+                            <div style="font-weight:900;font-size:14px;color:${d.tMin < 0 ? '#DC2626' : '#16803C'};">${d.tMax > 0 ? '+' : ''}${d.tMax}° / ${d.tMin}°C</div>
                         </div>
                     `).join('')}
                 </div>
@@ -1034,7 +1101,7 @@
         saveCalendarStorage();
         document.getElementById('agroCustomEventModal').style.display = 'none';
         rerenderBothViews();
-        if (typeof window.showToast === 'function') window.showToast("Yangi ish rejadagi ishlar ro‘yxatiga qo‘shildi!");
+        if (typeof window.showToast === 'function') window.showToast("Yangi ish kalendarga qo‘shildi!");
     };
 
     window.openAddFieldModal = function (_, preselectedCropId) {
@@ -1118,11 +1185,11 @@
         document.getElementById('addFarmerFieldModal').style.display = 'none';
         await WeatherService.setRegionAndDistrict(region, district);
         renderAgroWorkspaceModal();
-        if (typeof window.showToast === 'function') window.showToast("Dala qo‘shildi va rejadagi ishlar shakllantirildi!");
+        if (typeof window.showToast === 'function') window.showToast("Dala qo‘shildi!");
     };
 
     // =========================================================================
-    // 7. ASOSIY UI RENDER — 3-RASM BILAN 1-GA-1 BIR XIL (TUGMALAR VA IKONKALAR KAFOLATLANGAN)
+    // 7. ASOSIY UI RENDER — QIZIL UNDOVLI OB-HAVO ESLATMALARI + YANGILASH TUGMASI
     // =========================================================================
     function mountAgroCalendarSection() {
         if (document.getElementById('bogbon-agro-calendar-section')) return;
@@ -1141,9 +1208,7 @@
         if (!section) return;
 
         const w = WeatherService.state;
-        const activeField = calState.fields.find(f => f.id === calState.activeFieldId) || calState.fields[0] || null;
-        const activeCrop = CROP_MAP[activeField?.cropId || calState.selectedCropId] || CROP_MAP.kuzgi_bugdoy;
-        const alerts = generateAgroAlertsFromForecast(w.days10, activeCrop);
+        const weatherAlertsMax3 = generateStrictMax3WeatherAlerts(w.days10);
         const allEvents = buildAllAgroEvents();
         const regOpts = Object.keys(UZ_LOCATIONS).map(r => `<option value="${r}" ${r === w.region ? 'selected' : ''}>${r}</option>`).join('');
 
@@ -1154,7 +1219,7 @@
                 <span style="font-size:9px;color:#64748B;">${d.dateLabel}</span>
                 <i class="fa-solid ${d.icon}" style="color:${d.color};font-size:16px;margin:6px 0;"></i>
                 <span style="font-size:11px;font-weight:900;color:#0F172A;">${d.tMax > 0 ? '+' : ''}${d.tMax}°</span>
-                <span style="font-size:10px;font-weight:700;color:#64748B;">${d.tMin > 0 ? '+' : ''}${d.tMin}°</span>
+                <span style="font-size:10px;font-weight:700;color:${d.tMin < 0 ? '#DC2626' : '#64748B'};">${d.tMin > 0 ? '+' : ''}${d.tMin}°</span>
                 <span style="font-size:9px;font-weight:700;color:#0284C7;margin-top:3px;">💧${d.precipMm} mm</span>
             </button>
         `).join('');
@@ -1179,39 +1244,14 @@
                 if (ev.isDone) dot = `<span style="width:5px;height:5px;border-radius:50%;background:#16803C;"></span>`;
                 else if (ev.diffDays <= 3) { cls += " warn"; dot = `<span style="width:5px;height:5px;border-radius:50%;background:#D97706;"></span>`; }
                 else { cls += " future"; dot = `<span style="width:5px;height:5px;border-radius:50%;background:#0284C7;"></span>`; }
-            } else if (day === 16) {
-                cls += " warn"; dot = `<span style="width:5px;height:5px;border-radius:50%;background:#D97706;"></span>`;
-            } else if (day === 20) {
-                cls += " future"; dot = `<span style="width:5px;height:5px;border-radius:50%;background:#0284C7;"></span>`;
             }
             if (isSelected) cls += " selected";
             calCellsHtml += `<button type="button" onclick="window.selectAgroCalendarDate('${cellIso}', ${day})" class="${cls}"><span>${day}</span>${dot}</button>`;
         }
 
-        const plannedRows = allEvents.length > 0
-            ? allEvents.slice(0, 5).map((ev, idx) => ({
-                dateTxt: `${ev.dateObj.getDate()}-${MONTHS_SHORT[ev.dateObj.getMonth()]}`,
-                weekTxt: `(${WEEKDAYS_UZ_SHORT[ev.dateObj.getDay()]})`,
-                title: ev.title,
-                sub: `${ev.cropName} • ${ev.shortDesc}`,
-                img: ev.rowPhoto,
-                dotColor: ev.isDone ? "#16803C" : ev.diffDays <= 3 ? "#F59E0B" : "#0EA5E9",
-                btnText: ev.isDone ? "Bajarildi ✓" : ev.diffDays <= 3 ? "Eslatma" : "Ko‘rish",
-                btnBg: ev.isDone ? "#E8F5E9" : ev.diffDays <= 3 ? "#FEF3C7" : "#E0F2FE",
-                btnColor: ev.isDone ? "#16803C" : ev.diffDays <= 3 ? "#B45309" : "#0369A1",
-                onClick: `window.openTaskDetailModal('${ev.cropId}', ${idx}, '${ev.id}')`
-            }))
-            : [
-                { dateTxt: "13-dekabr", weekTxt: "(Yak)", title: "Bug‘doy holatini kuzatish", sub: "O‘simlik rivojlanishini tekshiring", img: PHOTOS.wheat, dotColor: "#16803C", btnText: "Bajarildi ✓", btnBg: "#E8F5E9", btnColor: "#16803C", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 0)` },
-                { dateTxt: "16-dekabr", weekTxt: "(Chor)", title: "Dala holatini tekshirish", sub: "Tuproq namligini baholang", img: PHOTOS.soilPlant, dotColor: "#F59E0B", btnText: "Eslatma", btnBg: "#FEF3C7", btnColor: "#B45309", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 1)` },
-                { dateTxt: "20-dekabr", weekTxt: "(Yak)", title: "Keyingi agrotexnik ish", sub: "Sharoitga qarab rejalashtiriladi", img: PHOTOS.tractorField, dotColor: "#0EA5E9", btnText: "Ko‘rish", btnBg: "#E0F2FE", btnColor: "#0369A1", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 2)` },
-                { dateTxt: "25-dekabr", weekTxt: "(Jum)", title: "O‘g‘itlash", sub: "Hosildorlikni oshirish uchun", img: PHOTOS.fertilizer, dotColor: "#94A3B8", btnText: "Ko‘rish", btnBg: "#F1F5F9", btnColor: "#334155", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 3)` },
-                { dateTxt: "28-dekabr", weekTxt: "(Dush)", title: "Sug‘orish nazorati", sub: "Tuproq namligini tekshiring", img: PHOTOS.irrigation, dotColor: "#94A3B8", btnText: "Ko‘rish", btnBg: "#F1F5F9", btnColor: "#334155", onClick: `window.openTaskDetailModal('kuzgi_bugdoy', 4)` }
-            ];
-
         section.innerHTML = `
             <div id="bogbonAgroCalRoot">
-                <!-- 1-QATOR: HERO + BUGUNGI OB-HAVO + BUGUNGI TAVSIYA -->
+                <!-- 1-QATOR: HERO + BUGUNGI OB-HAVO (YANGILASH TUGMASI BILAN) + BUGUNGI TAVSIYA -->
                 <div class="bac-top-grid">
                     <!-- 1.1 Hero karta -->
                     <div class="bac-hero-card" style="background-image:url('${PHOTOS.heroFarmer}');">
@@ -1234,7 +1274,7 @@
 
                     <!-- 1.2 Bugungi ob-havo asosiy ko'rsatkichlari -->
                     <div class="bac-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex-wrap:wrap;">
                             <div style="display:flex;align-items:center;gap:6px;">
                                 <i class="fa-solid fa-location-dot" style="color:#16803C;font-size:15px;"></i>
                                 <div>
@@ -1245,10 +1285,16 @@
                                     <div style="font-size:10px;font-weight:800;color:#16803C;">${w.district}</div>
                                 </div>
                             </div>
-                            <button type="button" onclick="window.BogbonWeatherService.detectGPSLocation()" class="bac-btn-soft" style="font-size:10px;padding:5px 10px;">
-                                <i class="fa-solid fa-crosshairs"></i>
-                                <span>Joylashuvni o‘zgartirish</span>
-                            </button>
+                            <div style="display:flex;align-items:center;gap:5px;">
+                                <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(false)" class="bac-btn-soft" title="Joylashuv va ob-havoni yangilash">
+                                    <i id="bacRefreshIcon" class="fa-solid fa-arrows-rotate"></i>
+                                    <span>Yangilash</span>
+                                </button>
+                                <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(true)" class="bac-btn-soft" title="GPS orqali joylashuvni aniqlash">
+                                    <i class="fa-solid fa-crosshairs"></i>
+                                    <span>Joylashuv</span>
+                                </button>
+                            </div>
                         </div>
 
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
@@ -1260,8 +1306,8 @@
                                 </div>
                             </div>
                             <div style="border-left:1px solid #E2E8F0;padding-left:12px;font-size:12px;font-weight:700;text-align:right;">
-                                <div style="color:#334155;">Yuqori: <strong style="color:#0F172A;">+${w.current.tMax}°</strong></div>
-                                <div style="color:#64748B;margin-top:2px;">Past: <strong style="color:#0F172A;">${w.current.tMin > 0 ? '+' : ''}${w.current.tMin}°</strong></div>
+                                <div style="color:#334155;">Yuqori: <strong style="color:#0F172A;">${w.current.tMax > 0 ? '+' : ''}${w.current.tMax}°</strong></div>
+                                <div style="color:#64748B;margin-top:2px;">Past: <strong style="color:${w.current.tMin < 0 ? '#DC2626' : '#0F172A'};">${w.current.tMin > 0 ? '+' : ''}${w.current.tMin}°</strong></div>
                             </div>
                         </div>
 
@@ -1317,8 +1363,8 @@
                     </div>
                 </div>
 
-                <!-- 2-QATOR: CHAPDA 10 KUNLIK OB-HAVO + KALENDAR, MARKAZDA REJALASHTIRILGAN ISHLAR, O'NGDA MUHIM OGOHLANTIRISHLAR -->
-                <div class="bac-main-grid">
+                <!-- 2-QATOR: CHAPDA 10 KUNLIK OB-HAVO + KALENDAR, O'NGDA QIZIL UNDOVLI OB-HAVO ESLATMALARI (MAKS. 3 TA) + AGROMARKET BANNERI -->
+                <div class="bac-bottom-grid">
                     <!-- 2.1 Chap Ustun -->
                     <div style="display:flex;flex-direction:column;gap:16px;">
                         <div class="bac-card">
@@ -1354,83 +1400,51 @@
                         </div>
                     </div>
 
-                    <!-- 2.2 Markaziy Ustun: Rejalashtirilgan ishlar -->
+                    <!-- 2.2 O'ng Ustun: Qizil undovli ob-havo eslatmalari (maks. 3 ta) + Sizning hosilingiz biz uchun muhim! -->
                     <div class="bac-card" style="display:flex;flex-direction:column;justify-content:space-between;">
                         <div>
-                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
                                 <div style="display:flex;align-items:center;gap:8px;">
-                                    <span style="width:24px;height:24px;border-radius:7px;background:#16803C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;">
-                                        <i class="fa-solid fa-check"></i>
+                                    <span style="width:26px;height:26px;border-radius:8px;background:#FEE2E2;color:#DC2626;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;">
+                                        !
                                     </span>
-                                    <strong style="font-size:15px;">Rejalashtirilgan ishlar</strong>
-                                </div>
-                                <button type="button" onclick="window.openCustomEventModal()" class="bac-btn-soft">Yangi ish qo‘shish +</button>
-                            </div>
-
-                            <div>
-                                ${plannedRows.map(r => `
-                                    <div class="bac-task-row">
-                                        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-                                            <span style="width:9px;height:9px;border-radius:50%;background:${r.dotColor};flex-shrink:0;"></span>
-                                            <div style="width:62px;flex-shrink:0;line-height:1.2;">
-                                                <div style="font-size:11px;font-weight:800;color:#1E293B;">${r.dateTxt}</div>
-                                                <div style="font-size:10px;color:#94A3B8;font-weight:600;">${r.weekTxt}</div>
-                                            </div>
-                                            <img src="${r.img}" style="width:46px;height:36px;border-radius:9px;object-fit:cover;flex-shrink:0;">
-                                            <div style="min-width:0;">
-                                                <div style="font-size:12.5px;font-weight:800;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.title}</div>
-                                                <div style="font-size:10.5px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.sub}</div>
-                                            </div>
-                                        </div>
-                                        <button type="button" onclick="${r.onClick}" style="background:${r.btnBg};color:${r.btnColor};border:none;border-radius:8px;padding:5px 10px;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0;">
-                                            ${r.btnText}
-                                        </button>
+                                    <div>
+                                        <strong style="font-size:15px;color:#0F172A;">Ob-havo bo‘yicha shoshilinch eslatmalar</strong>
+                                        <div style="font-size:11px;color:#64748B;">${w.district}, ${w.region} uchun muhim ogohlantirishlar</div>
                                     </div>
-                                `).join('')}
-                            </div>
-                        </div>
-
-                        <button type="button" onclick="window.openAgroWorkspaceModal('my_fields')" class="bac-btn-soft" style="width:100%;border-radius:14px;padding:10px;margin-top:10px;">
-                            <i class="fa-solid fa-leaf"></i>
-                            <span>Barcha ishlar va tavsiyalarni ko‘rish</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </button>
-                    </div>
-
-                    <!-- 2.3 O'ng Ustun: Muhim ogohlantirishlar + Pastki traktor kartasi -->
-                    <div style="display:flex;flex-direction:column;gap:16px;">
-                        <div class="bac-card" style="flex:1;">
-                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                                <div style="display:flex;align-items:center;gap:6px;">
-                                    <span style="width:22px;height:22px;border-radius:6px;background:#FEF3C7;color:#D97706;display:flex;align-items:center;justify-content:center;font-size:11px;">
-                                        <i class="fa-solid fa-triangle-exclamation"></i>
-                                    </span>
-                                    <strong style="font-size:13.5px;">Muhim ogohlantirishlar</strong>
                                 </div>
-                                <button type="button" onclick="window.openAgroWorkspaceModal('alerts')" style="background:none;border:none;color:#D97706;font-size:11px;font-weight:800;cursor:pointer;">Barchasi →</button>
+                                <button type="button" onclick="window.open10DayAgroAdviceModal()" style="background:none;border:none;color:#DC2626;font-size:11px;font-weight:800;cursor:pointer;">10 kunlik →</button>
                             </div>
+
                             <div>
-                                ${alerts.map(a => `
-                                    <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #F1F5F9;">
-                                        <div style="width:32px;height:32px;border-radius:10px;background:${a.bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                            <i class="fa-solid ${a.icon}" style="color:${a.iconColor};font-size:15px;"></i>
-                                        </div>
-                                        <div>
-                                            <div style="font-size:12px;font-weight:900;color:#0F172A;">${a.title}</div>
-                                            <div style="font-size:11px;color:#64748B;line-height:1.35;margin-top:2px;">${a.desc}</div>
+                                ${weatherAlertsMax3.map(a => `
+                                    <div class="bac-red-alert-item">
+                                        <div class="bac-red-excl-badge" aria-label="Muhim ogohlantirish">!</div>
+                                        <div style="flex:1;min-width:0;">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;">
+                                                <span style="font-size:13px;font-weight:900;color:#991B1B;">${a.title}</span>
+                                                <span style="background:#FEE2E2;color:#B91C1C;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;flex-shrink:0;">${a.badge}</span>
+                                            </div>
+                                            <p style="font-size:12px;color:#334155;line-height:1.4;margin:0;">${a.desc}</p>
                                         </div>
                                     </div>
                                 `).join('')}
                             </div>
                         </div>
 
+                        <!-- Katalogga ulangan banner -->
                         <div class="bac-footer-banner" style="background-image:url('${PHOTOS.tractorField}');">
                             <div class="bac-hero-overlay"></div>
-                            <div style="position:relative;z-index:2;max-width:155px;font-size:13.5px;font-weight:900;line-height:1.25;color:#0F172A;">
-                                Sizning hosilingiz biz uchun muhim!
+                            <div style="position:relative;z-index:2;max-width:240px;">
+                                <div style="font-size:15px;font-weight:900;line-height:1.25;color:#0F172A;">
+                                    Sizning hosilingiz biz uchun muhim!
+                                </div>
+                                <div style="font-size:11px;color:#475569;font-weight:600;margin-top:3px;">
+                                    O‘g‘itlar, urug‘lar va himoya vositalari katalogi
+                                </div>
                             </div>
                             <div style="position:relative;z-index:2;">
-                                <button type="button" onclick="if(typeof window.switchMainView==='function') window.switchMainView('fertilizers');" class="bac-btn-green" style="font-size:11px;padding:7px 14px;">
+                                <button type="button" onclick="if(typeof window.switchMainView==='function') window.switchMainView('fertilizers');" class="bac-btn-green" style="font-size:12px;padding:9px 16px;">
                                     <span>Agromarket</span>
                                     <i class="fa-solid fa-arrow-right"></i>
                                 </button>
