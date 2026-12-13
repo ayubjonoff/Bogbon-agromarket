@@ -93,7 +93,7 @@
 </head>
 <body class="min-h-screen flex flex-col bg-[#F6EFE2] text-slate-900 antialiased selection:bg-[#FF6400] selection:text-white pb-16 sm:pb-0">
 
-    <!-- 1. 3 QURILMAGA MOSLASHUVCHAN YUQORI NAVIGATSIYA PANELI -->
+<!-- 1. 3 QURILMAGA MOSLASHUVCHAN YUQORI NAVIGATSIYA PANELI -->
     <header id="mainHeader" class="fixed top-2.5 left-0 right-0 z-40 px-2.5 sm:px-5 pointer-events-none">
         <div class="max-w-7xl mx-auto pointer-events-auto rounded-3xl xl:rounded-full bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_8px_32px_rgba(67,20,7,0.12)] px-3 sm:px-4 py-1.5 transition-all">
             <div class="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
@@ -118,19 +118,11 @@
 
                 <!-- Asosiy tugmalar -->
                 <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
-                    <button type="button" onclick="openScannerModal()" class="spring-btn px-2.5 sm:px-3 py-1.5 rounded-full bg-[#FF6400] hover:bg-[#D95500] text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1 shadow-sm transition">
-                        <i class="fa-solid fa-robot"></i> <span data-i18n="nav_ai">AI Agronom</span>
+                    <button type="button" onclick="openAgroAssistantHub()" class="spring-btn px-3 sm:px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FF6400] to-[#D95500] hover:brightness-105 text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span data-i18n="nav_agro_helper">Agro Yordamchi</span>
                     </button>
-                    <button type="button" onclick="openCalcModal()" class="spring-btn px-2.5 sm:px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1 shadow-sm transition">
-                        <i class="fa-solid fa-droplet"></i>
-                        <span class="hidden sm:inline" data-i18n="nav_calc">Suv kalkulyatori</span>
-                        <span class="sm:hidden">Kalkulyator</span>
-                    </button>
-<button type="button" onclick="openCalculatorSection()" class="spring-btn px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold shadow-sm transition flex items-center gap-1.5">
-    <i class="fa-solid fa-flask"></i>
-    <span class="hidden sm:inline" data-i18n="nav_fert_calc">O'g'it kalkulyatori</span>
-    <span class="sm:hidden">O'g'it</span>
-</button>
+
                     <a href="#biz-haqimizda-section" onclick="scrollToAboutSection(event)" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
                         <i class="fa-solid fa-circle-info"></i> <span data-i18n="nav_about">Biz haqimizda</span>
                     </a>
@@ -162,7 +154,6 @@
                     </button>
                 </div>
             </div>
-
             <!-- Telefon va planshet uchun ochiladigan menyu -->
             <div id="mobileDrawerMenu" class="hidden lg:hidden mt-2 pt-2 border-t border-[#EADCC5] grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <a href="#biz-haqimizda-section" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); scrollToAboutSection(event);"
