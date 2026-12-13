@@ -1508,7 +1508,7 @@ window.openAgroAssistantHub = function () {
             .bah-thumb-wrap {
                 position: relative;
                 width: 100%;
-                height: 104px;
+                height: 112px;
                 border-radius: 14px;
                 overflow: hidden;
                 margin: 12px 0 14px;
@@ -1555,7 +1555,6 @@ window.openAgroAssistantHub = function () {
             <!-- TOP HEADER BAR -->
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:#FFFFFF;border-bottom:1px solid #E2E8F0;flex-wrap:wrap;">
                 <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
-                    <!-- Bog'bon Logotipi -->
                     <div style="display:flex;align-items:center;gap:9px;padding-right:16px;border-right:1.5px solid #E2E8F0;">
                         <span style="width:36px;height:36px;border-radius:11px;background:#ECFDF5;color:#16A34A;display:flex;align-items:center;justify-content:center;font-size:18px;">
                             <i class="fa-solid fa-leaf"></i>
@@ -1566,7 +1565,6 @@ window.openAgroAssistantHub = function () {
                         </div>
                     </div>
 
-                    <!-- AI Agronom Markazi sarlavhasi -->
                     <div style="display:flex;align-items:center;gap:12px;">
                         <span style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#F97316,#EA580C);color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 12px rgba(249,115,22,0.3);">
                             <i class="fa-solid fa-robot"></i>
@@ -1587,7 +1585,7 @@ window.openAgroAssistantHub = function () {
 
             <!-- MAIN CONTENT GRID -->
             <div class="bah-body-grid">
-                <!-- CHAP USTUN: FERMERNING AQLLI YORDAMCHISI BANNERI -->
+                <!-- CHAP USTUN -->
                 <div class="bah-left-banner" style="position:relative;border-radius:22px;overflow:hidden;min-height:390px;padding:22px 18px 16px;display:flex;flex-direction:column;justify-content:space-between;background-image:url('images/calendar%20home.png');background-size:cover;background-position:center bottom;border:1px solid #BBF7D0;">
                     <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(240,249,255,0.95) 0%, rgba(240,253,244,0.82) 44%, rgba(15,23,42,0.12) 100%);"></div>
 
@@ -1611,7 +1609,7 @@ window.openAgroAssistantHub = function () {
                     </div>
                 </div>
 
-                <!-- O'NG USTUN: 3 TA ASOSIY KARTA + NEGA AI AGRONOM MARKAZI FOOTER -->
+                <!-- O'NG USTUN: 3 TA KARTA -->
                 <div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
                     <div class="bah-cards-3" style="padding-top:6px;">
                         <!-- 1. AI AGRONOM (images/ai agranom.png) -->
@@ -1629,8 +1627,7 @@ window.openAgroAssistantHub = function () {
                                     O‘simlik kasalliklarini rasm orqali aniqlash va jonli agronom maslahat chati.
                                 </p>
                                 <div class="bah-thumb-wrap">
-                                    <img src="images/ai%20agranom.png" alt="AI Agronom">
-                                    <div style="position:absolute;inset:12px 24px;border:2px solid rgba(255,255,255,0.9);border-radius:8px;box-shadow:inset 0 0 12px rgba(34,197,94,0.35);"></div>
+                                    <img src="images/ai agranom.png" onerror="this.onerror=null;this.src='images/ai%20agranom.png';" alt="AI Agronom">
                                 </div>
                             </div>
                             <button type="button" class="bah-action-btn green">
@@ -1650,7 +1647,7 @@ window.openAgroAssistantHub = function () {
                                     Tomchilatib, yomg‘irlatib sug‘orish va hovuz smetasini hisoblash.
                                 </p>
                                 <div class="bah-thumb-wrap">
-                                    <img src="images/tomchilatib%20sugorish%20home.png" alt="Suv kalkulyatori">
+                                    <img src="images/tomchilatib sugorish home.png" onerror="this.onerror=null;this.src='images/tomchilatib%20sugorish%20home.png';" alt="Suv kalkulyatori">
                                 </div>
                             </div>
                             <button type="button" class="bah-action-btn blue">
@@ -1680,7 +1677,7 @@ window.openAgroAssistantHub = function () {
                         </div>
                     </div>
 
-                    <!-- PASTKI AFZALLIKLAR PANELI: NEGA AI AGRONOM MARKAZI? -->
+                    <!-- PASTKI AFZALLIKLAR PANELI -->
                     <div style="position:relative;overflow:hidden;background:linear-gradient(90deg, #FFFFFF 0%, #F0FDF4 65%, #DCFCE7 100%);border:1px solid #BBF7D0;border-radius:18px;padding:12px 16px;display:flex;align-items:center;gap:12px;">
                         <span style="width:38px;height:38px;border-radius:12px;background:#FEF9C3;color:#EAB308;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;border:1px solid #FDE047;">
                             <i class="fa-solid fa-lightbulb"></i>
@@ -1719,32 +1716,24 @@ window.launchHubTool = function (toolType) {
     window.closeAgroAssistantHub();
 
     if (toolType === 'scanner') {
-        const fn = window.openAiScannerModal
-            || window.openScannerModal
-            || window.openPlantScanner
-            || window.openAiAgronomModal;
-        if (typeof fn === 'function') return fn();
-        const btn = document.querySelector('[onclick*="Scanner"], [onclick*="scanner"], [onclick*="Agronom"]');
-        if (btn) btn.click();
+        if (typeof window.openAgronomModal === 'function') return window.openAgronomModal();
+        if (typeof window.openScannerModal === 'function') return window.openScannerModal();
     } 
     else if (toolType === 'water') {
-        const fn = window.openIrrigationModal
-            || window.openWaterCalcModal
-            || window.openIrrigationCalcModal
-            || window.openWaterCalculator
-            || window.openSuvKalkulyatori;
-        if (typeof fn === 'function') return fn();
-        const btn = document.querySelector('[onclick*="Irrigation"], [onclick*="irrigation"], [onclick*="Water"], [onclick*="water"]');
-        if (btn) btn.click();
+        if (typeof window.openCalcModal === 'function') return window.openCalcModal();
+        if (typeof window.openIrrigationHubModal === 'function') return window.openIrrigationHubModal();
     } 
     else if (toolType === 'fertilizer') {
-        const fn = window.openFertilizerModal
-            || window.openFertilizerCalcModal
-            || window.openFertCalcModal
-            || window.openFertilizerCalculator
-            || window.openUgitKalkulyatori;
-        if (typeof fn === 'function') return fn();
-        const btn = document.querySelector('[onclick*="Fertilizer"], [onclick*="fertilizer"], [onclick*="Fert"]');
-        if (btn) btn.click();
+        // O'g'it kalkulyatori modalini to'g'ridan-to'g'ri ochish (katalogga o'tmasdan)
+        const fertModal = document.getElementById('fertilizerCalcModal')
+            || document.getElementById('fertCalcModal')
+            || document.getElementById('agroFertCalcModal');
+        if (fertModal) {
+            fertModal.classList.remove('hidden');
+            fertModal.style.display = 'flex';
+            return;
+        }
+        const fertTrigger = document.querySelector('[data-target="fertilizerCalcModal"], [onclick*="fertilizerCalcModal"], [onclick*="fertCalcModal"], [onclick*="FertilizerCalc"]');
+        if (fertTrigger) return fertTrigger.click();
     }
 };
