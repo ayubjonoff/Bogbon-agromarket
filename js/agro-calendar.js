@@ -4,8 +4,8 @@
 // =========================================================================
 (function () {
     const STORE_KEYS = {
-        LOCATION: 'bogbon_auto_location_v11',
-        WEATHER_CACHE: 'bogbon_weather_cache_v11',
+        LOCATION: 'bogbon_auto_location_v12',
+        WEATHER_CACHE: 'bogbon_weather_cache_v12',
         FIELDS: 'bogbon_farmer_fields_v11',
         CUSTOM_EVENTS: 'bogbon_custom_events_v11',
         DONE_TASKS: 'bogbon_done_tasks_v11'
@@ -143,7 +143,6 @@
     // O'simlik sikli va tanlangan muhit (Issiqxona / Ochiq dala) asosida to'liq agrotexnik reja
     function buildIndividualCarePlan(crop, envMode = "Ochiq dala") {
         const isGreenhouse = envMode === "Issiqxona";
-        // Issiqxonada o'sish sikli odatda 10-12% tezlashadi va fertigatsiya jadallashadi
         const d = Math.round((crop.cycleDays || 120) * (isGreenhouse ? 0.90 : 1));
         const envNote = isGreenhouse
             ? "Issiqxona mikroiqlimi (harorat +20...+26°C, havo namligi 65–75%)"
@@ -299,28 +298,28 @@
     function mapPhraseAndCodeToMeta(condPhrase, wmoCode = 2, windSpeed = 0, isNight = false) {
         const p = (condPhrase || "").toLowerCase();
 
-        // 1. Qor
-        if (p.includes("qor") || p.includes("snow") || [71, 73, 75, 77, 85, 86].includes(wmoCode)) {
+        // 1. Qor / Yomg'ir aralash
+        if (p.includes("qor") || p.includes("snow") || p.includes("sleet") || [71, 73, 75, 77, 85, 86].includes(wmoCode)) {
             return {
-                text: condPhrase || "Qor yog‘ishi",
+                text: condPhrase || "Qor / Yomg‘ir",
                 icon: "fa-snowflake",
                 color: "#38BDF8",
                 animType: isNight ? "night_snow" : "snow"
             };
         }
 
-        // 2. Yomg'ir / Momaqaldiroq
+        // 2. Yomg'ir / Momaqaldiroq / Jala
         if (p.includes("yomg") || p.includes("rain") || p.includes("shower") || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(wmoCode)) {
             return {
-                text: condPhrase || "Yomg‘ir yog‘moqda",
-                icon: isNight ? "fa-cloud-moon-rain" : "fa-cloud-rain",
+                text: condPhrase || "Yomg‘ir yog‘adi",
+                icon: isNight ? "fa-cloud-moon-rain" : "fa-cloud-sun-rain",
                 color: "#0EA5E9",
                 animType: isNight ? "night_rain" : "rain"
             };
         }
 
         // 3. Shamol
-        if (windSpeed >= 18 || p.includes("shamol") || p.includes("wind")) {
+        if (windSpeed >= 20 || p.includes("shamol") || p.includes("wind")) {
             return {
                 text: condPhrase || "Shamolli havo",
                 icon: "fa-wind",
@@ -329,8 +328,8 @@
             };
         }
 
-        // 4. Qisman bulutli (weather.com ko'pincha "Qisman bulutli" / "Partly Cloudy" qaytaradi)
-        if (p.includes("qisman") || p.includes("partly") || p.includes("kam bulut") || [1, 2].includes(wmoCode)) {
+        // 4. Qisman bulutli
+        if (p.includes("qisman") || p.includes("partly") || p.includes("kam bulut") || p.includes("mostly sunny") || p.includes("mostly clear") || [1, 2].includes(wmoCode)) {
             return {
                 text: condPhrase || "Qisman bulutli",
                 icon: isNight ? "fa-cloud-moon" : "fa-cloud-sun",
@@ -349,7 +348,7 @@
             };
         }
 
-        // 6. Ochiq osmon (Tun / Kun farqlangan holda!)
+        // 6. Ochiq osmon (Tun / Kun)
         if (isNight) {
             return {
                 text: condPhrase && !/quyosh/i.test(condPhrase) ? condPhrase : "Ochiq tungi osmon",
@@ -360,7 +359,7 @@
         }
 
         return {
-            text: condPhrase || "Ochiq quyoshli",
+            text: condPhrase || "Quyoshli",
             icon: "fa-sun",
             color: "#F59E0B",
             animType: "sun"
@@ -368,7 +367,6 @@
     }
 
     function renderLiveWeatherAnimationLayer(animType) {
-        // TUNGI ANIMATSIYALAR (Yulduzlar + Yarim oy nuri)
         if (animType.startsWith('night_')) {
             const stars = Array.from({ length: 16 }, (_, i) => {
                 const left = (i * 6.3 + 4) % 94;
@@ -415,7 +413,6 @@
             `;
         }
 
-        // KUNDUZGI ANIMATSIYALAR
         if (animType === 'rain') {
             const drops = Array.from({ length: 22 }, (_, i) => {
                 const left = (i * 4.5 + 2) % 98;
@@ -496,14 +493,14 @@
             });
         }
 
-        const precipDay = days.find(d => d.precipMm >= 1 || d.precipProb >= 50);
+        const precipDay = days.find(d => d.precipProb >= 35 || d.precipMm >= 1);
         if (precipDay) {
             const whenTxt = precipDay.label === "Bugun" ? "Bugun" : precipDay.fullDateLabel;
             list.push({
                 type: "rain",
                 badge: precipDay.label === "Bugun" ? "Bugun" : precipDay.dateLabel,
-                title: precipDay.tMin < 0 ? "Qor va yog‘ingarchilik kutilmoqda" : "Yomg‘ir yog‘ishi kutilmoqda",
-                desc: `${whenTxt} kuni ${precipDay.precipMm} mm yog‘in (${precipDay.precipProb}% ehtimol) kutilmoqda. Sug‘orish va bargdan o‘g‘itlash ishlarini qayta ko‘rib chiqing.`
+                title: `Yog‘ingarchilik ehtimoli ${precipDay.precipProb}%`,
+                desc: `${whenTxt} kuni ${precipDay.condText.toLowerCase()} (${precipDay.precipProb}% ehtimol) kutilmoqda. Sug‘orish va bargdan o‘g‘itlash ishlarini qayta ko‘rib chiqing.`
             });
         }
 
@@ -523,7 +520,7 @@
                 type: "ok",
                 badge: "Bugun",
                 title: "Ob-havo agrotexnik ishlar uchun barqaror",
-                desc: `Bugun harorat ${days[0].tMax > 0 ? '+' : ''}${days[0].tMax}° / ${days[0].tMin}°C. Rejadagi dala va issiqxona ishlarini bajarishingiz mumkin.`
+                desc: `Bugun harorat ${days[0].tMax > 0 ? '+' : ''}${days[0].tMax}° / ${days[0].tMin}°C, yog‘in ehtimoli ${days[0].precipProb}%. Rejadagi dala va issiqxona ishlarini bajarishingiz mumkin.`
             });
         }
 
@@ -531,7 +528,7 @@
     }
 
     // =========================================================================
-    // 2. WEATHER.COM + TUN/KUN LIVE OB-HAVO XIZMATI
+    // 2. WEATHER.COM (/tenday) + TUN/KUN LIVE OB-HAVO XIZMATI
     // =========================================================================
     const WeatherService = {
         state: {
@@ -545,7 +542,7 @@
                 temp: null, tMax: null, tMin: null,
                 condText: "Yuklanmoqda...", icon: "fa-cloud-sun", color: "#F59E0B",
                 animType: "partly_cloudy", isNight: false,
-                humidity: "--", windSpeed: "--", windDir: "", precipMm: 0,
+                humidity: "--", windSpeed: "--", windDir: "", precipProb: 0, precipMm: 0,
                 sunrise: "07:40", sunset: "17:10"
             },
             days10: [],
@@ -591,6 +588,7 @@
                         humidity: foundDay.humidity,
                         windSpeed: foundDay.windMax,
                         windDir: foundDay.windDir,
+                        precipProb: foundDay.precipProb,
                         precipMm: foundDay.precipMm,
                         sunrise: foundDay.sunrise,
                         sunset: foundDay.sunset
@@ -677,28 +675,50 @@
                 console.warn("/api/weather ulanish xatosi:", e);
             }
 
-            // 2. Agar /api/weather hali deploy qilinmagan bo'lsa, to'g'ridan-to'g'ri Open-Meteo zaxira oqimi
+            // 2. Agar /api/weather ishlamasa, to'g'ridan-to'g'ri Open-Meteo zaxira oqimi
             if (!omData) {
                 try {
-                    const directUrl = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=auto&models=best_match`;
+                    const directUrl = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=auto&models=best_match`;
                     const r2 = await fetch(directUrl, { cache: 'no-store' });
                     if (r2.ok) omData = await r2.json();
                 } catch (_) {}
             }
 
             if (omData || weatherComObj) {
-                const days10 = (omData?.daily?.time || []).map((iso, idx) => {
+                const wcDaily = Array.isArray(weatherComObj?.dailyForecasts) ? weatherComObj.dailyForecasts : [];
+                const timeArr = omData?.daily?.time || Array.from({ length: 10 }, (_, idx) => {
+                    const dt = new Date();
+                    dt.setDate(dt.getDate() + idx);
+                    return dt.toISOString().slice(0, 10);
+                });
+
+                const days10 = timeArr.map((iso, idx) => {
                     const d = new Date(iso + 'T00:00:00');
-                    const windMax = Math.round(omData.daily.wind_speed_10m_max?.[idx] ?? 0);
-                    const m = mapPhraseAndCodeToMeta("", omData.daily.weather_code[idx], windMax, false);
-                    const tMax = Math.round(omData.daily.temperature_2m_max[idx]);
-                    const tMin = Math.round(omData.daily.temperature_2m_min[idx]);
-                    const precipMm = Math.round(Number(omData.daily.precipitation_sum?.[idx] ?? 0) * 10) / 10;
-                    const precipProb = Math.round(omData.daily.precipitation_probability_max?.[idx] ?? 0);
+                    const wcItem = wcDaily[idx] || null;
+
+                    // Weather.com ma'lumoti bo'lsa ustuvorlik beriladi
+                    const tMax = (wcItem && wcItem.tMax !== null && wcItem.tMax !== undefined)
+                        ? Math.round(wcItem.tMax)
+                        : Math.round(omData?.daily?.temperature_2m_max?.[idx] ?? 0);
+
+                    const tMin = (wcItem && wcItem.tMin !== null && wcItem.tMin !== undefined)
+                        ? Math.round(wcItem.tMin)
+                        : Math.round(omData?.daily?.temperature_2m_min?.[idx] ?? 0);
+
+                    const precipProb = (wcItem && wcItem.precipProb !== null && wcItem.precipProb !== undefined)
+                        ? Math.round(wcItem.precipProb)
+                        : Math.round(omData?.daily?.precipitation_probability_max?.[idx] ?? 0);
+
+                    const precipMm = Math.round(Number(omData?.daily?.precipitation_sum?.[idx] ?? 0) * 10) / 10;
+                    const windMax = Math.round(omData?.daily?.wind_speed_10m_max?.[idx] ?? 0);
+
+                    const phraseFromWc = wcItem?.condText || "";
+                    const wmoCode = omData?.daily?.weather_code?.[idx] ?? 2;
+                    const m = mapPhraseAndCodeToMeta(phraseFromWc, wmoCode, windMax, false);
 
                     let alertLevel = null;
                     if (tMin < 0) alertLevel = 'frost';
-                    else if (precipMm >= 1 || precipProb >= 55) alertLevel = 'rain';
+                    else if (precipProb >= 35 || precipMm >= 1) alertLevel = 'rain';
                     else if (windMax >= 16) alertLevel = 'wind';
 
                     return {
@@ -707,11 +727,11 @@
                         dateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}`,
                         fullDateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}, ${WEEKDAYS_UZ_SHORT[d.getDay()]}`,
                         tMax, tMin, precipProb, precipMm, windMax,
-                        windDir: windDegToDirUz(omData.daily.wind_direction_10m_dominant?.[idx] ?? 0),
-                        humidity: Math.round(omData.daily.relative_humidity_2m_mean?.[idx] ?? omData.current?.relative_humidity_2m ?? 65),
+                        windDir: windDegToDirUz(omData?.daily?.wind_direction_10m_dominant?.[idx] ?? 0),
+                        humidity: Math.round(omData?.daily?.relative_humidity_2m_mean?.[idx] ?? omData?.current?.relative_humidity_2m ?? 65),
                         condText: m.text, icon: m.icon, color: m.color, animType: m.animType,
-                        sunrise: (omData.daily.sunrise?.[idx] || "T07:40").split('T')[1] || "07:40",
-                        sunset: (omData.daily.sunset?.[idx] || "T17:10").split('T')[1] || "17:10",
+                        sunrise: (omData?.daily?.sunrise?.[idx] || "T07:40").split('T')[1] || "07:40",
+                        sunset: (omData?.daily?.sunset?.[idx] || "T17:10").split('T')[1] || "17:10",
                         alertLevel
                     };
                 });
@@ -720,20 +740,21 @@
                 const sunsetToday = weatherComObj?.sunset || days10[0]?.sunset || "17:10";
                 const isNightNow = detectIsNightTime(sunriseToday, sunsetToday, weatherComObj?.dayOrNight ?? omData?.current?.is_day);
 
-                const curWind = weatherComObj?.windSpeed ?? Math.round(omData?.current?.wind_speed_10m ?? 0);
-                const curPhrase = weatherComObj?.condText || "";
+                const curWind = Math.round(omData?.current?.wind_speed_10m ?? 0);
+                const curPhrase = weatherComObj?.currentPhrase || days10[0]?.condText || "";
                 const curCode = omData?.current?.weather_code ?? 2;
+                const curPrecipProb = days10[0]?.precipProb ?? Math.round(omData?.current?.precipitation_probability ?? 0);
                 const curMeta = mapPhraseAndCodeToMeta(curPhrase, curCode, curWind, isNightNow);
 
-                const curTemp = (weatherComObj?.temp !== null && weatherComObj?.temp !== undefined)
-                    ? Math.round(weatherComObj.temp)
+                const curTemp = (weatherComObj?.currentTemp !== null && weatherComObj?.currentTemp !== undefined)
+                    ? Math.round(weatherComObj.currentTemp)
                     : (omData?.current?.temperature_2m !== undefined ? Math.round(omData.current.temperature_2m) : (days10[0]?.tMax ?? 0));
 
                 this.state = {
                     ...this.state,
                     cacheKey,
                     updatedAt: now,
-                    sourceLabel: weatherComObj ? "Weather.com (uz-UZ)" : "Weather.com / Open-Meteo",
+                    sourceLabel: wcDaily.length > 0 ? "Weather.com (uz-UZ)" : "Weather.com / Open-Meteo",
                     current: {
                         temp: curTemp,
                         tMax: days10[0]?.tMax ?? curTemp,
@@ -743,9 +764,10 @@
                         color: curMeta.color,
                         animType: curMeta.animType,
                         isNight: isNightNow,
-                        humidity: weatherComObj?.humidity ?? Math.round(omData?.current?.relative_humidity_2m ?? 65),
+                        humidity: Math.round(omData?.current?.relative_humidity_2m ?? 65),
                         windSpeed: curWind,
                         windDir: windDegToDirUz(omData?.current?.wind_direction_10m ?? 0),
+                        precipProb: curPrecipProb,
                         precipMm: Math.round(Number(omData?.current?.precipitation ?? 0) * 10) / 10,
                         sunrise: sunriseToday,
                         sunset: sunsetToday
@@ -884,7 +906,7 @@
     // 3. AGRO-KALENDAR HOLATI VA SAQLASH
     // =========================================================================
     let calState = {
-        activeView: 'dashboard', // 'dashboard' | 'my_fields'
+        activeView: 'dashboard',
         selectedCropId: 'kuzgi_bugdoy',
         activeFieldId: null,
         viewYear: new Date().getFullYear(),
@@ -1271,8 +1293,8 @@
                 width: 100%;
             }
             .bac-day-pill {
-                flex: 0 0 60px;
-                min-width: 60px;
+                flex: 0 0 64px;
+                min-width: 64px;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -1476,16 +1498,17 @@
         const regOpts = Object.keys(UZ_LOCATIONS).map(r => `<option value="${r}" ${r === w.region ? 'selected' : ''}>${r}</option>`).join('');
         const distOpts = Object.keys((UZ_LOCATIONS[w.region] || UZ_LOCATIONS["Samarqand viloyati"]).districts).map(d => `<option value="${d}" ${d === w.district ? 'selected' : ''}>${d}</option>`).join('');
 
+        // 10 KUNLIK PROGNOZ — HAR BIR KUNDA YOG'INGARCHILIK FOIZI (%) VA HARORAT
         const activeDateIso = w.selectedForecastDateStr || w.days10[0]?.dateStr || calState.selectedDateStr;
         const forecastStripHtml = w.days10.length > 0
             ? w.days10.map(d => `
                 <button type="button" onclick="window.selectForecastDay('${d.dateStr}')" class="bac-day-pill ${activeDateIso === d.dateStr ? 'active' : ''}">
                     <span style="font-size:11px;font-weight:800;color:#0F172A;">${d.label}</span>
                     <span style="font-size:9px;color:#64748B;">${d.dateLabel}</span>
-                    <i class="fa-solid ${d.icon}" style="color:${d.color};font-size:16px;margin:6px 0;"></i>
+                    <i class="fa-solid ${d.icon}" style="color:${d.color};font-size:16px;margin:5px 0 3px;"></i>
+                    <span style="font-size:10px;font-weight:900;color:#0284C7;margin-bottom:3px;">💧 ${d.precipProb}%</span>
                     <span style="font-size:11px;font-weight:900;color:#0F172A;">${d.tMax > 0 ? '+' : ''}${d.tMax}°</span>
                     <span style="font-size:10px;font-weight:800;color:${d.tMin < 0 ? '#DC2626' : '#64748B'};">${d.tMin > 0 ? '+' : ''}${d.tMin}°</span>
-                    <span style="font-size:9px;font-weight:700;color:#0284C7;margin-top:3px;">💧${d.precipMm} mm</span>
                 </button>
             `).join('')
             : `<div style="padding:14px;font-size:12px;color:#64748B;">Weather.com dan 10 kunlik prognoz yuklanmoqda...</div>`;
@@ -1636,8 +1659,8 @@
                                 </div>
                                 <div>
                                     <i class="fa-solid fa-cloud-rain" style="color:#0284C7;font-size:12px;"></i>
-                                    <div style="font-size:9px;color:${subTextColor};font-weight:700;">Yog‘in</div>
-                                    <div style="font-size:11px;font-weight:900;">${disp.precipMm} mm</div>
+                                    <div style="font-size:9px;color:${subTextColor};font-weight:700;">Yog‘in eht.</div>
+                                    <div style="font-size:11px;font-weight:900;">${disp.precipProb ?? 0}%</div>
                                 </div>
                                 <div>
                                     <i class="fa-solid fa-sun" style="color:#F59E0B;font-size:12px;"></i>
@@ -1679,7 +1702,7 @@
                                     </span>
                                     <span style="display:inline-flex;align-items:center;gap:4px;">
                                         <span style="width:14px;height:14px;border-radius:50%;background:#2563EB;color:#fff;font-size:8px;display:inline-flex;align-items:center;justify-content:center;">💧</span>
-                                        Yomg‘ir / qor yog‘adi
+                                        Yog‘ingarchilik ehtimoli
                                     </span>
                                     <span style="display:inline-flex;align-items:center;gap:4px;">
                                         <span style="width:14px;height:14px;border-radius:50%;background:#D97706;color:#fff;font-size:8px;display:inline-flex;align-items:center;justify-content:center;">💨</span>
