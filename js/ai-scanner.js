@@ -1,4 +1,4 @@
-// js/ai-scanner.js — Bog'bon Agromarket AI Agronom Skaner (Yangi Yashil Dizayn + Smeta + Telegram Buyurtma)
+// js/ai-scanner.js — Bog'bon Agromarket AI Agronom Skaner (Tiniq Fon + Dinamik Katalog Rasmlari + Logotip)
 let uploadedLeafImages = []; // { base64, mimeType, name } (maksimal 4 ta)
 window.uploadedLeafImages = uploadedLeafImages;
 
@@ -16,33 +16,36 @@ let lastScannerContext = {
 };
 window.lastScannerContext = lastScannerContext;
 
-let smetaCartRows = []; // { id, matchedId, name, group, note, calculatedAmount, waterVolume, priceNum, unit, qty }
+let smetaCartRows = []; // { id, matchedId, name, group, note, calculatedAmount, waterVolume, priceNum, unit, qty, image }
 
 // =========================================================================
-// 1. YANGI YASHIL DIZAYN USLUBLARI (images/ai skaner backend.png bilan)
+// 1. YANGI YASHIL DIZAYN USLUBLARI (Tiniq fon + Shaffof oq kartalar)
 // =========================================================================
 function injectAiScannerGreenThemeStyles() {
-  if (document.getElementById('bogbonAiScannerGreenTheme')) return;
+  const existing = document.getElementById('bogbonAiScannerGreenTheme');
+  if (existing) existing.remove();
+
   const style = document.createElement('style');
   style.id = 'bogbonAiScannerGreenTheme';
   style.textContent = `
+    /* Orqa fondagi traktor va yashil tabiat rasmi tiniq ko'rinishi uchun yengil gradient */
     #scannerModal .bogbon-ai-themed-shell {
       background-image:
-        linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(244,251,244,0.82) 55%, rgba(235,248,236,0.92) 100%),
+        linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.34) 55%, rgba(244,251,244,0.45) 100%),
         url('images/ai%20skaner%20backend.png') !important;
       background-size: cover !important;
       background-position: center bottom !important;
       background-repeat: no-repeat !important;
-      border: 1.5px solid #BBF7D0 !important;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28) !important;
+      border: 1.5px solid #86EFAC !important;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.30) !important;
     }
 
     #scannerModal .bogbon-ai-glass-card {
-      background: rgba(255, 255, 255, 0.90) !important;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid #C8E6C9 !important;
-      box-shadow: 0 4px 16px rgba(22, 128, 60, 0.06);
+      background: rgba(255, 255, 255, 0.93) !important;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid #BBF7D0 !important;
+      box-shadow: 0 4px 16px rgba(22, 128, 60, 0.08);
     }
 
     #scannerModal .bogbon-ai-step-badge {
@@ -105,7 +108,7 @@ function injectAiScannerGreenThemeStyles() {
       box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25) !important;
     }
     #scannerModal .bogbon-ai-tab-inactive {
-      background: rgba(240, 253, 244, 0.92) !important;
+      background: rgba(240, 253, 244, 0.94) !important;
       color: #166534 !important;
       border-color: #BBF7D0 !important;
     }
@@ -116,8 +119,47 @@ function injectAiScannerGreenThemeStyles() {
       border-color: #16A34A !important;
       box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16) !important;
     }
+
+    /* Tashxis natijalari ichidagi eski to'q sariq ramkalarni yashil dizaynga o'tkazish */
+    #aiDiagnosisOutput > div,
+    #aiDiagnosisOutput .bg-white,
+    #aiDiagnosisOutput [class*="border-orange"],
+    #aiDiagnosisOutput [class*="border-[#"] {
+      background-color: rgba(255, 255, 255, 0.94) !important;
+      border-color: #BBF7D0 !important;
+    }
+    #aiDiagnosisOutput [class*="bg-orange-50"],
+    #aiDiagnosisOutput [class*="bg-[#FFF"],
+    #aiDiagnosisOutput [class*="bg-[#FBF"] {
+      background-color: #DCFCE7 !important;
+      color: #14532D !important;
+      border-color: #86EFAC !important;
+    }
   `;
   document.head.appendChild(style);
+}
+
+function getHeaderBogbonLogoClone() {
+  const headerEl = document.querySelector('header, nav');
+  if (headerEl) {
+    const logoImg = headerEl.querySelector('img[alt*="Bog" i], img[src*="logo" i], a[href="/"] img, a[href="#"] img');
+    if (logoImg && logoImg.src) {
+      return `
+        <div class="inline-flex items-center gap-2.5 bg-white/95 px-3.5 py-1.5 rounded-full border border-[#BBF7D0] shadow-xs">
+          <img src="${logoImg.src}" alt="Bog'bon Agromarket" style="height:28px;width:auto;object-fit:contain;">
+        </div>
+      `;
+    }
+  }
+  return `
+    <div class="inline-flex items-center gap-2 bg-white/95 px-3.5 py-1.5 rounded-full border border-[#BBF7D0] shadow-xs">
+      <span style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#FF6400 0%,#16A34A 100%);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;">B</span>
+      <span style="line-height:1.05;">
+        <span style="display:block;font-size:12px;font-weight:900;color:#14532D;letter-spacing:0.3px;">BOG‘BON</span>
+        <span style="display:block;font-size:8.5px;font-weight:800;color:#16A34A;letter-spacing:0.8px;">AGROMARKET</span>
+      </span>
+    </div>
+  `;
 }
 
 function applyAiScannerVisualOverhaul() {
@@ -125,7 +167,6 @@ function applyAiScannerVisualOverhaul() {
   const modal = document.getElementById('scannerModal');
   if (!modal) return;
 
-  // 1. Asosiy modal konteyneriga yashil tabiat + traktorli fonni ulash
   const shell =
     modal.querySelector('.bg-white.rounded-3xl, .bg-white.rounded-2xl, [class*="max-w-"]') ||
     modal.firstElementChild;
@@ -133,7 +174,6 @@ function applyAiScannerVisualOverhaul() {
     shell.classList.add('bogbon-ai-themed-shell');
   }
 
-  // 2. Sarlavha blokini (AI Agronom Markazi) oq shaffof kartaga o'tkazish va yashil bug'doy/barg ikonkasi berish
   const titleHeading = Array.from(modal.querySelectorAll('h1, h2, h3, div')).find(
     (el) => el.children.length === 0 && /AI Agronom Markazi/i.test(el.textContent || '')
   );
@@ -153,7 +193,6 @@ function applyAiScannerVisualOverhaul() {
     }
   }
 
-  // 3. Ismingiz va Telefon raqamingiz qismini yashil shaffof kartaga o'tkazish
   const nameInput = document.getElementById('aiClientName');
   const phoneInput = document.getElementById('aiClientPhone');
   if (nameInput || phoneInput) {
@@ -161,7 +200,7 @@ function applyAiScannerVisualOverhaul() {
       (nameInput || phoneInput).closest('.rounded-2xl, .rounded-xl');
     if (clientCard && clientCard !== shell) {
       clientCard.classList.add('bogbon-ai-glass-card');
-      clientCard.style.backgroundColor = 'rgba(240, 253, 244, 0.88)';
+      clientCard.style.backgroundColor = 'rgba(240, 253, 244, 0.92)';
       clientCard.style.borderColor = '#BBF7D0';
     }
     modal.querySelectorAll('label').forEach((lbl) => {
@@ -175,7 +214,6 @@ function applyAiScannerVisualOverhaul() {
     });
   }
 
-  // 4. "AI Agronom Chat" va "Rasm orqali tahlil" tab tugmalarini yashil dizaynga moslash
   modal.querySelectorAll('button').forEach((btn) => {
     const txt = (btn.textContent || '').trim();
     if (txt.includes('Rasm orqali tahlil')) {
@@ -186,26 +224,23 @@ function applyAiScannerVisualOverhaul() {
     }
   });
 
-  // 5. "1. O'simlik rasmini yuklang" va "2. Ekin nomi..." bloklarini oq shaffof kartalar va yashil raqamli nishonlar bilan bezash
   const dropZone =
     document.getElementById('leafDropZone') ||
     modal.querySelector('[class*="border-dashed"]');
   if (dropZone) {
     dropZone.style.borderColor = '#86EFAC';
-    dropZone.style.backgroundColor = 'rgba(240, 253, 244, 0.55)';
+    dropZone.style.backgroundColor = 'rgba(240, 253, 244, 0.72)';
     const outerUploadCard = dropZone.parentElement;
     if (outerUploadCard && outerUploadCard !== shell) {
       outerUploadCard.classList.add('bogbon-ai-glass-card', 'rounded-2xl', 'p-3.5', 'sm:p-4');
     }
 
-    // "1.1" ichki sarlavha
     dropZone.querySelectorAll('p, div, span').forEach((el) => {
       if (el.children.length === 0 && /^1\.\s*O.?simlik rasmlarini kiriting/i.test((el.textContent || '').trim())) {
         el.innerHTML = `<span class="bogbon-ai-step-badge mr-1.5">1.1</span> ${el.textContent.replace(/^1\.\s*/, '')}`;
       }
     });
 
-    // Rasm soni badge
     const countBadge = document.getElementById('leafImageCount') || document.getElementById('leafCountBadge');
     if (countBadge) {
       countBadge.style.background = '#DCFCE7';
@@ -214,7 +249,6 @@ function applyAiScannerVisualOverhaul() {
     }
   }
 
-  // "1." va "2." asosiy sarlavhalarga yashil yumaloq raqam qo'yish
   modal.querySelectorAll('label, p, div, span').forEach((el) => {
     if (el.children.length > 0) return;
     const raw = (el.textContent || '').trim();
@@ -233,7 +267,6 @@ function applyAiScannerVisualOverhaul() {
     }
   });
 
-  // 6. Asosiy "AI Kompleks Tahlil Qilish" tugmasini yashil gradientga o'tkazish
   const analyzeBtn =
     document.getElementById('aiAnalyzeBtn') ||
     modal.querySelector('button[onclick*="analyzePlantAI"]');
@@ -243,14 +276,13 @@ function applyAiScannerVisualOverhaul() {
     analyzeBtn.innerHTML = `<i class="fa-solid fa-calculator"></i> <span>AI Kompleks Tahlil Qilish</span> <i class="fa-solid fa-arrow-right"></i>`;
   }
 
-  // 7. Pastki ogohlantirish matnini yashil-oq shaffof ko'rinishga keltirish
   const footerNote = Array.from(modal.querySelectorAll('div, p')).find(
     (el) => el.textContent && el.textContent.includes('Yuklangan rasmlar faqat diagnostika maqsadida')
   );
   if (footerNote) {
     const box = footerNote.closest('.rounded-xl, .rounded-2xl, div');
     if (box && box !== shell) {
-      box.style.background = 'rgba(240, 253, 244, 0.88)';
+      box.style.background = 'rgba(240, 253, 244, 0.92)';
       box.style.borderColor = '#BBF7D0';
       box.style.color = '#14532D';
       box.querySelectorAll('i, svg').forEach((ic) => (ic.style.color = '#16A34A'));
@@ -625,13 +657,54 @@ function renderUploadedLeafPreviews() {
     .join('');
 }
 
+// =========================================================================
+// 2. DINAMIK KATALOG VA RASMLARNI TORTIB OLISH (Supabase + Katalog massivlari)
+// =========================================================================
 function collectBogbonCatalogItems() {
   const list = [];
+  const seenNames = new Set();
+
+  const extractImageUrl = (item) => {
+    if (!item || typeof item !== 'object') return '';
+    if (Array.isArray(item.images) && item.images.length > 0) {
+      const first = item.images[0];
+      if (typeof first === 'string' && first.trim()) return first.trim();
+      if (first && typeof first === 'object' && (first.url || first.src)) return String(first.url || first.src).trim();
+    }
+    const candidates = [
+      item.image,
+      item.image_url,
+      item.imageUrl,
+      item.img,
+      item.photo,
+      item.photo_url,
+      item.picture,
+      item.thumbnail,
+    ];
+    for (const c of candidates) {
+      if (typeof c === 'string' && c.trim()) return c.trim();
+    }
+    return '';
+  };
+
   const addItems = (arr, defaultSection) => {
     if (!Array.isArray(arr)) return;
     arr.forEach((item) => {
-      const name = item.name || item.title || '';
+      const name = (item.name || item.title || '').trim();
       if (!name) return;
+      const key = name.toLowerCase();
+      const image = extractImageUrl(item);
+
+      if (seenNames.has(key)) {
+        // Agar oldin qo'shilgan bo'lsa va endi yangi rasmi bo'lsa, rasmini yangilaymiz
+        if (image) {
+          const prev = list.find((x) => x.name.toLowerCase() === key);
+          if (prev && !prev.image) prev.image = image;
+        }
+        return;
+      }
+      seenNames.add(key);
+
       const group = item.subCategory || item.subcategory || item.group || item.category || defaultSection;
       const comp = item.composition || item.active_ingredient || '';
       const desc = item.description || item.desc || item.usage || '';
@@ -640,9 +713,22 @@ function collectBogbonCatalogItems() {
         parseFloat(String(item.price || item.price_uzs || '0').replace(/[^\d.]/g, '')) ||
         0;
       const unit = item.unit || item.weight || 'dona / qadoq';
-      list.push({ id: item.id, name, group, comp, desc, priceNum, unit });
+      list.push({ id: item.id, name, group, comp, desc, priceNum, unit, image });
     });
   };
+
+  // Avval dinamik Supabase / global yangilangan mahsulotlarni o'qiymiz
+  if (typeof window !== 'undefined') {
+    if (Array.isArray(window.ALL_PRODUCTS)) addItems(window.ALL_PRODUCTS, 'Katalog');
+    if (Array.isArray(window.SUPABASE_PRODUCTS)) addItems(window.SUPABASE_PRODUCTS, 'Katalog');
+    if (Array.isArray(window.products)) addItems(window.products, 'Katalog');
+    if (Array.isArray(window.CHEMICALS_DATA)) addItems(window.CHEMICALS_DATA, 'Himoya vositalari');
+    if (Array.isArray(window.FERTILIZERS_DATA)) addItems(window.FERTILIZERS_DATA, 'Mineral o‘g‘it');
+    if (Array.isArray(window.SEEDS_DATA)) addItems(window.SEEDS_DATA, 'Urug‘lar');
+    if (Array.isArray(window.IRRIGATION_DATA)) addItems(window.IRRIGATION_DATA, 'Sug‘orish');
+    if (Array.isArray(window.FLOWERS_DATA)) addItems(window.FLOWERS_DATA, 'Bog‘bon gullari');
+    if (Array.isArray(window.AGROGOODS_DATA)) addItems(window.AGROGOODS_DATA, 'Q/X tovarlari');
+  }
 
   if (typeof CHEMICALS_DATA !== 'undefined') addItems(CHEMICALS_DATA, 'Himoya vositalari');
   if (typeof FERTILIZERS_DATA !== 'undefined') addItems(FERTILIZERS_DATA, 'Mineral o‘g‘it');
@@ -668,6 +754,27 @@ function matchCatalogProduct(recName) {
     }) ||
     null
   );
+}
+
+function buildProductThumbHtml(imageUrl, productName) {
+  const safeName = escapeScannerHtml(productName || 'Preparat');
+  if (imageUrl) {
+    return `
+      <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#F0FDF4] border border-[#BBF7D0] p-1.5 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+        <img src="${escapeScannerHtml(imageUrl)}" alt="${safeName}"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+             class="w-full h-full object-contain rounded-xl">
+        <div style="display:none;" class="w-full h-full items-center justify-center text-[#16A34A] text-xl">
+          <i class="fa-solid fa-flask-vial"></i>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#F0FDF4] border border-[#BBF7D0] flex items-center justify-center shrink-0 text-[#16A34A] text-2xl shadow-2xs">
+      <i class="fa-solid fa-flask-vial"></i>
+    </div>
+  `;
 }
 
 function calculateTreatmentDosage(rec, matchedProduct, areaSqm, conditionType) {
@@ -843,6 +950,7 @@ function addSingleRowToMainCart(row, qty) {
         group: row.group || 'Agropreparat',
         price: row.priceNum || 0,
         priceNum: row.priceNum || 0,
+        image: row.image || '',
         qty: count,
         unit: row.unit || 'dona',
         note: row.calculatedAmount ? `Kerak: ${row.calculatedAmount}` : undefined,
@@ -1002,6 +1110,72 @@ function bindMainCartTelegramOrderBridge() {
   );
 }
 
+// =========================================================================
+// 3. TASHXIS NATIJALARINI YANGI DIZAYN + KATALOG RASMLARI BILAN CHIZISH
+// =========================================================================
+function cleanDiagnosisHeaderAndInjectImages(data, containerEl) {
+  if (!containerEl) return;
+
+  // 1) "Bog'bon 199+ Agro-Baza (#12) • Gemini AI" va "Ishonchlilik: Yuqori" yozuvlarini olib tashlaymiz
+  let replacedWithLogo = false;
+  containerEl.querySelectorAll('span, div, p').forEach((el) => {
+    if (el.children.length > 2) return;
+    const txt = (el.textContent || '').trim();
+    if (/Bog.?bon\s*199\+|Agro-Baza|Gemini AI/i.test(txt)) {
+      if (!replacedWithLogo) {
+        el.outerHTML = getHeaderBogbonLogoClone();
+        replacedWithLogo = true;
+      } else {
+        el.remove();
+      }
+    } else if (/Ishonchlilik\s*:/i.test(txt)) {
+      el.remove();
+    }
+  });
+
+  // 2) Tavsiya etilgan preparat kartochkalariga katalogdagi rasmlarni avtomatik ulash
+  const recs = Array.isArray(data?.recommendations)
+    ? data.recommendations
+    : Array.isArray(data?.products)
+      ? data.products
+      : Array.isArray(data?.treatments)
+        ? data.treatments
+        : [];
+
+  recs.forEach((rec) => {
+    const recName = typeof rec === 'string' ? rec : rec.name || rec.product || rec.title || '';
+    if (!recName) return;
+    const matched = matchCatalogProduct(recName);
+    const imgUrl = matched?.image || (typeof rec === 'object' ? (rec.image || rec.image_url || '') : '');
+
+    // Tashxis natijasidagi shu preparat nomli kartochkani topamiz
+    const titleEl = Array.from(containerEl.querySelectorAll('h3, h4, strong, span, div')).find(
+      (el) =>
+        el.children.length === 0 &&
+        !el.closest('#aiCalculatedDosageList') &&
+        (el.textContent || '').trim().toLowerCase().includes(recName.toLowerCase())
+    );
+
+    if (titleEl) {
+      const cardBox = titleEl.closest('.rounded-2xl, .rounded-xl, .border, div[class*="p-"]');
+      if (cardBox && !cardBox.dataset.bogbonImgInjected) {
+        cardBox.dataset.bogbonImgInjected = '1';
+        cardBox.style.background = 'rgba(255, 255, 255, 0.96)';
+        cardBox.style.borderColor = '#BBF7D0';
+
+        // Kartochka ichini chapda rasm + o'ngda matn ko'rinishiga keltiramiz
+        const oldInner = cardBox.innerHTML;
+        cardBox.innerHTML = `
+          <div class="flex items-start gap-3">
+            ${buildProductThumbHtml(imgUrl, recName)}
+            <div class="min-w-0 flex-1">${oldInner}</div>
+          </div>
+        `;
+      }
+    }
+  });
+}
+
 function enhanceDiagnosisWithQuantities(data, containerEl) {
   if (!containerEl) return;
   const info = window.lastScannerContext || lastScannerContext || getScannerPlotInfo();
@@ -1010,6 +1184,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
   window.lastScannerContext = info;
   fillCartCustomerInputsFromScanner();
 
+  cleanDiagnosisHeaderAndInjectImages(data, containerEl);
   stripRecommendationCartButtons(containerEl);
 
   if (!containerEl.querySelector('#aiPlotSummaryBanner')) {
@@ -1049,6 +1224,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
     const recNote = typeof rec === 'string' ? '' : rec.reason || rec.desc || rec.how_to_use || rec.usage || '';
     const matched = matchCatalogProduct(recName);
     const calc = calculateTreatmentDosage(rec, matched, info.areaSqm, info.conditionType);
+    const imgUrl = matched?.image || (typeof rec === 'object' ? (rec.image || rec.image_url || '') : '');
 
     return {
       id: matched?.id || `smeta-${i}-${recName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
@@ -1060,6 +1236,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
       waterVolume: calc.waterFormatted,
       priceNum: matched?.priceNum || 0,
       unit: matched?.unit || 'dona',
+      image: imgUrl,
       qty: calc.cartQty,
     };
   });
@@ -1091,16 +1268,19 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
     };
 
     card.innerHTML = `
-      <div class="space-y-1 min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs sm:text-sm font-black text-[#0F172A]">${escapeScannerHtml(row.name)}</span>
-          <span class="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-black">
-            Kerak: ${escapeScannerHtml(row.calculatedAmount)}
-          </span>
-          ${row.waterVolume ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">${escapeScannerHtml(row.waterVolume)}</span>` : ''}
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        ${buildProductThumbHtml(row.image, row.name)}
+        <div class="space-y-1 min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs sm:text-sm font-black text-[#0F172A]">${escapeScannerHtml(row.name)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] text-[11px] font-black">
+              Kerak: ${escapeScannerHtml(row.calculatedAmount)}
+            </span>
+            ${row.waterVolume ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">${escapeScannerHtml(row.waterVolume)}</span>` : ''}
+          </div>
+          ${row.note ? `<p class="text-[11px] text-slate-600 leading-snug">${escapeScannerHtml(row.note)}</p>` : ''}
+          <div class="ai-row-price text-[11px] font-bold text-slate-500"></div>
         </div>
-        ${row.note ? `<p class="text-[11px] text-slate-600 leading-snug">${escapeScannerHtml(row.note)}</p>` : ''}
-        <div class="ai-row-price text-[11px] font-bold text-slate-500"></div>
       </div>
 
       <div class="flex items-center justify-end gap-2 shrink-0">
@@ -1156,7 +1336,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
   orderWrap.id = 'aiSmetaOrderActionBox';
   orderWrap.className = 'pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5';
   orderWrap.innerHTML = `
-    <span class="text-[11px] font-bold text-[#14532D]">
+    <span class="text-[11px] font-bold text-[#14532D] bg-white/90 px-3 py-1.5 rounded-full border border-[#BBF7D0]">
       <i class="fa-solid fa-paper-plane text-[#16A34A] mr-1"></i>
       Hisoblangan ro‘yxat bo‘yicha zayafka Telegramga yuboriladi
     </span>
@@ -1247,7 +1427,7 @@ async function analyzePlantAI() {
   if (output) {
     output.classList.remove('hidden');
     output.innerHTML = `
-      <div class="flex items-center justify-center gap-2 py-6 text-[#14532D] font-bold">
+      <div class="flex items-center justify-center gap-2 py-6 text-[#14532D] font-bold bg-white/95 rounded-2xl border border-[#BBF7D0]">
         <i class="fa-solid fa-microscope fa-bounce text-[#16A34A] text-lg"></i>
         <span>${uploadedLeafImages.length} ta rasm va ${plotInfo.areaSqm} m² maydon asosida AI Agronom hisoblamoqda...</span>
       </div>
