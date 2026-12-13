@@ -1724,16 +1724,13 @@ window.launchHubTool = function (toolType) {
         if (typeof window.openIrrigationHubModal === 'function') return window.openIrrigationHubModal();
     } 
     else if (toolType === 'fertilizer') {
-        // O'g'it kalkulyatori modalini to'g'ridan-to'g'ri ochish (katalogga o'tmasdan)
-        const fertModal = document.getElementById('fertilizerCalcModal')
-            || document.getElementById('fertCalcModal')
-            || document.getElementById('agroFertCalcModal');
-        if (fertModal) {
-            fertModal.classList.remove('hidden');
-            fertModal.style.display = 'flex';
-            return;
+        if (typeof window.openCalculatorSection === 'function') {
+            window.openCalculatorSection();
         }
-        const fertTrigger = document.querySelector('[data-target="fertilizerCalcModal"], [onclick*="fertilizerCalcModal"], [onclick*="fertCalcModal"], [onclick*="FertilizerCalc"]');
-        if (fertTrigger) return fertTrigger.click();
+        const fcModal = document.getElementById('fc-modal-backdrop');
+        if (fcModal) {
+            fcModal.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
     }
 };
