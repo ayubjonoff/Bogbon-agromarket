@@ -4,31 +4,41 @@
 // =========================================================================
 (function () {
     const STORE_KEYS = {
-        LOCATION: 'bogbon_auto_location_v10',
-        WEATHER_CACHE: 'bogbon_weather_cache_v10',
-        FIELDS: 'bogbon_farmer_fields_v10',
-        CUSTOM_EVENTS: 'bogbon_custom_events_v10',
-        DONE_TASKS: 'bogbon_done_tasks_v10',
-        NOTES: 'bogbon_farmer_notes_v10'
+        LOCATION: 'bogbon_auto_location_v11',
+        WEATHER_CACHE: 'bogbon_weather_cache_v11',
+        FIELDS: 'bogbon_farmer_fields_v11',
+        CUSTOM_EVENTS: 'bogbon_custom_events_v11',
+        DONE_TASKS: 'bogbon_done_tasks_v11'
     };
 
-    const CACHE_TTL_MS = 15 * 60 * 1000;
+    const CACHE_TTL_MS = 10 * 60 * 1000;
     const MONTHS_UZ = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"];
     const MONTHS_SHORT = ["yan", "fev", "mar", "apr", "may", "iyun", "iyul", "avg", "sen", "okt", "noy", "dek"];
     const WEEKDAYS_SHORT = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
     const WEEKDAYS_UZ_SHORT = ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"];
 
+    // Har bir agrotexnik tadbir va ekin turi uchun mos rasmlar to'plami
     const PHOTOS = {
         heroBanner: "images/calendar%20home.png",
         bottomBanner: "images/calendar%20ost.png",
         fallbackHero: "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1200&q=80",
         fallbackBottom: "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=1200&q=80",
-        wheat: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=400&q=80",
-        soilPlant: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=400&q=80",
-        fertilizer: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=400&q=80",
-        irrigation: "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=400&q=80",
-        tomato: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=400&q=80",
-        orchard: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=400&q=80"
+
+        // Agrotexnik tadbir rasmlari
+        soilPrep: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=80",
+        planting: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=80",
+        seedlingCare: "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=700&q=80",
+        fertilizer: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=700&q=80",
+        irrigation: "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=700&q=80",
+        spraying: "https://images.unsplash.com/photo-1628352081506-83c43123ed6d?auto=format&fit=crop&w=700&q=80",
+        flowering: "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=700&q=80",
+        harvest: "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=700&q=80",
+
+        // Ekin turlari rasmlari
+        wheat: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=600&q=80",
+        tomato: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
+        orchard: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=600&q=80",
+        greenhouse: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=600&q=80"
     };
 
     const UZ_LOCATIONS = {
@@ -80,97 +90,332 @@
         return { region: bestRegion, district: bestDistrict };
     }
 
+    // 46 XIL EKIN VA ULARNING ILMIY AGROTEXNIK PARAMETRLARI
     const ALL_46_CROPS = [
-        { id: "kuzgi_bugdoy", name: "Kuzgi bug‘doy", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N180 P90 K60", cycleDays: 245, varieties: "Yumshoq bug‘doy, Timiryazevka 150, Yelanchik, Alekseyvich, Graf" },
-        { id: "bahorgi_bugdoy", name: "Bahorgi bug‘doy", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N140 P80 K50", cycleDays: 115, varieties: "Sanzar-4, Hazrati Bashir" },
-        { id: "arpa", name: "Arpa (kuzgi / bahorgi)", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N120 P70 K45", cycleDays: 210, varieties: "Lalmikor, Qizilqo‘rg‘on" },
-        { id: "makkajo_don", name: "Makkajo‘xori (don uchun)", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N200 P100 K80", cycleDays: 125, varieties: "O‘zbekiston-306, Qorasuv-350" },
-        { id: "makkajo_silos", name: "Makkajo‘xori (silos uchun)", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N220 P100 K90", cycleDays: 105, varieties: "Vatan, Perejaslavskiy" },
-        { id: "sholi", name: "Sholi", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N180 P90 K90", cycleDays: 120, varieties: "Avangard, Lazurniy, Iskandar" },
-        { id: "mosh", name: "Mosh", group: "don", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N40 P70 K50", cycleDays: 75, varieties: "Durdona, Marjon, Zilola" },
-        { id: "loviya", name: "Loviya", group: "don", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N45 P75 K55", cycleDays: 85, varieties: "Ravot, Mahalliy oq" },
-        { id: "noxat", name: "No‘xat", group: "don", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N35 P65 K45", cycleDays: 95, varieties: "Yulduz, Umid" },
-        { id: "soya", name: "Soya", group: "don", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N60 P90 K60", cycleDays: 115, varieties: "Do‘stlik, Orzu, Nafis" },
-        { id: "goza", name: "G‘o‘za (Paxta)", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N200 P140 K100", cycleDays: 145, varieties: "S-6524, Buxoro-102, Andijon-36, Porloq-4" },
-        { id: "kungaboqar", name: "Kungaboqar", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N100 P80 K80", cycleDays: 110, varieties: "Jahongir, Rodnik" },
-        { id: "qand_lavlagi", name: "Qand lavlagi", group: "texnik", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N180 P120 K140", cycleDays: 150, varieties: "Bordo, Yaltushkovskaya" },
-        { id: "tamaki", name: "Tamaki", group: "texnik", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N110 P90 K120", cycleDays: 130, varieties: "Dyubek, Izmir" },
-        { id: "raps", name: "Raps (moyli)", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N150 P80 K70", cycleDays: 220, varieties: "Neman, Loris" },
-        { id: "kunjut", name: "Kunjut", group: "texnik", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N70 P60 K50", cycleDays: 100, varieties: "Toshkent-122, Qora-shahzoda" },
-        { id: "kartoshka", name: "Kartoshka", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N160 P120 K180", cycleDays: 95, varieties: "Gala, Arizona, Pikasso, Sante" },
-        { id: "pomidor_dala", name: "Pomidor (ochiq dala)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.tomato, npk: "N180 P120 K200", cycleDays: 105, varieties: "Bobkat F1, Volgogradskiy, Rio Grande" },
-        { id: "bodring_dala", name: "Bodring (ochiq dala)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N140 P100 K160", cycleDays: 75, varieties: "O‘zbekiston-740, Orzu F1" },
-        { id: "piyoz", name: "Piyoz (bosh piyoz)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N180 P120 K140", cycleDays: 130, varieties: "Istiqbol, Banko, Manas F1" },
-        { id: "sabzi", name: "Sabzi", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N140 P100 K150", cycleDays: 100, varieties: "Mirzoyi sariq, Mirzoyi qizil, Shantane" },
-        { id: "karam", name: "Karam (oq bosh)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N200 P120 K180", cycleDays: 110, varieties: "Saratoni, Toshkent-10, Aggressor F1" },
-        { id: "gulkaram", name: "Gulkaram va Brokkoli", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N180 P110 K160", cycleDays: 85, varieties: "Snoubol, Parthenon F1" },
-        { id: "baqlajon", name: "Baqlajon", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N170 P110 K180", cycleDays: 110, varieties: "Almaz, Qora shahzoda, Epic F1" },
-        { id: "qalampir_shirin", name: "Shirin qalampir (bolgarskiy)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N160 P110 K180", cycleDays: 105, varieties: "Zarya, Kalifornia Wonder, Vedrana F1" },
-        { id: "qalampir_achchiq", name: "Achchiq qalampir", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N140 P90 K150", cycleDays: 100, varieties: "Marg‘ilon-330, Uchqun" },
-        { id: "sarimsoq", name: "Sarimsoqpiyoz (chesnok)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N140 P100 K120", cycleDays: 210, varieties: "Janubiy binafsha, Mayskiy" },
-        { id: "osh_lavlagi", name: "Osh lavlagi (qizil)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N130 P90 K150", cycleDays: 95, varieties: "Bordo-237, Pablo F1" },
-        { id: "turp_sholgom", name: "Turp va Sholg‘om", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N100 P70 K110", cycleDays: 70, varieties: "Marg‘ilon turpi, Namangan sholg‘omi" },
-        { id: "kokatlar_dala", name: "Ko‘katlar (ukrop, kashnich, ismaloq)", group: "sabzavot", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N90 P50 K70", cycleDays: 45, varieties: "Orom, Uzbekskiy-243" },
-        { id: "pomidor_issiqxona", name: "Pomidor (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.tomato, npk: "N280 P150 K360", cycleDays: 160, varieties: "Pink Paradise F1, Alamina F1, Torry F1" },
-        { id: "bodring_issiqxona", name: "Bodring (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.soilPlant, npk: "N240 P130 K300", cycleDays: 120, varieties: "Multistar F1, Kuraj F1, Merenga F1" },
-        { id: "qulupnay_issiqxona", name: "Qulupnay (issiqxona / ochiq dala)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.tomato, npk: "N140 P90 K180", cycleDays: 110, varieties: "Albion, San Andreas, Murano, Kabrillo" },
-        { id: "qalampir_issiqxona", name: "Shirin qalampir (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.soilPlant, npk: "N220 P130 K280", cycleDays: 150, varieties: "Magno F1, Ferrari F1" },
-        { id: "salat_issiqxona", name: "Salat bargi va ko‘katlar (issiqxona)", group: "issiqxona", env: "Issiqxona", img: PHOTOS.soilPlant, npk: "N110 P60 K120", cycleDays: 40, varieties: "Lollo Bionda, Aysberg" },
-        { id: "qovun", name: "Qovun", group: "poliz", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N110 P90 K120", cycleDays: 90, varieties: "Obi novvot, Bo‘rikalla, Ko‘kcha, Amiri" },
-        { id: "tarvuz", name: "Tarvuz", group: "poliz", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N120 P90 K130", cycleDays: 85, varieties: "Krimson Svit, Chillaki, Dolbi F1" },
-        { id: "qovoq", name: "Qovoq (oshqovoq)", group: "poliz", env: "Ochiq dala", img: PHOTOS.soilPlant, npk: "N100 P80 K110", cycleDays: 110, varieties: "Ispanskiy-73, Palov kadu" },
-        { id: "olxori", name: "Olxo‘ri (Vengerka domashnaya)", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N150 P90 K160", cycleDays: 165, varieties: "Vengerka domashnaya, Stenli, Ispolinskaya" },
-        { id: "olma", name: "Olma (intensiv va an’anaviy)", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N160 P90 K180", cycleDays: 180, varieties: "Golden Delishes, Semerenko, Fuji, Gala" },
-        { id: "nok", name: "Nok", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N140 P85 K150", cycleDays: 175, varieties: "Lesnaya krasavitsa, Konferens" },
-        { id: "gilos", name: "Gilos va Olcha", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N140 P80 K150", cycleDays: 110, varieties: "Valovye serdtse, Bahor, Revershon" },
-        { id: "shaftoli_orik", name: "Shaftoli va O‘rik", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N150 P85 K160", cycleDays: 135, varieties: "Subxoni, Arzami, Elberta, Nektarin" },
-        { id: "uzum", name: "Uzum (tokzor)", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N140 P100 K180", cycleDays: 160, varieties: "Kishmish qora, Husayni, Toyfi, Rizamat" },
-        { id: "yongoq_bodom", name: "Yong‘oq va Bodom", group: "bog", env: "Bog‘", img: PHOTOS.orchard, npk: "N160 P100 K140", cycleDays: 180, varieties: "Chandler, Ideal, Bo‘stonliq" },
-        { id: "beda", name: "Beda (ko‘p yillik ozuqa)", group: "don", env: "Ochiq dala", img: PHOTOS.wheat, npk: "N40 P120 K100", cycleDays: 180, varieties: "Toshkent-1, Xiva, Boygul" }
+        { id: "kuzgi_bugdoy", name: "Kuzgi bug‘doy", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N180 P90 K60", cycleDays: 245, varieties: "Yumshoq bug‘doy, Timiryazevka 150, Yelanchik, Alekseyvich, Graf", tempOpt: "+15...+25°C", waterNorm: "3500–4200 m³/ga" },
+        { id: "bahorgi_bugdoy", name: "Bahorgi bug‘doy", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N140 P80 K50", cycleDays: 115, varieties: "Sanzar-4, Hazrati Bashir", tempOpt: "+16...+26°C", waterNorm: "2800–3400 m³/ga" },
+        { id: "arpa", name: "Arpa (kuzgi / bahorgi)", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N120 P70 K45", cycleDays: 210, varieties: "Lalmikor, Qizilqo‘rg‘on", tempOpt: "+14...+24°C", waterNorm: "2500–3000 m³/ga" },
+        { id: "makkajo_don", name: "Makkajo‘xori (don uchun)", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N200 P100 K80", cycleDays: 125, varieties: "O‘zbekiston-306, Qorasuv-350", tempOpt: "+22...+30°C", waterNorm: "4500–5200 m³/ga" },
+        { id: "makkajo_silos", name: "Makkajo‘xori (silos uchun)", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N220 P100 K90", cycleDays: 105, varieties: "Vatan, Perejaslavskiy", tempOpt: "+22...+30°C", waterNorm: "4200–4800 m³/ga" },
+        { id: "sholi", name: "Sholi", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N180 P90 K90", cycleDays: 120, varieties: "Avangard, Lazurniy, Iskandar", tempOpt: "+25...+32°C", waterNorm: "12000–15000 m³/ga" },
+        { id: "mosh", name: "Mosh", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N40 P70 K50", cycleDays: 75, varieties: "Durdona, Marjon, Zilola", tempOpt: "+22...+30°C", waterNorm: "2400–3000 m³/ga" },
+        { id: "loviya", name: "Loviya", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N45 P75 K55", cycleDays: 85, varieties: "Ravot, Mahalliy oq", tempOpt: "+20...+28°C", waterNorm: "2600–3200 m³/ga" },
+        { id: "noxat", name: "No‘xat", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N35 P65 K45", cycleDays: 95, varieties: "Yulduz, Umid", tempOpt: "+18...+26°C", waterNorm: "2000–2500 m³/ga" },
+        { id: "soya", name: "Soya", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N60 P90 K60", cycleDays: 115, varieties: "Do‘stlik, Orzu, Nafis", tempOpt: "+22...+30°C", waterNorm: "3800–4500 m³/ga" },
+        { id: "goza", name: "G‘o‘za (Paxta)", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N200 P140 K100", cycleDays: 145, varieties: "S-6524, Buxoro-102, Andijon-36, Porloq-4", tempOpt: "+25...+32°C", waterNorm: "5000–6000 m³/ga" },
+        { id: "kungaboqar", name: "Kungaboqar", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.flowering, npk: "N100 P80 K80", cycleDays: 110, varieties: "Jahongir, Rodnik", tempOpt: "+20...+28°C", waterNorm: "3200–3800 m³/ga" },
+        { id: "qand_lavlagi", name: "Qand lavlagi", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N180 P120 K140", cycleDays: 150, varieties: "Bordo, Yaltushkovskaya", tempOpt: "+18...+25°C", waterNorm: "4500–5200 m³/ga" },
+        { id: "tamaki", name: "Tamaki", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N110 P90 K120", cycleDays: 130, varieties: "Dyubek, Izmir", tempOpt: "+22...+30°C", waterNorm: "3600–4200 m³/ga" },
+        { id: "raps", name: "Raps (moyli)", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.flowering, npk: "N150 P80 K70", cycleDays: 220, varieties: "Neman, Loris", tempOpt: "+15...+24°C", waterNorm: "3000–3600 m³/ga" },
+        { id: "kunjut", name: "Kunjut", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N70 P60 K50", cycleDays: 100, varieties: "Toshkent-122, Qora-shahzoda", tempOpt: "+24...+32°C", waterNorm: "2600–3100 m³/ga" },
+        { id: "kartoshka", name: "Kartoshka", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N160 P120 K180", cycleDays: 95, varieties: "Gala, Arizona, Pikasso, Sante", tempOpt: "+17...+24°C", waterNorm: "3800–4500 m³/ga" },
+        { id: "pomidor_dala", name: "Pomidor (ochiq dala)", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.tomato, npk: "N180 P120 K200", cycleDays: 105, varieties: "Bobkat F1, Volgogradskiy, Rio Grande", tempOpt: "+22...+28°C", waterNorm: "4200–5000 m³/ga" },
+        { id: "bodring_dala", name: "Bodring (ochiq dala)", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N140 P100 K160", cycleDays: 75, varieties: "O‘zbekiston-740, Orzu F1", tempOpt: "+22...+28°C", waterNorm: "3800–4600 m³/ga" },
+        { id: "piyoz", name: "Piyoz (bosh piyoz)", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N180 P120 K140", cycleDays: 130, varieties: "Istiqbol, Banko, Manas F1", tempOpt: "+16...+25°C", waterNorm: "4500–5500 m³/ga" },
+        { id: "sabzi", name: "Sabzi", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N140 P100 K150", cycleDays: 100, varieties: "Mirzoyi sariq, Mirzoyi qizil, Shantane", tempOpt: "+16...+24°C", waterNorm: "3600–4200 m³/ga" },
+        { id: "karam", name: "Karam (oq bosh)", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N200 P120 K180", cycleDays: 110, varieties: "Saratoni, Toshkent-10, Aggressor F1", tempOpt: "+15...+22°C", waterNorm: "4200–4800 m³/ga" },
+        { id: "gulkaram", name: "Gulkaram va Brokkoli", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N180 P110 K160", cycleDays: 85, varieties: "Snoubol, Parthenon F1", tempOpt: "+15...+21°C", waterNorm: "3800–4400 m³/ga" },
+        { id: "baqlajon", name: "Baqlajon", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.tomato, npk: "N170 P110 K180", cycleDays: 110, varieties: "Almaz, Qora shahzoda, Epic F1", tempOpt: "+23...+29°C", waterNorm: "4500–5200 m³/ga" },
+        { id: "qalampir_shirin", name: "Shirin qalampir (bolgarskiy)", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.tomato, npk: "N160 P110 K180", cycleDays: 105, varieties: "Zarya, Kalifornia Wonder, Vedrana F1", tempOpt: "+22...+28°C", waterNorm: "4200–4900 m³/ga" },
+        { id: "qalampir_achchiq", name: "Achchiq qalampir", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.tomato, npk: "N140 P90 K150", cycleDays: 100, varieties: "Marg‘ilon-330, Uchqun", tempOpt: "+22...+29°C", waterNorm: "3800–4400 m³/ga" },
+        { id: "sarimsoq", name: "Sarimsoqpiyoz (chesnok)", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N140 P100 K120", cycleDays: 210, varieties: "Janubiy binafsha, Mayskiy", tempOpt: "+14...+22°C", waterNorm: "3400–4000 m³/ga" },
+        { id: "osh_lavlagi", name: "Osh lavlagi (qizil)", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N130 P90 K150", cycleDays: 95, varieties: "Bordo-237, Pablo F1", tempOpt: "+16...+24°C", waterNorm: "3500–4100 m³/ga" },
+        { id: "turp_sholgom", name: "Turp va Sholg‘om", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N100 P70 K110", cycleDays: 70, varieties: "Marg‘ilon turpi, Namangan sholg‘omi", tempOpt: "+14...+20°C", waterNorm: "2800–3300 m³/ga" },
+        { id: "kokatlar_dala", name: "Ko‘katlar (ukrop, kashnich, ismaloq)", group: "sabzavot", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N90 P50 K70", cycleDays: 45, varieties: "Orom, Uzbekskiy-243", tempOpt: "+15...+22°C", waterNorm: "2200–2800 m³/ga" },
+        { id: "pomidor_issiqxona", name: "Pomidor (issiqxona)", group: "issiqxona", defaultEnv: "Issiqxona", img: PHOTOS.tomato, npk: "N280 P150 K360", cycleDays: 160, varieties: "Pink Paradise F1, Alamina F1, Torry F1", tempOpt: "+20...+26°C", waterNorm: "5500–6500 m³/ga (tomchilatib)" },
+        { id: "bodring_issiqxona", name: "Bodring (issiqxona)", group: "issiqxona", defaultEnv: "Issiqxona", img: PHOTOS.greenhouse, npk: "N240 P130 K300", cycleDays: 120, varieties: "Multistar F1, Kuraj F1, Merenga F1", tempOpt: "+22...+27°C", waterNorm: "5000–6000 m³/ga (tomchilatib)" },
+        { id: "qulupnay_issiqxona", name: "Qulupnay (issiqxona / ochiq dala)", group: "issiqxona", defaultEnv: "Issiqxona", img: PHOTOS.tomato, npk: "N140 P90 K180", cycleDays: 110, varieties: "Albion, San Andreas, Murano, Kabrillo", tempOpt: "+18...+24°C", waterNorm: "3800–4500 m³/ga" },
+        { id: "qalampir_issiqxona", name: "Shirin qalampir (issiqxona)", group: "issiqxona", defaultEnv: "Issiqxona", img: PHOTOS.greenhouse, npk: "N220 P130 K280", cycleDays: 150, varieties: "Magno F1, Ferrari F1", tempOpt: "+21...+26°C", waterNorm: "4800–5600 m³/ga" },
+        { id: "salat_issiqxona", name: "Salat bargi va ko‘katlar (issiqxona)", group: "issiqxona", defaultEnv: "Issiqxona", img: PHOTOS.seedlingCare, npk: "N110 P60 K120", cycleDays: 40, varieties: "Lollo Bionda, Aysberg", tempOpt: "+14...+20°C", waterNorm: "2400–3000 m³/ga" },
+        { id: "qovun", name: "Qovun", group: "poliz", defaultEnv: "Ochiq dala", img: PHOTOS.harvest, npk: "N110 P90 K120", cycleDays: 90, varieties: "Obi novvot, Bo‘rikalla, Ko‘kcha, Amiri", tempOpt: "+25...+32°C", waterNorm: "3400–4000 m³/ga" },
+        { id: "tarvuz", name: "Tarvuz", group: "poliz", defaultEnv: "Ochiq dala", img: PHOTOS.harvest, npk: "N120 P90 K130", cycleDays: 85, varieties: "Krimson Svit, Chillaki, Dolbi F1", tempOpt: "+25...+32°C", waterNorm: "3200–3800 m³/ga" },
+        { id: "qovoq", name: "Qovoq (oshqovoq)", group: "poliz", defaultEnv: "Ochiq dala", img: PHOTOS.harvest, npk: "N100 P80 K110", cycleDays: 110, varieties: "Ispanskiy-73, Palov kadu", tempOpt: "+22...+30°C", waterNorm: "3000–3600 m³/ga" },
+        { id: "olxori", name: "Olxo‘ri (Vengerka domashnaya)", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N150 P90 K160", cycleDays: 165, varieties: "Vengerka domashnaya, Stenli, Ispolinskaya", tempOpt: "+18...+26°C", waterNorm: "4200–5000 m³/ga (tomchilatib)" },
+        { id: "olma", name: "Olma (intensiv va an’anaviy)", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N160 P90 K180", cycleDays: 180, varieties: "Golden Delishes, Semerenko, Fuji, Gala", tempOpt: "+18...+25°C", waterNorm: "4500–5500 m³/ga" },
+        { id: "nok", name: "Nok", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N140 P85 K150", cycleDays: 175, varieties: "Lesnaya krasavitsa, Konferens", tempOpt: "+18...+26°C", waterNorm: "4200–5000 m³/ga" },
+        { id: "gilos", name: "Gilos va Olcha", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N140 P80 K150", cycleDays: 110, varieties: "Valovye serdtse, Bahor, Revershon", tempOpt: "+18...+25°C", waterNorm: "3800–4500 m³/ga" },
+        { id: "shaftoli_orik", name: "Shaftoli va O‘rik", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N150 P85 K160", cycleDays: 135, varieties: "Subxoni, Arzami, Elberta, Nektarin", tempOpt: "+20...+28°C", waterNorm: "4000–4800 m³/ga" },
+        { id: "uzum", name: "Uzum (tokzor)", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N140 P100 K180", cycleDays: 160, varieties: "Kishmish qora, Husayni, Toyfi, Rizamat", tempOpt: "+22...+30°C", waterNorm: "4000–4800 m³/ga" },
+        { id: "yongoq_bodom", name: "Yong‘oq va Bodom", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N160 P100 K140", cycleDays: 180, varieties: "Chandler, Ideal, Bo‘stonliq", tempOpt: "+20...+28°C", waterNorm: "4500–5200 m³/ga" },
+        { id: "beda", name: "Beda (ko‘p yillik ozuqa)", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N40 P120 K100", cycleDays: 180, varieties: "Toshkent-1, Xiva, Boygul", tempOpt: "+18...+28°C", waterNorm: "5500–6500 m³/ga" }
     ];
 
-    function buildIndividualCarePlan(crop) {
-        const d = crop.cycleDays || 120;
+    // O'simlik sikli va tanlangan muhit (Issiqxona / Ochiq dala) asosida to'liq agrotexnik reja
+    function buildIndividualCarePlan(crop, envMode = "Ochiq dala") {
+        const isGreenhouse = envMode === "Issiqxona";
+        // Issiqxonada o'sish sikli odatda 10-12% tezlashadi va fertigatsiya jadallashadi
+        const d = Math.round((crop.cycleDays || 120) * (isGreenhouse ? 0.90 : 1));
+        const envNote = isGreenhouse
+            ? "Issiqxona mikroiqlimi (harorat +20...+26°C, havo namligi 65–75%)"
+            : "Ochiq dala sharoiti (tuproq harorati va namligi nazorati)";
+
         return [
-            { offsetDays: 0, dayBadge: "1-bosqich (Ekish)", title: "Yer tayyorlash va urug‘/ko‘chat ekish", shortDesc: `${crop.name} uchun asosiy o‘g‘it va ekish`, rowPhoto: PHOTOS.soilPlant, fertNorm: `${crop.npk} (30% asosiy o‘g‘it)`, product: "Ammofos + Urug‘lik", actionType: "fert", detailSteps: [`Dalani tekislang va ${crop.npk} me’yoridagi asosiy fosfor-kaliy o‘g‘itini kiriting.`, `Tavsiya etilgan navlar (${crop.varieties}) urug‘ini optimal chuqurlikka eking.`, `Tuproq namligini 65–70% atrofida saqlang.`] },
-            { offsetDays: Math.round(d * 0.15), dayBadge: `${Math.round(d * 0.15)}-kun`, title: "Nihollash va ildizni mustahkamlash", shortDesc: "Nihollar holatini tekshirish va yumshatish", rowPhoto: crop.img, fertNorm: "Biostimulyator + Engil azot", product: "Aminomass / Izabion", actionType: "chem", detailSteps: [`Qator oralig‘idagi qatqaloqni yumshating.`, `Ildiz tizimi tez rivojlanishi uchun biostimulyator qo‘llang.`, `Dastlabki zararkunandalarni tekshiring.`] },
-            { offsetDays: Math.round(d * 0.35), dayBadge: `${Math.round(d * 0.35)}-kun`, title: "1-kompleks oziqlantirish va parvarish", shortDesc: "Vegetativ o‘sish va begona o‘tlarga qarshi", rowPhoto: PHOTOS.fertilizer, fertNorm: "Karbamid / Ammiakli selitra", product: "Karbamid / Selitra", actionType: "fert", detailSteps: [`Jadal o‘sish bosqichida 1-azotli o‘g‘itlashni o‘tkazing.`, `Begona o‘tlarga qarshi kultivatsiya yoki gerbitsid qo‘llang.`, `O‘g‘itlashdan keyin me’yorida sug‘oring.`] },
-            { offsetDays: Math.round(d * 0.60), dayBadge: `${Math.round(d * 0.60)}-kun`, title: "Gullash – Hosil tugish va sug‘orish", shortDesc: "Hosil tugishni qo‘llab-quvvatlash", rowPhoto: PHOTOS.irrigation, fertNorm: "Kaliy + Fosfor + Mikroelementlar", product: "NPK + Sug‘orish", actionType: "irr", detailSteps: [`Gullash va hosil tugishda namlikni keskin pasaytirib yubormang.`, `Tugunchalar to‘kilishini kamaytirish uchun kaliy va mikroelementlar bering.`, `Kasallik va zararkunandalarni ko‘zdan kechiring.`] },
-            { offsetDays: Math.round(d * 0.88), dayBadge: `${Math.round(d * 0.88)}-kun`, title: "Pishish va hosil yig‘im-terimiga tayyorgarlik", shortDesc: "Hosilni nobudgarchiliksiz yig‘ib olish", rowPhoto: PHOTOS.fallbackBottom, fertNorm: "Kaliy sulfat (sifat uchun)", product: "Qoplar va jihozlar", actionType: "goods", detailSteps: [`Hosil pishish arafasida ortiqcha azot berishni to‘xtating.`, `O‘rim-terim texnikasi va qoplarni tayyorlang.`, `Quruq ob-havo kunlarida hosilni yig‘ib oling.`] }
+            {
+                offsetDays: 0,
+                dayBadge: "1-bosqich • Ekish kuni",
+                stageName: "Yer tayyorlash va ekish",
+                title: isGreenhouse ? "Issiqxona tuprog‘ini tayyorlash va ko‘chat/urug‘ ekish" : "Asosiy shudgor, o‘g‘itlash va urug‘/ko‘chat ekish",
+                shortDesc: `${crop.name} (${envMode}) uchun asosiy fosfor-kaliy kiritish va ekish`,
+                rowPhoto: PHOTOS.soilPrep,
+                fertNorm: `${crop.npk} (fosforning 70% va kaliyning 50% asosiy shudgorda)`,
+                product: "Ammofos (12:52) + Kaliy sulfat + Sifatli urug‘lik",
+                irrigationAdvice: isGreenhouse ? "Ekishdan oldin egat/pushtalarni tomchilatib namlang (namlik 70%)." : "Tuproq namligi 65–70% bo‘lishi shart; zarur bo‘lsa ekish oldi sug‘orish o‘tkazing.",
+                detailSteps: [
+                    `${envNote} sharoitida yer maydonini tekislab, begona o‘t qoldiqlaridan tozalang.`,
+                    `Yillik ${crop.npk} me’yoridan asosiy fosfor-kaliy o‘g‘itlarini tuproqqa soling.`,
+                    `Tavsiya etilgan navlar (${crop.varieties}) urug‘i yoki sog‘lom ko‘chatlarini belgilangan sxemada eking.`,
+                    `Ekish yakunlangach ildiz atrofi tuprog‘ini zichlab, dastlabki namlashni bajaring.`
+                ]
+            },
+            {
+                offsetDays: Math.max(7, Math.round(d * 0.12)),
+                dayBadge: `${Math.max(7, Math.round(d * 0.12))}-kun`,
+                stageName: "Nihollash va ildiz oldirish",
+                title: "Nihollarni tutib ketishi va ildiz tizimini kuchaytirish",
+                shortDesc: "Ildiz biostimulyatori va qatqaloqni yumshatish",
+                rowPhoto: PHOTOS.planting,
+                fertNorm: "Monoammoniy fosfat (MAP 12:61) + Aminokislota biostimulyatori",
+                product: "IZABION / Aminomass + MAP",
+                irrigationAdvice: isGreenhouse ? "Tomchilatib sug‘orish orqali ildiz zonasiga ozuqa eritmasi yuboring." : "Yengil sug‘orish va qator oralarini kultivatsiya qilish.",
+                detailSteps: [
+                    `Nihollar to‘liq unib chiqqach, siyrak qolgan joylarni tekshirib chiqing.`,
+                    `Ildiz tizimi baquvvat rivojlanishi uchun fosforli start o‘g‘iti va IZABION (2–3 l/ga) qo‘llang.`,
+                    `${isGreenhouse ? "Issiqxonada kunduzgi va tungi harorat keskin o‘zgarishining oldini oling." : "Yomg‘irdan keyin hosil bo‘lgan tuproq qatqalog‘ini yumshating."}`
+                ]
+            },
+            {
+                offsetDays: Math.round(d * 0.28),
+                dayBadge: `${Math.round(d * 0.28)}-kun`,
+                stageName: "Vegetativ o‘sish (1-oziqlantirish)",
+                title: "1-kompleks azotli oziqlantirish va begona o‘tlar nazorati",
+                shortDesc: "Poya va barg massasini jadal shakllantirish",
+                rowPhoto: PHOTOS.fertilizer,
+                fertNorm: "Azotli o‘g‘it (Karbamid 46% yoki Ammiakli selitra 34.6%) — yillik N me’yorining 35%",
+                product: "Karbamid / Ammiakli selitra + Mikroelementlar",
+                irrigationAdvice: isGreenhouse ? "Fertigatsiya (tomchilatib o‘g‘itlash) rejimida EC 1.8–2.2 mS/sm saqlang." : "O‘g‘it solingandan so‘ng darhol sug‘orish o‘tkazing.",
+                detailSteps: [
+                    `O‘simlik faol vegetatsiya fazasiga kirganda 1-azotli oziqlantirishni bajaring.`,
+                    `Begona o‘tlarga qarshi qator orasiga ishlov bering yoki tanlab ta’sir etuvchi gerbitsid qo‘llang.`,
+                    `Barg orqali xelatli mikroelementlar (rux, bor, temir) bilan qo‘shimcha oziqlantiring.`
+                ]
+            },
+            {
+                offsetDays: Math.round(d * 0.45),
+                dayBadge: `${Math.round(d * 0.45)}-kun`,
+                stageName: "Profilaktik himoya va 2-oziqlantirish",
+                title: "Kasallik va zararkunandalarga qarshi profilaktik ishlov",
+                shortDesc: "Zamburug‘li kasalliklar va so‘ruvchi zararkunandalardan himoya",
+                rowPhoto: PHOTOS.spraying,
+                fertNorm: "NPK (20:20:20) + Kalsiy nitrat (barg va poya mustahkamligi uchun)",
+                product: "Fungitsid + Insektitsid + NPK 20:20:20",
+                irrigationAdvice: isGreenhouse ? "Purkashdan so‘ng issiqxonani shamollatib, bargda ortiqcha namlik qolmasligini ta’minlang." : "Purkashni shamolsiz kunda (shamol < 12 km/soat) ertalab yoki kechqurun bajaring.",
+                detailSteps: [
+                    `Barglarning ostki qismini oqkanot, shira, o‘rgimchakkana va zamburug‘li dog‘lanishlarga tekshiring.`,
+                    `Profilaktika maqsadida mos fungitsid va insektitsid eritmasini purkang.`,
+                    `O‘simlik immunitetini oshirish uchun Kalsiy nitrat va NPK (20:20:20) bering.`
+                ]
+            },
+            {
+                offsetDays: Math.round(d * 0.62),
+                dayBadge: `${Math.round(d * 0.62)}-kun`,
+                stageName: "Gullash va hosil tugish",
+                title: "Gullashni jadallashtirish va tugunchalar to‘kilishining oldini olish",
+                shortDesc: "Kaliy-fosforli oziqlantirish va muntazam sug‘orish",
+                rowPhoto: PHOTOS.flowering,
+                fertNorm: "Monokaliy fosfat (MKP 0:52:34) + Bor mikroelementi",
+                product: "Monokaliy fosfat + Star Extra / Bor",
+                irrigationAdvice: `Optimal harorat (${crop.tempOpt}) va tuproq namligini (75–80%) barqaror ushlang; suv tanqisligiga yo‘l qo‘ymang.`,
+                detailSteps: [
+                    `Gullash va meva tugish davri eng mas’uliyatli bosqich bo‘lib, sug‘orish oralig‘ini kechiktirmang.`,
+                    `Changlanish va tugunchalar saqlanib qolishi uchun Bor va Monokaliy fosfat qo‘llang.`,
+                    `${isGreenhouse ? "Issiqxonada changlanishni yaxshilash va nisbiy namlikni 65% atrofida saqlash choralarini ko‘ring." : "Qator oralarini yumshatib, ildizga havo kirishini yaxshilang."}`
+                ]
+            },
+            {
+                offsetDays: Math.round(d * 0.78),
+                dayBadge: `${Math.round(d * 0.78)}-kun`,
+                stageName: "Hosilni to‘ldirish va sifat oshirish",
+                title: "Meva/don to‘lishishi uchun kaliyli oziqlantirish",
+                shortDesc: "Hosil vazni, ta’mi va saqlanuvchanligini oshirish",
+                rowPhoto: PHOTOS.irrigation,
+                fertNorm: "Kaliy sulfat (K₂SO₄) yoki NPK (10:10:40) + Magniy sulfat",
+                product: "Kaliy sulfat + Magniy sulfat",
+                irrigationAdvice: "Me’yorida sug‘orish; ortiqcha suv berish hosil yorilishiga olib kelishi mumkin.",
+                detailSteps: [
+                    `Azotli o‘g‘itlarni keskin kamaytirib, kaliyli o‘g‘itlarga ustuvorlik bering.`,
+                    `Magniy va kaliy nisbatini muvozanatlash orqali hosilning quruq modda va shakar miqdorini oshiring.`,
+                    `Zararkunandalarga qarshi faqat kutish muddati qisqa bo‘lgan biopreparatlardan foydalaning.`
+                ]
+            },
+            {
+                offsetDays: Math.round(d * 0.95),
+                dayBadge: `${Math.round(d * 0.95)}-kun`,
+                stageName: "Hosilni yig‘im-terim qilish",
+                title: "Pishish va hosilni nobudgarchiliksiz yig‘ib olish",
+                shortDesc: "Yig‘im-terimga tayyorgarlik va saqlash",
+                rowPhoto: PHOTOS.harvest,
+                fertNorm: "O‘g‘itlash to‘xtatiladi (toza suv rejimi)",
+                product: "Qoplar, yashiklar va yig‘im-terim anjomlari",
+                irrigationAdvice: "Yig‘im-terimdan 5–10 kun oldin sug‘orishni to‘xtating (ekin turiga qarab).",
+                detailSteps: [
+                    `Hosil texnik yoki biologik pishish darajasiga yetganini tekshiring.`,
+                    `Yig‘im-terim uchun idish, qop va transport vositalarini oldindan tayyorlang.`,
+                    `Quruq va salqin soatlarda hosilni terib oling hamda saralab omborga joylashtiring.`
+                ]
+            }
         ];
     }
 
     const CROP_MAP = {};
-    ALL_46_CROPS.forEach(c => { CROP_MAP[c.id] = { ...c, plan: buildIndividualCarePlan(c) }; });
+    ALL_46_CROPS.forEach(c => {
+        CROP_MAP[c.id] = {
+            ...c,
+            plan: buildIndividualCarePlan(c, c.defaultEnv)
+        };
+    });
 
     // =========================================================================
-    // 1. OB-HAVO IKONKALARI, ANIMATSIYA TURLARI VA OGOHLANTIRISHLAR
+    // 1. TUN/KUN (DAY/NIGHT) ANIQLASH, OB-HAVO IKONKALARI VA ANIMATSIYALAR
     // =========================================================================
     function windDegToDirUz(deg) {
         const dirs = ["Shimol", "Shimoli-sharq", "Sharq", "Janubi-sharq", "Janub", "Janubi-g‘arb", "G‘arb", "Shimoli-g‘arb"];
         return dirs[Math.round(((deg || 0) % 360) / 45) % 8];
     }
 
-    function wmoCodeToMeta(code, windSpeed = 0) {
-        if ([71, 73, 75, 77, 85, 86].includes(code)) {
-            return { text: "Qor yog‘ishi", icon: "fa-snowflake", color: "#0284C7", animType: "snow" };
+    function detectIsNightTime(sunriseStr = "07:40", sunsetStr = "17:10", apiDayOrNight = null) {
+        if (apiDayOrNight === "N" || apiDayOrNight === 0) return true;
+        if (apiDayOrNight === "D" || apiDayOrNight === 1) return false;
+
+        const now = new Date();
+        const curMins = now.getHours() * 60 + now.getMinutes();
+        const [srH, srM] = (sunriseStr || "07:40").split(':').map(Number);
+        const [ssH, ssM] = (sunsetStr || "17:10").split(':').map(Number);
+        const srTotal = (srH || 7) * 60 + (srM || 40);
+        const ssTotal = (ssH || 17) * 60 + (ssM || 10);
+
+        return curMins < srTotal || curMins >= ssTotal;
+    }
+
+    function mapPhraseAndCodeToMeta(condPhrase, wmoCode = 2, windSpeed = 0, isNight = false) {
+        const p = (condPhrase || "").toLowerCase();
+
+        // 1. Qor
+        if (p.includes("qor") || p.includes("snow") || [71, 73, 75, 77, 85, 86].includes(wmoCode)) {
+            return {
+                text: condPhrase || "Qor yog‘ishi",
+                icon: "fa-snowflake",
+                color: "#38BDF8",
+                animType: isNight ? "night_snow" : "snow"
+            };
         }
-        if ([51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(code)) {
-            return { text: "Yomg‘ir yog‘moqda", icon: "fa-cloud-rain", color: "#0EA5E9", animType: "rain" };
+
+        // 2. Yomg'ir / Momaqaldiroq
+        if (p.includes("yomg") || p.includes("rain") || p.includes("shower") || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(wmoCode)) {
+            return {
+                text: condPhrase || "Yomg‘ir yog‘moqda",
+                icon: isNight ? "fa-cloud-moon-rain" : "fa-cloud-rain",
+                color: "#0EA5E9",
+                animType: isNight ? "night_rain" : "rain"
+            };
         }
-        if (windSpeed >= 18) {
-            return { text: "Shamolli havo", icon: "fa-wind", color: "#0D9488", animType: "wind" };
+
+        // 3. Shamol
+        if (windSpeed >= 18 || p.includes("shamol") || p.includes("wind")) {
+            return {
+                text: condPhrase || "Shamolli havo",
+                icon: "fa-wind",
+                color: "#0D9488",
+                animType: isNight ? "night_wind" : "wind"
+            };
         }
-        if (code === 0) {
-            return { text: "Ochiq quyoshli", icon: "fa-sun", color: "#F59E0B", animType: "sun" };
+
+        // 4. Qisman bulutli (weather.com ko'pincha "Qisman bulutli" / "Partly Cloudy" qaytaradi)
+        if (p.includes("qisman") || p.includes("partly") || p.includes("kam bulut") || [1, 2].includes(wmoCode)) {
+            return {
+                text: condPhrase || "Qisman bulutli",
+                icon: isNight ? "fa-cloud-moon" : "fa-cloud-sun",
+                color: isNight ? "#93C5FD" : "#F59E0B",
+                animType: isNight ? "night_partly" : "partly_cloudy"
+            };
         }
-        if ([1, 2].includes(code)) {
-            return { text: "Qisman bulutli", icon: "fa-cloud-sun", color: "#F59E0B", animType: "partly_cloudy" };
+
+        // 5. To'liq bulutli
+        if (p.includes("bulut") || p.includes("cloud") || p.includes("overcast") || wmoCode === 3) {
+            return {
+                text: condPhrase || "Bulutli",
+                icon: "fa-cloud",
+                color: isNight ? "#94A3B8" : "#64748B",
+                animType: isNight ? "night_cloudy" : "cloudy"
+            };
         }
-        return { text: "Bulutli", icon: "fa-cloud", color: "#64748B", animType: "cloudy" };
+
+        // 6. Ochiq osmon (Tun / Kun farqlangan holda!)
+        if (isNight) {
+            return {
+                text: condPhrase && !/quyosh/i.test(condPhrase) ? condPhrase : "Ochiq tungi osmon",
+                icon: "fa-moon",
+                color: "#FDE047",
+                animType: "night_clear"
+            };
+        }
+
+        return {
+            text: condPhrase || "Ochiq quyoshli",
+            icon: "fa-sun",
+            color: "#F59E0B",
+            animType: "sun"
+        };
     }
 
     function renderLiveWeatherAnimationLayer(animType) {
+        // TUNGI ANIMATSIYALAR (Yulduzlar + Yarim oy nuri)
+        if (animType.startsWith('night_')) {
+            const stars = Array.from({ length: 16 }, (_, i) => {
+                const left = (i * 6.3 + 4) % 94;
+                const top = (i * 11 + 8) % 68;
+                const delay = (i * 0.22) % 2.2;
+                const size = (i % 3 === 0) ? 3 : 2;
+                return `<span class="bac-night-star" style="left:${left}%;top:${top}%;width:${size}px;height:${size}px;animation-delay:${delay}s;"></span>`;
+            }).join('');
+
+            if (animType === 'night_rain') {
+                const drops = Array.from({ length: 20 }, (_, i) => {
+                    const left = (i * 4.8 + 2) % 96;
+                    const delay = (i * 0.14) % 1.4;
+                    return `<span class="bac-rain-drop" style="left:${left}%;animation-delay:${delay}s;animation-duration:0.75s;"></span>`;
+                }).join('');
+                return `<div class="bac-live-fx">${stars}<div class="bac-cloud-puff dark c1"></div>${drops}</div>`;
+            }
+
+            if (animType === 'night_snow') {
+                const flakes = Array.from({ length: 16 }, (_, i) => {
+                    const left = (i * 6 + 3) % 95;
+                    const delay = (i * 0.25) % 2.5;
+                    return `<span class="bac-snow-flake" style="left:${left}%;animation-delay:${delay}s;animation-duration:2.8s;">❄</span>`;
+                }).join('');
+                return `<div class="bac-live-fx">${stars}${flakes}</div>`;
+            }
+
+            if (animType === 'night_partly' || animType === 'night_cloudy') {
+                return `
+                    <div class="bac-live-fx">
+                        ${stars}
+                        <div class="bac-moon-orb"></div>
+                        <div class="bac-cloud-puff dark c1"></div>
+                        <div class="bac-cloud-puff dark c2"></div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="bac-live-fx">
+                    ${stars}
+                    <div class="bac-moon-orb"></div>
+                </div>
+            `;
+        }
+
+        // KUNDUZGI ANIMATSIYALAR
         if (animType === 'rain') {
             const drops = Array.from({ length: 22 }, (_, i) => {
                 const left = (i * 4.5 + 2) % 98;
@@ -215,8 +460,9 @@
         if (animType === 'partly_cloudy') {
             return `
                 <div class="bac-live-fx bac-fx-partly">
-                    <div class="bac-sun-glow" style="opacity:0.65;"></div>
+                    <div class="bac-sun-glow" style="opacity:0.7;"></div>
                     <div class="bac-cloud-puff c1"></div>
+                    <div class="bac-cloud-puff c2"></div>
                 </div>
             `;
         }
@@ -285,7 +531,7 @@
     }
 
     // =========================================================================
-    // 2. ANIQ OPEN-METEO WEATHER SERVICE + TANLANGAN KUNNI LIVE KO'RSATISH
+    // 2. WEATHER.COM + TUN/KUN LIVE OB-HAVO XIZMATI
     // =========================================================================
     const WeatherService = {
         state: {
@@ -293,10 +539,12 @@
             district: "Jomboy tumani",
             lat: 39.6989,
             lon: 67.0933,
+            sourceLabel: "Weather.com",
             selectedForecastDateStr: null,
             current: {
                 temp: null, tMax: null, tMin: null,
-                condText: "Yuklanmoqda...", icon: "fa-cloud-sun", color: "#F59E0B", animType: "partly_cloudy",
+                condText: "Yuklanmoqda...", icon: "fa-cloud-sun", color: "#F59E0B",
+                animType: "partly_cloudy", isNight: false,
                 humidity: "--", windSpeed: "--", windDir: "", precipMm: 0,
                 sunrise: "07:40", sunset: "17:10"
             },
@@ -318,6 +566,7 @@
                     this.state.current = cached.current;
                     this.state.days10 = cached.days10;
                     this.state.updatedAt = cached.updatedAt || 0;
+                    this.state.sourceLabel = cached.sourceLabel || "Weather.com";
                 }
             } catch (_) {}
             this.arrangeHeaderLogoFirstThenWeather();
@@ -330,6 +579,7 @@
                 if (foundDay) {
                     return {
                         isForecastPreview: true,
+                        isNight: false,
                         dateBadge: foundDay.fullDateLabel,
                         temp: foundDay.tMax,
                         tMax: foundDay.tMax,
@@ -347,15 +597,17 @@
                     };
                 }
             }
+            const isNightNow = detectIsNightTime(this.state.current.sunrise, this.state.current.sunset);
             return {
                 isForecastPreview: false,
-                dateBadge: "Hozir • Live",
-                ...this.state.current
+                dateBadge: isNightNow ? "Hozir • Tun" : "Hozir • Kunduz",
+                ...this.state.current,
+                isNight: isNightNow
             };
         },
 
         async autoDetectLocationOnStartup() {
-            await this.fetch10DayForecast(true);
+            await this.fetchWeatherUnified(true);
             if (!localStorage.getItem(STORE_KEYS.LOCATION)) {
                 if (navigator.geolocation) {
                     navigator.geolocation.getCurrentPosition(
@@ -369,7 +621,7 @@
                                 region: this.state.region, district: this.state.district,
                                 lat: this.state.lat, lon: this.state.lon
                             }));
-                            await this.fetch10DayForecast(true);
+                            await this.fetchWeatherUnified(true);
                         },
                         async () => { await this.detectByIPFallback(); },
                         { timeout: 6000 }
@@ -395,38 +647,54 @@
                             region: this.state.region, district: this.state.district,
                             lat: this.state.lat, lon: this.state.lon
                         }));
-                        await this.fetch10DayForecast(true);
+                        await this.fetchWeatherUnified(true);
                     }
                 }
             } catch (_) {}
         },
 
-        async fetch10DayForecast(forceRefresh = false) {
+        async fetchWeatherUnified(forceRefresh = false) {
             const now = Date.now();
-            const cacheKey = `${this.state.lat.toFixed(3)}_${this.state.lon.toFixed(3)}`;
+            const cacheKey = `${this.state.region}_${this.state.lat.toFixed(3)}_${this.state.lon.toFixed(3)}`;
             if (!forceRefresh && this.state.cacheKey === cacheKey && (now - this.state.updatedAt) < CACHE_TTL_MS && this.state.days10.length >= 10) {
                 this.arrangeHeaderLogoFirstThenWeather();
                 return this.state;
             }
 
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=auto&models=best_match`;
+            let weatherComObj = null;
+            let omData = null;
 
+            // 1. Vercel /api/weather orqali weather.com ma'lumotlarini olish
             try {
-                const res = await fetch(url, { cache: 'no-store' });
-                if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
-                const data = await res.json();
+                const apiUrl = `/api/weather?region=${encodeURIComponent(this.state.region)}&lat=${this.state.lat}&lon=${this.state.lon}`;
+                const res = await fetch(apiUrl, { cache: 'no-store' });
+                if (res.ok) {
+                    const payload = await res.json();
+                    weatherComObj = payload.weatherCom || null;
+                    omData = payload.openMeteo || null;
+                }
+            } catch (e) {
+                console.warn("/api/weather ulanish xatosi:", e);
+            }
 
-                const curWind = Math.round(data.current?.wind_speed_10m ?? 0);
-                const curMeta = wmoCodeToMeta(data.current?.weather_code ?? 2, curWind);
+            // 2. Agar /api/weather hali deploy qilinmagan bo'lsa, to'g'ridan-to'g'ri Open-Meteo zaxira oqimi
+            if (!omData) {
+                try {
+                    const directUrl = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=auto&models=best_match`;
+                    const r2 = await fetch(directUrl, { cache: 'no-store' });
+                    if (r2.ok) omData = await r2.json();
+                } catch (_) {}
+            }
 
-                const days10 = (data.daily?.time || []).map((iso, idx) => {
+            if (omData || weatherComObj) {
+                const days10 = (omData?.daily?.time || []).map((iso, idx) => {
                     const d = new Date(iso + 'T00:00:00');
-                    const windMax = Math.round(data.daily.wind_speed_10m_max?.[idx] ?? 0);
-                    const m = wmoCodeToMeta(data.daily.weather_code[idx], windMax);
-                    const tMax = Math.round(data.daily.temperature_2m_max[idx]);
-                    const tMin = Math.round(data.daily.temperature_2m_min[idx]);
-                    const precipMm = Math.round(Number(data.daily.precipitation_sum?.[idx] ?? 0) * 10) / 10;
-                    const precipProb = Math.round(data.daily.precipitation_probability_max?.[idx] ?? 0);
+                    const windMax = Math.round(omData.daily.wind_speed_10m_max?.[idx] ?? 0);
+                    const m = mapPhraseAndCodeToMeta("", omData.daily.weather_code[idx], windMax, false);
+                    const tMax = Math.round(omData.daily.temperature_2m_max[idx]);
+                    const tMin = Math.round(omData.daily.temperature_2m_min[idx]);
+                    const precipMm = Math.round(Number(omData.daily.precipitation_sum?.[idx] ?? 0) * 10) / 10;
+                    const precipProb = Math.round(omData.daily.precipitation_probability_max?.[idx] ?? 0);
 
                     let alertLevel = null;
                     if (tMin < 0) alertLevel = 'frost';
@@ -439,23 +707,33 @@
                         dateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}`,
                         fullDateLabel: `${d.getDate()}-${MONTHS_SHORT[d.getMonth()]}, ${WEEKDAYS_UZ_SHORT[d.getDay()]}`,
                         tMax, tMin, precipProb, precipMm, windMax,
-                        windDir: windDegToDirUz(data.daily.wind_direction_10m_dominant?.[idx] ?? 0),
-                        humidity: Math.round(data.daily.relative_humidity_2m_mean?.[idx] ?? data.current?.relative_humidity_2m ?? 65),
+                        windDir: windDegToDirUz(omData.daily.wind_direction_10m_dominant?.[idx] ?? 0),
+                        humidity: Math.round(omData.daily.relative_humidity_2m_mean?.[idx] ?? omData.current?.relative_humidity_2m ?? 65),
                         condText: m.text, icon: m.icon, color: m.color, animType: m.animType,
-                        sunrise: (data.daily.sunrise?.[idx] || "T07:40").split('T')[1] || "07:40",
-                        sunset: (data.daily.sunset?.[idx] || "T17:10").split('T')[1] || "17:10",
+                        sunrise: (omData.daily.sunrise?.[idx] || "T07:40").split('T')[1] || "07:40",
+                        sunset: (omData.daily.sunset?.[idx] || "T17:10").split('T')[1] || "17:10",
                         alertLevel
                     };
                 });
 
-                const curTemp = data.current?.temperature_2m !== undefined
-                    ? Math.round(data.current.temperature_2m)
-                    : (days10[0]?.tMax ?? 0);
+                const sunriseToday = weatherComObj?.sunrise || days10[0]?.sunrise || "07:40";
+                const sunsetToday = weatherComObj?.sunset || days10[0]?.sunset || "17:10";
+                const isNightNow = detectIsNightTime(sunriseToday, sunsetToday, weatherComObj?.dayOrNight ?? omData?.current?.is_day);
+
+                const curWind = weatherComObj?.windSpeed ?? Math.round(omData?.current?.wind_speed_10m ?? 0);
+                const curPhrase = weatherComObj?.condText || "";
+                const curCode = omData?.current?.weather_code ?? 2;
+                const curMeta = mapPhraseAndCodeToMeta(curPhrase, curCode, curWind, isNightNow);
+
+                const curTemp = (weatherComObj?.temp !== null && weatherComObj?.temp !== undefined)
+                    ? Math.round(weatherComObj.temp)
+                    : (omData?.current?.temperature_2m !== undefined ? Math.round(omData.current.temperature_2m) : (days10[0]?.tMax ?? 0));
 
                 this.state = {
                     ...this.state,
                     cacheKey,
                     updatedAt: now,
+                    sourceLabel: weatherComObj ? "Weather.com (uz-UZ)" : "Weather.com / Open-Meteo",
                     current: {
                         temp: curTemp,
                         tMax: days10[0]?.tMax ?? curTemp,
@@ -464,19 +742,18 @@
                         icon: curMeta.icon,
                         color: curMeta.color,
                         animType: curMeta.animType,
-                        humidity: Math.round(data.current?.relative_humidity_2m ?? 65),
+                        isNight: isNightNow,
+                        humidity: weatherComObj?.humidity ?? Math.round(omData?.current?.relative_humidity_2m ?? 65),
                         windSpeed: curWind,
-                        windDir: windDegToDirUz(data.current?.wind_direction_10m ?? 0),
-                        precipMm: Math.round(Number(data.current?.precipitation ?? 0) * 10) / 10,
-                        sunrise: days10[0]?.sunrise || "07:40",
-                        sunset: days10[0]?.sunset || "17:10"
+                        windDir: windDegToDirUz(omData?.current?.wind_direction_10m ?? 0),
+                        precipMm: Math.round(Number(omData?.current?.precipitation ?? 0) * 10) / 10,
+                        sunrise: sunriseToday,
+                        sunset: sunsetToday
                     },
                     days10
                 };
 
                 localStorage.setItem(STORE_KEYS.WEATHER_CACHE, JSON.stringify(this.state));
-            } catch (err) {
-                console.warn("Open-Meteo ulanish xatosi:", err);
             }
 
             rerenderAll();
@@ -496,7 +773,7 @@
             localStorage.setItem(STORE_KEYS.LOCATION, JSON.stringify({
                 region, district: finalDist, lat: coords[0], lon: coords[1]
             }));
-            await this.fetch10DayForecast(true);
+            await this.fetchWeatherUnified(true);
         },
 
         async refreshWeatherAndLocation(useGPS = false) {
@@ -521,29 +798,28 @@
                             region: nearest.region, district: nearest.district,
                             lat: this.state.lat, lon: this.state.lon
                         }));
-                        await this.fetch10DayForecast(true);
+                        await this.fetchWeatherUnified(true);
                         doneSpin();
-                        if (typeof window.showToast === 'function') window.showToast(`Yangilandi: ${nearest.district}, ${nearest.region}`);
+                        if (typeof window.showToast === 'function') window.showToast(`Weather.com yangilandi: ${nearest.district}`);
                     },
                     async () => {
-                        await this.fetch10DayForecast(true);
+                        await this.fetchWeatherUnified(true);
                         doneSpin();
                     },
                     { timeout: 6000 }
                 );
             } else {
-                await this.fetch10DayForecast(true);
+                await this.fetchWeatherUnified(true);
                 doneSpin();
-                if (typeof window.showToast === 'function') window.showToast(`Open-Meteo yangilandi: ${this.state.district}`);
+                if (typeof window.showToast === 'function') window.showToast(`Weather.com yangilandi: ${this.state.district}`);
             }
         },
 
-        // Tepa panelda BIRINCHI BOG'BON LOGOTIPI, KEYIN IXCHAM OB-HAVO IKONKASI + SANA
         arrangeHeaderLogoFirstThenWeather() {
             injectIsolatedStyles();
             const disp = this.getActiveDisplayWeather();
             const tempStr = disp.temp !== null ? `${disp.temp > 0 ? '+' : ''}${disp.temp}°` : '...';
-            const iconCls = disp.icon || 'fa-cloud-sun';
+            const iconCls = disp.icon || (disp.isNight ? 'fa-moon' : 'fa-cloud-sun');
             const iconClr = disp.color || '#F59E0B';
 
             const targetDateObj = disp.isForecastPreview && this.state.selectedForecastDateStr
@@ -587,7 +863,7 @@
                 pill.removeAttribute('style');
                 pill.innerHTML = `
                     <span class="bhaw-weather-part">
-                        <span class="bhaw-icon-wrap">
+                        <span class="bhaw-icon-wrap" style="background:${disp.isNight ? '#1E293B' : '#F0FDF4'};">
                             <i class="fa-solid ${iconCls}" style="color:${iconClr};font-size:13px;"></i>
                             ${hasDanger ? `<span style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#DC2626;color:#fff;font-size:7.5px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;">!</span>` : ''}
                         </span>
@@ -608,8 +884,7 @@
     // 3. AGRO-KALENDAR HOLATI VA SAQLASH
     // =========================================================================
     let calState = {
-        activeView: 'dashboard',
-        cropSearch: '',
+        activeView: 'dashboard', // 'dashboard' | 'my_fields'
         selectedCropId: 'kuzgi_bugdoy',
         activeFieldId: null,
         viewYear: new Date().getFullYear(),
@@ -653,33 +928,36 @@
         calState.fields.forEach(field => {
             if (filterFieldId && field.id !== filterFieldId) return;
             const tpl = CROP_MAP[field.cropId] || CROP_MAP.kuzgi_bugdoy;
-            tpl.plan.forEach((item, idx) => {
+            const envMode = field.env || tpl.defaultEnv || "Ochiq dala";
+            const dynamicPlan = buildIndividualCarePlan(tpl, envMode);
+
+            dynamicPlan.forEach((item, idx) => {
                 const dateObj = addDaysToDate(field.plantedDate, item.offsetDays);
                 dateObj.setHours(0, 0, 0, 0);
                 const taskId = `${field.id}_p_${idx}`;
                 const isDone = calState.doneTaskIds.includes(taskId);
                 const diffDays = Math.round((dateObj - today) / (1000 * 60 * 60 * 24));
                 events.push({
-                    id: taskId, fieldId: field.id, cropId: field.cropId,
-                    cropName: tpl.name, area: field.area,
-                    dateObj, dateStr: dateObj.toISOString().slice(0, 10),
-                    dayBadge: item.dayBadge, diffDays, title: item.title, shortDesc: item.shortDesc, isDone
+                    id: taskId,
+                    fieldId: field.id,
+                    cropId: field.cropId,
+                    cropName: tpl.name,
+                    envMode,
+                    area: field.area,
+                    dateObj,
+                    dateStr: dateObj.toISOString().slice(0, 10),
+                    dayBadge: item.dayBadge,
+                    stageName: item.stageName,
+                    diffDays,
+                    title: item.title,
+                    shortDesc: item.shortDesc,
+                    rowPhoto: item.rowPhoto,
+                    fertNorm: item.fertNorm,
+                    product: item.product,
+                    irrigationAdvice: item.irrigationAdvice,
+                    detailSteps: item.detailSteps,
+                    isDone
                 });
-            });
-        });
-
-        calState.customEvents.forEach(ev => {
-            if (filterFieldId && ev.fieldId && ev.fieldId !== filterFieldId) return;
-            const dateObj = new Date(ev.dateStr + 'T00:00:00');
-            dateObj.setHours(0, 0, 0, 0);
-            const tpl = CROP_MAP[ev.cropId] || CROP_MAP.kuzgi_bugdoy;
-            const isDone = calState.doneTaskIds.includes(ev.id) || ev.isDone;
-            const diffDays = Math.round((dateObj - today) / (1000 * 60 * 60 * 24));
-            events.push({
-                id: ev.id, fieldId: ev.fieldId || null, cropId: ev.cropId,
-                cropName: tpl.name, dateObj, dateStr: ev.dateStr,
-                dayBadge: `${dateObj.getDate()}-${MONTHS_SHORT[dateObj.getMonth()]}`, diffDays,
-                title: ev.title, shortDesc: ev.desc || "Shaxsiy tadbir", isDone
             });
         });
 
@@ -687,14 +965,13 @@
     }
 
     // =========================================================================
-    // 4. POPUP MODAL VA LIVE OB-HAVO ANIMATSIYA CSS USLUBLARI
+    // 4. POPUP MODAL VA TUN/KUN LIVE OB-HAVO ANIMATSIYA CSS USLUBLARI
     // =========================================================================
     function injectIsolatedStyles() {
         if (document.getElementById('bogbonAgroPopupStyles')) return;
         const style = document.createElement('style');
         style.id = 'bogbonAgroPopupStyles';
         style.textContent = `
-            /* HEADER DAGI OB-HAVO VA SANA IKONKASI (DESKTOP + MOBIL) */
             #bogbonHeaderAgroWeatherBtn {
                 display: inline-flex !important;
                 align-items: center;
@@ -730,7 +1007,6 @@
                 width: 24px;
                 height: 24px;
                 border-radius: 50%;
-                background: #F0FDF4;
                 flex-shrink: 0;
             }
             #bogbonHeaderAgroWeatherBtn .bhaw-date-part {
@@ -743,32 +1019,6 @@
                 white-space: nowrap;
             }
 
-            @media (max-width: 640px) {
-                #bogbonHeaderAgroWeatherBtn {
-                    padding: 3px 8px !important;
-                    margin-left: 4px !important;
-                    gap: 5px !important;
-                }
-                #bogbonHeaderAgroWeatherBtn .bhaw-weather-part {
-                    padding-right: 5px !important;
-                    gap: 4px !important;
-                }
-                #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap {
-                    width: 20px !important;
-                    height: 20px !important;
-                }
-                #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap i {
-                    font-size: 11px !important;
-                }
-                #bogbonHeaderAgroWeatherBtn .bhaw-temp-val {
-                    font-size: 11.5px !important;
-                }
-                #bogbonHeaderAgroWeatherBtn .bhaw-date-part {
-                    font-size: 10.5px !important;
-                }
-            }
-
-            /* POPUP MODAL VA KONTENT */
             #bogbonAgroPopupBackdrop {
                 position: fixed;
                 inset: 0;
@@ -876,6 +1126,7 @@
             }
             .bac-btn-soft:hover { background: #16803C; color: #FFFFFF !important; }
 
+            /* OB-HAVO KARTASI (KUNDUZGI VA TUNGI TEMALAR) */
             .bac-live-weather-card {
                 position: relative;
                 overflow: hidden;
@@ -886,7 +1137,7 @@
                 flex-direction: column;
                 justify-content: space-between;
                 gap: 10px;
-                transition: background 0.4s ease;
+                transition: all 0.4s ease;
                 min-width: 0;
             }
             .bac-live-weather-card.theme-sun { background: linear-gradient(145deg, #FEF9C3 0%, #FFFBEB 55%, #FFFFFF 100%); border-color: #FDE68A; }
@@ -896,12 +1147,43 @@
             .bac-live-weather-card.theme-wind { background: linear-gradient(145deg, #CCFBF1 0%, #F0FDFA 60%, #FFFFFF 100%); border-color: #99F6E4; }
             .bac-live-weather-card.theme-cloudy { background: linear-gradient(145deg, #F1F5F9 0%, #F8FAFC 65%, #FFFFFF 100%); border-color: #CBD5E1; }
 
+            /* TUNGI OSOMON TEMASI */
+            .bac-live-weather-card.theme-night {
+                background: linear-gradient(145deg, #0F172A 0%, #1E293B 58%, #0F172A 100%);
+                border-color: #334155;
+                color: #F8FAFC;
+            }
+            .bac-live-weather-card.theme-night select { color: #F8FAFC !important; }
+            .bac-live-weather-card.theme-night option { color: #0F172A !important; background: #FFFFFF !important; }
+
             .bac-live-fx {
                 position: absolute;
                 inset: 0;
                 pointer-events: none;
                 overflow: hidden;
                 z-index: 1;
+            }
+            .bac-night-star {
+                position: absolute;
+                border-radius: 50%;
+                background: #FFFFFF;
+                box-shadow: 0 0 6px #FDE047;
+                animation: bacStarTwinkle 2.4s ease-in-out infinite alternate;
+            }
+            @keyframes bacStarTwinkle {
+                0% { opacity: 0.25; transform: scale(0.8); }
+                100% { opacity: 1; transform: scale(1.25); }
+            }
+            .bac-moon-orb {
+                position: absolute;
+                top: 16px;
+                right: 26px;
+                width: 58px;
+                height: 58px;
+                border-radius: 50%;
+                background: radial-gradient(circle at 35% 35%, #FEF9C3, #FDE047 65%, rgba(253,224,71,0.1));
+                box-shadow: 0 0 28px rgba(253, 224, 71, 0.45);
+                opacity: 0.45;
             }
             .bac-rain-drop {
                 position: absolute;
@@ -959,6 +1241,7 @@
                 border-radius: 999px;
                 filter: blur(2px);
             }
+            .bac-cloud-puff.dark { background: rgba(148, 163, 184, 0.28); }
             .bac-cloud-puff.c1 { width: 95px; height: 28px; top: 18px; right: 24px; animation: bacCloudDrift 7s ease-in-out infinite alternate; }
             .bac-cloud-puff.c2 { width: 70px; height: 22px; top: 44px; right: 65px; animation: bacCloudDrift 9s ease-in-out infinite alternate-reverse; }
             @keyframes bacCloudDrift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
@@ -1113,54 +1396,45 @@
                 background: linear-gradient(90deg, rgba(246,251,244,0.95) 0%, rgba(246,251,244,0.75) 45%, rgba(246,251,244,0.12) 100%);
             }
 
+            /* DALALARIM TADBIR KARTOCHKASI */
+            .bac-task-card {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 11px 14px;
+                border-radius: 16px;
+                border: 1px solid #DCEAD9;
+                background: #FFFFFF;
+                transition: all 0.2s ease;
+                cursor: pointer;
+            }
+            .bac-task-card:hover {
+                border-color: #16803C;
+                background: #F4FBF5;
+                transform: translateY(-1px);
+                box-shadow: 0 6px 16px rgba(22, 128, 60, 0.1);
+            }
+            .bac-task-thumb {
+                width: 62px;
+                height: 62px;
+                border-radius: 12px;
+                object-fit: cover;
+                flex-shrink: 0;
+                border: 1px solid #E2E8F0;
+            }
+
             @media (max-width: 640px) {
-                #bogbonAgroPopupBackdrop {
-                    align-items: flex-start;
-                    padding: 6px;
-                }
-                #bogbonAgroCalRoot {
-                    border-radius: 18px;
-                    padding: 10px;
-                    max-height: 95vh;
-                }
-                .bac-top-grid, .bac-bottom-grid {
-                    gap: 10px;
-                    margin-bottom: 10px;
-                }
-                .bac-hero-card {
-                    min-height: 175px;
-                    padding: 15px;
-                }
-                .bac-hero-card h2 {
-                    font-size: 23px !important;
-                }
-                .bac-live-weather-card,
-                .bac-cal-colorful-box,
-                .bac-card,
-                .bac-alerts-box {
-                    padding: 11px;
-                    border-radius: 16px;
-                }
-                .bac-cal-grid {
-                    gap: 3px;
-                }
-                .bac-cal-day {
-                    height: 33px;
-                    font-size: 11px;
-                    border-radius: 8px;
-                }
-                .bac-cal-badge-mini {
-                    width: 11px;
-                    height: 11px;
-                    font-size: 7px;
-                    top: -3px;
-                    right: -2px;
-                }
-                .bac-full-bottom-banner {
-                    flex-direction: column;
-                    align-items: flex-start;
-                    padding: 14px;
-                }
+                #bogbonAgroPopupBackdrop { align-items: flex-start; padding: 6px; }
+                #bogbonAgroCalRoot { border-radius: 18px; padding: 10px; max-height: 95vh; }
+                .bac-top-grid, .bac-bottom-grid { gap: 10px; margin-bottom: 10px; }
+                .bac-hero-card { min-height: 175px; padding: 15px; }
+                .bac-hero-card h2 { font-size: 23px !important; }
+                .bac-live-weather-card, .bac-cal-colorful-box, .bac-card, .bac-alerts-box { padding: 11px; border-radius: 16px; }
+                .bac-cal-grid { gap: 3px; }
+                .bac-cal-day { height: 33px; font-size: 11px; border-radius: 8px; }
+                .bac-full-bottom-banner { flex-direction: column; align-items: flex-start; padding: 14px; }
+                .bac-task-thumb { width: 52px; height: 52px; }
             }
         `;
         document.head.appendChild(style);
@@ -1202,10 +1476,6 @@
         const regOpts = Object.keys(UZ_LOCATIONS).map(r => `<option value="${r}" ${r === w.region ? 'selected' : ''}>${r}</option>`).join('');
         const distOpts = Object.keys((UZ_LOCATIONS[w.region] || UZ_LOCATIONS["Samarqand viloyati"]).districts).map(d => `<option value="${d}" ${d === w.district ? 'selected' : ''}>${d}</option>`).join('');
 
-        let subTabHtml = '';
-        if (calState.activeView === 'my_fields') subTabHtml = renderMyFieldsSubView();
-        else if (calState.activeView === 'catalog') subTabHtml = renderCatalogSubView();
-
         const activeDateIso = w.selectedForecastDateStr || w.days10[0]?.dateStr || calState.selectedDateStr;
         const forecastStripHtml = w.days10.length > 0
             ? w.days10.map(d => `
@@ -1218,7 +1488,7 @@
                     <span style="font-size:9px;font-weight:700;color:#0284C7;margin-top:3px;">💧${d.precipMm} mm</span>
                 </button>
             `).join('')
-            : `<div style="padding:14px;font-size:12px;color:#64748B;">Open-Meteo dan 10 kunlik prognoz yuklanmoqda...</div>`;
+            : `<div style="padding:14px;font-size:12px;color:#64748B;">Weather.com dan 10 kunlik prognoz yuklanmoqda...</div>`;
 
         const firstDay = new Date(calState.viewYear, calState.viewMonth, 1);
         const daysInMonth = new Date(calState.viewYear, calState.viewMonth + 1, 0).getDate();
@@ -1255,6 +1525,10 @@
             calCellsHtml += `<button type="button" onclick="window.selectAgroCalendarDate('${cellIso}', ${day})" class="${cls}">${topBadge}<span>${day}</span></button>`;
         }
 
+        const weatherCardThemeClass = disp.isNight ? 'theme-night' : `theme-${disp.animType || 'partly_cloudy'}`;
+        const primaryTextColor = disp.isNight ? '#F8FAFC' : '#0F172A';
+        const subTextColor = disp.isNight ? '#CBD5E1' : '#334155';
+
         backdrop.innerHTML = `
             <div id="bogbonAgroCalRoot">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #DCEAD9;flex-wrap:wrap;">
@@ -1264,22 +1538,21 @@
                         </span>
                         <div>
                             <div style="font-size:16px;font-weight:900;color:#0F172A;">Bog‘bon Agro-kalendar</div>
-                            <div style="font-size:11px;color:#64748B;">Open-Meteo real-time • ${w.district}, ${w.region}</div>
+                            <div style="font-size:11px;color:#64748B;">${w.sourceLabel} • ${w.district}, ${w.region}</div>
                         </div>
                         <div style="display:flex;gap:6px;margin-left:6px;">
-                            <button type="button" onclick="window.switchAgroPopupView('dashboard')" style="padding:6px 12px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid #C8E6C9;background:${calState.activeView === 'dashboard' ? '#16803C' : '#fff'};color:${calState.activeView === 'dashboard' ? '#fff' : '#0F172A'};">Asosiy oyna</button>
-                            <button type="button" onclick="window.switchAgroPopupView('my_fields')" style="padding:6px 12px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid #C8E6C9;background:${calState.activeView === 'my_fields' ? '#16803C' : '#fff'};color:${calState.activeView === 'my_fields' ? '#fff' : '#0F172A'};">🌱 Dalalarim (${calState.fields.length})</button>
-                            <button type="button" onclick="window.switchAgroPopupView('catalog')" style="padding:6px 12px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid #C8E6C9;background:${calState.activeView === 'catalog' ? '#16803C' : '#fff'};color:${calState.activeView === 'catalog' ? '#fff' : '#0F172A'};">🌿 46 ta ekin rejasi</button>
+                            <button type="button" onclick="window.switchAgroPopupView('dashboard')" style="padding:6px 14px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid #C8E6C9;background:${calState.activeView === 'dashboard' ? '#16803C' : '#fff'};color:${calState.activeView === 'dashboard' ? '#fff' : '#0F172A'};">Asosiy oyna</button>
+                            <button type="button" onclick="window.switchAgroPopupView('my_fields')" style="padding:6px 14px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid #C8E6C9;background:${calState.activeView === 'my_fields' ? '#16803C' : '#fff'};color:${calState.activeView === 'my_fields' ? '#fff' : '#0F172A'};">🌱 Dalalarim (${calState.fields.length})</button>
                         </div>
                     </div>
                     <button type="button" onclick="window.closeAgroCalendarPopup()" style="width:34px;height:34px;border-radius:12px;border:1px solid #CBD5E1;background:#FFFFFF;font-weight:900;cursor:pointer;">✕</button>
                 </div>
 
-                ${calState.activeView !== 'dashboard' ? subTabHtml : `
+                ${calState.activeView === 'my_fields' ? renderMyFieldsSubView() : `
                     <div class="bac-top-grid">
                         <div class="bac-hero-card" style="background-image:url('${PHOTOS.heroBanner}'), url('${PHOTOS.fallbackHero}');">
                             <div class="bac-hero-overlay"></div>
-                            <div style="position:relative;z-index:2;max-width:310px;">
+                            <div style="position:relative;z-index:2;max-width:330px;">
                                 <span style="display:inline-block;background:#DCFCE7;color:#166534;font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:999px;margin-bottom:8px;">
                                     Bog‘bon Agromarket • Aqlli Taqvim
                                 </span>
@@ -1292,24 +1565,23 @@
                             </div>
                             <div style="position:relative;z-index:2;display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;">
                                 <button type="button" onclick="window.switchAgroPopupView('my_fields')" class="bac-btn-green">
-                                    <span>Batafsil ko‘rish</span>
+                                    <span>Dalalarim va agro-reja</span>
                                     <i class="fa-solid fa-arrow-right"></i>
                                 </button>
-                                <button type="button" onclick="window.switchAgroPopupView('catalog')" class="bac-btn-soft" style="padding:9px 14px;font-size:12px;">46 ekin katalogi</button>
                             </div>
                         </div>
 
-                        <div class="bac-live-weather-card theme-${disp.animType || 'partly_cloudy'}">
+                        <div class="bac-live-weather-card ${weatherCardThemeClass}">
                             ${renderLiveWeatherAnimationLayer(disp.animType || 'partly_cloudy')}
 
                             <div style="position:relative;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex-wrap:wrap;">
                                 <div style="display:flex;align-items:center;gap:6px;">
-                                    <i class="fa-solid fa-location-dot" style="color:#16803C;font-size:15px;"></i>
+                                    <i class="fa-solid fa-location-dot" style="color:${disp.isNight ? '#4ADE80' : '#16803C'};font-size:15px;"></i>
                                     <div>
-                                        <select onchange="window.BogbonWeatherService.setRegionAndDistrict(this.value)" style="font-size:12.5px;font-weight:900;color:#0F172A;border:none;background:transparent;cursor:pointer;padding:0;display:block;">
+                                        <select onchange="window.BogbonWeatherService.setRegionAndDistrict(this.value)" style="font-size:12.5px;font-weight:900;color:${primaryTextColor};border:none;background:transparent;cursor:pointer;padding:0;display:block;">
                                             ${regOpts}
                                         </select>
-                                        <select onchange="window.BogbonWeatherService.setRegionAndDistrict('${w.region}', this.value)" style="font-size:11px;font-weight:800;color:#16803C;border:none;background:transparent;cursor:pointer;padding:0;display:block;">
+                                        <select onchange="window.BogbonWeatherService.setRegionAndDistrict('${w.region}', this.value)" style="font-size:11px;font-weight:800;color:${disp.isNight ? '#86EFAC' : '#16803C'};border:none;background:transparent;cursor:pointer;padding:0;display:block;">
                                             ${distOpts}
                                         </select>
                                     </div>
@@ -1320,7 +1592,7 @@
                                             <span>Live (Bugun)</span>
                                         </button>
                                     ` : ''}
-                                    <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(false)" class="bac-btn-soft" title="Open-Meteo ma'lumotlarini yangilash">
+                                    <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(false)" class="bac-btn-soft" title="Weather.com ma'lumotlarini yangilash">
                                         <i id="bacRefreshIcon" class="fa-solid fa-arrows-rotate"></i>
                                         <span>Yangilash</span>
                                     </button>
@@ -1332,49 +1604,49 @@
 
                             <div style="position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;">
                                 <div style="display:flex;align-items:center;gap:12px;">
-                                    <i class="fa-solid ${disp.icon}" style="color:${disp.color};font-size:40px;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.1));"></i>
+                                    <i class="fa-solid ${disp.icon}" style="color:${disp.color};font-size:40px;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.22));"></i>
                                     <div>
-                                        <div style="display:flex;align-items:center;gap:6px;">
-                                            <span style="font-size:32px;font-weight:900;line-height:1;color:#0F172A;">
+                                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                            <span style="font-size:32px;font-weight:900;line-height:1;color:${primaryTextColor};">
                                                 ${disp.temp !== null ? `${disp.temp > 0 ? '+' : ''}${disp.temp}°C` : '...'}
                                             </span>
-                                            <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:${disp.isForecastPreview ? '#DBEAFE' : '#DCFCE7'};color:${disp.isForecastPreview ? '#1E40AF' : '#166534'};">
+                                            <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:${disp.isNight ? '#334155' : (disp.isForecastPreview ? '#DBEAFE' : '#DCFCE7')};color:${disp.isNight ? '#FDE047' : (disp.isForecastPreview ? '#1E40AF' : '#166534')};">
                                                 ${disp.dateBadge}
                                             </span>
                                         </div>
-                                        <div style="font-size:12.5px;font-weight:800;color:#334155;margin-top:4px;">${disp.condText}</div>
+                                        <div style="font-size:12.5px;font-weight:800;color:${subTextColor};margin-top:4px;">${disp.condText}</div>
                                     </div>
                                 </div>
                                 <div style="border-left:1px solid rgba(148,163,184,0.4);padding-left:12px;font-size:12px;font-weight:700;text-align:right;">
-                                    <div style="color:#334155;">Yuqori: <strong style="color:#0F172A;">${disp.tMax !== null ? `${disp.tMax > 0 ? '+' : ''}${disp.tMax}°` : '--'}</strong></div>
-                                    <div style="color:#64748B;margin-top:2px;">Past: <strong style="color:${(disp.tMin ?? 0) < 0 ? '#DC2626' : '#0F172A'};">${disp.tMin !== null ? `${disp.tMin > 0 ? '+' : ''}${disp.tMin}°` : '--'}</strong></div>
+                                    <div style="color:${subTextColor};">Yuqori: <strong style="color:${primaryTextColor};">${disp.tMax !== null ? `${disp.tMax > 0 ? '+' : ''}${disp.tMax}°` : '--'}</strong></div>
+                                    <div style="color:${subTextColor};margin-top:2px;">Past: <strong style="color:${(disp.tMin ?? 0) < 0 ? '#F87171' : primaryTextColor};">${disp.tMin !== null ? `${disp.tMin > 0 ? '+' : ''}${disp.tMin}°` : '--'}</strong></div>
                                 </div>
                             </div>
 
-                            <div style="position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.28);text-align:center;background:rgba(255,255,255,0.65);border-radius:12px;padding-bottom:6px;">
+                            <div style="position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.28);text-align:center;background:${disp.isNight ? 'rgba(15,23,42,0.55)' : 'rgba(255,255,255,0.68)'};border-radius:12px;padding-bottom:6px;color:${primaryTextColor};">
                                 <div>
                                     <i class="fa-solid fa-droplet" style="color:#0EA5E9;font-size:12px;"></i>
-                                    <div style="font-size:9px;color:#64748B;font-weight:700;">Namlik</div>
+                                    <div style="font-size:9px;color:${subTextColor};font-weight:700;">Namlik</div>
                                     <div style="font-size:11px;font-weight:900;">${disp.humidity}%</div>
                                 </div>
                                 <div>
                                     <i class="fa-solid fa-wind" style="color:#14B8A6;font-size:12px;"></i>
-                                    <div style="font-size:9px;color:#64748B;font-weight:700;">Shamol</div>
+                                    <div style="font-size:9px;color:${subTextColor};font-weight:700;">Shamol</div>
                                     <div style="font-size:11px;font-weight:900;">${disp.windSpeed} km/s</div>
                                 </div>
                                 <div>
                                     <i class="fa-solid fa-cloud-rain" style="color:#0284C7;font-size:12px;"></i>
-                                    <div style="font-size:9px;color:#64748B;font-weight:700;">Yog‘in</div>
+                                    <div style="font-size:9px;color:${subTextColor};font-weight:700;">Yog‘in</div>
                                     <div style="font-size:11px;font-weight:900;">${disp.precipMm} mm</div>
                                 </div>
                                 <div>
                                     <i class="fa-solid fa-sun" style="color:#F59E0B;font-size:12px;"></i>
-                                    <div style="font-size:9px;color:#64748B;font-weight:700;">Quyosh</div>
+                                    <div style="font-size:9px;color:${subTextColor};font-weight:700;">Quyosh</div>
                                     <div style="font-size:11px;font-weight:900;">${disp.sunrise}</div>
                                 </div>
                                 <div>
-                                    <i class="fa-solid fa-cloud-sun" style="color:#FB923C;font-size:12px;"></i>
-                                    <div style="font-size:9px;color:#64748B;font-weight:700;">Botish</div>
+                                    <i class="fa-solid fa-moon" style="color:#FDE047;font-size:12px;"></i>
+                                    <div style="font-size:9px;color:${subTextColor};font-weight:700;">Botish</div>
                                     <div style="font-size:11px;font-weight:900;">${disp.sunset}</div>
                                 </div>
                             </div>
@@ -1475,40 +1747,99 @@
         `;
     }
 
+    // =========================================================================
+    // 6. "DALALARIM" BO'LIMI — MUHIT (ISSIQXONA / OCHIQ DALA), EKISH SANASI VA TADBIRLAR
+    // =========================================================================
     function renderMyFieldsSubView() {
         const activeField = calState.fields.find(f => f.id === calState.activeFieldId) || calState.fields[0] || null;
+        const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${(activeField ? activeField.cropId : calState.selectedCropId) === c.id ? 'selected' : ''}>${c.name}</option>`).join('');
+
         if (calState.fields.length === 0) {
             return `
-                <div style="background:#fff;border:1px solid #DCEAD9;border-radius:20px;padding:32px;text-align:center;">
-                    <h4 style="font-size:18px;font-weight:900;margin:0 0 6px;">Hali dalangiz qo‘shilmagan</h4>
-                    <p style="font-size:13px;color:#475569;margin:0 0 16px;">46 xil ekinlardan birini tanlang va ekish sanasini kiriting.</p>
-                    <button type="button" onclick="window.openAddFieldModal()" class="bac-btn-green">+ Yangi dala qo‘shish</button>
+                <div style="background:#fff;border:1px solid #DCEAD9;border-radius:20px;padding:26px;">
+                    <div style="max-width:620px;margin:0 auto;text-align:center;">
+                        <span style="display:inline-flex;width:48px;height:48px;border-radius:16px;background:#DCFCE7;color:#16803C;align-items:center;justify-content:center;font-size:22px;margin-bottom:10px;">🌱</span>
+                        <h4 style="font-size:19px;font-weight:900;margin:0 0 6px;">Dalangizni qo‘shing va to‘liq agrotexnik rejani oling</h4>
+                        <p style="font-size:13px;color:#475569;margin:0 0 18px;">O‘simlik turini, yetishtirish muhitini (Issiqxona yoki Ochiq dala) va ekilgan sanani tanlang — ekishdan hosil yig‘imigacha barcha ishlar avtomatik tuziladi.</p>
+                        <button type="button" onclick="window.openAddFieldModal()" class="bac-btn-green" style="padding:12px 24px;font-size:14px;">+ Yangi dala qo‘shish</button>
+                    </div>
                 </div>
             `;
         }
+
+        const fieldTabsHtml = calState.fields.map(f => {
+            const c = CROP_MAP[f.cropId] || CROP_MAP.kuzgi_bugdoy;
+            const isAct = f.id === activeField.id;
+            return `
+                <button type="button" onclick="window.selectActiveFarmerField('${f.id}')" style="padding:7px 13px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid ${isAct ? '#16803C' : '#CBD5E1'};background:${isAct ? '#DCFCE7' : '#FFFFFF'};color:${isAct ? '#166534' : '#334155'};">
+                    ${f.env === 'Issiqxona' ? '🏠' : '🌾'} ${c.name} (${f.area} ga)
+                </button>
+            `;
+        }).join('');
+
         const fieldCrop = CROP_MAP[activeField.cropId] || CROP_MAP.kuzgi_bugdoy;
+        const currentEnv = activeField.env || fieldCrop.defaultEnv || "Ochiq dala";
         const fieldEvents = buildAllAgroEvents(activeField.id);
+
         return `
             <div style="background:#fff;border:1px solid #DCEAD9;border-radius:20px;padding:18px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-                    <div>
-                        <strong style="font-size:16px;">${fieldCrop.name} — ${activeField.area} ga</strong>
-                        <div style="font-size:12px;color:#64748B;">Ekilgan: ${activeField.plantedDate} • ${activeField.district}</div>
-                    </div>
-                    <div style="display:flex;gap:8px;">
-                        <button type="button" onclick="window.openAddFieldModal()" class="bac-btn-green">+ Dala</button>
-                        <button type="button" onclick="window.deleteFarmerField('${activeField.id}')" style="background:#FFF1F2;color:#E11D48;border:none;border-radius:999px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer;">O‘chirish</button>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">${fieldTabsHtml}</div>
+                    <button type="button" onclick="window.openAddFieldModal()" class="bac-btn-green">+ Yangi dala</button>
+                </div>
+
+                <!-- TEZKOR PARAMETRLAR PANELI: O'SIMLIK + MUHIT (ISSIQXONA / OCHIQ DALA) + EKILGAN SANA -->
+                <div style="background:#F4F9F4;border:1px solid #C8E6C9;border-radius:16px;padding:14px;margin-bottom:14px;">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));gap:10px;align-items:end;">
+                        <div>
+                            <label style="display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:4px;">O‘simlik turi</label>
+                            <select onchange="window.updateActiveFieldParam('cropId', this.value)" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid #BBF7D0;background:#fff;font-size:12px;font-weight:800;color:#0F172A;">
+                                ${cropOpts}
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:4px;">Yetishtirish muhiti</label>
+                            <select onchange="window.updateActiveFieldParam('env', this.value)" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid #BBF7D0;background:#fff;font-size:12px;font-weight:800;color:#16803C;">
+                                <option value="Ochiq dala" ${currentEnv === 'Ochiq dala' ? 'selected' : ''}>🌾 Ochiq dala</option>
+                                <option value="Issiqxona" ${currentEnv === 'Issiqxona' ? 'selected' : ''}>🏠 Issiqxona</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:4px;">Ekilgan sana</label>
+                            <input type="date" value="${activeField.plantedDate}" onchange="window.updateActiveFieldParam('plantedDate', this.value)" style="width:100%;padding:7px 10px;border-radius:10px;border:1px solid #BBF7D0;background:#fff;font-size:12px;font-weight:800;color:#0F172A;">
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <div style="font-size:11px;color:#334155;">
+                                <div><strong>NPK:</strong> ${fieldCrop.npk}</div>
+                                <div><strong>Maydon:</strong> ${activeField.area} ga</div>
+                            </div>
+                            <button type="button" onclick="window.deleteFarmerField('${activeField.id}')" style="background:#FFF1F2;color:#E11D48;border:1px solid #FECDD3;border-radius:10px;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer;">O‘chirish</button>
+                        </div>
                     </div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                    ${fieldEvents.map(ev => `
-                        <div style="padding:10px 12px;border-radius:14px;border:1px solid #DCEAD9;display:flex;align-items:center;justify-content:space-between;">
-                            <div style="display:flex;align-items:center;gap:10px;">
-                                <input type="checkbox" ${ev.isDone ? 'checked' : ''} onchange="window.toggleAgroTaskDone('${ev.id}')" style="width:17px;height:17px;accent-color:#16803C;">
-                                <div>
-                                    <div style="font-size:11px;font-weight:800;color:#16803C;">${ev.dateStr} • ${ev.dayBadge}</div>
-                                    <div style="font-size:13px;font-weight:900;">${ev.title}</div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <strong style="font-size:14px;color:#0F172A;">To‘liq agrotexnik tadbirlar rejasi (${fieldEvents.length} bosqich)</strong>
+                    <span style="font-size:11px;font-weight:700;color:#16803C;">Batafsil ko‘rish uchun tadbir ustiga bosing ↗</span>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:9px;">
+                    ${fieldEvents.map((ev, idx) => `
+                        <div class="bac-task-card" onclick="window.openAgroTaskDetailModal('${ev.id}')">
+                            <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
+                                <input type="checkbox" ${ev.isDone ? 'checked' : ''} onclick="event.stopPropagation(); window.toggleAgroTaskDone('${ev.id}')" style="width:18px;height:18px;accent-color:#16803C;flex-shrink:0;cursor:pointer;">
+                                <img src="${ev.rowPhoto}" alt="${ev.stageName}" class="bac-task-thumb" onerror="this.src='${PHOTOS.planting}'">
+                                <div style="min-width:0;flex:1;">
+                                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+                                        <span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#DCFCE7;color:#166534;">${idx + 1}-bosqich • ${ev.dateStr}</span>
+                                        <span style="font-size:10.5px;font-weight:700;color:#64748B;">${ev.dayBadge}</span>
+                                    </div>
+                                    <div style="font-size:13.5px;font-weight:900;color:#0F172A;${ev.isDone ? 'text-decoration:line-through;opacity:0.65;' : ''}">${ev.title}</div>
+                                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">${ev.shortDesc}</div>
                                 </div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                                <span class="bac-btn-soft">Batafsil <i class="fa-solid fa-chevron-right"></i></span>
                             </div>
                         </div>
                     `).join('')}
@@ -1517,38 +1848,85 @@
         `;
     }
 
-    function renderCatalogSubView() {
-        const q = calState.cropSearch.toLowerCase().trim();
-        const filtered = ALL_46_CROPS.filter(c => !q || c.name.toLowerCase().includes(q) || c.varieties.toLowerCase().includes(q));
-        const curCrop = CROP_MAP[calState.selectedCropId] || ALL_46_CROPS[0];
-        const optsHtml = filtered.map(c => `<option value="${c.id}" ${c.id === curCrop.id ? 'selected' : ''}>${c.name} (${c.env})</option>`).join('');
+    // =========================================================================
+    // 7. HAR BIR AGROTEXNIK TADBIR UCHUN QALQIB CHIQUVCHI BATAFSIL OYNA
+    // =========================================================================
+    window.openAgroTaskDetailModal = function (taskId) {
+        const allEvents = buildAllAgroEvents();
+        const ev = allEvents.find(item => item.id === taskId);
+        if (!ev) return;
 
-        return `
-            <div style="background:#fff;border:1px solid #DCEAD9;border-radius:20px;padding:18px;">
-                <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-bottom:12px;">
-                    <input type="text" value="${calState.cropSearch}" oninput="window.searchAgroCalendarCrop(this.value)" placeholder="46 ta ekin ichidan qidirish..." style="padding:9px 12px;border-radius:12px;border:1px solid #C8E6C9;font-size:12px;font-weight:700;">
-                    <select onchange="window.selectGeneralCalendarCrop(this.value)" style="padding:9px 12px;border-radius:12px;border:1px solid #C8E6C9;font-size:12px;font-weight:800;">${optsHtml}</select>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;background:#F4F9F4;margin-bottom:12px;">
-                    <div>
-                        <strong style="font-size:15px;">${curCrop.name}</strong>
-                        <div style="font-size:11px;color:#475569;">NPK: ${curCrop.npk} • Navlar: ${curCrop.varieties}</div>
-                    </div>
-                    <button type="button" onclick="window.openAddFieldModal(null, '${curCrop.id}')" class="bac-btn-green">+ Dalaga qo‘shish</button>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                    ${curCrop.plan.map((st, i) => `
-                        <div style="padding:10px 12px;border-radius:12px;border:1px solid #E2E8F0;">
-                            <div style="font-size:11px;font-weight:800;color:#16803C;">${i + 1}-bosqich • ${st.dayBadge}</div>
-                            <div style="font-size:13px;font-weight:900;">${st.title}</div>
-                            <div style="font-size:11px;color:#64748B;">${st.shortDesc}</div>
+        let modal = document.getElementById('agroTaskDetailModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'agroTaskDetailModal';
+            modal.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,0.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+            modal.onclick = function (e) { if (e.target === modal) modal.style.display = 'none'; };
+            document.body.appendChild(modal);
+        }
+
+        const stepsHtml = (ev.detailSteps || []).map((st, idx) => `
+            <div style="display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;">
+                <span style="width:22px;height:22px;border-radius:50%;background:#16803C;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${idx + 1}</span>
+                <span style="font-size:12.5px;color:#1E293B;line-height:1.45;">${st}</span>
+            </div>
+        `).join('');
+
+        modal.innerHTML = `
+            <div style="background:#FFFFFF;border-radius:24px;max-width:560px;width:100%;overflow:hidden;border:1px solid #DCEAD9;box-shadow:0 24px 60px rgba(15,23,42,0.4);">
+                <div style="position:relative;height:190px;background:#0F172A;">
+                    <img src="${ev.rowPhoto}" alt="${ev.title}" style="width:100%;height:100%;object-fit:cover;opacity:0.9;" onerror="this.src='${PHOTOS.planting}'">
+                    <div style="position:absolute;inset:0;background:linear-gradient(to top, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.15) 60%, transparent 100%);"></div>
+                    <button type="button" onclick="document.getElementById('agroTaskDetailModal').style.display='none'" style="position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:12px;border:none;background:rgba(255,255,255,0.92);font-weight:900;cursor:pointer;">✕</button>
+                    <div style="position:absolute;bottom:14px;left:18px;right:18px;color:#FFFFFF;">
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                            <span style="background:#16803C;color:#fff;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;">${ev.cropName} • ${ev.envMode}</span>
+                            <span style="background:rgba(255,255,255,0.22);color:#fff;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;">📅 ${ev.dateStr} (${ev.dayBadge})</span>
                         </div>
-                    `).join('')}
+                        <h3 style="font-size:17px;font-weight:900;margin:0;line-height:1.25;">${ev.title}</h3>
+                    </div>
+                </div>
+
+                <div style="padding:18px;display:flex;flex-direction:column;gap:12px;max-height:68vh;overflow-y:auto;">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div style="padding:10px 12px;border-radius:14px;background:#F0FDF4;border:1px solid #BBF7D0;">
+                            <div style="font-size:10.5px;font-weight:800;color:#166534;margin-bottom:3px;">🧪 O‘g‘it / Preparat me’yori</div>
+                            <div style="font-size:12px;font-weight:800;color:#0F172A;">${ev.fertNorm}</div>
+                        </div>
+                        <div style="padding:10px 12px;border-radius:14px;background:#EFF6FF;border:1px solid #BFDBFE;">
+                            <div style="font-size:10.5px;font-weight:800;color:#1E40AF;margin-bottom:3px;">💧 Sug‘orish va iqlim talabi</div>
+                            <div style="font-size:12px;font-weight:700;color:#0F172A;">${ev.irrigationAdvice}</div>
+                        </div>
+                    </div>
+
+                    <div style="padding:10px 12px;border-radius:14px;background:#FFFBEB;border:1px solid #FDE68A;">
+                        <div style="font-size:10.5px;font-weight:800;color:#92400E;margin-bottom:2px;">🛒 Tavsiya etilgan mahsulotlar (${ev.area} ga maydon uchun)</div>
+                        <div style="font-size:12.5px;font-weight:900;color:#0F172A;">${ev.product}</div>
+                    </div>
+
+                    <div>
+                        <div style="font-size:12px;font-weight:900;color:#0F172A;margin-bottom:7px;">📋 Bajariladigan agrotexnik ishlar ketma-ketligi:</div>
+                        <div style="display:flex;flex-direction:column;gap:6px;">${stepsHtml}</div>
+                    </div>
+
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #E2E8F0;flex-wrap:wrap;">
+                        <button type="button" onclick="window.toggleAgroTaskDone('${ev.id}'); document.getElementById('agroTaskDetailModal').style.display='none';" class="bac-btn-soft" style="padding:9px 14px;font-size:12px;">
+                            ${ev.isDone ? '↩ Bajarilmagan deb belgilash' : '✅ Bajarildi deb belgilash'}
+                        </button>
+                        <button type="button" onclick="document.getElementById('agroTaskDetailModal').style.display='none'; window.closeAgroCalendarPopup(); if(typeof window.switchMainView==='function') window.switchMainView('fertilizers');" class="bac-btn-green">
+                            <span>Agromarketdan mahsulot ko‘rish</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
         `;
-    }
+        modal.style.display = 'flex';
+    };
 
+    // =========================================================================
+    // 8. YANGI DALA QO'SHISH MODALI (O'SIMLIK + ISSIQXONA/OCHIQ DALA + SANA)
+    // =========================================================================
     window.openAddFieldModal = function (_, preselectedCropId) {
         let modal = document.getElementById('addFarmerFieldModal');
         if (!modal) {
@@ -1561,33 +1939,81 @@
         const targetCropId = preselectedCropId || calState.selectedCropId || 'kuzgi_bugdoy';
         const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${c.id === targetCropId ? 'selected' : ''}>${c.name}</option>`).join('');
         modal.innerHTML = `
-            <div style="background:#fff;border-radius:24px;max-width:420px;width:100%;padding:20px;border:1px solid #DCEAD9;">
+            <div style="background:#fff;border-radius:24px;max-width:440px;width:100%;padding:22px;border:1px solid #DCEAD9;box-shadow:0 20px 50px rgba(15,23,42,0.35);">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                    <h3 style="font-size:16px;font-weight:900;margin:0;">Yangi dala qo‘shish</h3>
-                    <button type="button" onclick="document.getElementById('addFarmerFieldModal').style.display='none'" style="border:none;background:#F1F5F9;width:30px;height:30px;border-radius:8px;cursor:pointer;">✕</button>
+                    <h3 style="font-size:17px;font-weight:900;margin:0;color:#0F172A;">🌱 Yangi dala qo‘shish</h3>
+                    <button type="button" onclick="document.getElementById('addFarmerFieldModal').style.display='none'" style="border:none;background:#F1F5F9;width:32px;height:32px;border-radius:10px;cursor:pointer;font-weight:900;">✕</button>
                 </div>
-                <form onsubmit="window.submitFarmerFieldForm(event)" style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
-                    <select id="fieldCropInput" style="width:100%;padding:9px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">${cropOpts}</select>
-                    <input type="number" id="fieldAreaInput" step="0.1" min="0.1" value="5" required placeholder="Maydon (ga)" style="width:100%;padding:9px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">
-                    <input type="date" id="fieldDateInput" value="${new Date().toISOString().slice(0, 10)}" required style="width:100%;padding:9px;border-radius:12px;border:1px solid #CBD5E1;font-weight:700;">
-                    <button type="submit" class="bac-btn-green" style="width:100%;padding:11px;">Saqlash</button>
+                <form onsubmit="window.submitFarmerFieldForm(event)" style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;">
+                    <div>
+                        <label style="display:block;font-weight:800;color:#334155;margin-bottom:4px;">1. Yetishtirish muhitini tanlang</label>
+                        <select id="fieldEnvInput" style="width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid #BBF7D0;background:#F0FDF4;font-weight:800;color:#166534;">
+                            <option value="Ochiq dala">🌾 Ochiq dala</option>
+                            <option value="Issiqxona">🏠 Issiqxona</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block;font-weight:800;color:#334155;margin-bottom:4px;">2. O‘simlik turini tanlang</label>
+                        <select id="fieldCropInput" onchange="window.syncDefaultEnvOnCropSelect(this.value)" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid #CBD5E1;font-weight:800;">${cropOpts}</select>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div>
+                            <label style="display:block;font-weight:800;color:#334155;margin-bottom:4px;">3. Ekilgan sana</label>
+                            <input type="date" id="fieldDateInput" value="${new Date().toISOString().slice(0, 10)}" required style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:800;">
+                        </div>
+                        <div>
+                            <label style="display:block;font-weight:800;color:#334155;margin-bottom:4px;">4. Maydon (gektar)</label>
+                            <input type="number" id="fieldAreaInput" step="0.01" min="0.01" value="1" required placeholder="Masalan: 1.5" style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:800;">
+                        </div>
+                    </div>
+                    <button type="submit" class="bac-btn-green" style="width:100%;padding:12px;font-size:13.5px;margin-top:4px;">Saqlash va agro-rejani tuzish</button>
                 </form>
             </div>
         `;
         modal.style.display = 'flex';
     };
 
+    window.syncDefaultEnvOnCropSelect = function (cropId) {
+        const crop = CROP_MAP[cropId];
+        const envSel = document.getElementById('fieldEnvInput');
+        if (crop && envSel && crop.defaultEnv) {
+            envSel.value = crop.defaultEnv;
+        }
+    };
+
     window.submitFarmerFieldForm = function (e) {
         e.preventDefault();
+        const env = document.getElementById('fieldEnvInput').value || 'Ochiq dala';
         const cropId = document.getElementById('fieldCropInput').value;
         const area = Number(document.getElementById('fieldAreaInput').value) || 1;
         const plantedDate = document.getElementById('fieldDateInput').value;
         const newId = 'fld_' + Date.now();
-        calState.fields.push({ id: newId, cropId, area, plantedDate, region: WeatherService.state.region, district: WeatherService.state.district });
+        calState.fields.push({
+            id: newId,
+            cropId,
+            env,
+            area,
+            plantedDate,
+            region: WeatherService.state.region,
+            district: WeatherService.state.district
+        });
         calState.activeFieldId = newId;
         calState.activeView = 'my_fields';
         saveCalendarStorage();
         document.getElementById('addFarmerFieldModal').style.display = 'none';
+        renderAgroCalendarPopup();
+    };
+
+    window.updateActiveFieldParam = function (key, value) {
+        const field = calState.fields.find(f => f.id === calState.activeFieldId);
+        if (!field) return;
+        field[key] = value;
+        saveCalendarStorage();
+        renderAgroCalendarPopup();
+    };
+
+    window.selectActiveFarmerField = function (id) {
+        calState.activeFieldId = id;
         renderAgroCalendarPopup();
     };
 
@@ -1597,8 +2023,6 @@
     }
 
     window.switchAgroPopupView = function (v) { calState.activeView = v; renderAgroCalendarPopup(); };
-    window.searchAgroCalendarCrop = function (q) { calState.cropSearch = q; renderAgroCalendarPopup(); };
-    window.selectGeneralCalendarCrop = function (id) { calState.selectedCropId = id; renderAgroCalendarPopup(); };
     window.deleteFarmerField = function (id) { calState.fields = calState.fields.filter(f => f.id !== id); calState.activeFieldId = calState.fields[0]?.id || null; saveCalendarStorage(); renderAgroCalendarPopup(); };
     window.toggleAgroTaskDone = function (id) { const idx = calState.doneTaskIds.indexOf(id); if (idx >= 0) calState.doneTaskIds.splice(idx, 1); else calState.doneTaskIds.push(id); saveCalendarStorage(); renderAgroCalendarPopup(); };
     window.setAgroCalendarMonth = function (m) { calState.viewMonth = Number(m); renderAgroCalendarPopup(); };
