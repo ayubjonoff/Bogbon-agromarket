@@ -1717,14 +1717,34 @@ window.closeAgroAssistantHub = function () {
 
 window.launchHubTool = function (toolType) {
     window.closeAgroAssistantHub();
+
     if (toolType === 'scanner') {
-        if (typeof window.openAiScannerModal === 'function') window.openAiScannerModal();
-        else if (typeof window.openScannerModal === 'function') window.openScannerModal();
-    } else if (toolType === 'water') {
-        if (typeof window.openWaterCalcModal === 'function') window.openWaterCalcModal();
-        else if (typeof window.openIrrigationCalcModal === 'function') window.openIrrigationCalcModal();
-    } else if (toolType === 'fertilizer') {
-        if (typeof window.openFertilizerCalcModal === 'function') window.openFertilizerCalcModal();
-        else if (typeof window.openFertCalcModal === 'function') window.openFertCalcModal();
+        const fn = window.openAiScannerModal
+            || window.openScannerModal
+            || window.openPlantScanner
+            || window.openAiAgronomModal;
+        if (typeof fn === 'function') return fn();
+        const btn = document.querySelector('[onclick*="Scanner"], [onclick*="scanner"], [onclick*="Agronom"]');
+        if (btn) btn.click();
+    } 
+    else if (toolType === 'water') {
+        const fn = window.openIrrigationModal
+            || window.openWaterCalcModal
+            || window.openIrrigationCalcModal
+            || window.openWaterCalculator
+            || window.openSuvKalkulyatori;
+        if (typeof fn === 'function') return fn();
+        const btn = document.querySelector('[onclick*="Irrigation"], [onclick*="irrigation"], [onclick*="Water"], [onclick*="water"]');
+        if (btn) btn.click();
+    } 
+    else if (toolType === 'fertilizer') {
+        const fn = window.openFertilizerModal
+            || window.openFertilizerCalcModal
+            || window.openFertCalcModal
+            || window.openFertilizerCalculator
+            || window.openUgitKalkulyatori;
+        if (typeof fn === 'function') return fn();
+        const btn = document.querySelector('[onclick*="Fertilizer"], [onclick*="fertilizer"], [onclick*="Fert"]');
+        if (btn) btn.click();
     }
 };
