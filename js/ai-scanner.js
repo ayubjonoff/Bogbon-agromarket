@@ -1,4 +1,4 @@
-// js/ai-scanner.js — Bog'bon Agromarket AI Agronom Skaner (Tiniq Fon + Dinamik Katalog Rasmlari + Logotip)
+// js/ai-scanner.js — Bog'bon Agromarket AI Agronom Skaner (Katalog va Savat Zayafka Oqimi Bilan)
 let uploadedLeafImages = []; // { base64, mimeType, name } (maksimal 4 ta)
 window.uploadedLeafImages = uploadedLeafImages;
 
@@ -28,7 +28,6 @@ function injectAiScannerGreenThemeStyles() {
   const style = document.createElement('style');
   style.id = 'bogbonAiScannerGreenTheme';
   style.textContent = `
-    /* Orqa fondagi traktor va yashil tabiat rasmi tiniq ko'rinishi uchun yengil gradient */
     #scannerModal .bogbon-ai-themed-shell {
       background-image:
         linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.34) 55%, rgba(244,251,244,0.45) 100%),
@@ -120,7 +119,6 @@ function injectAiScannerGreenThemeStyles() {
       box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16) !important;
     }
 
-    /* Tashxis natijalari ichidagi eski to'q sariq ramkalarni yashil dizaynga o'tkazish */
     #aiDiagnosisOutput > div,
     #aiDiagnosisOutput .bg-white,
     #aiDiagnosisOutput [class*="border-orange"],
@@ -658,7 +656,7 @@ function renderUploadedLeafPreviews() {
 }
 
 // =========================================================================
-// 2. DINAMIK KATALOG VA RASMLARNI TORTIB OLISH (Supabase + Katalog massivlari)
+// 2. KATALOG MAHSULOTLARI VA RASMLARINI TO'LIQ YIG'ISH (Supabase + Katalog)
 // =========================================================================
 function collectBogbonCatalogItems() {
   const list = [];
@@ -695,16 +693,6 @@ function collectBogbonCatalogItems() {
       const key = name.toLowerCase();
       const image = extractImageUrl(item);
 
-      if (seenNames.has(key)) {
-        // Agar oldin qo'shilgan bo'lsa va endi yangi rasmi bo'lsa, rasmini yangilaymiz
-        if (image) {
-          const prev = list.find((x) => x.name.toLowerCase() === key);
-          if (prev && !prev.image) prev.image = image;
-        }
-        return;
-      }
-      seenNames.add(key);
-
       const group = item.subCategory || item.subcategory || item.group || item.category || defaultSection;
       const comp = item.composition || item.active_ingredient || '';
       const desc = item.description || item.desc || item.usage || '';
@@ -713,11 +701,32 @@ function collectBogbonCatalogItems() {
         parseFloat(String(item.price || item.price_uzs || '0').replace(/[^\d.]/g, '')) ||
         0;
       const unit = item.unit || item.weight || 'dona / qadoq';
-      list.push({ id: item.id, name, group, comp, desc, priceNum, unit, image });
+
+      if (seenNames.has(key)) {
+        const prev = list.find((x) => x.name.toLowerCase() === key);
+        if (prev) {
+          if (image && !prev.image) prev.image = image;
+          if (priceNum > 0 && !prev.priceNum) prev.priceNum = priceNum;
+          if (item.id && !prev.id) prev.id = item.id;
+        }
+        return;
+      }
+      seenNames.add(key);
+
+      list.push({
+        id: item.id || `cat-${list.length + 1}`,
+        name,
+        group,
+        comp,
+        desc,
+        priceNum,
+        unit,
+        image,
+      });
     });
   };
 
-  // Avval dinamik Supabase / global yangilangan mahsulotlarni o'qiymiz
+  // 1) Window global massivlari
   if (typeof window !== 'undefined') {
     if (Array.isArray(window.ALL_PRODUCTS)) addItems(window.ALL_PRODUCTS, 'Katalog');
     if (Array.isArray(window.SUPABASE_PRODUCTS)) addItems(window.SUPABASE_PRODUCTS, 'Katalog');
@@ -730,12 +739,24 @@ function collectBogbonCatalogItems() {
     if (Array.isArray(window.AGROGOODS_DATA)) addItems(window.AGROGOODS_DATA, 'Q/X tovarlari');
   }
 
-  if (typeof CHEMICALS_DATA !== 'undefined') addItems(CHEMICALS_DATA, 'Himoya vositalari');
-  if (typeof FERTILIZERS_DATA !== 'undefined') addItems(FERTILIZERS_DATA, 'Mineral o‘g‘it');
-  if (typeof SEEDS_DATA !== 'undefined') addItems(SEEDS_DATA, 'Urug‘lar');
-  if (typeof IRRIGATION_DATA !== 'undefined') addItems(IRRIGATION_DATA, 'Sug‘orish');
-  if (typeof FLOWERS_DATA !== 'undefined') addItems(FLOWERS_DATA, 'Bog‘bon gullari');
-  if (typeof AGROGOODS_DATA !== 'undefined') addItems(AGROGOODS_DATA, 'Q/X tovarlari');
+  // 2) Global scope massivlari (const/let)
+  try { if (typeof CHEMICALS_DATA !== 'undefined') addItems(CHEMICALS_DATA, 'Himoya vositalari'); } catch (_) {}
+  try { if (typeof FERTILIZERS_DATA !== 'undefined') addItems(FERTILIZERS_DATA, 'Mineral o‘g‘it'); } catch (_) {}
+  try { if (typeof SEEDS_DATA !== 'undefined') addItems(SEEDS_DATA, 'Urug‘lar'); } catch (_) {}
+  try { if (typeof IRRIGATION_DATA !== 'undefined') addItems(IRRIGATION_DATA, 'Sug‘orish'); } catch (_) {}
+  try { if (typeof FLOWERS_DATA !== 'undefined') addItems(FLOWERS_DATA, 'Bog‘bon gullari'); } catch (_) {}
+  try { if (typeof AGROGOODS_DATA !== 'undefined') addItems(AGROGOODS_DATA, 'Q/X tovarlari'); } catch (_) {}
+
+  // 3) localStorage dagi keshlangan kataloglar (agar sahifa yangilangan bo'lsa)
+  try {
+    ['bogbon_products_cache', 'bogbon_catalog_cache', 'supabase_products'].forEach((k) => {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) addItems(parsed, 'Katalog');
+      }
+    });
+  } catch (_) {}
 
   return list;
 }
@@ -745,12 +766,16 @@ function matchCatalogProduct(recName) {
   const q = String(recName || '').toLowerCase().trim();
   if (!q) return null;
 
+  const cleanStr = (s) => s.toLowerCase().replace(/[^a-z0-9а-яёўқғҳ\s]/gi, ' ').replace(/\s+/g, ' ').trim();
+  const qClean = cleanStr(q);
+
   return (
     catalog.find((c) => c.name.toLowerCase() === q) ||
+    catalog.find((c) => cleanStr(c.name) === qClean) ||
     catalog.find((c) => c.name.toLowerCase().includes(q) || q.includes(c.name.toLowerCase())) ||
     catalog.find((c) => {
-      const firstWord = q.split(/\s+/)[0];
-      return firstWord && firstWord.length >= 4 && c.name.toLowerCase().includes(firstWord);
+      const firstWord = qClean.split(/\s+/)[0];
+      return firstWord && firstWord.length >= 4 && cleanStr(c.name).includes(firstWord);
     }) ||
     null
   );
@@ -848,7 +873,26 @@ function stripRecommendationCartButtons(containerEl) {
   });
 }
 
+// =========================================================================
+// 3. ASOSIY KATALOG SAVATI BILAN TO'LIQ SINXRONIZATSIYA VA OCHISH OQIMI
+// =========================================================================
+function syncCartWithLocalStorage() {
+  if (!Array.isArray(window.cart)) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('bogbon_cart') || localStorage.getItem('cart') || '[]');
+      window.cart = Array.isArray(saved) ? saved : [];
+    } catch (_) {
+      window.cart = [];
+    }
+  }
+  try {
+    localStorage.setItem('bogbon_cart', JSON.stringify(window.cart));
+    localStorage.setItem('cart', JSON.stringify(window.cart));
+  } catch (_) {}
+}
+
 function refreshMainCartDrawer() {
+  syncCartWithLocalStorage();
   const fns = [
     'renderCart',
     'renderCartDrawer',
@@ -865,6 +909,13 @@ function refreshMainCartDrawer() {
       } catch (_) {}
     }
   });
+
+  // Savat badge raqamini qo'lda ham yangilaymiz
+  const totalQty = (window.cart || []).reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+  document.querySelectorAll('#cartCount, #headerCartCount, .cart-badge, [data-cart-count]').forEach((el) => {
+    el.textContent = String(totalQty);
+    if (totalQty > 0) el.classList.remove('hidden');
+  });
 }
 
 function fillCartCustomerInputsFromScanner() {
@@ -873,7 +924,7 @@ function fillCartCustomerInputsFromScanner() {
 
   if (ctx.clientName) {
     const nameInputs = document.querySelectorAll(
-      'input[placeholder*="Ism" i], input[name*="name" i], #cartClientName, #orderClientName'
+      'input[placeholder*="Ism" i], input[name*="name" i], #cartClientName, #orderClientName, #customerName'
     );
     nameInputs.forEach((el) => {
       if (el && el.id !== 'aiClientName' && !el.value.trim()) {
@@ -885,7 +936,7 @@ function fillCartCustomerInputsFromScanner() {
 
   if (ctx.clientPhone) {
     const phoneInputs = document.querySelectorAll(
-      'input[placeholder*="998"], input[type="tel"], #cartClientPhone, #orderClientPhone'
+      'input[placeholder*="998"], input[type="tel"], #cartClientPhone, #orderClientPhone, #customerPhone'
     );
     phoneInputs.forEach((el) => {
       if (el && el.id !== 'aiClientPhone' && !el.value.trim()) {
@@ -896,66 +947,50 @@ function fillCartCustomerInputsFromScanner() {
   }
 }
 
-function addSingleRowToMainCart(row, qty) {
+function addSingleRowToMainCart(row, qty, options = {}) {
   const count = Math.max(1, Number(qty) || 1);
-  const targetId = row.matchedId || row.id;
-  const normName = String(row.name || '').toLowerCase().trim();
+  const matched = matchCatalogProduct(row.name);
+  const targetId = matched?.id || row.matchedId || row.id;
+  const finalName = matched?.name || row.name;
+  const finalPrice = matched?.priceNum || row.priceNum || 0;
+  const finalImage = matched?.image || row.image || '';
+  const finalGroup = matched?.group || row.group || 'Himoya vositalari';
+  const finalUnit = matched?.unit || row.unit || 'dona';
+  const normName = String(finalName || '').toLowerCase().trim();
 
-  if (!Array.isArray(window.cart)) window.cart = [];
-  const beforeLen = window.cart.length;
-  const existingBefore = window.cart.find(
+  syncCartWithLocalStorage();
+
+  const existingItem = window.cart.find(
     (c) =>
       (targetId && String(c.id) === String(targetId)) ||
       String(c.name || '').toLowerCase().trim() === normName
   );
-  const prevQty = existingBefore ? Number(existingBefore.qty || 0) : 0;
 
-  let calledExisting = false;
-  if (row.matchedId && typeof window.addItemToCart === 'function') {
-    for (let i = 0; i < count; i++) {
-      try {
-        window.addItemToCart(row.matchedId, row.group);
-      } catch (_) {}
+  if (existingItem) {
+    existingItem.qty = (Number(existingItem.qty) || 0) + count;
+    if (finalPrice > 0 && !existingItem.price) {
+      existingItem.price = finalPrice;
+      existingItem.priceNum = finalPrice;
     }
-    calledExisting = true;
-  } else if (typeof window.addToCart === 'function') {
-    for (let i = 0; i < count; i++) {
-      try {
-        window.addToCart(row.matchedId || row.name);
-      } catch (_) {}
+    if (finalImage && !existingItem.image) existingItem.image = finalImage;
+    if (row.calculatedAmount) {
+      existingItem.note = `Kerak: ${row.calculatedAmount}${row.waterVolume ? ` (${row.waterVolume})` : ''}`;
     }
-    calledExisting = true;
-  }
-
-  const afterItem = window.cart.find(
-    (c) =>
-      (targetId && String(c.id) === String(targetId)) ||
-      String(c.name || '').toLowerCase().trim() === normName
-  );
-  const didUpdateCart =
-    window.cart.length > beforeLen ||
-    (afterItem && Number(afterItem.qty || 0) > prevQty);
-
-  if (!calledExisting || !didUpdateCart) {
-    if (afterItem) {
-      afterItem.qty = (Number(afterItem.qty) || 0) + count;
-      if (row.calculatedAmount && !afterItem.note) {
-        afterItem.note = `Kerak: ${row.calculatedAmount}`;
-      }
-    } else {
-      window.cart.push({
-        id: targetId,
-        name: row.name,
-        category: row.group || 'Agropreparat',
-        group: row.group || 'Agropreparat',
-        price: row.priceNum || 0,
-        priceNum: row.priceNum || 0,
-        image: row.image || '',
-        qty: count,
-        unit: row.unit || 'dona',
-        note: row.calculatedAmount ? `Kerak: ${row.calculatedAmount}` : undefined,
-      });
-    }
+  } else {
+    window.cart.push({
+      id: targetId,
+      name: finalName,
+      category: finalGroup,
+      group: finalGroup,
+      price: finalPrice,
+      priceNum: finalPrice,
+      image: finalImage,
+      qty: count,
+      unit: finalUnit,
+      note: row.calculatedAmount
+        ? `Kerak: ${row.calculatedAmount}${row.waterVolume ? ` (${row.waterVolume})` : ''}`
+        : undefined,
+    });
   }
 
   if (typeof window.saveCart === 'function') {
@@ -965,7 +1000,67 @@ function addSingleRowToMainCart(row, qty) {
   }
 
   fillCartCustomerInputsFromScanner();
+  if (!options.silentRefresh) {
+    refreshMainCartDrawer();
+  }
+}
+
+function transferSmetaToCatalogAndOpenCart() {
+  if (!Array.isArray(smetaCartRows) || smetaCartRows.length === 0) return;
+
+  // 1) Barcha hisoblangan preparatlarni asosiy katalog savatiga o'tkazamiz
+  smetaCartRows.forEach((row) => {
+    addSingleRowToMainCart(row, row.qty, { silentRefresh: true });
+  });
   refreshMainCartDrawer();
+
+  // 2) AI Skaner oynasini yopamiz
+  closeScannerModal();
+
+  // 3) Katalog (Himoya vositalari / Katalog) bo'limiga o'tamiz
+  if (typeof window.switchMainView === 'function') {
+    try {
+      window.switchMainView('chemicals');
+    } catch (_) {
+      try {
+        window.switchMainView('catalog');
+      } catch (__) {}
+    }
+  } else {
+    const catalogSection =
+      document.getElementById('catalogSection') ||
+      document.getElementById('chemicalsSection') ||
+      document.getElementById('productsGrid')?.parentElement;
+    if (catalogSection) {
+      catalogSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // 4) Katalog savati (zayafka) oynasini ochamiz va mijoz ma'lumotlarini to'ldiramiz
+  setTimeout(() => {
+    if (typeof window.toggleCartModal === 'function') {
+      const cartModal = document.getElementById('cartModal') || document.getElementById('cartDrawer');
+      if (!cartModal || cartModal.classList.contains('hidden')) {
+        window.toggleCartModal();
+      }
+    } else if (typeof window.openCartModal === 'function') {
+      window.openCartModal();
+    } else if (typeof window.openCart === 'function') {
+      window.openCart();
+    } else {
+      const cartBtn =
+        document.getElementById('headerCartBtn') ||
+        document.querySelector('[onclick*="toggleCart"], [onclick*="openCart"], button .fa-shopping-cart')?.closest('button');
+      if (cartBtn) cartBtn.click();
+    }
+
+    refreshMainCartDrawer();
+    fillCartCustomerInputsFromScanner();
+
+    if (typeof window.showToast === 'function') {
+      window.showToast(`${smetaCartRows.length} ta mahsulot katalog savatiga o‘tkazildi. Endi zayafka yuboring!`);
+    }
+  }, 150);
 }
 
 function getCurrentCartItemsForOrder() {
@@ -991,14 +1086,14 @@ async function sendSmetaOrderToTelegram(btnEl, options = {}) {
 
   const domName =
     Array.from(
-      document.querySelectorAll('input[placeholder*="Ism" i], input[name*="name" i], #cartClientName, #aiClientName')
+      document.querySelectorAll('input[placeholder*="Ism" i], input[name*="name" i], #cartClientName, #customerName, #aiClientName')
     )
       .map((el) => (el.value || '').trim())
       .find(Boolean) || '';
 
   const domPhone =
     Array.from(
-      document.querySelectorAll('input[placeholder*="998"], input[type="tel"], #cartClientPhone, #aiClientPhone')
+      document.querySelectorAll('input[placeholder*="998"], input[type="tel"], #cartClientPhone, #customerPhone, #aiClientPhone')
     )
       .map((el) => (el.value || '').trim())
       .find(Boolean) || '';
@@ -1033,7 +1128,7 @@ async function sendSmetaOrderToTelegram(btnEl, options = {}) {
   const telHref = digitsOnly ? `tel:+${digitsOnly.replace(/^998/, '998')}` : '';
 
   const orderMessage =
-    `🛒 <b>${fromMainCart ? 'SAVAT BUYURTMASI (ALOHIDA ZAYAFKA)' : 'SKANER SMETASI BO‘YICHA BUYURTMA (ALOHIDA ZAYAFKA)'}</b>\n` +
+    `🛒 <b>KATALOG SAVATI BUYURTMASI (AI SKANER ZAYAFKASI)</b>\n` +
     `👤 <b>Mijoz:</b> ${escapeScannerHtml(finalName)}\n` +
     `📞 <b>Telefon:</b> ${telHref ? `<a href="${telHref}">${cleanPhoneDisplay}</a>` : `<code>${cleanPhoneDisplay}</code>`}\n` +
     (ctx.plantName || ctx.crop ? `🌿 <b>O‘simlik:</b> ${escapeScannerHtml(ctx.plantName || ctx.crop)}\n` : '') +
@@ -1068,7 +1163,7 @@ async function sendSmetaOrderToTelegram(btnEl, options = {}) {
     }
 
     if (typeof window.showToast === 'function') {
-      window.showToast('Zayafka Telegramga alohida yuborildi!');
+      window.showToast('Zayafka Telegramga yuborildi!');
     }
 
     if (btnEl) {
@@ -1099,7 +1194,7 @@ function bindMainCartTelegramOrderBridge() {
       if (!btn || btn.id === 'aiSendOrderTelegramBtn') return;
       const txt = (btn.textContent || '').trim().toLowerCase();
       const inCartArea = btn.closest('#cartModal, #cartDrawer, [id*="cart" i]');
-      if (inCartArea && txt.includes('buyurtmani telegramga yuborish')) {
+      if (inCartArea && (txt.includes('telegramga yuborish') || txt.includes('buyurtma berish'))) {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
@@ -1111,12 +1206,11 @@ function bindMainCartTelegramOrderBridge() {
 }
 
 // =========================================================================
-// 3. TASHXIS NATIJALARINI YANGI DIZAYN + KATALOG RASMLARI BILAN CHIZISH
+// 4. TASHXIS NATIJALARINI YANGI DIZAYN + KATALOG RASMLARI BILAN CHIZISH
 // =========================================================================
 function cleanDiagnosisHeaderAndInjectImages(data, containerEl) {
   if (!containerEl) return;
 
-  // 1) "Bog'bon 199+ Agro-Baza (#12) • Gemini AI" va "Ishonchlilik: Yuqori" yozuvlarini olib tashlaymiz
   let replacedWithLogo = false;
   containerEl.querySelectorAll('span, div, p').forEach((el) => {
     if (el.children.length > 2) return;
@@ -1133,7 +1227,6 @@ function cleanDiagnosisHeaderAndInjectImages(data, containerEl) {
     }
   });
 
-  // 2) Tavsiya etilgan preparat kartochkalariga katalogdagi rasmlarni avtomatik ulash
   const recs = Array.isArray(data?.recommendations)
     ? data.recommendations
     : Array.isArray(data?.products)
@@ -1148,7 +1241,6 @@ function cleanDiagnosisHeaderAndInjectImages(data, containerEl) {
     const matched = matchCatalogProduct(recName);
     const imgUrl = matched?.image || (typeof rec === 'object' ? (rec.image || rec.image_url || '') : '');
 
-    // Tashxis natijasidagi shu preparat nomli kartochkani topamiz
     const titleEl = Array.from(containerEl.querySelectorAll('h3, h4, strong, span, div')).find(
       (el) =>
         el.children.length === 0 &&
@@ -1163,7 +1255,6 @@ function cleanDiagnosisHeaderAndInjectImages(data, containerEl) {
         cardBox.style.background = 'rgba(255, 255, 255, 0.96)';
         cardBox.style.borderColor = '#BBF7D0';
 
-        // Kartochka ichini chapda rasm + o'ngda matn ko'rinishiga keltiramiz
         const oldInner = cardBox.innerHTML;
         cardBox.innerHTML = `
           <div class="flex items-start gap-3">
@@ -1230,7 +1321,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
       id: matched?.id || `smeta-${i}-${recName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
       matchedId: matched?.id || null,
       name: matched?.name || recName,
-      group: matched?.group || (typeof rec === 'object' ? rec.group : '') || 'Agropreparat',
+      group: matched?.group || (typeof rec === 'object' ? rec.group : '') || 'Himoya vositalari',
       note: recNote,
       calculatedAmount: calc.amountFormatted,
       waterVolume: calc.waterFormatted,
@@ -1263,7 +1354,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
       const lineSum = (row.priceNum || 0) * row.qty;
       priceEl.innerHTML =
         lineSum > 0
-          ? `Taxminiy summa: <strong class="text-[#15803D]">${lineSum.toLocaleString('uz-UZ')} so‘m</strong>`
+          ? `Narx: <strong class="text-[#15803D]">${lineSum.toLocaleString('uz-UZ')} so‘m</strong> (${row.priceNum.toLocaleString('uz-UZ')} so‘m / ${escapeScannerHtml(row.unit)})`
           : 'Narx: menejer bilan kelishiladi';
     };
 
@@ -1324,8 +1415,9 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
       e.preventDefault();
       e.stopPropagation();
       addSingleRowToMainCart(row, row.qty);
+      addBtn.innerHTML = '<i class="fa-solid fa-check text-[#86EFAC]"></i> <span>Qo‘shildi</span>';
       if (typeof window.showToast === 'function') {
-        window.showToast(`"${row.name}" (${row.qty} dona, ${row.calculatedAmount}) savatga qo‘shildi`);
+        window.showToast(`"${row.name}" (${row.qty} dona) katalog savatiga qo‘shildi`);
       }
     });
 
@@ -1337,12 +1429,12 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
   orderWrap.className = 'pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5';
   orderWrap.innerHTML = `
     <span class="text-[11px] font-bold text-[#14532D] bg-white/90 px-3 py-1.5 rounded-full border border-[#BBF7D0]">
-      <i class="fa-solid fa-paper-plane text-[#16A34A] mr-1"></i>
-      Hisoblangan ro‘yxat bo‘yicha zayafka Telegramga yuboriladi
+      <i class="fa-solid fa-cart-arrow-down text-[#16A34A] mr-1"></i>
+      Mahsulotlar katalog savatiga o‘tadi va zayafka oynasi ochiladi
     </span>
     <button type="button" id="aiSendOrderTelegramBtn"
             class="bogbon-ai-primary-btn px-5 py-3 rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-2 cursor-pointer">
-      <i class="fa-brands fa-telegram text-base"></i>
+      <i class="fa-solid fa-bag-shopping text-base"></i>
       <span>Buyurtma berish</span>
     </button>
   `;
@@ -1350,7 +1442,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
   orderWrap.querySelector('#aiSendOrderTelegramBtn')?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    sendSmetaOrderToTelegram(e.currentTarget);
+    transferSmetaToCatalogAndOpenCart();
   });
 
   listBox.appendChild(orderWrap);
@@ -1499,3 +1591,4 @@ window.handleLeafUpload = handleLeafUpload;
 window.removeLeafImage = removeLeafImage;
 window.analyzePlantAI = analyzePlantAI;
 window.sendSmetaOrderToTelegram = sendSmetaOrderToTelegram;
+window.transferSmetaToCatalogAndOpenCart = transferSmetaToCatalogAndOpenCart;
