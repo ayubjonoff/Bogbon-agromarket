@@ -578,29 +578,29 @@
                 }
             }
 
-            if (pill) {
+          if (pill) {
+                injectIsolatedStyles();
                 const alerts = generateStrictMax3WeatherAlerts(this.state.days10);
                 const hasDanger = alerts.some(a => a.type === 'frost' || a.type === 'rain' || a.type === 'wind');
                 const subLabel = disp.isForecastPreview ? disp.dateBadge : this.state.district;
 
-                pill.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:5px 12px;margin-left:8px;border-radius:999px;background:#F0FDF4;border:1px solid #BBF7D0;cursor:pointer;transition:all 0.2s;box-shadow:0 2px 6px rgba(22,128,60,0.08);flex-shrink:0;';
+                pill.removeAttribute('style');
                 pill.innerHTML = `
-                    <span style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+                    <span class="bhaw-icon-wrap">
                         <i class="fa-solid ${iconCls}" style="color:${iconClr};font-size:14px;"></i>
-                        ${hasDanger ? `<span style="position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#DC2626;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;">!</span>` : ''}
+                        ${hasDanger ? `<span style="position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#DC2626;color:#fff;font-size:8px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;">!</span>` : ''}
                     </span>
-                    <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left;">
+                    <span class="bhaw-text-col">
                         <span style="font-size:12px;font-weight:900;color:#0F172A;display:flex;align-items:center;gap:5px;">
-                            <span>${tempStr}</span>
-                            <span style="color:#16803C;font-size:11px;font-weight:800;">• Agro-kalendar</span>
+                            <span class="bhaw-temp-val">${tempStr}</span>
+                            <span class="bhaw-cal-label" style="color:#16803C;font-size:11px;font-weight:800;">• Agro-kalendar</span>
                         </span>
-                        <span style="font-size:10px;font-weight:700;color:#64748B;max-width:135px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        <span class="bhaw-sub-label" style="font-size:10px;font-weight:700;color:#64748B;max-width:135px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                             ${subLabel}
                         </span>
                     </span>
                 `;
             }
-        }
     };
 
     window.BogbonWeatherService = WeatherService;
@@ -695,6 +695,64 @@
         const style = document.createElement('style');
         style.id = 'bogbonAgroPopupStyles';
         style.textContent = `
+            /* HEADER DAGI OB-HAVO VA AGRO-KALENDAR TUGMASI (DESKTOP + MOBIL) */
+            #bogbonHeaderAgroWeatherBtn {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 5px 12px;
+                margin-left: 8px;
+                border-radius: 999px;
+                background: #F0FDF4;
+                border: 1px solid #BBF7D0;
+                cursor: pointer;
+                transition: all 0.2s;
+                box-shadow: 0 2px 6px rgba(22,128,60,0.08);
+                flex-shrink: 0;
+            }
+            #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                background: #FFFFFF;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+                flex-shrink: 0;
+            }
+            #bogbonHeaderAgroWeatherBtn .bhaw-text-col {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                line-height: 1.15;
+                text-align: left;
+            }
+
+            @media (max-width: 640px) {
+                #bogbonHeaderAgroWeatherBtn {
+                    padding: 4px 8px !important;
+                    margin-left: 4px !important;
+                    gap: 5px !important;
+                }
+                #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap {
+                    width: 24px !important;
+                    height: 24px !important;
+                }
+                #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap i {
+                    font-size: 12px !important;
+                }
+                #bogbonHeaderAgroWeatherBtn .bhaw-cal-label,
+                #bogbonHeaderAgroWeatherBtn .bhaw-sub-label {
+                    display: none !important;
+                }
+                #bogbonHeaderAgroWeatherBtn .bhaw-temp-val {
+                    font-size: 12px !important;
+                }
+            }
+
+            /* POPUP MODAL VA KONTENT */
             #bogbonAgroPopupBackdrop {
                 position: fixed;
                 inset: 0;
@@ -706,6 +764,7 @@
                 justify-content: center;
                 padding: 14px;
                 overflow-y: auto;
+                overflow-x: hidden;
             }
             #bogbonAgroCalRoot {
                 font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
@@ -717,11 +776,12 @@
                 max-width: 1120px;
                 max-height: 92vh;
                 overflow-y: auto;
+                overflow-x: hidden;
                 box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
                 color: #0F172A;
             }
-            #bogbonAgroCalRoot * { box-sizing: border-box; }
-            /* 1-QATOR: KENG BOG'BON AGRO-KALENDAR HERO (CHAP) + LIVE OB-HAVO (O'NG YUQORI) */
+            #bogbonAgroCalRoot * { box-sizing: border-box; max-width: 100%; }
+
             .bac-top-grid {
                 display: grid;
                 grid-template-columns: 1.45fr 1fr;
@@ -744,6 +804,7 @@
                 border-radius: 20px;
                 padding: 15px;
                 box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+                min-width: 0;
             }
             .bac-hero-card {
                 position: relative;
@@ -757,6 +818,7 @@
                 background-size: cover;
                 background-position: center right;
                 border: 1px solid #C8E6C9;
+                min-width: 0;
             }
             .bac-hero-overlay {
                 position: absolute;
@@ -798,7 +860,6 @@
             }
             .bac-btn-soft:hover { background: #16803C; color: #FFFFFF !important; }
 
-            /* LIVE OB-HAVO KARTASI VA JONLI ANIMATSIYALAR */
             .bac-live-weather-card {
                 position: relative;
                 overflow: hidden;
@@ -810,6 +871,7 @@
                 justify-content: space-between;
                 gap: 10px;
                 transition: background 0.4s ease;
+                min-width: 0;
             }
             .bac-live-weather-card.theme-sun { background: linear-gradient(145deg, #FEF9C3 0%, #FFFBEB 55%, #FFFFFF 100%); border-color: #FDE68A; }
             .bac-live-weather-card.theme-partly_cloudy { background: linear-gradient(145deg, #FEF3C7 0%, #F0F9FF 60%, #FFFFFF 100%); border-color: #BAE6FD; }
@@ -825,7 +887,6 @@
                 overflow: hidden;
                 z-index: 1;
             }
-            /* Yomg'ir animatsiyasi */
             .bac-rain-drop {
                 position: absolute;
                 top: -18px;
@@ -840,7 +901,6 @@
                 20% { opacity: 1; }
                 100% { transform: translateY(240px) translateX(-18px); opacity: 0.2; }
             }
-            /* Qor animatsiyasi */
             .bac-snow-flake {
                 position: absolute;
                 top: -20px;
@@ -854,7 +914,6 @@
                 50% { transform: translateY(115px) translateX(12px) rotate(180deg); }
                 100% { transform: translateY(235px) translateX(-8px) rotate(360deg); opacity: 0.2; }
             }
-            /* Quyosh nurlari animatsiyasi */
             .bac-sun-glow {
                 position: absolute;
                 top: -35px;
@@ -878,7 +937,6 @@
             @keyframes bacSunPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
             @keyframes bacSunSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-            /* Bulut animatsiyasi */
             .bac-cloud-puff {
                 position: absolute;
                 background: rgba(255, 255, 255, 0.72);
@@ -889,7 +947,6 @@
             .bac-cloud-puff.c2 { width: 70px; height: 22px; top: 44px; right: 65px; animation: bacCloudDrift 9s ease-in-out infinite alternate-reverse; }
             @keyframes bacCloudDrift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
 
-            /* Shamol oqimi animatsiyasi */
             .bac-wind-line {
                 position: absolute;
                 height: 2px;
@@ -906,15 +963,17 @@
                 100% { left: 105%; opacity: 0; }
             }
 
-            /* 10 kunlik lenta */
             .bac-10day-strip {
-                display: grid;
-                grid-template-columns: repeat(10, minmax(52px, 1fr));
+                display: flex;
                 gap: 6px;
                 overflow-x: auto;
-                padding-bottom: 4px;
+                -webkit-overflow-scrolling: touch;
+                padding-bottom: 6px;
+                width: 100%;
             }
             .bac-day-pill {
+                flex: 0 0 60px;
+                min-width: 60px;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -932,21 +991,24 @@
                 box-shadow: 0 3px 8px rgba(22, 128, 60, 0.15);
             }
 
-            /* Rangli kalendar */
             .bac-cal-colorful-box {
                 background: linear-gradient(180deg, #F0FDF4 0%, #EFF6FF 100%);
                 border: 1px solid #BBF7D0;
                 border-radius: 20px;
                 padding: 15px;
+                min-width: 0;
             }
             .bac-cal-grid {
                 display: grid;
-                grid-template-columns: repeat(7, 1fr);
+                grid-template-columns: repeat(7, minmax(0, 1fr));
                 gap: 5px;
+                width: 100%;
             }
             .bac-cal-day {
                 position: relative;
                 height: 36px;
+                min-width: 0;
+                padding: 0;
                 border-radius: 10px;
                 border: 1px solid rgba(226, 232, 240, 0.85);
                 background: #FFFFFF;
@@ -968,11 +1030,11 @@
             .bac-cal-badge-mini {
                 position: absolute;
                 top: -4px;
-                right: -4px;
-                width: 14px;
-                height: 14px;
+                right: -3px;
+                width: 13px;
+                height: 13px;
                 border-radius: 50%;
-                font-size: 8.5px;
+                font-size: 8px;
                 font-weight: 900;
                 display: flex;
                 align-items: center;
@@ -981,12 +1043,12 @@
                 border: 1.5px solid #FFFFFF;
             }
 
-            /* Pastga tushirilgan Qizil undovli ogohlantirishlar */
             .bac-alerts-box {
                 background: linear-gradient(180deg, #FFF5F5 0%, #FFFFFF 100%);
                 border: 1.5px solid #FECACA;
                 border-radius: 20px;
                 padding: 15px;
+                min-width: 0;
             }
             .bac-red-alert-item {
                 display: flex;
@@ -1014,7 +1076,6 @@
                 box-shadow: 0 3px 8px rgba(220, 38, 38, 0.28);
             }
 
-            /* ENG OSTKI UZUN BANNER (calendar ost.png) */
             .bac-full-bottom-banner {
                 position: relative;
                 border-radius: 20px;
@@ -1028,11 +1089,62 @@
                 background-size: cover;
                 background-position: center;
                 border: 1px solid #C8E6C9;
+                min-width: 0;
             }
             .bac-bottom-banner-overlay {
                 position: absolute;
                 inset: 0;
                 background: linear-gradient(90deg, rgba(246,251,244,0.95) 0%, rgba(246,251,244,0.75) 45%, rgba(246,251,244,0.12) 100%);
+            }
+
+            @media (max-width: 640px) {
+                #bogbonAgroPopupBackdrop {
+                    align-items: flex-start;
+                    padding: 6px;
+                }
+                #bogbonAgroCalRoot {
+                    border-radius: 18px;
+                    padding: 10px;
+                    max-height: 95vh;
+                }
+                .bac-top-grid, .bac-bottom-grid {
+                    gap: 10px;
+                    margin-bottom: 10px;
+                }
+                .bac-hero-card {
+                    min-height: 175px;
+                    padding: 15px;
+                }
+                .bac-hero-card h2 {
+                    font-size: 23px !important;
+                }
+                .bac-live-weather-card,
+                .bac-cal-colorful-box,
+                .bac-card,
+                .bac-alerts-box {
+                    padding: 11px;
+                    border-radius: 16px;
+                }
+                .bac-cal-grid {
+                    gap: 3px;
+                }
+                .bac-cal-day {
+                    height: 33px;
+                    font-size: 11px;
+                    border-radius: 8px;
+                }
+                .bac-cal-badge-mini {
+                    width: 11px;
+                    height: 11px;
+                    font-size: 7px;
+                    top: -3px;
+                    right: -2px;
+                }
+                .bac-full-bottom-banner {
+                    flex-direction: column;
+                    align-items: flex-start;
+                    padding: 14px;
+                }
             }
         `;
         document.head.appendChild(style);
