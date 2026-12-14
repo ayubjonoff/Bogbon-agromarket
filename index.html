@@ -983,13 +983,13 @@
         if (btn) btn.setAttribute('aria-expanded', 'false');
     }
 
-    // Tashqariga yoki ESC bosilganda menyuni yopish
     document.addEventListener('click', (e) => {
         const wrapper = document.getElementById('bogbonLogoMenuWrapper');
         if (wrapper && !wrapper.contains(e.target)) {
             closeBogbonLogoPopup();
         }
     });
+
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeBogbonLogoPopup();
@@ -1002,7 +1002,7 @@
     let activeSectionPlaceholder = null;
 
     function openInfoPopupModal(type) {
-        closeInfoPopupModal(); // Avvalgi ochiq bo'lsa joyiga qaytarish
+        closeInfoPopupModal();
 
         const overlay = document.getElementById('sectionPopupOverlay');
         const container = document.getElementById('sectionPopupContent');
@@ -1014,7 +1014,6 @@
         const sec = document.getElementById(sectionId);
         if (!sec) return;
 
-        // Asl joyini eslab qolib, modal ichiga vaqtincha ko'chiramiz
         activeMovedSection = sec;
         activeSectionPlaceholder = document.createElement('div');
         sec.parentNode.insertBefore(activeSectionPlaceholder, sec);
@@ -1023,7 +1022,6 @@
         container.appendChild(sec);
         overlay.classList.remove('hidden');
 
-        // Xarita ochilgan bo'lsa o'lchamini yangilash
         if (type === 'map' && window.bogbonMap && typeof window.bogbonMap.invalidateSize === 'function') {
             setTimeout(() => window.bogbonMap.invalidateSize(), 150);
         }
@@ -1041,19 +1039,37 @@
         }
     }
 
-    // 3. Weather vidjetini chap tarafdagi #headerWeatherSlot ichiga joylashtirish
-    window.addEventListener('DOMContentLoaded', () => {
+    // 3. Ob-havoni to'liq tugma holida eng chapga o'tkazish va "Savat" matnini tiklash
+    function fixTopNavbarLayout() {
         const weatherSlot = document.getElementById('headerWeatherSlot');
         const mainHeader = document.getElementById('mainHeader');
         if (!weatherSlot || !mainHeader) return;
 
-        const observer = new MutationObserver(() => {
-            const weatherBtn = mainHeader.querySelector('[id*="weather"], [class*="weather"]');
-            if (weatherBtn && weatherBtn.parentElement !== weatherSlot) {
-                weatherSlot.appendChild(weatherBtn);
+        // "14-dek" yoki ob-havo ikonkasini o'z ichiga olgan ASOSIY tugmani topamiz
+        const allButtons = mainHeader.querySelectorAll('button, a');
+        allButtons.forEach(btn => {
+            if (btn.closest('#bogbonLogoMenuWrapper') || btn.closest('#headerWeatherSlot')) return;
+            const txt = btn.textContent || '';
+            if (txt.includes('°') && (txt.includes('dek') || txt.includes('yan') || txt.includes('fev') || btn.querySelector('.fa-sun, .fa-cloud, .fa-snowflake'))) {
+                weatherSlot.innerHTML = ''; // Oldingi yarimta bo'lakni tozalash
+                weatherSlot.appendChild(btn);
             }
         });
-        observer.observe(mainHeader, { childList: true, subtree: true });
+
+        // Savat tugmasi ichidagi "Savat" so'zini oq rangda ko'rsatish
+        const cartSpan = mainHeader.querySelector('[data-i18n="nav_cart"]');
+        if (cartSpan) {
+            cartSpan.style.setProperty('color', '#ffffff', 'important');
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        fixTopNavbarLayout();
+        const mainHeader = document.getElementById('mainHeader');
+        if (mainHeader) {
+            const observer = new MutationObserver(() => fixTopNavbarLayout());
+            observer.observe(mainHeader, { childList: true, subtree: true });
+        }
     });
 </script>
 </body>
