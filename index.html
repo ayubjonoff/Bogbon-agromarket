@@ -94,88 +94,33 @@
 <body class="min-h-screen flex flex-col bg-[#F6EFE2] text-slate-900 antialiased selection:bg-[#FF6400] selection:text-white pb-16 sm:pb-0">
 
 <!-- 1. 3 QURILMAGA MOSLASHUVCHAN YUQORI NAVIGATSIYA PANELI -->
-    <header id="mainHeader" class="fixed top-2.5 left-0 right-0 z-40 px-2.5 sm:px-5 pointer-events-none">
-        <div class="max-w-7xl mx-auto pointer-events-auto rounded-3xl xl:rounded-full bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_8px_32px_rgba(67,20,7,0.12)] px-3 sm:px-4 py-1.5 transition-all">
-            <div class="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
-                <!-- Logotip -->
-                <div class="flex items-center gap-2 shrink-0">
-                    <a href="#" onclick="switchMainView('home'); return false;" class="spring-btn flex items-center gap-2 group bg-[#FFF3E6]/90 hover:bg-[#FFEDD5] px-2.5 sm:px-3 py-1 rounded-full border border-[#FF6400]/70 shadow-sm transition">
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#FF6400] flex items-center justify-center shadow-md shadow-[#FF6400]/30 group-hover:scale-105 transition shrink-0 overflow-hidden">
-                            <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect width="100" height="100" fill="#FF6400"/>
-                                <path d="M31 27H53C62.2 27 68 32 68 39.6C68 44.6 65.2 48.3 60.8 50C66.2 51.7 69.5 56 69.5 61.8C69.5 70 63.2 75 53.5 75H31V27Z" stroke="#F7F2EA" stroke-width="5.2" stroke-linejoin="miter"/>
-                                <path d="M40.5 35.5H51.5C55.8 35.5 58.5 37.8 58.5 41.2C58.5 44.6 55.8 46.8 51.5 46.8H40.5V35.5Z" stroke="#F7F2EA" stroke-width="4.5" stroke-linejoin="miter"/>
-                                <path d="M40.5 54H52.5C57.2 54 60 56.4 60 60.2C60 64 57.2 66.5 52.5 66.5H40.5V54Z" stroke="#F7F2EA" stroke-width="4.5" stroke-linejoin="miter"/>
-                            </svg>
-                        </div>
-                        <div class="leading-tight pr-0.5">
-                            <span class="block text-xs sm:text-base font-black tracking-tight text-[#431407]">BOG‘BON</span>
-                            <span class="block text-[8px] sm:text-[10px] font-extrabold tracking-[0.16em] text-[#FF6400]">AGROMARKET</span>
-                        </div>
-                    </a>
-                    <span id="dbSyncBadge" class="hidden"></span>
-                </div>
+  <header class="top-navbar">
+  <!-- Chap taraf bo'sh yoki faqat qisqa shior/qidiruv qolishi mumkin -->
+  <div class="nav-left">
+    <!-- Agar chapda hech narsa kerak bo'lmasa, bu yerni bo'sh qoldiring -->
+  </div>
 
-                <!-- Asosiy tugmalar -->
-                <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
-                    <button type="button" onclick="openAgroAssistantHub()" class="spring-btn px-3 sm:px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FF6400] to-[#D95500] hover:brightness-105 text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span data-i18n="nav_agro_helper">Agro Yordamchi</span>
-                    </button>
+  <!-- O'ng taraf: 1. Agro-Yordamchi -> 2. Savat -> 3. Bog'bon logotipi -->
+  <div class="nav-right-actions">
+    
+    <!-- 1. Agro-Yordamchi (AI Agronom + O'g'it + Suv kalkulyatori) -->
+    <button class="nav-pill-btn agro-btn" onclick="openHubModal('tab-agro')">
+      🌱 Agro-Yordamchi
+    </button>
 
-                    <a href="#biz-haqimizda-section" onclick="scrollToAboutSection(event)" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
-                        <i class="fa-solid fa-circle-info"></i> <span data-i18n="nav_about">Biz haqimizda</span>
-                    </a>
-                    <button type="button" onclick="openNewsListModal(event)" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
-                        <i class="fa-solid fa-newspaper"></i> <span data-i18n="nav_news">Yangiliklar</span>
-                    </button>
-                    <a href="#manzil-section" onclick="scrollToBogbonMap(event)" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
-                        <i class="fa-solid fa-location-dot"></i> <span data-i18n="nav_location">Manzil</span>
-                    </a>
-                    <button type="button" onclick="openAgronomModal()" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
-                        <i class="fa-solid fa-headset"></i> <span data-i18n="nav_contact">Aloqa</span>
-                    </button>
+    <!-- 2. Savat -->
+    <button class="nav-pill-btn cart-btn" onclick="openCartModal()">
+      🛒 Savat <span id="cart-count" class="badge">0</span>
+    </button>
 
-                    <div class="flex items-center bg-white/80 rounded-full p-0.5 border border-[#FDBA74]/80">
-                        <button type="button" id="langBtnUz" onclick="setLanguage('uz')" class="px-1.5 sm:px-2 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-[#FF6400] text-white transition">UZ</button>
-                        <button type="button" id="langBtnRu" onclick="setLanguage('ru')" class="px-1.5 sm:px-2 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold text-slate-600 hover:text-slate-900 transition">RU</button>
-                        <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-1.5 sm:px-2 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold text-slate-600 hover:text-slate-900 transition">EN</button>
-                    </div>
+    <!-- 3. Bog'bon Logotipi (Eng o'ng chekkada - Barcha bo'limlarni ochadi) -->
+    <button class="bogbon-logo-trigger" onclick="openHubModal('tab-catalog')" title="Barcha bo‘limlar">
+      <span class="logo-box">Bo</span><span class="logo-text">g‘bon</span>
+      <span class="menu-dots">☰</span>
+    </button>
 
-                    <button type="button" onclick="openCartModal()" class="spring-btn px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
-                        <i class="fa-solid fa-cart-shopping text-[#FB923C]"></i>
-                        <span class="hidden sm:inline" data-i18n="nav_cart">Savat</span>
-                        <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] sm:text-[11px] rounded-full bg-[#FF6400] text-white font-black">0</span>
-                    </button>
-
-                    <button type="button" onclick="document.getElementById('mobileDrawerMenu').classList.toggle('hidden')" aria-label="Menyu"
-                            class="lg:hidden spring-btn w-8 h-8 rounded-full bg-[#FFF3E6] border border-[#FDBA74] text-[#9A3412] flex items-center justify-center text-xs font-black">
-                        <i class="fa-solid fa-bars"></i>
-                    </button>
-                </div>
-            </div>
-            <!-- Telefon va planshet uchun ochiladigan menyu -->
-            <div id="mobileDrawerMenu" class="hidden lg:hidden mt-2 pt-2 border-t border-[#EADCC5] grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                <a href="#biz-haqimizda-section" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); scrollToAboutSection(event);"
-                   class="px-3 py-2 rounded-xl bg-[#FBF8F1] hover:bg-[#FF6400] text-[#431407] hover:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-circle-info text-[#FF6400]"></i> <span data-i18n="nav_about">Biz haqimizda</span>
-                </a>
-                <button type="button" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); openNewsListModal(event);"
-                        class="px-3 py-2 rounded-xl bg-[#FBF8F1] hover:bg-[#FF6400] text-[#431407] hover:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-newspaper text-[#FF6400]"></i> <span data-i18n="nav_news">Yangiliklar</span>
-                </button>
-                <a href="#manzil-section" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); scrollToBogbonMap(event);"
-                   class="px-3 py-2 rounded-xl bg-[#FBF8F1] hover:bg-[#FF6400] text-[#431407] hover:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-location-dot text-[#FF6400]"></i> <span data-i18n="nav_location">Manzil</span>
-                </a>
-                <button type="button" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); openAgronomModal();"
-                        class="px-3 py-2 rounded-xl bg-[#FBF8F1] hover:bg-[#FF6400] text-[#431407] hover:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-headset text-[#FF6400]"></i> <span data-i18n="nav_contact">Aloqa</span>
-                </button>
-            </div>
-        </div>
-    </header>
-
+  </div>
+</header>
     <!-- 2. ASOSIY KONTENT -->
     <main class="flex-1">
         <div id="homeStageView" class="page-panel is-visible">
@@ -947,5 +892,47 @@
      <script src="/js/contact-chat.js"></script>
     <script src="js/fertilizer-calc.js"></script>
     <script src="/js/agro-calendar.js?v=202612"></script>
+    <!-- Bog'bon Barcha Xizmatlar Qalqib Chiquvchi Oynasi -->
+<div id="bogbon-hub-backdrop" class="hub-backdrop hidden" onclick="closeHubModal(event)">
+  <div class="hub-modal-window">
+    
+    <!-- Oyna tepasi: Bo'limlar (Tablar) va Yopish tugmasi -->
+    <div class="hub-modal-header">
+      <div class="hub-tabs">
+        <button class="hub-tab active" data-target="tab-catalog" onclick="switchHubTab('tab-catalog')">📦 Katalog</button>
+        <button class="hub-tab" data-target="tab-agro" onclick="switchHubTab('tab-agro')">🌱 Agro-Yordamchi</button>
+        <button class="hub-tab" data-target="tab-wheat" onclick="switchHubTab('tab-wheat')">🌾 Bug‘doy navlari</button>
+        <button class="hub-tab" data-target="tab-calendar" onclick="switchHubTab('tab-calendar')">📅 Agro-Kalendar</button>
+        <button class="hub-tab" data-target="tab-contact" onclick="switchHubTab('tab-contact')">📍 Aloqa va Manzil</button>
+      </div>
+      <button class="hub-close-btn" onclick="closeHubModal()">✕</button>
+    </div>
+
+    <!-- Oyna ichki kontenti: Eski pastki bo'limlarni shu divlar ichiga ko'chirasiz -->
+    <div class="hub-modal-body">
+      
+      <div id="tab-catalog" class="hub-pane active">
+        <!-- Eski Katalog (<section id="catalog">) kodingizni shu yerga qo'ying -->
+      </div>
+
+      <div id="tab-agro" class="hub-pane hidden">
+        <!-- AI Agronom, O'g'it kalkulyatori va Suv kalkulyatori tugmalari/oynalari shu yerda -->
+      </div>
+
+      <div id="tab-wheat" class="hub-pane hidden">
+        <!-- Bug'doy navlari taqqoslash jadvali shu yerga ko'chiriladi -->
+      </div>
+
+      <div id="tab-calendar" class="hub-pane hidden">
+        <!-- Agro-Kalendar kodi shu yerga ko'chiriladi -->
+      </div>
+
+      <div id="tab-contact" class="hub-pane hidden">
+        <!-- Jomboy manzili, xarita va bog'lanish formasi shu yerga ko'chiriladi -->
+      </div>
+
+    </div>
+  </div>
+</div>
 </body>
 </html>
