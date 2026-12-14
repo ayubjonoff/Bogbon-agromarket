@@ -304,3 +304,32 @@ footer {
         height: 95px;
     }
 }
+/* 1. Tepa banner: pastki 2 burchakni yumaloq qilish va teparoqqa ko'tarish */
+#homeStageView > div,
+#homeStageView section,
+#heroSliderSection {
+    height: 54vh !important;
+    min-height: 440px !important;
+    max-height: 540px !important;
+    border-bottom-left-radius: 38px !important;
+    border-bottom-right-radius: 38px !important;
+    overflow: hidden !important;
+}
+
+/* 2. Kompyuter ekranida pastki mobil menyuni yashirish */
+@media (min-width: 769px) {
+    #mobileBottomNav,
+    nav.fixed.bottom-0 {
+        display: none !important;
+    }
+}
+
+/* 3. To'q sariq footerni olib tashlab, katalogni yashil dalaga silliq ulash */
+footer {
+    display: none !important;
+}
+
+#bottomFieldBanner {
+    height: 170px !important;
+    margin-top: -20px !important;
+}
