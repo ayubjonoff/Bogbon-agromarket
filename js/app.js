@@ -1846,34 +1846,3 @@ window.launchHubTool = function (toolType) {
         }, 100);
     }
 };
-function openHubModal(defaultTabId = 'tab-catalog') {
-  const backdrop = document.getElementById('bogbon-hub-backdrop');
-  backdrop.classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-  switchHubTab(defaultTabId);
-}
-
-function switchHubTab(tabId) {
-  // Barcha panellarni yashirish
-  document.querySelectorAll('.hub-pane').forEach(pane => pane.classList.add('hidden'));
-  // Barcha tab tugmalardan active klassini olish
-  document.querySelectorAll('.hub-tab').forEach(btn => btn.classList.remove('active'));
-
-  // Tanlangan panel va tabni yoqish
-  const activePane = document.getElementById(tabId);
-  const activeBtn = document.querySelector(`.hub-tab[data-target="${tabId}"]`);
-  if (activePane) activePane.classList.remove('hidden');
-  if (activeBtn) activeBtn.classList.add('active');
-}
-
-function closeHubModal(event) {
-  if (!event || event.target.id === 'bogbon-hub-backdrop' || event.target.classList.contains('hub-close-btn')) {
-    document.getElementById('bogbon-hub-backdrop').classList.add('hidden');
-    document.body.style.overflow = '';
-  }
-}
-
-// ESC tugmasi bilan yopish
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeHubModal();
-});
