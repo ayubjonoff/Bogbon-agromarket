@@ -1,5 +1,5 @@
 /* =========================================================
-   1. SAHIFALARNI ALMASHTIRISH VA UMUMIY STILLAR (MUHIM!)
+1. SAHIFALARNI ALMASHTIRISH VA UMUMIY STILLAR
    ========================================================= */
 .page-panel,
 .page-panel:not(.is-visible),
@@ -7,7 +7,9 @@
   display: none !important;
 }
 
-.page-panel.is-visible:not(.hidden) {
+.page-panel.is-visible:not(.hidden),
+#homeStageView,
+#catalogStageView {
   display: block !important;
   animation: fadePanelIn 0.25s ease-out;
 }
@@ -62,13 +64,8 @@
   background: #FF6400;
 }
 
-footer {
-  background-color: #431407;
-  color: #F7F2EA;
-}
-
 /* =========================================================
-   2. AI AGRONOM CHAT KARTOCHKASI VA QALIN HARFLAR
+2. AI AGRONOM CHAT KARTOCHKASI VA QALIN HARFLAR
    ========================================================= */
 .ai-chat-card {
   background: #ffffff;
@@ -98,7 +95,6 @@ footer {
   border: 1px solid #FDBA74;
 }
 
-/* Muhim joylar uchun qalin (Bold) urg'u */
 .agro-bold {
   font-weight: 800;
   color: #431407;
@@ -123,7 +119,7 @@ footer {
 }
 
 /* =========================================================
-   3. AI RASM DIAGNOSTIKA NATIJASI KARTOCHKASI
+3. AI RASM DIAGNOSTIKA NATIJASI KARTOCHKASI
    ========================================================= */
 .diag-card {
   background: linear-gradient(180deg, #ffffff 0%, #FBF8F1 100%);
@@ -211,7 +207,6 @@ footer {
   gap: 8px;
 }
 
-/* Mobil ekranlar uchun moslashuv */
 @media (max-width: 600px) {
   .diag-card {
     padding: 14px;
@@ -221,138 +216,115 @@ footer {
     padding: 8px 10px;
   }
 }
-/* ==========================================================================
-   TEPA BANNER (PASTKI YUMALOQ BURCHAKLAR) VA ENG OSTKI DALA RASMI
-   ========================================================================== */
+
+/* =========================================================
+4. TEPA BANNER, KATALOG JOYLASHUVI VA OSTKI DALA RASMI
+   ========================================================= */
 #homeStageView {
-    padding-top: 0 !important;
-    margin-top: 0 !important;
+  min-height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 #homeStageView > div:first-child,
 #heroSliderSection,
 .hero-banner-wrapper {
-    min-height: 490px !important;
-    height: 58vh !important;
-    max-height: 580px !important;
-    border-top-left-radius: 0 !important;
-    border-top-right-radius: 0 !important;
-    border-bottom-left-radius: 36px !important;
-    border-bottom-right-radius: 36px !important;
-    overflow: hidden !important;
-    box-shadow: 0 18px 40px -12px rgba(20, 45, 25, 0.22) !important;
+  height: 54vh !important;
+  min-height: 440px !important;
+  max-height: 540px !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-left-radius: 38px !important;
+  border-bottom-right-radius: 38px !important;
+  overflow: hidden !important;
+  box-shadow: 0 18px 40px -12px rgba(20, 45, 25, 0.22) !important;
 }
 
-/* Banner fon rasmi zoomini uzoqlashtirish */
 #homeStageView img,
 #heroSliderSection img,
 #heroSlideBg,
 .hero-slide-bg {
-    object-fit: cover !important;
-    object-position: center 42% !important;
-    transform: scale(1) !important;
-    width: 100% !important;
-    height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 42% !important;
+  transform: scale(1) !important;
+  width: 100% !important;
+  height: 100% !important;
 }
 
 #homeStageView h1,
 #homeStageView h2 {
-    margin-top: 12px !important;
+  margin-top: 12px !important;
 }
 
-/* Eng ostidagi yashil dala rasmi (images/calendar ost.png) */
-#bottomFieldBanner {
-    position: relative;
-    width: 100%;
-    height: 150px;
-    margin-top: -10px;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 1;
-}
-
-#bottomFieldBanner::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 68px;
-    background: linear-gradient(to bottom, #ffffff 0%, rgba(255, 255, 255, 0) 100%);
-    z-index: 2;
-}
-
-#bottomFieldBanner img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center bottom;
-    display: block;
-}
-
-@media (max-width: 768px) {
-    #homeStageView > div:first-child,
-    #heroSliderSection,
-    .hero-banner-wrapper {
-        min-height: 360px !important;
-        height: 46vh !important;
-        border-bottom-left-radius: 26px !important;
-        border-bottom-right-radius: 26px !important;
-    }
-
-    #bottomFieldBanner {
-        height: 95px;
-    }
-}
-/* 1. Tepa banner: pastki 2 burchakni yumaloq qilish va teparoqqa ko'tarish */
-#homeStageView > div,
-#homeStageView section,
-#heroSliderSection {
-    height: 54vh !important;
-    min-height: 440px !important;
-    max-height: 540px !important;
-    border-bottom-left-radius: 38px !important;
-    border-bottom-right-radius: 38px !important;
-    overflow: hidden !important;
-}
-
-/* 2. Kompyuter ekranida pastki mobil menyuni yashirish */
-@media (min-width: 769px) {
-    #mobileBottomNav,
-    nav.fixed.bottom-0 {
-        display: none !important;
-    }
-}
-
-/* 3. To'q sariq footerni olib tashlab, katalogni yashil dalaga silliq ulash */
-footer {
-    display: none !important;
-}
-
-#bottomFieldBanner {
-    height: 170px !important;
-    margin-top: -20px !important;
-}
-/* ==========================================================================
-   BANNER VA KATALOG ORASIDAGI BO'SHLIQNI QISQARTIRISH (TEPAROQ TORTISH)
-   ========================================================================== */
-#homeStageView {
-    min-height: auto !important;
-    padding-bottom: 0 !important;
-    margin-bottom: 0 !important;
-}
-
-/* Home ichidagi bo'sh yoki yashirin qolgan ortiqcha bloklar joy egallamasligi uchun */
-#homeStageView > div:not(:first-child) {
-    display: none !important;
-}
-
+/* Katalog bloki doim ko'rinib turishi va bannerga yaqin joylashishi */
 #catalogStageView {
-    padding-top: 14px !important;
-    margin-top: 0 !important;
-    min-height: auto !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  padding-top: 16px !important;
+  padding-bottom: 24px !important;
+  margin-top: 0 !important;
+  min-height: auto !important;
+  background: transparent !important;
 }
 
 #spatialTopToolbar {
-    margin-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+/* Kompyuter ekranida pastki mobil menyuni yashirish */
+@media (min-width: 769px) {
+  #mobileBottomNav,
+  nav.fixed.bottom-0 {
+    display: none !important;
+  }
+}
+
+/* To'q sariq footerni olib tashlab, katalogni yashil dalaga silliq ulash */
+footer {
+  display: none !important;
+}
+
+#bottomFieldBanner {
+  position: relative;
+  width: 100%;
+  height: 170px !important;
+  margin-top: -10px !important;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#bottomFieldBanner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 68px;
+  background: linear-gradient(to bottom, #ffffff 0%, rgba(255, 255, 255, 0) 100%);
+  z-index: 2;
+}
+
+#bottomFieldBanner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  #homeStageView > div:first-child,
+  #heroSliderSection,
+  .hero-banner-wrapper {
+    min-height: 360px !important;
+    height: 46vh !important;
+    border-bottom-left-radius: 26px !important;
+    border-bottom-right-radius: 26px !important;
+  }
+
+  #bottomFieldBanner {
+    height: 95px !important;
+  }
 }
