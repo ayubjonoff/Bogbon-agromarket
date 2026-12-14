@@ -5,11 +5,10 @@
     const FALLBACK_IMG = '/images/hero-4.webp';
 
     let currentUser = null;
-    let activeTab = 'overview'; // 'overview' | 'orders' | 'favorites' | 'calendar' | 'payments' | 'settings'
+    let activeTab = 'overview'; // 'overview' | 'orders' | 'favorites' | 'payments' | 'settings'
     let userOrders = [];
     let isLoadingOrders = false;
 
-    // 1. Supabase mijozini olish
     function getSupabase() {
         return window.supabaseClient || window._supabase || window.sb || null;
     }
@@ -30,7 +29,6 @@
         return '+' + digits;
     }
 
-    // 2. Lokal xotiradan sessiya va sevimlilarni yuklash
     function loadSession() {
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
@@ -55,7 +53,6 @@
         syncHeaderProfileUI();
     }
 
-    // 3. Profil rasmini avtomatik kvadrat qilib siqish (220x220px JPEG)
     function compressAvatarImage(file) {
         return new Promise((resolve, reject) => {
             if (!file || !file.type.startsWith('image/')) {
@@ -94,7 +91,7 @@
             picker.type = 'file';
             picker.id = 'bogbonAvatarFileInput';
             picker.accept = 'image/*';
-            picker.className = 'hidden';
+            picker.style.display = 'none';
             picker.addEventListener('change', async function () {
                 const file = this.files && this.files[0];
                 if (!file || !currentUser) return;
@@ -226,7 +223,6 @@
         return all;
     }
 
-    // 4. Supabase'dan foydalanuvchi buyurtmalarini yuklash
     async function fetchUserOrders() {
         if (!currentUser || !currentUser.phone) {
             userOrders = [];
@@ -258,7 +254,6 @@
         }
     }
 
-    // 5. Buyurtmani takrorlash
     window.repeatUserOrder = function (orderIdx) {
         const ord = userOrders[orderIdx];
         if (!ord) return;
@@ -306,29 +301,96 @@
         }
     };
 
-    // 6. Agro-Kalendarni ochish
+    // Agro-Kalendarni har qanday usulda (funksiya, modal yoki panel) ishga tushirish
     window.openUserAgroCalendar = function () {
         window.closeUserCabinetModal();
         closeProfileDropdown();
-        if (typeof window.openAgroCalendarModal === 'function') {
-            window.openAgroCalendarModal();
+
+        const fnCandidates = [
+            'openAgroCalendarModal',
+            'openAgroCalendar',
+            'showAgroCalendar',
+            'toggleAgroCalendar',
+            'openCalendarModal',
+            'switchToAgroCalendar'
+        ];
+        for (const fnName of fnCandidates) {
+            if (typeof window[fnName] === 'function') {
+                try {
+                    window[fnName]();
+                    return;
+                } catch (e) {}
+            }
+        }
+
+        const domBtn = document.querySelector(
+            '[onclick*="AgroCalendar"], [onclick*="agroCalendar"], [onclick*="Calendar"], #agroCalendarBtn, #openAgroCalendarBtn, [data-action="agro-calendar"]'
+        );
+        if (domBtn) {
+            domBtn.click();
             return;
         }
-        if (typeof window.openAgroCalendar === 'function') {
-            window.openAgroCalendar();
+
+        const calPanel = document.querySelector('#agroCalendarModal, #agroCalendarView, #agroCalendarPanel, [id*="agroCalendar"]');
+        if (calPanel) {
+            calPanel.classList.remove('hidden');
+            calPanel.classList.add('is-visible');
+            calPanel.style.setProperty('display', 'block', 'important');
+            calPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
             return;
         }
-        const calBtn = document.querySelector('[onclick*="AgroCalendar"], [onclick*="agroCalendar"], #agroCalendarBtn');
-        if (calBtn) {
-            calBtn.click();
-            return;
-        }
+
         if (typeof window.showToast === 'function') {
-            window.showToast('Agro-Kalendar yuklanmoqda...');
+            window.showToast('Agro-Kalendar sahifada topilmadi');
         }
     };
 
-    // 7. Bosh menyuga (#mainHeader) Shaxsiy Kabinet ikonkasi va qalqib chiquvchi menyuni ulash
+    // AI Agronomni har qanday usulda (funksiya, modal yoki chat) ishga tushirish
+    window.openUserAiAgronom = function () {
+        window.closeUserCabinetModal();
+        closeProfileDropdown();
+
+        const fnCandidates = [
+            'openAgroChatModal',
+            'openAiAgronomModal',
+            'openAiAgronom',
+            'openAgroChat',
+            'toggleAiAgronom',
+            'openScannerModal'
+        ];
+        for (const fnName of fnCandidates) {
+            if (typeof window[fnName] === 'function') {
+                try {
+                    window[fnName]();
+                    return;
+                } catch (e) {}
+            }
+        }
+
+        const aiBtn = Array.from(document.querySelectorAll('button, a')).find(el => {
+            if (el.closest('#headerUserCabinetWrap, #userCabinetModal')) return false;
+            const txt = (el.textContent || '').trim().toLowerCase();
+            const oc = (el.getAttribute('onclick') || '').toLowerCase();
+            return txt.includes('ai agronom') || txt.includes('ии агроном') || oc.includes('agrochat') || oc.includes('agronom');
+        });
+        if (aiBtn) {
+            aiBtn.click();
+            return;
+        }
+
+        const aiModal = document.querySelector('#agroChatModal, #aiAgronomModal, #aiAgronomPanel, [id*="agroChat"], [id*="aiAgronom"]');
+        if (aiModal) {
+            aiModal.classList.remove('hidden');
+            aiModal.classList.add('is-visible');
+            aiModal.style.setProperty('display', 'block', 'important');
+            return;
+        }
+
+        if (typeof window.showToast === 'function') {
+            window.showToast('AI Agronom oynasi ochilmoqda...');
+        }
+    };
+
     function injectHeaderProfileButton() {
         const header = document.getElementById('mainHeader');
         if (!header) return;
@@ -343,10 +405,16 @@
 
         const wrap = document.createElement('div');
         wrap.id = 'headerUserCabinetWrap';
-        wrap.className = 'relative inline-flex items-center shrink-0';
+        wrap.style.position = 'relative';
+        wrap.style.display = 'inline-flex';
+        wrap.style.alignItems = 'center';
+        wrap.style.flexShrink = '0';
+        wrap.style.zIndex = '9999';
+
         wrap.innerHTML = `
             <button type="button" id="headerUserCabinetBtn" aria-label="Shaxsiy kabinet"
-                    class="h-9 sm:h-10 px-3 rounded-full bg-white/95 hover:bg-[#FFF3E6] border border-[#EADCC5] text-[#431407] text-xs font-extrabold inline-flex items-center gap-2 shadow-2xs transition cursor-pointer">
+                    style="background:#ffffff;border:1px solid #EADCC5;color:#431407;"
+                    class="h-9 sm:h-10 px-3 rounded-full hover:bg-[#FFF3E6] text-xs font-extrabold inline-flex items-center gap-2 shadow-2xs transition cursor-pointer">
                 <span id="headerUserAvatarCircle" class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-black shrink-0 overflow-hidden">
                     <i class="fa-solid fa-user"></i>
                 </span>
@@ -354,8 +422,10 @@
                 <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
             </button>
 
-            <div id="headerUserDropdown" class="hidden fixed sm:absolute right-3 sm:right-0 top-16 sm:top-[calc(100%+10px)] w-64 bg-white/98 backdrop-blur-xl border border-[#EADCC5] rounded-2xl shadow-2xl p-2 z-[9999]">
-                <div id="headerUserDropdownInner"></div>
+            <div id="headerUserDropdown"
+                 style="display:none;background-color:#ffffff;opacity:1;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid #E2E8F0;box-shadow:0 20px 45px rgba(15,23,42,0.22);z-index:2147483647;"
+                 class="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-[calc(100%+10px)] w-64 rounded-2xl p-2">
+                <div id="headerUserDropdownInner" style="background-color:#ffffff;"></div>
             </div>
         `;
 
@@ -371,11 +441,13 @@
             e.stopPropagation();
             const dd = document.getElementById('headerUserDropdown');
             if (!dd) return;
-            if (dd.classList.contains('hidden')) {
+            const isOpen = dd.style.display === 'block';
+            if (!isOpen) {
                 renderProfileDropdown();
                 dd.classList.remove('hidden');
+                dd.style.display = 'block';
             } else {
-                dd.classList.add('hidden');
+                closeProfileDropdown();
             }
         });
 
@@ -390,7 +462,10 @@
 
     function closeProfileDropdown() {
         const dd = document.getElementById('headerUserDropdown');
-        if (dd) dd.classList.add('hidden');
+        if (dd) {
+            dd.classList.add('hidden');
+            dd.style.display = 'none';
+        }
     }
 
     function syncHeaderProfileUI() {
@@ -415,6 +490,7 @@
         }
     }
 
+    // 1- va 2-rasmdagi uslubda tiniq oq fonda qalqib chiquvchi menyu
     function renderProfileDropdown() {
         const box = document.getElementById('headerUserDropdownInner');
         if (!box) return;
@@ -423,15 +499,15 @@
 
         if (!currentUser) {
             box.innerHTML = `
-                <div class="p-3 text-center space-y-2.5">
-                    <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center text-lg">
+                <div class="p-3 text-center space-y-2.5 bg-white rounded-xl">
+                    <div class="w-11 h-11 rounded-2xl bg-[#ECFDF5] text-emerald-600 mx-auto flex items-center justify-center text-lg">
                         <i class="fa-solid fa-user-shield"></i>
                     </div>
                     <div>
                         <div class="text-xs font-black text-slate-900">Shaxsiy kabinet</div>
                         <div class="text-[11px] text-slate-500">Buyurtmalar, Agro-Kalendar va sevimlilarni boshqaring</div>
                     </div>
-                    <button type="button" onclick="window.openUserCabinetModal('overview')"
+                    <button type="button" onclick="closeProfileDropdown(); window.openUserCabinetModal('overview');"
                             class="w-full py-2 px-3 rounded-xl bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold transition cursor-pointer">
                         Kirish / Ro‘yxatdan o‘tish
                     </button>
@@ -441,59 +517,104 @@
         }
 
         box.innerHTML = `
-            <div class="px-3 py-2.5 border-b border-slate-100 flex items-center gap-2.5">
-                ${renderAvatarHTML(currentUser, 'w-9 h-9 rounded-full shrink-0', 'text-sm')}
+            <div class="px-3 py-2.5 border-b border-slate-100 flex items-center gap-2.5 bg-white">
+                ${renderAvatarHTML(currentUser, 'w-10 h-10 rounded-full shrink-0 border border-slate-200', 'text-sm')}
                 <div class="min-w-0 flex-1">
                     <div class="text-xs font-black text-slate-900 truncate">${escapeHTML(currentUser.full_name)}</div>
                     <div class="text-[11px] font-semibold text-slate-500 truncate">${escapeHTML(currentUser.phone)}</div>
-                    <span class="inline-block mt-0.5 px-2 py-0.2 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Tasdiqlangan</span>
+                    <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">Tasdiqlangan</span>
                 </div>
             </div>
 
-            <div class="py-1 space-y-0.5 text-xs font-bold text-slate-700">
-                <button type="button" onclick="window.openUserCabinetModal('overview')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF3E6] flex items-center gap-2.5 cursor-pointer">
-                    <i class="fa-solid fa-house-user text-emerald-600 w-4"></i> Shaxsiy kabinet
+            <div class="py-1.5 space-y-0.5 text-xs font-bold text-slate-800 bg-white">
+                <button type="button" onclick="window.openUserCabinetModal('overview')"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF7ED] flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-6 h-6 rounded-lg bg-[#ECFDF5] text-emerald-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-house-user text-[11px]"></i>
+                    </span>
+                    <span>Shaxsiy kabinet</span>
                 </button>
-                <button type="button" onclick="window.openUserCabinetModal('orders')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF3E6] flex items-center gap-2.5 cursor-pointer">
-                    <i class="fa-solid fa-box-open text-[#FF6400] w-4"></i> Buyurtmalarim
+
+                <button type="button" onclick="window.openUserCabinetModal('orders')"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF7ED] flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-6 h-6 rounded-lg bg-[#FFF7ED] text-[#FF6400] flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-box-open text-[11px]"></i>
+                    </span>
+                    <span>Buyurtmalarim</span>
                 </button>
-                <button type="button" onclick="window.openUserAgroCalendar()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-emerald-50 text-emerald-800 flex items-center gap-2.5 cursor-pointer">
-                    <i class="fa-solid fa-calendar-days text-emerald-600 w-4"></i> Agro-Kalendar
+
+                <button type="button" onclick="window.openUserAgroCalendar()"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#ECFDF5] flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-6 h-6 rounded-lg bg-[#ECFDF5] text-emerald-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-calendar-days text-[11px]"></i>
+                    </span>
+                    <span>Agro-Kalendar</span>
                 </button>
-                <button type="button" onclick="window.openUserCabinetModal('favorites')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF3E6] flex items-center justify-between cursor-pointer">
-                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-heart text-rose-500 w-4"></i> Sevimlilar</span>
-                    <span class="px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[10px] font-black">${favCount}</span>
+
+                <button type="button" onclick="window.openUserAiAgronom()"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF7ED] flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-robot text-[11px]"></i>
+                    </span>
+                    <span>AI Agronom</span>
                 </button>
-                <button type="button" onclick="window.openUserCabinetModal('payments')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 flex items-center justify-between cursor-pointer">
-                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-credit-card text-slate-500 w-4"></i> To‘lov usullari</span>
-                    <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-black">Tez kunda</span>
+
+                <button type="button" onclick="window.openUserCabinetModal('favorites')"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF1F2] flex items-center justify-between cursor-pointer">
+                    <span class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-[#FFF1F2] text-rose-500 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-heart text-[11px]"></i>
+                        </span>
+                        <span>Sevimlilar</span>
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">${favCount}</span>
                 </button>
-                <button type="button" onclick="window.openUserCabinetModal('settings')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF3E6] flex items-center gap-2.5 cursor-pointer">
-                    <i class="fa-solid fa-gear text-slate-500 w-4"></i> Sozlamalar
+
+                <button type="button" onclick="window.openUserCabinetModal('payments')"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 flex items-center justify-between cursor-pointer">
+                    <span class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-credit-card text-[11px]"></i>
+                        </span>
+                        <span>To‘lov usullari</span>
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-black">Tez kunda</span>
+                </button>
+
+                <button type="button" onclick="window.openUserCabinetModal('settings')"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF7ED] flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-gear text-[11px]"></i>
+                    </span>
+                    <span>Sozlamalar</span>
                 </button>
             </div>
 
-            <div class="pt-1 border-t border-slate-100">
-                <button type="button" onclick="window.logoutBogbonUser()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-600 text-xs font-extrabold flex items-center gap-2.5 cursor-pointer">
-                    <i class="fa-solid fa-right-from-bracket w-4"></i> Chiqish
+            <div class="pt-1 border-t border-slate-100 bg-white">
+                <button type="button" onclick="window.logoutBogbonUser()"
+                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF1F2] text-rose-600 text-xs font-extrabold flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-6 h-6 rounded-lg bg-[#FFF1F2] text-rose-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-right-from-bracket text-[11px]"></i>
+                    </span>
+                    <span>Chiqish</span>
                 </button>
             </div>
         `;
     }
 
-    // 8. Asosiy Qalqib Chiquvchi Shaxsiy Kabinet Modali (#userCabinetModal)
     function ensureCabinetModal() {
         let modal = document.getElementById('userCabinetModal');
         if (modal) return modal;
 
         modal = document.createElement('div');
         modal.id = 'userCabinetModal';
-        modal.className = 'hidden fixed inset-0 z-[10000] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-5';
+        modal.style.backgroundColor = 'rgba(15, 23, 42, 0.58)';
+        modal.className = 'hidden fixed inset-0 z-[2147483640] flex items-center justify-center p-2.5 sm:p-5';
         modal.innerHTML = `
-            <div id="userCabinetDialog" class="bg-[#FFFDF9] border border-[#EADCC5] rounded-[28px] w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-modal">
-                <div class="px-5 py-3.5 bg-white border-b border-[#EADCC5] flex items-center justify-between shrink-0">
+            <div id="userCabinetDialog" style="background-color:#FBF8F1;" class="border border-[#EADCC5] rounded-[28px] w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-modal">
+                <div style="background-color:#ffffff;" class="px-5 py-3.5 border-b border-[#EADCC5] flex items-center justify-between shrink-0">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black">
+                        <div class="w-9 h-9 rounded-xl bg-[#ECFDF5] text-emerald-600 flex items-center justify-center font-black">
                             <i class="fa-solid fa-seedling"></i>
                         </div>
                         <div>
@@ -502,12 +623,12 @@
                         </div>
                     </div>
                     <button type="button" onclick="window.closeUserCabinetModal()" aria-label="Yopish"
-                            class="w-9 h-9 rounded-full bg-slate-100 hover:bg-[#FFF3E6] text-slate-700 flex items-center justify-center transition cursor-pointer">
+                            class="w-9 h-9 rounded-full bg-slate-100 hover:bg-[#FFF7ED] text-slate-700 flex items-center justify-center transition cursor-pointer">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
 
-                <div id="userCabinetBody" class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6"></div>
+                <div id="userCabinetBody" style="background-color:#FBF8F1;" class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6"></div>
             </div>
         `;
 
@@ -528,6 +649,7 @@
         if (tabName) activeTab = tabName;
         const modal = ensureCabinetModal();
         modal.classList.remove('hidden');
+        modal.style.display = 'flex';
         renderCabinetModalBody();
 
         if (currentUser) {
@@ -538,12 +660,19 @@
 
     window.closeUserCabinetModal = function () {
         const modal = document.getElementById('userCabinetModal');
-        if (modal) modal.classList.add('hidden');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+        }
     };
 
     window.setUserCabinetTab = function (tab) {
         if (tab === 'calendar') {
             window.openUserAgroCalendar();
+            return;
+        }
+        if (tab === 'agronom') {
+            window.openUserAiAgronom();
             return;
         }
         activeTab = tab;
@@ -665,14 +794,14 @@
             body.innerHTML = `
                 <div class="max-w-md mx-auto py-4 space-y-5">
                     <div class="text-center space-y-1.5">
-                        <div class="w-14 h-14 rounded-2xl bg-emerald-600 text-white mx-auto flex items-center justify-center text-2xl shadow-md">
+                        <div class="w-14 h-14 rounded-2xl bg-[#ECFDF5] text-emerald-600 mx-auto flex items-center justify-center text-2xl shadow-xs">
                             <i class="fa-solid fa-user-check"></i>
                         </div>
                         <h3 class="text-lg font-black text-slate-900">Shaxsiy hisobga kirish</h3>
                         <p class="text-xs text-slate-500">Buyurtmalar tarixi, sevimli mahsulotlar va Agro-Kalendar ma’lumotlaringizni saqlash uchun ma’lumotlaringizni kiriting</p>
                     </div>
 
-                    <form onsubmit="window.handleBogbonUserAuth(event)" class="bg-white border border-[#EADCC5] rounded-2xl p-5 space-y-3.5 shadow-xs">
+                    <form onsubmit="window.handleBogbonUserAuth(event)" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-3.5 shadow-xs">
                         <div>
                             <label class="block text-xs font-extrabold text-slate-700 mb-1">Ism va familiyangiz *</label>
                             <input type="text" id="cabAuthName" required placeholder="Masalan: Javlon Kamolov"
@@ -702,26 +831,32 @@
         const allProducts = getAllCatalogItems();
         const favProducts = allProducts.filter(p => favIds.includes(String(p.id)));
         const lastOrder = userOrders[0] || null;
+        const cartCount = Array.isArray(window.cart)
+            ? window.cart.reduce((sum, it) => sum + Number(it.qty || it.quantity || 1), 0)
+            : 0;
 
         const navItems = [
-            { id: 'overview',  icon: 'fa-house',         label: 'Asosiy' },
-            { id: 'orders',    icon: 'fa-box-open',      label: 'Buyurtmalarim', badge: userOrders.length },
-            { id: 'calendar',  icon: 'fa-calendar-days', label: 'Agro-Kalendar', highlight: true },
-            { id: 'favorites', icon: 'fa-heart',         label: 'Sevimlilar', badge: favProducts.length },
-            { id: 'payments',  icon: 'fa-credit-card',   label: 'To‘lov usullari', soon: true },
-            { id: 'settings',  icon: 'fa-gear',          label: 'Sozlamalar' }
+            { id: 'overview',  icon: 'fa-house',         iconBg: 'bg-[#ECFDF5] text-emerald-600', label: 'Asosiy' },
+            { id: 'orders',    icon: 'fa-box-open',      iconBg: 'bg-[#FFF7ED] text-[#FF6400]',  label: 'Buyurtmalarim', badge: userOrders.length },
+            { id: 'calendar',  icon: 'fa-calendar-days', iconBg: 'bg-[#ECFDF5] text-emerald-600', label: 'Agro-Kalendar' },
+            { id: 'agronom',   icon: 'fa-robot',         iconBg: 'bg-amber-50 text-amber-600',     label: 'AI Agronom' },
+            { id: 'favorites', icon: 'fa-heart',         iconBg: 'bg-[#FFF1F2] text-rose-500',    label: 'Sevimlilar', badge: favProducts.length },
+            { id: 'payments',  icon: 'fa-credit-card',   iconBg: 'bg-slate-100 text-slate-600',    label: 'To‘lov usullari', soon: true },
+            { id: 'settings',  icon: 'fa-gear',          iconBg: 'bg-slate-100 text-slate-600',    label: 'Sozlamalar' }
         ];
 
         const sidebarHtml = `
             <aside class="lg:col-span-3 space-y-3">
-                <div class="bg-white border border-[#EADCC5] rounded-2xl p-2 space-y-1">
+                <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-2 space-y-1 shadow-2xs">
                     ${navItems.map(n => {
                         const isAct = activeTab === n.id;
                         return `
                             <button type="button" onclick="window.setUserCabinetTab('${n.id}')"
-                                    class="w-full px-3 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-between transition cursor-pointer ${isAct ? 'bg-emerald-600 text-white shadow-xs' : (n.highlight ? 'bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100' : 'text-slate-700 hover:bg-[#FFF3E6]')}">
+                                    class="w-full px-3 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-between transition cursor-pointer ${isAct ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-800 hover:bg-[#FFF7ED]'}">
                                 <span class="flex items-center gap-2.5">
-                                    <i class="fa-solid ${n.icon} w-4 ${isAct ? 'text-white' : (n.highlight ? 'text-emerald-600' : 'text-[#FF6400]')}"></i>
+                                    <span class="w-6 h-6 rounded-lg ${isAct ? 'bg-white/20 text-white' : n.iconBg} flex items-center justify-center shrink-0">
+                                        <i class="fa-solid ${n.icon} text-[11px]"></i>
+                                    </span>
                                     <span>${n.label}</span>
                                 </span>
                                 ${n.badge !== undefined ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isAct ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}">${n.badge}</span>` : ''}
@@ -731,15 +866,17 @@
                     }).join('')}
                 </div>
 
-                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 space-y-2">
-                    <div class="flex items-center gap-2 text-emerald-900 text-xs font-black">
-                        <i class="fa-solid fa-headset text-emerald-600"></i>
+                <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-3.5 space-y-2 shadow-2xs">
+                    <div class="flex items-center gap-2 text-slate-900 text-xs font-black">
+                        <span class="w-6 h-6 rounded-lg bg-[#ECFDF5] text-emerald-600 flex items-center justify-center">
+                            <i class="fa-solid fa-headset text-[11px]"></i>
+                        </span>
                         <span>Savol bormi?</span>
                     </div>
-                    <p class="text-[11px] text-emerald-800/85 leading-relaxed">Agronom maslahati yoki buyurtma bo‘yicha yordam kerakmi?</p>
-                    <button type="button" onclick="window.closeUserCabinetModal(); if(typeof openAgroChatModal==='function') openAgroChatModal();"
+                    <p class="text-[11px] text-slate-500 leading-relaxed">Agronom maslahati yoki buyurtma bo‘yicha AI Agronom bilan bog‘laning.</p>
+                    <button type="button" onclick="window.openUserAiAgronom()"
                             class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer">
-                        AI Agronom bilan bog‘lanish
+                        AI Agronomni ochish
                     </button>
                 </div>
             </aside>
@@ -750,19 +887,20 @@
         if (activeTab === 'overview') {
             contentHtml = `
                 <div class="space-y-4">
-                    <div class="bg-white border border-[#EADCC5] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                    <!-- 2-rasmdagidek foydalanuvchi kartasi + Savat, Yurakcha va Hisob ikonkalari -->
+                    <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
                         <div class="flex items-center gap-3.5">
                             <div onclick="window.triggerAvatarFilePicker()" title="Profil rasmini o‘zgartirish"
                                  class="relative w-16 h-16 rounded-2xl overflow-hidden shadow-sm cursor-pointer group shrink-0 border-2 border-[#FDBA74]">
                                 ${renderAvatarHTML(currentUser, 'w-full h-full', 'text-2xl')}
-                                <span class="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[10px] py-0.5 text-center font-bold group-hover:bg-[#FF6400] transition">
+                                <span class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] py-0.5 text-center font-bold group-hover:bg-[#FF6400] transition">
                                     <i class="fa-solid fa-camera"></i>
                                 </span>
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
                                     <h3 class="text-base font-black text-slate-900">${escapeHTML(currentUser.full_name)}</h3>
-                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Tasdiqlangan</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">Tasdiqlangan</span>
                                 </div>
                                 <div class="text-xs font-semibold text-slate-500 mt-0.5">${escapeHTML(currentUser.phone)} • ${escapeHTML(currentUser.region || 'Samarqand')}</div>
                                 <button type="button" onclick="window.triggerAvatarFilePicker()" class="mt-1 text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">
@@ -771,24 +909,47 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2.5">
-                            <div onclick="window.setUserCabinetTab('orders')" class="px-4 py-2.5 rounded-2xl bg-[#FFF3E6] border border-[#FDBA74]/60 text-center cursor-pointer">
-                                <div class="text-base font-black text-[#FF6400]">${userOrders.length}</div>
-                                <div class="text-[10px] font-bold text-slate-600">Buyurtma</div>
-                            </div>
-                            <div onclick="window.setUserCabinetTab('favorites')" class="px-4 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-center cursor-pointer">
-                                <div class="text-base font-black text-rose-600">${favProducts.length}</div>
-                                <div class="text-[10px] font-bold text-slate-600">Sevimli</div>
-                            </div>
-                            <div onclick="window.setUserCabinetTab('payments')" class="px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-center cursor-pointer">
-                                <div class="text-[11px] font-black text-amber-700">Tez kunda</div>
-                                <div class="text-[10px] font-bold text-slate-500">To‘lov tizimi</div>
-                            </div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <!-- Savat logotipchasi -->
+                            <button type="button" onclick="window.closeUserCabinetModal(); if(typeof openCartModal==='function') openCartModal();"
+                                    class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6400] flex items-center gap-2.5 cursor-pointer transition">
+                                <span class="w-9 h-9 rounded-xl bg-[#ECFDF5] text-emerald-600 flex items-center justify-center text-sm shrink-0">
+                                    <i class="fa-solid fa-cart-shopping"></i>
+                                </span>
+                                <div class="text-left">
+                                    <div class="text-sm font-black text-slate-900 leading-none">${cartCount}</div>
+                                    <div class="text-[10px] font-bold text-slate-500 mt-0.5">Savat</div>
+                                </div>
+                            </button>
+
+                            <!-- Yurakcha (Sevimli) logotipchasi -->
+                            <button type="button" onclick="window.setUserCabinetTab('favorites')"
+                                    class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-rose-400 flex items-center gap-2.5 cursor-pointer transition">
+                                <span class="w-9 h-9 rounded-xl bg-[#FFF1F2] text-rose-500 flex items-center justify-center text-sm shrink-0">
+                                    <i class="fa-solid fa-heart"></i>
+                                </span>
+                                <div class="text-left">
+                                    <div class="text-sm font-black text-slate-900 leading-none">${favProducts.length}</div>
+                                    <div class="text-[10px] font-bold text-slate-500 mt-0.5">Sevimli</div>
+                                </div>
+                            </button>
+
+                            <!-- Buyurtmalar / Hisob logotipchasi -->
+                            <button type="button" onclick="window.setUserCabinetTab('orders')"
+                                    class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6400] flex items-center gap-2.5 cursor-pointer transition">
+                                <span class="w-9 h-9 rounded-xl bg-[#FFF7ED] text-[#FF6400] flex items-center justify-center text-sm shrink-0">
+                                    <i class="fa-solid fa-box-open"></i>
+                                </span>
+                                <div class="text-left">
+                                    <div class="text-sm font-black text-slate-900 leading-none">${userOrders.length}</div>
+                                    <div class="text-[10px] font-bold text-slate-500 mt-0.5">Buyurtma</div>
+                                </div>
+                            </button>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="bg-white border border-[#EADCC5] rounded-2xl p-4 flex flex-col justify-between space-y-3">
+                        <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 flex flex-col justify-between space-y-3 shadow-2xs">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-black text-slate-900">Oxirgi buyurtmangiz</span>
                                 <button type="button" onclick="window.setUserCabinetTab('orders')" class="text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">Barchasi →</button>
@@ -797,7 +958,7 @@
                                 <div class="p-3 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] space-y-1.5">
                                     <div class="flex items-center justify-between">
                                         <span class="text-xs font-black text-slate-900">Buyurtma #${escapeHTML(String(lastOrder.id).slice(0, 6))}</span>
-                                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">${escapeHTML(lastOrder.status || 'Qabul qilindi')}</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">${escapeHTML(lastOrder.status || 'Qabul qilindi')}</span>
                                     </div>
                                     <div class="text-xs font-extrabold text-[#FF6400]">${Number(lastOrder.total_price || lastOrder.total || 0).toLocaleString('uz-UZ')} so‘m</div>
                                     <div class="text-[11px] text-slate-500">${lastOrder.created_at ? new Date(lastOrder.created_at).toLocaleDateString('uz-UZ') : ''}</div>
@@ -811,20 +972,26 @@
                             `}
                         </div>
 
-                        <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-700 to-emerald-900 text-white flex flex-col justify-between space-y-3 relative overflow-hidden">
+                        <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-700 to-emerald-900 text-white flex flex-col justify-between space-y-3 relative overflow-hidden shadow-xs">
                             <div class="space-y-1 relative z-10">
-                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold">Agro-Kalendar Tizimi</span>
+                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold">Agro-Kalendar & AI Agronom</span>
                                 <h4 class="text-base font-black leading-snug">Bog‘bon bilan hosildorlik sari!</h4>
-                                <p class="text-xs text-emerald-100 leading-relaxed">Ekin maydonlaringiz, o‘g‘itlash muddati va ob-havo ogohlantirishlarini kuzating.</p>
+                                <p class="text-xs text-emerald-100 leading-relaxed">Ekin maydonlaringizni rejalashtiring yoki AI Agronomdan tavsiya oling.</p>
                             </div>
-                            <button type="button" onclick="window.openUserAgroCalendar()"
-                                    class="self-start px-4 py-2 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md transition cursor-pointer relative z-10">
-                                <i class="fa-solid fa-calendar-check"></i> Agro-Kalendarni ochish →
-                            </button>
+                            <div class="flex flex-wrap items-center gap-2 relative z-10">
+                                <button type="button" onclick="window.openUserAgroCalendar()"
+                                        class="px-3.5 py-2 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md transition cursor-pointer">
+                                    <i class="fa-solid fa-calendar-check"></i> Agro-Kalendar
+                                </button>
+                                <button type="button" onclick="window.openUserAiAgronom()"
+                                        class="px-3.5 py-2 rounded-full bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md transition cursor-pointer">
+                                    <i class="fa-solid fa-robot"></i> AI Agronom
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="bg-white border border-[#EADCC5] rounded-2xl p-4 space-y-3">
+                    <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 space-y-3 shadow-2xs">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-black text-slate-900">Sevimli mahsulotlar (${favProducts.length})</span>
                             <button type="button" onclick="window.setUserCabinetTab('favorites')" class="text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">Barchasi →</button>
@@ -845,7 +1012,7 @@
             `;
         } else if (activeTab === 'orders') {
             contentHtml = `
-                <div class="bg-white border border-[#EADCC5] rounded-2xl p-4 space-y-3">
+                <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 space-y-3 shadow-2xs">
                     <h3 class="text-sm font-black text-slate-900">Buyurtmalarim tarixi (${userOrders.length})</h3>
                     ${isLoadingOrders ? `<p class="text-xs text-slate-500 py-8 text-center">Buyurtmalar yuklanmoqda...</p>` : (
                         userOrders.length ? userOrders.map((ord, idx) => `
@@ -853,7 +1020,7 @@
                                 <div class="space-y-1">
                                     <div class="flex items-center gap-2">
                                         <span class="text-xs font-black text-slate-900">Buyurtma #${escapeHTML(String(ord.id).slice(0, 8))}</span>
-                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">${escapeHTML(ord.status || 'Yangi')}</span>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">${escapeHTML(ord.status || 'Yangi')}</span>
                                     </div>
                                     <div class="text-xs text-slate-600">${ord.created_at ? new Date(ord.created_at).toLocaleString('uz-UZ') : ''}</div>
                                     <div class="text-sm font-black text-[#FF6400]">${Number(ord.total_price || ord.total || 0).toLocaleString('uz-UZ')} so‘m</div>
@@ -869,7 +1036,7 @@
             `;
         } else if (activeTab === 'favorites') {
             contentHtml = `
-                <div class="bg-white border border-[#EADCC5] rounded-2xl p-4 space-y-3">
+                <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 space-y-3 shadow-2xs">
                     <h3 class="text-sm font-black text-slate-900">Sevimli mahsulotlarim (${favProducts.length})</h3>
                     ${favProducts.length ? `
                         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -889,7 +1056,7 @@
                                             Savatga qo‘shish
                                         </button>
                                         <button type="button" onclick="window.toggleBogbonFavorite('${escapeHTML(p.id)}','${escapeHTML(p.name)}')"
-                                                class="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xs cursor-pointer" title="Olib tashlash">
+                                                class="w-8 h-8 rounded-full bg-[#FFF1F2] text-rose-600 flex items-center justify-center text-xs cursor-pointer" title="Olib tashlash">
                                             <i class="fa-solid fa-trash"></i>
                                         </button>
                                     </div>
@@ -901,7 +1068,7 @@
             `;
         } else if (activeTab === 'payments') {
             contentHtml = `
-                <div class="bg-white border border-[#EADCC5] rounded-2xl p-6 text-center space-y-4">
+                <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-6 text-center space-y-4 shadow-2xs">
                     <div class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 mx-auto flex items-center justify-center text-2xl">
                         <i class="fa-solid fa-credit-card"></i>
                     </div>
@@ -916,7 +1083,7 @@
             `;
         } else if (activeTab === 'settings') {
             contentHtml = `
-                <form onsubmit="window.handleBogbonProfileSave(event)" class="bg-white border border-[#EADCC5] rounded-2xl p-5 space-y-4 max-w-lg">
+                <form onsubmit="window.handleBogbonProfileSave(event)" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-4 max-w-lg shadow-2xs">
                     <h3 class="text-sm font-black text-slate-900">Profil sozlamalari va rasm</h3>
 
                     <div class="flex items-center gap-4 p-3 rounded-2xl bg-[#FBF8F1] border border-[#EADCC5]">
@@ -932,7 +1099,7 @@
                                 </button>
                                 ${currentUser.avatar_url ? `
                                     <button type="button" onclick="window.removeBogbonAvatar()"
-                                            class="px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer">
+                                            class="px-3 py-1.5 rounded-full bg-[#FFF1F2] hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer">
                                         O‘chirish
                                     </button>
                                 ` : ''}
@@ -970,7 +1137,6 @@
         `;
     }
 
-    // 9. Katalogdagi yurakcha tugmalarini sevimlilar bilan sinxronlash
     function syncAllHeartButtons() {
         const favs = getFavoritesIds();
         document.querySelectorAll('[aria-label="Istaklarga"], .wishlist-btn').forEach(btn => {
@@ -980,6 +1146,23 @@
             if (prodId && favs.includes(String(prodId))) {
                 icon.classList.remove('fa-regular');
                 icon.classList.add('fa-solid', 'text-rose-500');
+            }
+        });
+    }
+
+    function autofillCheckoutFromCabinet() {
+        if (!currentUser) return;
+        const nameInputs = document.querySelectorAll('#orderName, #customerName, input[name="name"], input[placeholder*="Ism"]');
+        const phoneInputs = document.querySelectorAll('#orderPhone, #customerPhone, input[name="phone"], input[type="tel"]');
+
+        nameInputs.forEach(inp => {
+            if (!inp.closest('#userCabinetModal') && !inp.value.trim() && currentUser.full_name) {
+                inp.value = currentUser.full_name;
+            }
+        });
+        phoneInputs.forEach(inp => {
+            if (!inp.closest('#userCabinetModal') && (!inp.value.trim() || inp.value.trim() === '+998') && currentUser.phone) {
+                inp.value = currentUser.phone;
             }
         });
     }
@@ -996,4 +1179,5 @@
         initUserCabinet();
     }
     setInterval(injectHeaderProfileButton, 1200);
+    setInterval(autofillCheckoutFromCabinet, 1200);
 })();
