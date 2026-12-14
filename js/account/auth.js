@@ -1,7 +1,18 @@
 // js/account/auth.js
+const SUPABASE_URL = 'https://alacbszhbnddzfzwtbuy.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c';
+
 window.BogbonAuth = (function () {
     function getClient() {
-        return window.supabaseClient || window._supabase || window.sb || null;
+        if (window.supabaseClient) return window.supabaseClient;
+        if (window._supabase) return window._supabase;
+        if (window.sb) return window.sb;
+
+        if (window.supabase && typeof window.supabase.createClient === 'function') {
+            window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            return window.supabaseClient;
+        }
+        return null;
     }
 
     function normalizePhone(raw) {
@@ -39,7 +50,7 @@ window.BogbonAuth = (function () {
 
     async function registerUser({ fullName, phone, region, password }) {
         const sb = getClient();
-        if (!sb) throw new Error('Supabase ulanmagan');
+        if (!sb) throw new Error('Supabase SDK yuklanmagan. Sahifani yangilang.');
 
         const normPhone = normalizePhone(phone);
         if (!fullName || normPhone.length < 13) {
@@ -80,7 +91,7 @@ window.BogbonAuth = (function () {
 
     async function loginUser({ phone, password }) {
         const sb = getClient();
-        if (!sb) throw new Error('Supabase ulanmagan');
+        if (!sb) throw new Error('Supabase SDK yuklanmagan. Sahifani yangilang.');
 
         const normPhone = normalizePhone(phone);
         if (normPhone.length < 13 || !password) {
@@ -120,8 +131,9 @@ window.BogbonAuth = (function () {
     };
 })();
 
-// index.html dagi logotip onclick="toggleBogbonLogoPopup()" xatosini bartaraf etish
-window.toggleBogbonLogoPopup = function () {
+// Logotip bosilganda bosh sahifaga qaytish yoki filtrlarni tozalash
+window.toggleBogbonLogoPopup = function (e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const isHome = window.location.pathname === '/' || window.location.pathname.endsWith('/index.html');
     if (isHome) {
         if (typeof window.resetFiltersAndShowAll === 'function') {
@@ -133,7 +145,7 @@ window.toggleBogbonLogoPopup = function () {
     }
 };
 
-// Yuqori "Kabinet" tugmasi va pastki mobil "Profil" tugmasini ulash
+// Yuqori "Kabinet", pastki mobil "Profil" va sahifadagi logotiplarni ulash
 (async function initAccountNavigation() {
     let targetHref = '/account/login.html';
     let userFirstName = null;
@@ -150,30 +162,37 @@ window.toggleBogbonLogoPopup = function () {
         } catch (e) {}
     }
 
-    function mountDesktopButton() {
+    function bindElements() {
+        // 1. Desktop "Kabinet" tugmasi
         const header = document.getElementById('mainHeader');
-        if (!header || document.getElementById('headerCabinetLink')) return;
+        if (header && !document.getElementById('headerCabinetLink')) {
+            const cartBtn = header.querySelector('button[onclick*="openCartModal"], #headerCartBtn');
+            const parent = cartBtn ? cartBtn.parentElement : null;
+            if (parent) {
+                const link = document.createElement('a');
+                link.id = 'headerCabinetLink';
+                link.href = targetHref;
+                link.className = 'h-9 sm:h-10 px-3 rounded-full bg-white hover:bg-[#FFF3E6] border border-[#EADCC5] text-[#431407] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition shrink-0 cursor-pointer';
+                link.innerHTML = userFirstName
+                    ? `<span class="w-5 h-5 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[10px] font-black shrink-0">${userFirstName.charAt(0).toUpperCase()}</span><span class="hidden sm:inline">${userFirstName}</span>`
+                    : `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0"><i class="fa-solid fa-user"></i></span><span class="hidden sm:inline">Kabinet</span>`;
 
-        const cartBtn = header.querySelector('button[onclick*="openCartModal"], #headerCartBtn');
-        const parent = cartBtn ? cartBtn.parentElement : null;
-        if (!parent) return;
-
-        const link = document.createElement('a');
-        link.id = 'headerCabinetLink';
-        link.href = targetHref;
-        link.className = 'h-9 sm:h-10 px-3 rounded-full bg-white hover:bg-[#FFF3E6] border border-[#EADCC5] text-[#431407] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition shrink-0 cursor-pointer';
-        link.innerHTML = userFirstName
-            ? `<span class="w-5 h-5 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[10px] font-black shrink-0">${userFirstName.charAt(0).toUpperCase()}</span><span class="hidden sm:inline">${userFirstName}</span>`
-            : `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0"><i class="fa-solid fa-user"></i></span><span class="hidden sm:inline">Kabinet</span>`;
-
-        if (cartBtn.nextSibling) {
-            parent.insertBefore(link, cartBtn.nextSibling);
-        } else {
-            parent.appendChild(link);
+                if (cartBtn.nextSibling) {
+                    parent.insertBefore(link, cartBtn.nextSibling);
+                } else {
+                    parent.appendChild(link);
+                }
+            }
         }
+
+        // 2. Har qanday Bog'bon logotipini bosiladigan qilish
+        document.querySelectorAll('[onclick*="toggleBogbonLogoPopup"], .bogbon-logo, #bogbonLogo').forEach(el => {
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', window.toggleBogbonLogoPopup);
+        });
     }
 
-    // Pastki mobil menyudagi "Profil" tugmasi bosilganda darhol kabinetga o'tkazish
+    // Pastki mobil menyudagi "Profil" tugmasini ulash
     document.addEventListener('click', function (e) {
         const btn = e.target.closest('button, a');
         if (!btn) return;
@@ -186,8 +205,8 @@ window.toggleBogbonLogoPopup = function () {
     }, true);
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', mountDesktopButton);
+        document.addEventListener('DOMContentLoaded', bindElements);
     } else {
-        mountDesktopButton();
+        bindElements();
     }
 })();
