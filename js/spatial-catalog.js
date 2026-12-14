@@ -1485,59 +1485,9 @@
             }
         }, 250);
     }
-
-    function hookAllCatalogEntryPoints() {
-        applyAdaptiveCatalogStyles();
-        injectHeaderMobileCatalogIcon();
-        syncVisibleStageState();
-        ensureSupabaseProductsLoaded();
-        injectHeroGlassCatalogButton();
-        startHeroCatalogWatcher();
-
-        const origSwitchMain = window.switchMainView;
-        window.switchMainView = function (view) {
-            if (view === 'home') {
-                window.closeSpatialCatalogToHome();
-                if (typeof origSwitchMain === 'function') origSwitchMain('home');
-                return;
-            }
-            const cat = normalizeCatKey(view) || 'fertilizers';
-            openSpatialView(cat, null);
-        };
-
-        const origSwitchTab = window.switchCatalogTab;
-        window.switchCatalogTab = function (tab) {
-            const cat = normalizeCatKey(tab) || 'fertilizers';
-            openSpatialView(cat, null);
-        };
-
-        ['openProductModal', 'showProductModal', 'openProductDetail', 'viewProductDetails'].forEach(fnName => {
-            window[fnName] = function (idOrObj) {
-                const searchKey = (idOrObj && typeof idOrObj === 'object') ? (idOrObj.id || idOrObj.name) : idOrObj;
-                const found = findProductByIdOrName(searchKey);
-                if (found) {
-                    openSpatialView(found.catKey, found.item.id);
-                } else {
-                    openSpatialView(spatialCurrentCat, null);
-                }
-            };
-        });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', hookAllCatalogEntryPoints);
-    } else {
-        hookAllCatalogEntryPoints();
-    }
-
-    window.addEventListener('load', () => {
-        hookAllCatalogEntryPoints();
-        setTimeout(() => {
-            syncVisibleStageState();
-            injectHeroGlassCatalogButton();
-            injectHeaderMobileCatalogIcon();
-            syncQuickCategoryCards();
-            hideHeroTopBadge();
-        }, 400);
-    });
+// Bosh sahifadagi "Tavsiya etamiz" katalogini buzmaslik uchun spatial-catalog avtomatik ulanmaydi
+    window.openSpatialCatalogModal = function (catKey) {
+        const cat = normalizeCatKey(catKey) || 'fertilizers';
+        openSpatialView(cat, null);
+    };
 })();
