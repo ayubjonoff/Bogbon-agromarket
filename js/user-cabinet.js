@@ -300,8 +300,7 @@
             window.openCartModal();
         }
     };
-
-    // Agro-Kalendarni har qanday usulda (funksiya, modal yoki panel) ishga tushirish
+// Agro-Kalendarni har qanday usulda (funksiya, tugma, modal yoki panel) ishga tushirish
     window.openUserAgroCalendar = function () {
         window.closeUserCabinetModal();
         closeProfileDropdown();
@@ -323,29 +322,57 @@
             }
         }
 
-        const domBtn = document.querySelector(
-            '[onclick*="AgroCalendar"], [onclick*="agroCalendar"], [onclick*="Calendar"], #agroCalendarBtn, #openAgroCalendarBtn, [data-action="agro-calendar"]'
-        );
-        if (domBtn) {
-            domBtn.click();
+        // 1. Sahifadagi Agro-Kalendar tugmasini matn yoki atribut bo'yicha topib bosish
+        const calBtn = Array.from(document.querySelectorAll('button, a, div[role="button"]')).find(el => {
+            if (el.closest('#headerUserCabinetWrap, #userCabinetModal')) return false;
+            const txt = (el.textContent || '').trim().toLowerCase();
+            const oc = (el.getAttribute('onclick') || '').toLowerCase();
+            const id = (el.id || '').toLowerCase();
+            const title = ((el.getAttribute('title') || '') + ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
+            return (
+                txt.includes('agro-kalendar') ||
+                txt.includes('agro kalendar') ||
+                txt.includes('kalendar') ||
+                oc.includes('calendar') ||
+                id.includes('calendar') ||
+                title.includes('calendar') ||
+                title.includes('kalendar')
+            );
+        });
+        if (calBtn) {
+            calBtn.click();
             return;
         }
 
-        const calPanel = document.querySelector('#agroCalendarModal, #agroCalendarView, #agroCalendarPanel, [id*="agroCalendar"]');
+        // 2. Yashirin turgan Agro-Kalendar modal yoki oynasini topib ko'rsatish
+        const calPanel = Array.from(document.querySelectorAll('div, section, aside')).find(el => {
+            if (el.id === 'headerUserCabinetWrap' || el.id === 'userCabinetModal') return false;
+            const id = (el.id || '').toLowerCase();
+            const cls = (el.className || '').toString().toLowerCase();
+            return (
+                id.includes('calendar') ||
+                id.includes('agro-cal') ||
+                id.includes('agrocal') ||
+                (cls.includes('calendar') && (el.offsetParent === null || getComputedStyle(el).display === 'none' || el.classList.contains('hidden')))
+            );
+        });
         if (calPanel) {
-            calPanel.classList.remove('hidden');
-            calPanel.classList.add('is-visible');
-            calPanel.style.setProperty('display', 'block', 'important');
-            calPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            calPanel.classList.remove('hidden', 'invisible', 'opacity-0');
+            calPanel.classList.add('is-visible', 'open', 'active');
+            calPanel.style.setProperty('display', 'flex', 'important');
+            calPanel.style.setProperty('opacity', '1', 'important');
+            calPanel.style.setProperty('visibility', 'visible', 'important');
+            calPanel.style.setProperty('z-index', '2147483645', 'important');
+            calPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
 
         if (typeof window.showToast === 'function') {
-            window.showToast('Agro-Kalendar sahifada topilmadi');
+            window.showToast('Agro-Kalendar oynasi topilmadi');
         }
     };
 
-    // AI Agronomni har qanday usulda (funksiya, modal yoki chat) ishga tushirish
+    // AI Agronomni har qanday usulda (funksiya, tugma, modal yoki chat) ishga tushirish
     window.openUserAiAgronom = function () {
         window.closeUserCabinetModal();
         closeProfileDropdown();
@@ -390,7 +417,6 @@
             window.showToast('AI Agronom oynasi ochilmoqda...');
         }
     };
-
     function injectHeaderProfileButton() {
         const header = document.getElementById('mainHeader');
         if (!header) return;
