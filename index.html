@@ -555,7 +555,7 @@
         </div>
 
         <!-- KATALOG SAHIFASI -->
-        <div id="catalogStageView" class="page-panel hidden max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-6 space-y-5">
+      <div id="catalogStageView" class="page-panel is-visible max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12 space-y-5">
             <div class="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
@@ -1018,10 +1018,12 @@
         activeSectionPlaceholder = document.createElement('div');
         sec.parentNode.insertBefore(activeSectionPlaceholder, sec);
 
-        sec.classList.remove('pt-14', 'pb-16');
+        // Yashirin (hidden) klassini olib tashlab, modal ichiga chiqaramiz
+        sec.classList.remove('hidden', 'pt-14', 'pb-16');
         container.appendChild(sec);
         overlay.classList.remove('hidden');
 
+        // Xarita ochilgan bo'lsa o'lchamini yangilash
         if (type === 'map' && window.bogbonMap && typeof window.bogbonMap.invalidateSize === 'function') {
             setTimeout(() => window.bogbonMap.invalidateSize(), 150);
         }
@@ -1031,7 +1033,9 @@
         const overlay = document.getElementById('sectionPopupOverlay');
         if (overlay) overlay.classList.add('hidden');
 
+        // Modal yopilganda bo'limni yana hidden qilib asl joyiga qaytaramiz
         if (activeMovedSection && activeSectionPlaceholder && activeSectionPlaceholder.parentNode) {
+            activeMovedSection.classList.add('hidden');
             activeSectionPlaceholder.parentNode.insertBefore(activeMovedSection, activeSectionPlaceholder);
             activeSectionPlaceholder.remove();
             activeMovedSection = null;
@@ -1045,30 +1049,40 @@
         const mainHeader = document.getElementById('mainHeader');
         if (!weatherSlot || !mainHeader) return;
 
-        // "14-dek" yoki ob-havo ikonkasini o'z ichiga olgan ASOSIY tugmani topamiz
         const allButtons = mainHeader.querySelectorAll('button, a');
         allButtons.forEach(btn => {
             if (btn.closest('#bogbonLogoMenuWrapper') || btn.closest('#headerWeatherSlot')) return;
             const txt = btn.textContent || '';
             if (txt.includes('°') && (txt.includes('dek') || txt.includes('yan') || txt.includes('fev') || btn.querySelector('.fa-sun, .fa-cloud, .fa-snowflake'))) {
-                weatherSlot.innerHTML = ''; // Oldingi yarimta bo'lakni tozalash
+                weatherSlot.innerHTML = '';
                 weatherSlot.appendChild(btn);
             }
         });
 
-        // Savat tugmasi ichidagi "Savat" so'zini oq rangda ko'rsatish
         const cartSpan = mainHeader.querySelector('[data-i18n="nav_cart"]');
         if (cartSpan) {
             cartSpan.style.setProperty('color', '#ffffff', 'important');
         }
     }
 
+    // 4. Sahifa ochilishi bilan katalogni pastda doimiy ko'rsatish
     window.addEventListener('DOMContentLoaded', () => {
         fixTopNavbarLayout();
         const mainHeader = document.getElementById('mainHeader');
         if (mainHeader) {
             const observer = new MutationObserver(() => fixTopNavbarLayout());
             observer.observe(mainHeader, { childList: true, subtree: true });
+        }
+    });
+
+    window.addEventListener('load', () => {
+        const catView = document.getElementById('catalogStageView');
+        if (catView) {
+            catView.classList.remove('hidden');
+            catView.classList.add('is-visible');
+        }
+        if (typeof switchCatalogTab === 'function') {
+            switchCatalogTab('fertilizers');
         }
     });
 </script>
