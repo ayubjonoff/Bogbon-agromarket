@@ -15,14 +15,8 @@
 }
 
 @keyframes fadePanelIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-modal {
@@ -30,42 +24,27 @@
 }
 
 @keyframes modalPopIn {
-  from {
-    opacity: 0;
-    transform: scale(0.97) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+  from { opacity: 0; transform: scale(0.97) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-.custom-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.custom-scroll::-webkit-scrollbar-track {
-  background: #F6EFE2;
-  border-radius: 10px;
-}
-.custom-scroll::-webkit-scrollbar-thumb {
-  background: #FDBA74;
-  border-radius: 10px;
-}
-.custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: #FF6400;
+.custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scroll::-webkit-scrollbar-track { background: #F6EFE2; border-radius: 10px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: #FDBA74; border-radius: 10px; }
+.custom-scroll::-webkit-scrollbar-thumb:hover { background: #FF6400; }
+
+html, body {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: #FFFDF9;
 }
 
 /* =========================================================
-2. AI AGRONOM CHAT KARTOCHKASI VA QALIN HARFLAR
+2. AI AGRONOM CHAT VA DIAGNOSTIKA KARTOCHKALARI
    ========================================================= */
 .ai-chat-card {
   background: #ffffff;
@@ -118,9 +97,6 @@
   gap: 6px;
 }
 
-/* =========================================================
-3. AI RASM DIAGNOSTIKA NATIJASI KARTOCHKASI
-   ========================================================= */
 .diag-card {
   background: linear-gradient(180deg, #ffffff 0%, #FBF8F1 100%);
   border: 1px solid #FDBA74;
@@ -132,7 +108,6 @@
   color: #1e293b;
   line-height: 1.7;
   font-size: 14px;
-  transition: all 0.25s ease;
 }
 
 .diag-header {
@@ -174,12 +149,6 @@
   padding: 14px 16px;
   margin-top: 10px;
   box-shadow: 0 2px 8px rgba(67, 20, 7, 0.04);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.diag-prod-box:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(255, 100, 0, 0.12);
 }
 
 .diag-prod-group {
@@ -207,172 +176,68 @@
   gap: 8px;
 }
 
-@media (max-width: 600px) {
-  .diag-card {
-    padding: 14px;
-    font-size: 13.5px;
-  }
-  .diag-section {
-    padding: 8px 10px;
-  }
-}
-
 /* =========================================================
-4. TEPA BANNER, KATALOG JOYLASHUVI VA OSTKI DALA RASMI
+3. TEPA BANNER (PASTKI 2 BURCHAGI YUMALOQ)
    ========================================================= */
 #homeStageView {
   min-height: auto !important;
   padding: 0 !important;
   margin: 0 !important;
+  border-bottom-left-radius: 38px !important;
+  border-bottom-right-radius: 38px !important;
+  overflow: hidden !important;
+  box-shadow: 0 18px 40px -14px rgba(20, 45, 25, 0.22) !important;
 }
 
 #homeStageView > div:first-child,
 #heroSliderSection,
 .hero-banner-wrapper {
-  height: 54vh !important;
+  height: 55vh !important;
   min-height: 440px !important;
   max-height: 540px !important;
-  border-top-left-radius: 0 !important;
-  border-top-right-radius: 0 !important;
-  border-bottom-left-radius: 38px !important;
-  border-bottom-right-radius: 38px !important;
+  border-radius: 0 0 38px 38px !important;
   overflow: hidden !important;
-  box-shadow: 0 18px 40px -12px rgba(20, 45, 25, 0.22) !important;
 }
 
 #homeStageView img,
-#heroSliderSection img,
-#heroSlideBg,
-.hero-slide-bg {
+#heroSliderSection img {
   object-fit: cover !important;
   object-position: center 42% !important;
-  transform: scale(1) !important;
   width: 100% !important;
   height: 100% !important;
 }
 
-#homeStageView h1,
-#homeStageView h2 {
-  margin-top: 12px !important;
-}
-
-/* Katalog bloki doim ko'rinib turishi va bannerga yaqin joylashishi */
+/* =========================================================
+4. KATALOG DIZAYNI (3- VA 4-RASMLARDAGIDEK)
+   ========================================================= */
 #catalogStageView {
   display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  padding-top: 16px !important;
-  padding-bottom: 24px !important;
+  padding-top: 18px !important;
+  padding-bottom: 36px !important;
   margin-top: 0 !important;
   min-height: auto !important;
-  background: transparent !important;
+  background: #FFFDF9 !important;
 }
 
-/* Faqat "Bosh sahifa" tugmasini yashirish, 6 ta kategoriya tugmasi ko'rinib tursin */
-#spatialBackHomeBtn,
-#spatialTopToolbar button[onclick*="switchMainView('home')"] {
-  display: none !important;
-}
-
+/* Barcha 6 ta kategoriya tugmasi va "Barchasi" ko'rinib tursin */
 #spatialTopToolbar {
   display: flex !important;
   flex-wrap: wrap !important;
+  align-items: center !important;
   gap: 8px !important;
-  margin-bottom: 14px !important;
+  margin-bottom: 16px !important;
 }
 
-/* Kompyuter ekranida pastki mobil menyuni yashirish */
-@media (min-width: 769px) {
-  #mobileBottomNav,
-  nav.fixed.bottom-0 {
-    display: none !important;
-  }
+/* Chap tarafdagi yaxlit mahsulot kartochkasi (3-rasmdagidek) */
+.spatial-unified-left-card {
+  background: #ffffff;
+  border: 1px solid #EADCC5;
+  border-radius: 26px;
+  padding: 18px;
+  box-shadow: 0 12px 32px -12px rgba(67, 20, 7, 0.1);
 }
 
-/* Eski footer holatini qaytarish */
-footer {
-  display: block !important;
-  background-color: #431407;
-  color: #F7F2EA;
-}
-
-@media (max-width: 768px) {
-  #homeStageView > div:first-child,
-  #heroSliderSection,
-  .hero-banner-wrapper {
-    min-height: 360px !important;
-    height: 46vh !important;
-    border-bottom-left-radius: 26px !important;
-    border-bottom-right-radius: 26px !important;
-  }
-}
-/* ==========================================================================
-   1. OSTKI FOOTERNI ENG PASTGA YOPISHTIRISH (OQ BO'SHLIQNI YO'QOTISH)
-   ========================================================================== */
-html, body {
-  min-height: 100vh !important;
-  margin: 0 !important;
-  padding-bottom: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-
-#catalogStageView {
-  flex: 1 0 auto !important;
-}
-
-footer {
-  display: block !important;
-  margin-top: auto !important;
-  margin-bottom: 0 !important;
-  width: 100% !important;
-  background-color: #FF6400 !important;
-  color: #ffffff !important;
-}
-/* ==========================================================================
-   1. KATALOG BOSHIDAGI "BOSH SAHIFA" TUGMASINI OLIB TASHLASH
-   ========================================================================== */
-#spatialTopToolbar button:first-child,
-#spatialBackHomeBtn,
-button[onclick*="switchMainView('home')"] {
-  display: none !important;
-}
-
-/* ==========================================================================
-   2. TEPA BANNER PASTKI 2 BURCHAGI VA FOOTER JOYLASHUVI
-   ========================================================================== */
-html, body {
-  display: block !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-#homeStageView > div:first-child,
-#heroSliderSection,
-.hero-banner-wrapper {
-  border-bottom-left-radius: 36px !important;
-  border-bottom-right-radius: 36px !important;
-  overflow: hidden !important;
-}
-
-#catalogStageView {
-  display: block !important;
-  padding-top: 16px !important;
-  padding-bottom: 32px !important;
-}
-
-footer {
-  display: block !important;
-  position: relative !important;
-  width: 100% !important;
-  margin: 0 !important;
-  background-color: #FF6400 !important;
-  color: #ffffff !important;
-}
-
-/* ==========================================================================
-   3. TEPA QIDIRUV UCHUN QALQIB CHIQUVCHI (DROPDOWN) OYNA DIZAYNI
-   ========================================================================== */
+/* Qalqib chiquvchi tepa qidiruv oynasi */
 #headerLiveSearchDropdown {
   position: fixed;
   top: 74px;
@@ -381,9 +246,8 @@ footer {
   width: min(94vw, 620px);
   max-height: 430px;
   overflow-y: auto;
-  background: rgba(255, 255, 255, 0.97);
+  background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: 1.5px solid #FDBA74;
   border-radius: 22px;
   box-shadow: 0 24px 54px rgba(67, 20, 7, 0.24);
@@ -407,4 +271,32 @@ footer {
 
 .live-search-row:hover {
   background: #FFF3E6;
+}
+
+/* Kompyuter ekranida pastki mobil menyuni yashirish */
+@media (min-width: 769px) {
+  #mobileBottomNav,
+  nav.fixed.bottom-0 {
+    display: none !important;
+  }
+}
+
+/* Footer eng pastda */
+footer {
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  margin: 0 !important;
+  background-color: #FF6400 !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+  #homeStageView,
+  #homeStageView > div:first-child,
+  #heroSliderSection {
+    min-height: 360px !important;
+    height: 46vh !important;
+    border-radius: 0 0 26px 26px !important;
+  }
 }
