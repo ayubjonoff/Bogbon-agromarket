@@ -1554,4 +1554,122 @@
         bindHeaderSearchToSpatialCatalog();
     }
     setInterval(bindHeaderSearchToSpatialCatalog, 800);
+    // =========================================================================
+    // TEPA QIDIRUV UCHUN QALQIB CHIQUVCHI (LIVE DROPDOWN) OYNA
+    // =========================================================================
+    function initHeaderLiveSearchPopup() {
+        const inputs = document.querySelectorAll('#mainHeader input[type="text"], #mainHeader input[type="search"], #globalHeaderSearch');
+        if (!inputs.length) return;
+
+        let dropdown = document.getElementById('headerLiveSearchDropdown');
+        if (!dropdown) {
+            dropdown = document.createElement('div');
+            dropdown.id = 'headerLiveSearchDropdown';
+            dropdown.className = 'hidden custom-scroll';
+            document.body.appendChild(dropdown);
+        }
+
+        function getAllCatalogProducts() {
+            const groups = [
+                { key: 'fertilizers', label: 'Mineral o‘g‘itlar', list: window.FERTILIZERS_DATA || [] },
+                { key: 'chem', label: 'Himoya vositalari', list: window.CHEMICALS_DATA || [] },
+                { key: 'seeds', label: 'Elita urug‘lar', list: window.SEEDS_DATA || [] },
+                { key: 'irrigation', label: 'Sug‘orish', list: window.IRRIGATION_DATA || [] },
+                { key: 'flowers', label: 'Bog‘bon gullari', list: window.FLOWERS_DATA || [] },
+                { key: 'agrogoods', label: 'Q/X tovarlari', list: window.AGROGOODS_DATA || [] }
+            ];
+            const all = [];
+            groups.forEach(g => {
+                g.list.forEach(item => all.push({ ...item, _catKey: g.key, _catLabel: g.label }));
+            });
+            return all;
+        }
+
+        function renderPopupResults(rawQuery, anchorInput) {
+            const q = (rawQuery || '').trim().toLowerCase();
+            if (!q) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+
+            // Input ostiga aniq joylashtirish
+            const rect = anchorInput.getBoundingClientRect();
+            if (rect.width > 120) {
+                dropdown.style.top = `${rect.bottom + 8}px`;
+                dropdown.style.left = `${rect.left + rect.width / 2}px`;
+                dropdown.style.width = `${Math.max(rect.width, 340)}px`;
+            }
+
+            const all = getAllCatalogProducts();
+            const matches = all.filter(it => {
+                const text = `${it.name || ''} ${it.name_ru || ''} ${it.category || ''} ${it.composition || ''} ${it.brand || ''} ${it.desc || ''}`.toLowerCase();
+                return text.includes(q);
+            }).slice(0, 12);
+
+            if (matches.length === 0) {
+                dropdown.innerHTML = `<div class="py-6 text-center text-xs font-bold text-slate-500">“${escapeHTML(rawQuery)}” bo‘yicha mahsulot topilmadi</div>`;
+                dropdown.classList.remove('hidden');
+                return;
+            }
+
+            dropdown.innerHTML = matches.map(it => {
+                const priceText = Number(it.priceNum) > 0
+                    ? `${Number(it.priceNum).toLocaleString('uz-UZ')} so‘m`
+                    : 'Kelishiladi';
+                const img = it.image_url || '/images/hero-4.webp';
+                return `
+                    <div class="live-search-row" data-cat="${it._catKey}" data-id="${it.id}">
+                        <img src="${escapeHTML(img)}" onerror="this.src='/images/hero-4.webp'" class="w-11 h-11 rounded-xl object-contain bg-slate-50 border border-slate-200 p-1 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHTML(it.name)}</div>
+                            <div class="text-[11px] font-semibold text-slate-500 truncate">${escapeHTML(it._catLabel)} • ${escapeHTML(it.category || '')}</div>
+                        </div>
+                        <div class="text-xs font-black text-[#FF6400] whitespace-nowrap">${priceText}</div>
+                    </div>
+                `;
+            }).join('');
+
+            dropdown.classList.remove('hidden');
+
+            dropdown.querySelectorAll('.live-search-row').forEach(row => {
+                row.addEventListener('click', () => {
+                    const catKey = row.dataset.cat;
+                    const prodId = row.dataset.id;
+                    dropdown.classList.add('hidden');
+                    openSpatialView(catKey, prodId);
+                    const stage = document.getElementById('catalogStageView');
+                    if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            });
+        }
+
+        inputs.forEach(inp => {
+            if (inp.dataset.livePopupBound) return;
+            inp.dataset.livePopupBound = '1';
+
+            inp.addEventListener('input', function () {
+                renderPopupResults(this.value, this);
+            });
+
+            inp.addEventListener('focus', function () {
+                if (this.value.trim().length > 0) {
+                    renderPopupResults(this.value, this);
+                }
+            });
+        });
+
+        // Tashqariga bosilganda qalqib chiquvchi oynani yopish
+        document.addEventListener('click', (e) => {
+            if (!dropdown.contains(e.target) && !e.target.closest('#mainHeader')) {
+                dropdown.classList.add('hidden');
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initHeaderLiveSearchPopup);
+    } else {
+        initHeaderLiveSearchPopup();
+    }
+    setInterval(initHeaderLiveSearchPopup, 1000);
 })();
