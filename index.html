@@ -964,34 +964,6 @@
     <script src="js/fertilizer-calc.js"></script>
     <script src="/js/agro-calendar.js?v=202612"></script>
   <script src="/js/account/auth.js"></script>
-    
-    (async function initHeaderCabinetLink() {
-        const sb = window.BogbonAuth && BogbonAuth.getClient();
-        const link = document.getElementById('headerCabinetLink');
-        const label = document.getElementById('headerCabinetLabel');
-        const avatar = document.getElementById('headerCabinetAvatar');
-        if (!sb || !link) return;
-
-        try {
-            const { data: { session } } = await sb.auth.getSession();
-            if (session && session.user) {
-                const fullName = session.user.user_metadata?.full_name || 'Kabinet';
-                const firstName = fullName.trim().split(' ')[0];
-                link.href = '/account/dashboard.html';
-                if (label) label.textContent = firstName;
-                if (avatar) {
-                    avatar.textContent = firstName.charAt(0).toUpperCase();
-                    avatar.className = 'w-6 h-6 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[11px] font-black shrink-0';
-                }
-            } else {
-                link.href = '/account/login.html';
-                if (label) label.textContent = 'Kabinet';
-            }
-        } catch (e) {
-            link.href = '/account/login.html';
-        }
-    })();
-
     <script>
         // 1. Logotip menyusini ochish/yopish
         function toggleBogbonLogoPopup() {
