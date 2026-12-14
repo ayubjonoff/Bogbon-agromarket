@@ -1174,29 +1174,26 @@ function switchMainView(view, subCategory = 'Barchasi') {
     const mainHeader = document.getElementById('mainHeader');
     if (!homePanel || !catPanel) return;
 
+    // Bosh sahifa ham, katalog vitrinasi ham doim ochiq turadi
+    homePanel.classList.add('is-visible');
+    homePanel.classList.remove('hidden');
+    homePanel.style.setProperty('display', 'block', 'important');
+
+    catPanel.classList.add('is-visible');
+    catPanel.classList.remove('hidden');
+    catPanel.style.setProperty('display', 'block', 'important');
+
+    if (mainHeader) {
+        mainHeader.classList.remove('header-hidden');
+        mainHeader.style.removeProperty('display');
+    }
+
     if (view === 'home') {
-        catPanel.classList.remove('is-visible');
-        catPanel.classList.add('hidden');
-        catPanel.style.removeProperty('display');
-        homePanel.classList.add('is-visible');
-        homePanel.classList.remove('hidden');
-        homePanel.style.removeProperty('display');
-        if (mainHeader) {
-            mainHeader.classList.remove('header-hidden');
-            mainHeader.style.removeProperty('display');
-        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
         setTimeout(() => { if (bogbonMapInstance) bogbonMapInstance.invalidateSize(); }, 300);
     } else {
-        homePanel.classList.remove('is-visible');
-        homePanel.classList.add('hidden');
-        homePanel.style.setProperty('display', 'none', 'important');
-        catPanel.classList.add('is-visible');
-        catPanel.classList.remove('hidden');
-        catPanel.style.setProperty('display', 'block', 'important');
-        syncMainHeaderState();
         switchCatalogTab(view, subCategory);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        catPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 }
 
