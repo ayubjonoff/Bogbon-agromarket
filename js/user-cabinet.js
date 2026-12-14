@@ -1,4 +1,4 @@
-// Bog'bon Agromarket — Doimiy Sessiya, SMS Registratsiya + Parol, Profil Rasmi (js/user-cabinet.js)
+// Bog'bon Agromarket — Doimiy Sessiya, SMS Registratsiya + Parol, Kabinetga Qaytish Tugmasi (js/user-cabinet.js)
 (function () {
     const SESSION_KEY = 'bogbon_user_session_v2';
     const ACCOUNTS_KEY = 'bogbon_local_accounts_v2';
@@ -12,6 +12,7 @@
     let isSmsVerified = false;
     let userOrders = [];
     let isLoadingOrders = false;
+    let openedFromCabinet = false;
 
     function getSupabase() {
         return window.supabaseClient || window._supabase || window.sb || null;
@@ -79,29 +80,32 @@
 
     function loadSession() {
         try {
-            const saved = localStorage.getItem(SESSION_KEY);
+            let saved = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
             if (saved) {
                 const parsed = JSON.parse(saved);
-                if (parsed && (parsed.phone || parsed.email)) {
+                if (parsed && (parsed.phone || parsed.email) && parsed.full_name) {
                     currentUser = parsed;
+                    return;
                 }
             }
-        } catch (e) {
-            currentUser = null;
-        }
+        } catch (e) {}
+        currentUser = null;
     }
 
     function saveSession(user) {
         currentUser = user;
         try {
             if (user) {
-                localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+                const str = JSON.stringify(user);
+                localStorage.setItem(SESSION_KEY, str);
+                sessionStorage.setItem(SESSION_KEY, str);
                 saveLocalAccount(user);
                 if (Array.isArray(user.favorites)) {
                     localStorage.setItem(FAVORITES_KEY, JSON.stringify(user.favorites));
                 }
             } else {
                 localStorage.removeItem(SESSION_KEY);
+                sessionStorage.removeItem(SESSION_KEY);
             }
         } catch (e) {}
         syncHeaderProfileUI();
@@ -383,8 +387,32 @@
         }
     };
 
+    // Agro-Kalendar yoki AI Agronomdan yana Kabinetga qaytish tugmasi
+    function showBackToCabinetFloatingBtn(sourceLabel) {
+        if (!currentUser) return;
+        removeBackToCabinetFloatingBtn();
+
+        const btn = document.createElement('button');
+        btn.id = 'bogbonBackToCabinetBtn';
+        btn.type = 'button';
+        btn.style.zIndex = '2147483647';
+        btn.className = 'fixed bottom-5 left-5 px-4 py-2.5 rounded-full bg-[#431407] hover:bg-[#FF6400] text-white text-xs font-extrabold shadow-xl flex items-center gap-2 transition cursor-pointer border border-white/20';
+        btn.innerHTML = `<i class="fa-solid fa-arrow-left"></i> <span>Kabinetga qaytish (${escapeHTML(sourceLabel)})</span>`;
+        btn.onclick = function () {
+            removeBackToCabinetFloatingBtn();
+            window.openUserCabinetModal('overview');
+        };
+        document.body.appendChild(btn);
+    }
+
+    function removeBackToCabinetFloatingBtn() {
+        const existing = document.getElementById('bogbonBackToCabinetBtn');
+        if (existing) existing.remove();
+    }
+
     // Agro-Kalendarni ochish
     window.openUserAgroCalendar = function () {
+        openedFromCabinet = Boolean(currentUser);
         window.closeUserCabinetModal();
         window.closeProfileDropdown();
 
@@ -400,6 +428,7 @@
             if (typeof window[fnName] === 'function') {
                 try {
                     window[fnName]();
+                    if (openedFromCabinet) showBackToCabinetFloatingBtn('Agro-Kalendar');
                     return;
                 } catch (e) {}
             }
@@ -424,6 +453,7 @@
         });
         if (calBtn) {
             calBtn.click();
+            if (openedFromCabinet) showBackToCabinetFloatingBtn('Agro-Kalendar');
             return;
         }
 
@@ -446,6 +476,7 @@
             calPanel.style.setProperty('visibility', 'visible', 'important');
             calPanel.style.setProperty('z-index', '2147483645', 'important');
             calPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (openedFromCabinet) showBackToCabinetFloatingBtn('Agro-Kalendar');
             return;
         }
 
@@ -456,6 +487,7 @@
 
     // AI Agronomni ochish
     window.openUserAiAgronom = function () {
+        openedFromCabinet = Boolean(currentUser);
         window.closeUserCabinetModal();
         window.closeProfileDropdown();
 
@@ -471,6 +503,7 @@
             if (typeof window[fnName] === 'function') {
                 try {
                     window[fnName]();
+                    if (openedFromCabinet) showBackToCabinetFloatingBtn('AI Agronom');
                     return;
                 } catch (e) {}
             }
@@ -484,6 +517,7 @@
         });
         if (aiBtn) {
             aiBtn.click();
+            if (openedFromCabinet) showBackToCabinetFloatingBtn('AI Agronom');
             return;
         }
 
@@ -492,6 +526,7 @@
             aiModal.classList.remove('hidden');
             aiModal.classList.add('is-visible');
             aiModal.style.setProperty('display', 'block', 'important');
+            if (openedFromCabinet) showBackToCabinetFloatingBtn('AI Agronom');
             return;
         }
 
@@ -500,8 +535,8 @@
         }
     };
 
-    // Bosh menyudagi tugma: kirgan bo'lsa darhol kabinetga kiradi, kirmagan bo'lsa ham darhol kabinet/kirish oynasini ochadi
     function injectHeaderProfileButton() {
+        loadSession();
         const header = document.getElementById('mainHeader');
         if (!header) return;
         if (document.getElementById('headerUserCabinetWrap')) {
@@ -549,14 +584,14 @@
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
+            loadSession();
 
-            // Foydalanuvchi allaqachon kirgan bo'lsa — bir bosishda to'g'ridan-to'g'ri Shaxsiy kabinetga kiradi
+            // Kirgan bo'lsa — bir bosishda to'g'ridan-to'g'ri Shaxsiy kabinetga kiradi
             if (currentUser) {
                 window.openUserCabinetModal('overview');
                 return;
             }
 
-            // Kirmagan bo'lsa menyuni ko'rsatadi (yoki ichidan Kirish/Registratsiya ochiladi)
             const dd = document.getElementById('headerUserDropdown');
             if (!dd) return;
             const isOpen = dd.style.display === 'block';
@@ -601,11 +636,11 @@
     }
 
     function renderProfileDropdown() {
+        loadSession();
         const box = document.getElementById('headerUserDropdownInner');
         if (!box) return;
 
-        const favCount = getFavoritesIds().length;
-
+        // Agar foydalanuvchi kirgan bo'lsa — HECH QACHON Kirish/Registratsiya ko'rsatilmaydi
         if (!currentUser) {
             box.innerHTML = `
                 <div class="p-3 text-center space-y-2.5 bg-white rounded-xl">
@@ -629,6 +664,7 @@
             return;
         }
 
+        const favCount = getFavoritesIds().length;
         box.innerHTML = `
             <div class="px-3 py-2.5 border-b border-slate-100 flex items-center gap-2.5 bg-white">
                 ${renderAvatarHTML(currentUser, 'w-10 h-10 rounded-full shrink-0 border border-slate-200', 'text-sm')}
@@ -758,6 +794,11 @@
     }
 
     window.openAuthModal = function (mode) {
+        loadSession();
+        if (currentUser) {
+            window.openUserCabinetModal('overview');
+            return;
+        }
         if (mode === 'login' || mode === 'register') authMode = mode;
         sentSmsCode = '';
         isSmsVerified = false;
@@ -791,7 +832,7 @@
         const entered = String(document.getElementById('regSmsCodeInput')?.value || '').trim();
         if (!sentSmsCode) {
             if (typeof window.showToast === 'function') {
-                window.showToast('Avval "SMS kod yuborish" tugmasini bosing');
+                window.showToast('Avval "SMS kod" tugmasini bosing');
             }
             return;
         }
@@ -810,6 +851,8 @@
     };
 
     window.openUserCabinetModal = async function (tabName) {
+        loadSession();
+        removeBackToCabinetFloatingBtn();
         window.closeProfileDropdown();
         if (tabName) activeTab = tabName;
         const modal = ensureCabinetModal();
@@ -846,6 +889,7 @@
 
     window.logoutBogbonUser = function () {
         saveSession(null);
+        removeBackToCabinetFloatingBtn();
         userOrders = [];
         authMode = 'login';
         sentSmsCode = '';
@@ -857,7 +901,6 @@
         }
     };
 
-    // Mavjud akkauntga faqat telefon yoki email + parol bilan kirish (SMS so'ramaydi)
     window.handleBogbonLogin = async function (e) {
         e.preventDefault();
         const loginRaw = (document.getElementById('loginContactInput')?.value || '').trim();
@@ -929,7 +972,6 @@
         renderCabinetModalBody();
     };
 
-    // Registratsiya: bir martalik SMS kod tasdiqlash + parol bilan akkaunt yaratish
     window.handleBogbonRegister = async function (e) {
         e.preventDefault();
         const fullName = (document.getElementById('regNameInput')?.value || '').trim();
@@ -950,7 +992,7 @@
 
         if (!sentSmsCode) {
             if (typeof window.showToast === 'function') {
-                window.showToast('Avval "SMS kod yuborish" tugmasini bosing');
+                window.showToast('Avval "SMS kod" tugmasini bosing');
             }
             return;
         }
@@ -1039,6 +1081,7 @@
     };
 
     function renderCabinetModalBody() {
+        loadSession();
         const body = document.getElementById('userCabinetBody');
         if (!body) return;
 
