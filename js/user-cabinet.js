@@ -1,18 +1,14 @@
-// Bog'bon Agromarket — Doimiy Sessiya, SMS Registratsiya + Parol, Kabinetga Qaytish Tugmasi (js/user-cabinet.js)
+// Bog'bon Agromarket — Xavfsiz Supabase Auth (Telefon + Parol, Kodsiz Darhol Kirish) (js/user-cabinet.js)
 (function () {
-    const SESSION_KEY = 'bogbon_user_session_v2';
-    const ACCOUNTS_KEY = 'bogbon_local_accounts_v2';
-    const FAVORITES_KEY = 'bogbon_user_favorites_v1';
+    const FAVORITES_KEY = 'bogbon_user_favorites_v2';
     const FALLBACK_IMG = '/images/hero-4.webp';
 
-    let currentUser = null;
+    let currentUser = null;     // { id, full_name, phone, region, avatar_url, favorites }
     let activeTab = 'overview'; // 'overview' | 'orders' | 'favorites' | 'payments' | 'settings'
-    let authMode = 'login'; // 'login' | 'register'
-    let sentSmsCode = '';
-    let isSmsVerified = false;
+    let authMode = 'login';     // 'login' | 'register'
     let userOrders = [];
     let isLoadingOrders = false;
-    let openedFromCabinet = false;
+    let checkoutAutofilledOnce = false;
 
     function getSupabase() {
         return window.supabaseClient || window._supabase || window.sb || null;
@@ -23,11 +19,8 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
-
-    function isEmail(val) {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val || '').trim());
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     function normalizePhone(raw) {
@@ -38,77 +31,69 @@
         return '+' + digits;
     }
 
-    function normalizeLoginId(raw) {
-        const trimmed = String(raw || '').trim();
-        if (!trimmed) return '';
-        if (isEmail(trimmed)) return trimmed.toLowerCase();
-        return normalizePhone(trimmed);
+    // Telefon raqamini Supabase Auth uchun xavfsiz texnik emailga aylantirish (foydalanuvchiga ko'rinmaydi)
+    function phoneToAuthEmail(phone) {
+        const digits = normalizePhone(phone).replace(/\D/g, '');
+        return `u_${digits}@bogbon.uz`;
     }
 
-    function simpleHash(password) {
-        let h = 2166136261;
-        const s = String(password || '');
-        for (let i = 0; i < s.length; i++) {
-            h ^= s.charCodeAt(i);
-            h = Math.imul(h, 16777619);
-        }
-        return 'h_' + (h >>> 0).toString(16);
-    }
-
-    function getLocalAccounts() {
-        try {
-            const raw = localStorage.getItem(ACCOUNTS_KEY);
-            const list = raw ? JSON.parse(raw) : [];
-            return Array.isArray(list) ? list : [];
-        } catch (e) {
-            return [];
+    function notify(msg) {
+        if (typeof window.showToast === 'function') {
+            window.showToast(msg);
+        } else {
+            alert(msg);
         }
     }
 
-    function saveLocalAccount(acc) {
-        try {
-            const list = getLocalAccounts();
-            const idx = list.findIndex(item =>
-                (acc.phone && item.phone === acc.phone) ||
-                (acc.email && item.email && item.email.toLowerCase() === acc.email.toLowerCase())
-            );
-            if (idx >= 0) list[idx] = { ...list[idx], ...acc };
-            else list.push(acc);
-            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
-        } catch (e) {}
-    }
+    async function syncAuthSession() {
+        const sb = getSupabase();
+        if (!sb || !sb.auth) return;
 
-    function loadSession() {
         try {
-            let saved = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                if (parsed && (parsed.phone || parsed.email) && parsed.full_name) {
-                    currentUser = parsed;
-                    return;
-                }
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session || !session.user) {
+                currentUser = null;
+                syncHeaderProfileUI();
+                return;
             }
-        } catch (e) {}
-        currentUser = null;
-    }
 
-    function saveSession(user) {
-        currentUser = user;
-        try {
-            if (user) {
-                const str = JSON.stringify(user);
-                localStorage.setItem(SESSION_KEY, str);
-                sessionStorage.setItem(SESSION_KEY, str);
-                saveLocalAccount(user);
-                if (Array.isArray(user.favorites)) {
-                    localStorage.setItem(FAVORITES_KEY, JSON.stringify(user.favorites));
-                }
+            const authUser = session.user;
+            const meta = authUser.user_metadata || {};
+
+            const { data: profile } = await sb
+                .from('user_profiles')
+                .select('*')
+                .eq('id', authUser.id)
+                .maybeSingle();
+
+            if (profile) {
+                currentUser = {
+                    id: authUser.id,
+                    full_name: profile.full_name || meta.full_name || 'Foydalanuvchi',
+                    phone: profile.phone || meta.phone || '',
+                    region: profile.region || meta.region || 'Samarqand, Jomboy',
+                    avatar_url: profile.avatar_url || null,
+                    favorites: Array.isArray(profile.favorites) ? profile.favorites.map(String) : []
+                };
             } else {
-                localStorage.removeItem(SESSION_KEY);
-                sessionStorage.removeItem(SESSION_KEY);
+                const newProf = {
+                    id: authUser.id,
+                    full_name: meta.full_name || 'Foydalanuvchi',
+                    phone: meta.phone || '',
+                    region: meta.region || 'Samarqand, Jomboy',
+                    avatar_url: null,
+                    favorites: []
+                };
+                await sb.from('user_profiles').upsert([newProf]);
+                currentUser = newProf;
             }
-        } catch (e) {}
-        syncHeaderProfileUI();
+
+            localStorage.setItem(FAVORITES_KEY, JSON.stringify(currentUser.favorites || []));
+            syncHeaderProfileUI();
+            syncAllHeartButtons();
+        } catch (err) {
+            console.warn('Auth session sync:', err);
+        }
     }
 
     function compressAvatarImage(file) {
@@ -126,11 +111,9 @@
                     canvas.width = size;
                     canvas.height = size;
                     const ctx = canvas.getContext('2d');
-
                     const minSide = Math.min(img.width, img.height);
                     const sx = (img.width - minSide) / 2;
                     const sy = (img.height - minSide) / 2;
-
                     ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
                     resolve(canvas.toDataURL('image/jpeg', 0.82));
                 };
@@ -155,30 +138,19 @@
                 if (!file || !currentUser) return;
                 try {
                     const dataUrl = await compressAvatarImage(file);
-                    currentUser.avatar_url = dataUrl;
-                    saveSession(currentUser);
-
                     const sb = getSupabase();
                     if (sb) {
-                        if (currentUser.phone) {
-                            await sb.from('user_accounts')
-                                .update({ avatar_url: dataUrl, updated_at: new Date().toISOString() })
-                                .eq('phone', currentUser.phone);
-                        } else if (currentUser.email) {
-                            await sb.from('user_accounts')
-                                .update({ avatar_url: dataUrl, updated_at: new Date().toISOString() })
-                                .eq('email', currentUser.email);
-                        }
+                        const { error } = await sb.from('user_profiles')
+                            .update({ avatar_url: dataUrl, updated_at: new Date().toISOString() })
+                            .eq('id', currentUser.id);
+                        if (error) throw error;
                     }
-
-                    if (typeof window.showToast === 'function') {
-                        window.showToast('Profil rasmi yangilandi');
-                    }
+                    currentUser.avatar_url = dataUrl;
+                    syncHeaderProfileUI();
+                    notify('Profil rasmi yangilandi');
                     if (isCabinetModalOpen()) renderCabinetModalBody();
                 } catch (err) {
-                    if (typeof window.showToast === 'function') {
-                        window.showToast(err.message || 'Rasm yuklashda xato');
-                    }
+                    notify(err.message || 'Rasm yuklashda xato');
                 }
                 this.value = '';
             });
@@ -189,34 +161,26 @@
 
     window.removeBogbonAvatar = async function () {
         if (!currentUser) return;
-        currentUser.avatar_url = null;
-        saveSession(currentUser);
-
         const sb = getSupabase();
         if (sb) {
-            try {
-                if (currentUser.phone) {
-                    await sb.from('user_accounts')
-                        .update({ avatar_url: null, updated_at: new Date().toISOString() })
-                        .eq('phone', currentUser.phone);
-                } else if (currentUser.email) {
-                    await sb.from('user_accounts')
-                        .update({ avatar_url: null, updated_at: new Date().toISOString() })
-                        .eq('email', currentUser.email);
-                }
-            } catch (e) {}
+            const { error } = await sb.from('user_profiles')
+                .update({ avatar_url: null, updated_at: new Date().toISOString() })
+                .eq('id', currentUser.id);
+            if (error) {
+                notify('Rasmni o‘chirishda xato yuz berdi');
+                return;
+            }
         }
-
-        if (typeof window.showToast === 'function') {
-            window.showToast('Profil rasmi olib tashlandi');
-        }
+        currentUser.avatar_url = null;
+        syncHeaderProfileUI();
+        notify('Profil rasmi olib tashlandi');
         if (isCabinetModalOpen()) renderCabinetModalBody();
     };
 
     function renderAvatarHTML(user, sizeClasses, textSizeClass) {
         const initial = escapeHTML((user?.full_name || 'F').trim().charAt(0).toUpperCase());
         if (user && user.avatar_url) {
-            return `<img src="${escapeHTML(user.avatar_url)}" alt="${escapeHTML(user.full_name || '')}" class="${sizeClasses} object-cover">`;
+            return `<img src="${escapeHTML(user.avatar_url)}" alt="" class="${sizeClasses} object-cover">`;
         }
         return `<div class="${sizeClasses} bg-gradient-to-br from-[#FF6400] to-[#FB923C] text-white ${textSizeClass} font-black flex items-center justify-center">${initial}</div>`;
     }
@@ -236,26 +200,15 @@
 
     async function setFavoritesIds(ids) {
         const uniqueIds = [...new Set(ids.map(String))];
-        try {
-            localStorage.setItem(FAVORITES_KEY, JSON.stringify(uniqueIds));
-        } catch (e) {}
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(uniqueIds));
 
         if (currentUser) {
             currentUser.favorites = uniqueIds;
-            saveSession(currentUser);
             const sb = getSupabase();
             if (sb) {
-                try {
-                    if (currentUser.phone) {
-                        await sb.from('user_accounts')
-                            .update({ favorites: uniqueIds, updated_at: new Date().toISOString() })
-                            .eq('phone', currentUser.phone);
-                    } else if (currentUser.email) {
-                        await sb.from('user_accounts')
-                            .update({ favorites: uniqueIds, updated_at: new Date().toISOString() })
-                            .eq('email', currentUser.email);
-                    }
-                } catch (err) {}
+                await sb.from('user_profiles')
+                    .update({ favorites: uniqueIds, updated_at: new Date().toISOString() })
+                    .eq('id', currentUser.id);
             }
         }
         syncAllHeartButtons();
@@ -269,16 +222,12 @@
         const next = exists ? list.filter(x => x !== idStr) : [...list, idStr];
         await setFavoritesIds(next);
 
-        if (typeof window.showToast === 'function') {
-            window.showToast(
-                exists
-                    ? `"${productName || 'Mahsulot'}" sevimlilardan olib tashlandi`
-                    : `"${productName || 'Mahsulot'}" sevimlilarga saqlandi`
-            );
-        }
-        if (isCabinetModalOpen()) {
-            renderCabinetModalBody();
-        }
+        notify(
+            exists
+                ? `"${productName || 'Mahsulot'}" sevimlilardan olib tashlandi`
+                : `"${productName || 'Mahsulot'}" sevimlilarga saqlandi`
+        );
+        if (isCabinetModalOpen()) renderCabinetModalBody();
     };
 
     function getAllCatalogItems() {
@@ -298,35 +247,25 @@
     }
 
     async function fetchUserOrders() {
-        if (!currentUser) {
+        if (!currentUser || !currentUser.id) {
             userOrders = [];
             return;
         }
         isLoadingOrders = true;
         const sb = getSupabase();
-        const cleanDigits = (currentUser.phone || '').replace(/\D/g, '').slice(-9);
-        const cleanEmail = (currentUser.email || '').trim().toLowerCase();
-
         try {
             if (sb) {
                 const { data, error } = await sb
                     .from('orders')
                     .select('*')
+                    .eq('user_id', currentUser.id)
                     .order('created_at', { ascending: false })
-                    .limit(100);
+                    .limit(50);
 
-                if (!error && Array.isArray(data)) {
-                    userOrders = data.filter(ord => {
-                        const p = String(ord.phone || ord.customer_phone || ord.client_phone || ord.user_phone || '').replace(/\D/g, '');
-                        const em = String(ord.email || ord.customer_email || '').trim().toLowerCase();
-                        const matchPhone = cleanDigits && p.endsWith(cleanDigits);
-                        const matchEmail = cleanEmail && em && em === cleanEmail;
-                        return Boolean(matchPhone || matchEmail);
-                    });
-                }
+                userOrders = (!error && Array.isArray(data)) ? data : [];
             }
         } catch (err) {
-            console.warn('Buyurtmalarni yuklashda xato:', err);
+            userOrders = [];
         } finally {
             isLoadingOrders = false;
         }
@@ -340,11 +279,8 @@
         if (typeof items === 'string') {
             try { items = JSON.parse(items); } catch (e) { items = []; }
         }
-
         if (!Array.isArray(items) || !items.length) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('Ushbu buyurtma tarkibi topilmadi');
-            }
+            notify('Ushbu buyurtma tarkibi topilmadi');
             return;
         }
 
@@ -353,30 +289,15 @@
             for (let i = 0; i < qty; i++) {
                 if (typeof window.addItemToCart === 'function' && it.id) {
                     window.addItemToCart(it.id, it.category || 'fertilizers');
-                } else if (Array.isArray(window.cart)) {
-                    const ex = window.cart.find(c => String(c.id) === String(it.id));
-                    if (ex) ex.qty = (ex.qty || 1) + 1;
-                    else window.cart.push({
-                        id: it.id || Date.now(),
-                        name: it.name || 'Mahsulot',
-                        price: Number(it.price || it.priceNum || 0),
-                        priceNum: Number(it.priceNum || it.price || 0),
-                        qty: 1,
-                        unit: it.unit || 'dona'
-                    });
                 }
             }
         });
 
         if (typeof window.saveCart === 'function') window.saveCart();
         if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
-        if (typeof window.showToast === 'function') {
-            window.showToast('Buyurtmadagi mahsulotlar savatga qayta qo‘shildi!');
-        }
+        notify('Buyurtmadagi mahsulotlar savatga qo‘shildi!');
         window.closeUserCabinetModal();
-        if (typeof window.openCartModal === 'function') {
-            window.openCartModal();
-        }
+        if (typeof window.openCartModal === 'function') window.openCartModal();
     };
 
     window.closeProfileDropdown = function () {
@@ -387,7 +308,6 @@
         }
     };
 
-    // Agro-Kalendar yoki AI Agronomdan yana Kabinetga qaytish tugmasi
     function showBackToCabinetFloatingBtn(sourceLabel) {
         if (!currentUser) return;
         removeBackToCabinetFloatingBtn();
@@ -398,10 +318,10 @@
         btn.style.zIndex = '2147483647';
         btn.className = 'fixed bottom-5 left-5 px-4 py-2.5 rounded-full bg-[#431407] hover:bg-[#FF6400] text-white text-xs font-extrabold shadow-xl flex items-center gap-2 transition cursor-pointer border border-white/20';
         btn.innerHTML = `<i class="fa-solid fa-arrow-left"></i> <span>Kabinetga qaytish (${escapeHTML(sourceLabel)})</span>`;
-        btn.onclick = function () {
+        btn.addEventListener('click', () => {
             removeBackToCabinetFloatingBtn();
             window.openUserCabinetModal('overview');
-        };
+        });
         document.body.appendChild(btn);
     }
 
@@ -410,27 +330,17 @@
         if (existing) existing.remove();
     }
 
-    // Agro-Kalendarni ochish
     window.openUserAgroCalendar = function () {
-        openedFromCabinet = Boolean(currentUser);
+        const fromCab = Boolean(currentUser);
         window.closeUserCabinetModal();
         window.closeProfileDropdown();
 
-        const fnCandidates = [
-            'openAgroCalendarModal',
-            'openAgroCalendar',
-            'showAgroCalendar',
-            'toggleAgroCalendar',
-            'openCalendarModal',
-            'switchToAgroCalendar'
-        ];
+        const fnCandidates = ['openAgroCalendarModal', 'openAgroCalendar', 'showAgroCalendar', 'toggleAgroCalendar'];
         for (const fnName of fnCandidates) {
             if (typeof window[fnName] === 'function') {
-                try {
-                    window[fnName]();
-                    if (openedFromCabinet) showBackToCabinetFloatingBtn('Agro-Kalendar');
-                    return;
-                } catch (e) {}
+                window[fnName]();
+                if (fromCab) showBackToCabinetFloatingBtn('Agro-Kalendar');
+                return;
             }
         }
 
@@ -438,105 +348,42 @@
             if (el.closest('#headerUserCabinetWrap, #userCabinetModal')) return false;
             const txt = (el.textContent || '').trim().toLowerCase();
             const oc = (el.getAttribute('onclick') || '').toLowerCase();
-            const id = (el.id || '').toLowerCase();
-            const title = ((el.getAttribute('title') || '') + ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
-            return (
-                txt.includes('agro-kalendar') ||
-                txt.includes('agro kalendar') ||
-                txt.includes('kalendar') ||
-                txt.includes('dek') ||
-                oc.includes('calendar') ||
-                id.includes('calendar') ||
-                title.includes('calendar') ||
-                title.includes('kalendar')
-            );
+            return txt.includes('agro-kalendar') || txt.includes('kalendar') || oc.includes('calendar');
         });
         if (calBtn) {
             calBtn.click();
-            if (openedFromCabinet) showBackToCabinetFloatingBtn('Agro-Kalendar');
-            return;
-        }
-
-        const calPanel = Array.from(document.querySelectorAll('div, section, aside')).find(el => {
-            if (el.id === 'headerUserCabinetWrap' || el.id === 'userCabinetModal') return false;
-            const id = (el.id || '').toLowerCase();
-            const cls = (el.className || '').toString().toLowerCase();
-            return (
-                id.includes('calendar') ||
-                id.includes('agro-cal') ||
-                id.includes('agrocal') ||
-                (cls.includes('calendar') && (el.offsetParent === null || getComputedStyle(el).display === 'none' || el.classList.contains('hidden')))
-            );
-        });
-        if (calPanel) {
-            calPanel.classList.remove('hidden', 'invisible', 'opacity-0');
-            calPanel.classList.add('is-visible', 'open', 'active');
-            calPanel.style.setProperty('display', 'flex', 'important');
-            calPanel.style.setProperty('opacity', '1', 'important');
-            calPanel.style.setProperty('visibility', 'visible', 'important');
-            calPanel.style.setProperty('z-index', '2147483645', 'important');
-            calPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            if (openedFromCabinet) showBackToCabinetFloatingBtn('Agro-Kalendar');
-            return;
-        }
-
-        if (typeof window.showToast === 'function') {
-            window.showToast('Agro-Kalendar oynasi topilmadi');
+            if (fromCab) showBackToCabinetFloatingBtn('Agro-Kalendar');
         }
     };
 
-    // AI Agronomni ochish
     window.openUserAiAgronom = function () {
-        openedFromCabinet = Boolean(currentUser);
+        const fromCab = Boolean(currentUser);
         window.closeUserCabinetModal();
         window.closeProfileDropdown();
 
-        const fnCandidates = [
-            'openAgroChatModal',
-            'openAiAgronomModal',
-            'openAiAgronom',
-            'openAgroChat',
-            'toggleAiAgronom',
-            'openScannerModal'
-        ];
+        const fnCandidates = ['openAiAgronomModal', 'openAiAgronom', 'openAgroChatModal', 'openAgroChat', 'openDiagnoseModal'];
         for (const fnName of fnCandidates) {
             if (typeof window[fnName] === 'function') {
-                try {
-                    window[fnName]();
-                    if (openedFromCabinet) showBackToCabinetFloatingBtn('AI Agronom');
-                    return;
-                } catch (e) {}
+                window[fnName]();
+                if (fromCab) showBackToCabinetFloatingBtn('AI Agronom');
+                return;
             }
         }
 
-        const aiBtn = Array.from(document.querySelectorAll('button, a')).find(el => {
+        const aiBtn = Array.from(document.querySelectorAll('button, a, div[role="button"]')).find(el => {
             if (el.closest('#headerUserCabinetWrap, #userCabinetModal')) return false;
             const txt = (el.textContent || '').trim().toLowerCase();
             const oc = (el.getAttribute('onclick') || '').toLowerCase();
-            return txt.includes('ai agronom') || txt.includes('ии агроном') || oc.includes('agrochat') || oc.includes('agronom');
+            if (txt.includes('kalendar') || oc.includes('calendar')) return false;
+            return txt === 'ai agronom' || txt.includes('ai agronom') || oc.includes('agrochat') || oc.includes('diagnose');
         });
         if (aiBtn) {
             aiBtn.click();
-            if (openedFromCabinet) showBackToCabinetFloatingBtn('AI Agronom');
-            return;
-        }
-
-        const aiModal = document.querySelector('#agroChatModal, #aiAgronomModal, #aiAgronomPanel, [id*="agroChat"], [id*="aiAgronom"]');
-        if (aiModal) {
-            aiModal.classList.remove('hidden');
-            aiModal.classList.add('is-visible');
-            aiModal.style.setProperty('display', 'block', 'important');
-            if (openedFromCabinet) showBackToCabinetFloatingBtn('AI Agronom');
-            return;
-        }
-
-        if (typeof window.showToast === 'function') {
-            window.showToast('AI Agronom oynasi ochilmoqda...');
+            if (fromCab) showBackToCabinetFloatingBtn('AI Agronom');
         }
     };
 
     function injectHeaderProfileButton() {
-        loadSession();
         const header = document.getElementById('mainHeader');
         if (!header) return;
         if (document.getElementById('headerUserCabinetWrap')) {
@@ -568,7 +415,7 @@
             </button>
 
             <div id="headerUserDropdown"
-                 style="display:none;background-color:#ffffff;opacity:1;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid #E2E8F0;box-shadow:0 20px 45px rgba(15,23,42,0.22);z-index:2147483647;"
+                 style="display:none;background-color:#ffffff;opacity:1;backdrop-filter:none;border:1px solid #E2E8F0;box-shadow:0 20px 45px rgba(15,23,42,0.22);z-index:2147483647;"
                  class="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-[calc(100%+10px)] w-64 rounded-2xl p-2">
                 <div id="headerUserDropdownInner" style="background-color:#ffffff;"></div>
             </div>
@@ -580,18 +427,13 @@
             targetContainer.appendChild(wrap);
         }
 
-        const btn = document.getElementById('headerUserCabinetBtn');
-        btn.addEventListener('click', (e) => {
+        document.getElementById('headerUserCabinetBtn').addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            loadSession();
-
-            // Kirgan bo'lsa — bir bosishda to'g'ridan-to'g'ri Shaxsiy kabinetga kiradi
             if (currentUser) {
                 window.openUserCabinetModal('overview');
                 return;
             }
-
             const dd = document.getElementById('headerUserDropdown');
             if (!dd) return;
             const isOpen = dd.style.display === 'block';
@@ -636,11 +478,9 @@
     }
 
     function renderProfileDropdown() {
-        loadSession();
         const box = document.getElementById('headerUserDropdownInner');
         if (!box) return;
 
-        // Agar foydalanuvchi kirgan bo'lsa — HECH QACHON Kirish/Registratsiya ko'rsatilmaydi
         if (!currentUser) {
             box.innerHTML = `
                 <div class="p-3 text-center space-y-2.5 bg-white rounded-xl">
@@ -649,106 +489,21 @@
                     </div>
                     <div>
                         <div class="text-xs font-black text-slate-900">Shaxsiy kabinet</div>
-                        <div class="text-[11px] text-slate-500">Kirish yoki SMS orqali bir martalik ro‘yxatdan o‘tish</div>
+                        <div class="text-[11px] text-slate-500">Telefon raqam va parol bilan kiring</div>
                     </div>
-                    <button type="button" onclick="window.openAuthModal('login')"
+                    <button type="button" id="ddLoginBtn"
                             class="w-full py-2 px-3 rounded-xl bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold transition cursor-pointer">
                         Kirish
                     </button>
-                    <button type="button" onclick="window.openAuthModal('register')"
+                    <button type="button" id="ddRegisterBtn"
                             class="w-full py-2 px-3 rounded-xl bg-[#ECFDF5] hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold transition cursor-pointer">
-                        Registratsiya (SMS + Parol)
+                        Ro‘yxatdan o‘tish
                     </button>
                 </div>
             `;
-            return;
+            document.getElementById('ddLoginBtn')?.addEventListener('click', () => window.openAuthModal('login'));
+            document.getElementById('ddRegisterBtn')?.addEventListener('click', () => window.openAuthModal('register'));
         }
-
-        const favCount = getFavoritesIds().length;
-        box.innerHTML = `
-            <div class="px-3 py-2.5 border-b border-slate-100 flex items-center gap-2.5 bg-white">
-                ${renderAvatarHTML(currentUser, 'w-10 h-10 rounded-full shrink-0 border border-slate-200', 'text-sm')}
-                <div class="min-w-0 flex-1">
-                    <div class="text-xs font-black text-slate-900 truncate">${escapeHTML(currentUser.full_name)}</div>
-                    <div class="text-[11px] font-semibold text-slate-500 truncate">${escapeHTML(currentUser.phone || currentUser.email || '')}</div>
-                    <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">Tasdiqlangan</span>
-                </div>
-            </div>
-
-            <div class="py-1.5 space-y-0.5 text-xs font-bold text-slate-800 bg-white">
-                <button type="button" onclick="window.openUserCabinetModal('overview')"
-                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF7ED] flex items-center gap-2.5 cursor-pointer">
-                    <span class="w-6 h-6 rounded-lg bg-[#ECFDF5] text-emerald-600 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-house-user text-[11px]"></i>
-                    </span>
-                    <span>Shaxsiy kabinet</span>
-                </button>
-
-                <button type="button" onclick="window.openUserCabinetModal('orders')"
-                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF7ED] flex items-center gap-2.5 cursor-pointer">
-                    <span class="w-6 h-6 rounded-lg bg-[#FFF7ED] text-[#FF6400] flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-box-open text-[11px]"></i>
-                    </span>
-                    <span>Buyurtmalarim</span>
-                </button>
-
-                <button type="button" onclick="window.openUserAgroCalendar()"
-                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#ECFDF5] flex items-center gap-2.5 cursor-pointer">
-                    <span class="w-6 h-6 rounded-lg bg-[#ECFDF5] text-emerald-600 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-calendar-days text-[11px]"></i>
-                    </span>
-                    <span>Agro-Kalendar</span>
-                </button>
-
-                <button type="button" onclick="window.openUserAiAgronom()"
-                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF7ED] flex items-center gap-2.5 cursor-pointer">
-                    <span class="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-robot text-[11px]"></i>
-                    </span>
-                    <span>AI Agronom</span>
-                </button>
-
-                <button type="button" onclick="window.openUserCabinetModal('favorites')"
-                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF1F2] flex items-center justify-between cursor-pointer">
-                    <span class="flex items-center gap-2.5">
-                        <span class="w-6 h-6 rounded-lg bg-[#FFF1F2] text-rose-500 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-heart text-[11px]"></i>
-                        </span>
-                        <span>Sevimlilar</span>
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">${favCount}</span>
-                </button>
-
-                <button type="button" onclick="window.openUserCabinetModal('payments')"
-                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 flex items-center justify-between cursor-pointer">
-                    <span class="flex items-center gap-2.5">
-                        <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-                            <i class="fa-solid fa-credit-card text-[11px]"></i>
-                        </span>
-                        <span>To‘lov usullari</span>
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-black">Tez kunda</span>
-                </button>
-
-                <button type="button" onclick="window.openUserCabinetModal('settings')"
-                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF7ED] flex items-center gap-2.5 cursor-pointer">
-                    <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-gear text-[11px]"></i>
-                    </span>
-                    <span>Sozlamalar</span>
-                </button>
-            </div>
-
-            <div class="pt-1 border-t border-slate-100 bg-white">
-                <button type="button" onclick="window.logoutBogbonUser()"
-                        class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#FFF1F2] text-rose-600 text-xs font-extrabold flex items-center gap-2.5 cursor-pointer">
-                    <span class="w-6 h-6 rounded-lg bg-[#FFF1F2] text-rose-600 flex items-center justify-center shrink-0">
-                        <i class="fa-solid fa-right-from-bracket text-[11px]"></i>
-                    </span>
-                    <span>Chiqish</span>
-                </button>
-            </div>
-        `;
     }
 
     function ensureCabinetModal() {
@@ -771,7 +526,7 @@
                             <p class="text-[11px] text-slate-500">Buyurtmalar, sevimli mahsulotlar va Agro-Kalendar boshqaruvi</p>
                         </div>
                     </div>
-                    <button type="button" onclick="window.closeUserCabinetModal()" aria-label="Yopish"
+                    <button type="button" id="cabCloseModalBtn" aria-label="Yopish"
                             class="w-9 h-9 rounded-full bg-slate-100 hover:bg-[#FFF7ED] text-slate-700 flex items-center justify-center transition cursor-pointer">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -785,6 +540,7 @@
             if (e.target === modal) window.closeUserCabinetModal();
         });
         document.body.appendChild(modal);
+        document.getElementById('cabCloseModalBtn')?.addEventListener('click', () => window.closeUserCabinetModal());
         return modal;
     }
 
@@ -794,64 +550,15 @@
     }
 
     window.openAuthModal = function (mode) {
-        loadSession();
         if (currentUser) {
             window.openUserCabinetModal('overview');
             return;
         }
         if (mode === 'login' || mode === 'register') authMode = mode;
-        sentSmsCode = '';
-        isSmsVerified = false;
         window.openUserCabinetModal('overview');
     };
 
-    window.switchAuthMode = function (mode) {
-        authMode = mode;
-        sentSmsCode = '';
-        isSmsVerified = false;
-        renderCabinetModalBody();
-    };
-
-    window.sendRegistrationSmsCode = function () {
-        const contactRaw = (document.getElementById('regContactInput')?.value || '').trim();
-        if (!contactRaw) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('Avval telefon raqami yoki email kiriting');
-            }
-            return;
-        }
-        sentSmsCode = String(Math.floor(100000 + Math.random() * 900000));
-        isSmsVerified = false;
-        if (typeof window.showToast === 'function') {
-            window.showToast(`Tasdiqlash kodi yuborildi: ${sentSmsCode}`);
-        }
-        renderCabinetModalBody();
-    };
-
-    window.verifyRegistrationSmsCode = function () {
-        const entered = String(document.getElementById('regSmsCodeInput')?.value || '').trim();
-        if (!sentSmsCode) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('Avval "SMS kod" tugmasini bosing');
-            }
-            return;
-        }
-        if (entered === sentSmsCode) {
-            isSmsVerified = true;
-            if (typeof window.showToast === 'function') {
-                window.showToast('SMS kod tasdiqlandi! Endi parol kiriting');
-            }
-        } else {
-            isSmsVerified = false;
-            if (typeof window.showToast === 'function') {
-                window.showToast(`Kod noto‘g‘ri. Yuborilgan kod: ${sentSmsCode}`);
-            }
-        }
-        renderCabinetModalBody();
-    };
-
     window.openUserCabinetModal = async function (tabName) {
-        loadSession();
         removeBackToCabinetFloatingBtn();
         window.closeProfileDropdown();
         if (tabName) activeTab = tabName;
@@ -874,214 +581,155 @@
         }
     };
 
-    window.setUserCabinetTab = function (tab) {
-        if (tab === 'calendar') {
-            window.openUserAgroCalendar();
-            return;
+    window.logoutBogbonUser = async function () {
+        const sb = getSupabase();
+        if (sb && sb.auth) {
+            try { await sb.auth.signOut(); } catch (e) {}
         }
-        if (tab === 'agronom') {
-            window.openUserAiAgronom();
-            return;
-        }
-        activeTab = tab;
-        renderCabinetModalBody();
-    };
-
-    window.logoutBogbonUser = function () {
-        saveSession(null);
-        removeBackToCabinetFloatingBtn();
+        currentUser = null;
         userOrders = [];
         authMode = 'login';
-        sentSmsCode = '';
-        isSmsVerified = false;
+        localStorage.removeItem(FAVORITES_KEY);
+        syncHeaderProfileUI();
+        syncAllHeartButtons();
+        removeBackToCabinetFloatingBtn();
         window.closeProfileDropdown();
         window.closeUserCabinetModal();
-        if (typeof window.showToast === 'function') {
-            window.showToast('Hisobdan chiqildi');
-        }
+        notify('Hisobdan chiqildi');
     };
 
-    window.handleBogbonLogin = async function (e) {
+    // Ro'yxatdan o'tish: Telefon raqami + Parol (Kodsiz, darhol Supabase Auth sessiyasi yaratiladi)
+    async function submitRegisterForm(e) {
         e.preventDefault();
-        const loginRaw = (document.getElementById('loginContactInput')?.value || '').trim();
-        const password = (document.getElementById('loginPasswordInput')?.value || '').trim();
-        const loginId = normalizeLoginId(loginRaw);
-
-        if (!loginId || password.length < 4) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('Telefon raqam/email va parolni kiriting');
-            }
-            return;
-        }
-
-        const hash = simpleHash(password);
         const sb = getSupabase();
-        let matchedUser = null;
-
-        try {
-            if (sb) {
-                const col = isEmail(loginId) ? 'email' : 'phone';
-                const { data } = await sb
-                    .from('user_accounts')
-                    .select('*')
-                    .eq(col, loginId)
-                    .maybeSingle();
-
-                if (data) {
-                    if (data.password_hash === hash) {
-                        matchedUser = data;
-                    } else {
-                        if (typeof window.showToast === 'function') {
-                            window.showToast('Parol noto‘g‘ri kiritildi');
-                        }
-                        return;
-                    }
-                }
-            }
-        } catch (err) {}
-
-        if (!matchedUser) {
-            const localMatch = getLocalAccounts().find(acc =>
-                (isEmail(loginId) && acc.email && acc.email.toLowerCase() === loginId) ||
-                (!isEmail(loginId) && acc.phone === loginId)
-            );
-            if (localMatch) {
-                if (localMatch.password_hash === hash) {
-                    matchedUser = localMatch;
-                } else {
-                    if (typeof window.showToast === 'function') {
-                        window.showToast('Parol noto‘g‘ri kiritildi');
-                    }
-                    return;
-                }
-            }
-        }
-
-        if (!matchedUser) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('Bu raqam/email topilmadi. Avval "Registratsiya" bo‘limidan o‘ting');
-            }
+        if (!sb || !sb.auth) {
+            notify('Supabase ulanmagan');
             return;
         }
 
-        saveSession(matchedUser);
-        await fetchUserOrders();
-        if (typeof window.showToast === 'function') {
-            window.showToast(`Xush kelibsiz, ${matchedUser.full_name}!`);
-        }
-        renderCabinetModalBody();
-    };
-
-    window.handleBogbonRegister = async function (e) {
-        e.preventDefault();
         const fullName = (document.getElementById('regNameInput')?.value || '').trim();
-        const contactRaw = (document.getElementById('regContactInput')?.value || '').trim();
+        const phone = normalizePhone(document.getElementById('regPhoneInput')?.value || '');
         const region = (document.getElementById('regRegionInput')?.value || 'Samarqand, Jomboy').trim();
         const password = (document.getElementById('regPasswordInput')?.value || '').trim();
-        const enteredSms = (document.getElementById('regSmsCodeInput')?.value || '').trim();
+        const btn = document.getElementById('regSubmitBtn');
 
-        const normalized = normalizeLoginId(contactRaw);
-        const validContact = isEmail(normalized) || normalized.length >= 13;
-
-        if (!fullName || !validContact) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('Ism-familiya va to‘g‘ri telefon (+998...) yoki email kiriting');
-            }
+        if (!fullName || phone.length < 13) {
+            notify('Ism-familiya va to‘g‘ri telefon raqamini (+998...) kiriting');
+            return;
+        }
+        if (password.length < 6) {
+            notify('Kamida 6 belgidan iborat parol kiriting');
             return;
         }
 
-        if (!sentSmsCode) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('Avval "SMS kod" tugmasini bosing');
-            }
-            return;
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Akkaunt yaratilmoqda...';
         }
 
-        if (!isSmsVerified && enteredSms !== sentSmsCode) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('SMS tasdiqlash kodini kiriting va tasdiqlang');
-            }
-            return;
-        }
-
-        if (password.length < 4) {
-            if (typeof window.showToast === 'function') {
-                window.showToast('Kamida 4 belgidan iborat parol kiriting');
-            }
-            return;
-        }
-
-        const localFavs = getFavoritesIds();
-        const newAccount = {
-            full_name: fullName,
-            phone: isEmail(normalized) ? '' : normalized,
-            email: isEmail(normalized) ? normalized : '',
-            password_hash: simpleHash(password),
-            region,
-            avatar_url: null,
-            favorites: localFavs,
-            phone_verified: true
-        };
-
-        const sb = getSupabase();
         try {
-            if (sb) {
-                const { data: inserted } = await sb
-                    .from('user_accounts')
-                    .insert([newAccount])
-                    .select()
-                    .single();
-                if (inserted) {
-                    Object.assign(newAccount, inserted);
+            const authEmail = phoneToAuthEmail(phone);
+            const { data, error } = await sb.auth.signUp({
+                email: authEmail,
+                password,
+                options: {
+                    data: { full_name: fullName, phone, region }
                 }
+            });
+
+            if (error) {
+                if (String(error.message || '').toLowerCase().includes('already registered')) {
+                    notify('Bu telefon raqami allaqachon ro‘yxatdan o‘tgan. "Kirish" bo‘limidan kiring');
+                } else {
+                    notify(error.message || 'Ro‘yxatdan o‘tishda xato yuz berdi');
+                }
+                return;
             }
-        } catch (err) {}
 
-        sentSmsCode = '';
-        isSmsVerified = false;
-        saveSession(newAccount);
-        await fetchUserOrders();
-
-        if (typeof window.showToast === 'function') {
-            window.showToast('Akkaunt muvaffaqiyatli yaratildi va saqlandi!');
+            if (data && data.session) {
+                await syncAuthSession();
+                await fetchUserOrders();
+                notify(`Xush kelibsiz, ${fullName}! Akkaunt yaratildi`);
+                renderCabinetModalBody();
+            } else {
+                notify('Supabase Auth da "Confirm email" ni o‘chirib saqlang');
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Ro‘yxatdan o‘tish';
+            }
         }
-        renderCabinetModalBody();
-    };
+    }
 
-    window.handleBogbonProfileSave = async function (e) {
+    // Kirish: Telefon raqami + Parol
+    async function submitLoginForm(e) {
+        e.preventDefault();
+        const sb = getSupabase();
+        if (!sb || !sb.auth) {
+            notify('Supabase ulanmagan');
+            return;
+        }
+
+        const phone = normalizePhone(document.getElementById('loginPhoneInput')?.value || '');
+        const password = (document.getElementById('loginPasswordInput')?.value || '').trim();
+        const btn = document.getElementById('loginSubmitBtn');
+
+        if (phone.length < 13 || !password) {
+            notify('Telefon raqami (+998...) va parolni kiriting');
+            return;
+        }
+
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Kirilmoqda...';
+        }
+
+        try {
+            const authEmail = phoneToAuthEmail(phone);
+            const { error } = await sb.auth.signInWithPassword({ email: authEmail, password });
+            if (error) {
+                notify('Telefon raqam yoki parol noto‘g‘ri');
+                return;
+            }
+            await syncAuthSession();
+            await fetchUserOrders();
+            notify(`Xush kelibsiz, ${currentUser?.full_name || ''}!`);
+            renderCabinetModalBody();
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Kirish';
+            }
+        }
+    }
+
+    async function submitProfileUpdate(e) {
         e.preventDefault();
         if (!currentUser) return;
-        const newName = (document.getElementById('cabSetName')?.value || '').trim();
-        const newRegion = (document.getElementById('cabSetRegion')?.value || 'Samarqand').trim();
-        if (!newName) return;
-
-        currentUser.full_name = newName;
-        currentUser.region = newRegion;
-        saveSession(currentUser);
-
         const sb = getSupabase();
+        const full_name = (document.getElementById('cabSetName')?.value || '').trim();
+        const region = (document.getElementById('cabSetRegion')?.value || '').trim();
+        if (!full_name) return;
+
         if (sb) {
-            try {
-                if (currentUser.phone) {
-                    await sb.from('user_accounts')
-                        .update({ full_name: newName, region: newRegion, updated_at: new Date().toISOString() })
-                        .eq('phone', currentUser.phone);
-                } else if (currentUser.email) {
-                    await sb.from('user_accounts')
-                        .update({ full_name: newName, region: newRegion, updated_at: new Date().toISOString() })
-                        .eq('email', currentUser.email);
-                }
-            } catch (err) {}
+            const { error } = await sb.from('user_profiles')
+                .update({ full_name, region, updated_at: new Date().toISOString() })
+                .eq('id', currentUser.id);
+            if (error) {
+                notify('Saqlashda xato: ' + error.message);
+                return;
+            }
         }
 
-        if (typeof window.showToast === 'function') {
-            window.showToast('Profil ma’lumotlari yangilandi');
-        }
+        currentUser.full_name = full_name;
+        currentUser.region = region;
+        syncHeaderProfileUI();
+        notify('Profil ma’lumotlari saqlandi');
         renderCabinetModalBody();
-    };
+    }
 
     function renderCabinetModalBody() {
-        loadSession();
         const body = document.getElementById('userCabinetBody');
         if (!body) return;
 
@@ -1090,15 +738,13 @@
                 body.innerHTML = `
                     <div class="max-w-md mx-auto py-2 space-y-4">
                         <div class="flex rounded-2xl bg-white p-1 border border-[#EADCC5]">
-                            <button type="button" onclick="window.switchAuthMode('login')"
-                                    class="flex-1 py-2 rounded-xl text-xs font-extrabold text-slate-600 cursor-pointer">Kirish</button>
-                            <button type="button" onclick="window.switchAuthMode('register')"
-                                    class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white cursor-pointer">Registratsiya</button>
+                            <button type="button" id="tabToLoginBtn" class="flex-1 py-2 rounded-xl text-xs font-extrabold text-slate-600 cursor-pointer">Kirish</button>
+                            <button type="button" id="tabToRegBtn" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white cursor-pointer">Ro‘yxatdan o‘tish</button>
                         </div>
 
-                        <form onsubmit="window.handleBogbonRegister(event)" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-3 shadow-xs">
-                            <h3 class="text-base font-black text-slate-900">Yangi hisob ochish (SMS + Parol)</h3>
-                            <p class="text-[11px] text-slate-500">SMS kod bir marta tasdiqlanadi. Keyingi safar faqat raqam/email va parol bilan kirasiz.</p>
+                        <form id="bogbonRegisterForm" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-3 shadow-xs">
+                            <h3 class="text-base font-black text-slate-900">Yangi hisob ochish</h3>
+                            <p class="text-[11px] text-slate-500">Telefon raqamingiz va parolingizni kiriting — darhol shaxsiy kabinetga o‘tasiz.</p>
 
                             <div>
                                 <label class="block text-xs font-extrabold text-slate-700 mb-1">Ism va familiyangiz *</label>
@@ -1107,36 +753,14 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon (+998...) yoki Email *</label>
-                                <div class="flex gap-2">
-                                    <input type="text" id="regContactInput" required placeholder="+998 90 123 45 67 yoki email"
-                                           class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
-                                    <button type="button" onclick="window.sendRegistrationSmsCode()"
-                                            class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 cursor-pointer">
-                                        SMS kod
-                                    </button>
-                                </div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqamingiz *</label>
+                                <input type="tel" id="regPhoneInput" required value="+998" placeholder="+998 90 123 45 67"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                             </div>
 
-                            ${sentSmsCode ? `
-                                <div class="p-3 rounded-xl bg-[#ECFDF5] border border-emerald-200 space-y-2">
-                                    <div class="text-[11px] font-bold text-emerald-800">
-                                        Tasdiqlash kodi: <span class="font-black text-sm tracking-widest">${escapeHTML(sentSmsCode)}</span>
-                                    </div>
-                                    <div class="flex gap-2">
-                                        <input type="text" id="regSmsCodeInput" maxlength="6" placeholder="6 xonali kodni kiriting"
-                                               class="flex-1 px-3 py-2 rounded-lg bg-white border border-emerald-300 text-xs font-black tracking-widest outline-none">
-                                        <button type="button" onclick="window.verifyRegistrationSmsCode()"
-                                                class="px-3 py-2 rounded-lg bg-[#FF6400] text-white text-xs font-extrabold cursor-pointer">
-                                            ${isSmsVerified ? 'Tasdiqlandi ✓' : 'Tasdiqlash'}
-                                        </button>
-                                    </div>
-                                </div>
-                            ` : ''}
-
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1">Parol o‘rnating *</label>
-                                <input type="password" id="regPasswordInput" required minlength="4" placeholder="Kamida 4 belgi"
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">Parol o‘rnating (kamida 6 belgi) *</label>
+                                <input type="password" id="regPasswordInput" required minlength="6" placeholder="••••••••"
                                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                             </div>
 
@@ -1146,34 +770,35 @@
                                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                             </div>
 
-                            <button type="submit"
+                            <button type="submit" id="regSubmitBtn"
                                     class="w-full py-3 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-sm font-extrabold shadow-md transition cursor-pointer">
-                                Ro‘yxatdan o‘tish va saqlash
+                                Ro‘yxatdan o‘tish
                             </button>
                         </form>
                     </div>
                 `;
+
+                document.getElementById('tabToLoginBtn')?.addEventListener('click', () => { authMode = 'login'; renderCabinetModalBody(); });
+                document.getElementById('bogbonRegisterForm')?.addEventListener('submit', submitRegisterForm);
                 return;
             }
 
             body.innerHTML = `
                 <div class="max-w-md mx-auto py-2 space-y-4">
                     <div class="flex rounded-2xl bg-white p-1 border border-[#EADCC5]">
-                        <button type="button" onclick="window.switchAuthMode('login')"
-                                class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-[#FF6400] text-white cursor-pointer">Kirish</button>
-                        <button type="button" onclick="window.switchAuthMode('register')"
-                                class="flex-1 py-2 rounded-xl text-xs font-extrabold text-slate-600 cursor-pointer">Registratsiya</button>
+                        <button type="button" id="tabLoginActive" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-[#FF6400] text-white cursor-pointer">Kirish</button>
+                        <button type="button" id="tabRegSwitch" class="flex-1 py-2 rounded-xl text-xs font-extrabold text-slate-600 cursor-pointer">Ro‘yxatdan o‘tish</button>
                     </div>
 
-                    <form onsubmit="window.handleBogbonLogin(event)" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-3.5 shadow-xs">
+                    <form id="bogbonLoginForm" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-3.5 shadow-xs">
                         <div class="text-center space-y-1">
-                            <h3 class="text-base font-black text-slate-900">Hisobga kirish</h3>
-                            <p class="text-[11px] text-slate-500">Telefon raqam yoki email va parolingiz bilan kiring (SMS qayta so‘ralmaydi)</p>
+                            <h3 class="text-base font-black text-slate-900">Shaxsiy kabinetga kirish</h3>
+                            <p class="text-[11px] text-slate-500">Telefon raqam va parolingiz bilan kiring</p>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqami (+998...) yoki Email *</label>
-                            <input type="text" id="loginContactInput" required placeholder="+998 90 123 45 67 yoki email@mail.com"
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqamingiz *</label>
+                            <input type="tel" id="loginPhoneInput" required value="+998" placeholder="+998 90 123 45 67"
                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                         </div>
 
@@ -1183,13 +808,16 @@
                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                         </div>
 
-                        <button type="submit"
+                        <button type="submit" id="loginSubmitBtn"
                                 class="w-full py-3 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-sm font-extrabold shadow-md transition cursor-pointer">
                             Kirish
                         </button>
                     </form>
                 </div>
             `;
+
+            document.getElementById('tabRegSwitch')?.addEventListener('click', () => { authMode = 'register'; renderCabinetModalBody(); });
+            document.getElementById('bogbonLoginForm')?.addEventListener('submit', submitLoginForm);
             return;
         }
 
@@ -1217,8 +845,8 @@
                     ${navItems.map(n => {
                         const isAct = activeTab === n.id;
                         return `
-                            <button type="button" onclick="window.setUserCabinetTab('${n.id}')"
-                                    class="w-full px-3 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-between transition cursor-pointer ${isAct ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-800 hover:bg-[#FFF7ED]'}">
+                            <button type="button" data-cab-tab="${n.id}"
+                                    class="cab-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-between transition cursor-pointer ${isAct ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-800 hover:bg-[#FFF7ED]'}">
                                 <span class="flex items-center gap-2.5">
                                     <span class="w-6 h-6 rounded-lg ${isAct ? 'bg-white/20 text-white' : n.iconBg} flex items-center justify-center shrink-0">
                                         <i class="fa-solid ${n.icon} text-[11px]"></i>
@@ -1232,19 +860,10 @@
                     }).join('')}
                 </div>
 
-                <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-3.5 space-y-2 shadow-2xs">
-                    <div class="flex items-center gap-2 text-slate-900 text-xs font-black">
-                        <span class="w-6 h-6 rounded-lg bg-[#ECFDF5] text-emerald-600 flex items-center justify-center">
-                            <i class="fa-solid fa-headset text-[11px]"></i>
-                        </span>
-                        <span>Savol bormi?</span>
-                    </div>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">Agronom maslahati yoki buyurtma bo‘yicha AI Agronom bilan bog‘laning.</p>
-                    <button type="button" onclick="window.openUserAiAgronom()"
-                            class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer">
-                        AI Agronomni ochish
-                    </button>
-                </div>
+                <button type="button" id="cabLogoutSideBtn"
+                        class="w-full py-2.5 px-4 rounded-2xl bg-white border border-rose-200 hover:bg-[#FFF1F2] text-rose-600 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket"></i> Hisobdan chiqish
+                </button>
             </aside>
         `;
 
@@ -1255,7 +874,7 @@
                 <div class="space-y-4">
                     <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
                         <div class="flex items-center gap-3.5">
-                            <div onclick="window.triggerAvatarFilePicker()" title="Profil rasmini o‘zgartirish"
+                            <div id="cabAvatarUploadTrigger" title="Profil rasmini o‘zgartirish"
                                  class="relative w-16 h-16 rounded-2xl overflow-hidden shadow-sm cursor-pointer group shrink-0 border-2 border-[#FDBA74]">
                                 ${renderAvatarHTML(currentUser, 'w-full h-full', 'text-2xl')}
                                 <span class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] py-0.5 text-center font-bold group-hover:bg-[#FF6400] transition">
@@ -1267,15 +886,15 @@
                                     <h3 class="text-base font-black text-slate-900">${escapeHTML(currentUser.full_name)}</h3>
                                     <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">Tasdiqlangan</span>
                                 </div>
-                                <div class="text-xs font-semibold text-slate-500 mt-0.5">${escapeHTML(currentUser.phone || currentUser.email || '')} • ${escapeHTML(currentUser.region || 'Samarqand')}</div>
-                                <button type="button" onclick="window.triggerAvatarFilePicker()" class="mt-1 text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">
+                                <div class="text-xs font-semibold text-slate-500 mt-0.5">${escapeHTML(currentUser.phone)} • ${escapeHTML(currentUser.region)}</div>
+                                <button type="button" id="cabAvatarLinkBtn" class="mt-1 text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">
                                     Rasmni yuklash / almashtirish
                                 </button>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-2.5 flex-wrap">
-                            <button type="button" onclick="window.closeUserCabinetModal(); if(typeof openCartModal==='function') openCartModal();"
+                            <button type="button" id="cabStatCartBtn"
                                     class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6400] flex items-center gap-2.5 cursor-pointer transition">
                                 <span class="w-9 h-9 rounded-xl bg-[#ECFDF5] text-emerald-600 flex items-center justify-center text-sm shrink-0">
                                     <i class="fa-solid fa-cart-shopping"></i>
@@ -1286,8 +905,8 @@
                                 </div>
                             </button>
 
-                            <button type="button" onclick="window.setUserCabinetTab('favorites')"
-                                    class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-rose-400 flex items-center gap-2.5 cursor-pointer transition">
+                            <button type="button" data-cab-tab="favorites"
+                                    class="cab-nav-btn px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-rose-400 flex items-center gap-2.5 cursor-pointer transition">
                                 <span class="w-9 h-9 rounded-xl bg-[#FFF1F2] text-rose-500 flex items-center justify-center text-sm shrink-0">
                                     <i class="fa-solid fa-heart"></i>
                                 </span>
@@ -1297,8 +916,8 @@
                                 </div>
                             </button>
 
-                            <button type="button" onclick="window.setUserCabinetTab('orders')"
-                                    class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6400] flex items-center gap-2.5 cursor-pointer transition">
+                            <button type="button" data-cab-tab="orders"
+                                    class="cab-nav-btn px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6400] flex items-center gap-2.5 cursor-pointer transition">
                                 <span class="w-9 h-9 rounded-xl bg-[#FFF7ED] text-[#FF6400] flex items-center justify-center text-sm shrink-0">
                                     <i class="fa-solid fa-box-open"></i>
                                 </span>
@@ -1314,7 +933,7 @@
                         <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 flex flex-col justify-between space-y-3 shadow-2xs">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-black text-slate-900">Oxirgi buyurtmangiz</span>
-                                <button type="button" onclick="window.setUserCabinetTab('orders')" class="text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">Barchasi →</button>
+                                <button type="button" data-cab-tab="orders" class="cab-nav-btn text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">Barchasi →</button>
                             </div>
                             ${lastOrder ? `
                                 <div class="p-3 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] space-y-1.5">
@@ -1323,52 +942,31 @@
                                         <span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">${escapeHTML(lastOrder.status || 'Qabul qilindi')}</span>
                                     </div>
                                     <div class="text-xs font-extrabold text-[#FF6400]">${Number(lastOrder.total_price || lastOrder.total || 0).toLocaleString('uz-UZ')} so‘m</div>
-                                    <div class="text-[11px] text-slate-500">${lastOrder.created_at ? new Date(lastOrder.created_at).toLocaleDateString('uz-UZ') : ''}</div>
                                 </div>
-                                <button type="button" onclick="window.repeatUserOrder(0)"
-                                        class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <button type="button" data-repeat-idx="0"
+                                        class="repeat-order-btn w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer">
                                     <i class="fa-solid fa-rotate-right"></i> Buyurtmani takrorlash
                                 </button>
-                            ` : `
-                                <div class="py-6 text-center text-xs text-slate-500">Hozircha buyurtmalar mavjud emas</div>
-                            `}
+                            ` : `<div class="py-6 text-center text-xs text-slate-500">Hozircha buyurtmalar mavjud emas</div>`}
                         </div>
 
-                        <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-700 to-emerald-900 text-white flex flex-col justify-between space-y-3 relative overflow-hidden shadow-xs">
-                            <div class="space-y-1 relative z-10">
+                        <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-700 to-emerald-900 text-white flex flex-col justify-between space-y-3 shadow-xs">
+                            <div class="space-y-1">
                                 <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-extrabold">Agro-Kalendar & AI Agronom</span>
                                 <h4 class="text-base font-black leading-snug">Bog‘bon bilan hosildorlik sari!</h4>
                                 <p class="text-xs text-emerald-100 leading-relaxed">Ekin maydonlaringizni rejalashtiring yoki AI Agronomdan tavsiya oling.</p>
                             </div>
-                            <div class="flex flex-wrap items-center gap-2 relative z-10">
-                                <button type="button" onclick="window.openUserAgroCalendar()"
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="cabOpenCalCardBtn"
                                         class="px-3.5 py-2 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md transition cursor-pointer">
                                     <i class="fa-solid fa-calendar-check"></i> Agro-Kalendar
                                 </button>
-                                <button type="button" onclick="window.openUserAiAgronom()"
+                                <button type="button" id="cabOpenAiCardBtn"
                                         class="px-3.5 py-2 rounded-full bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md transition cursor-pointer">
                                     <i class="fa-solid fa-robot"></i> AI Agronom
                                 </button>
                             </div>
                         </div>
-                    </div>
-
-                    <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 space-y-3 shadow-2xs">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-black text-slate-900">Sevimli mahsulotlar (${favProducts.length})</span>
-                            <button type="button" onclick="window.setUserCabinetTab('favorites')" class="text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">Barchasi →</button>
-                        </div>
-                        ${favProducts.length ? `
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                ${favProducts.slice(0, 4).map(p => `
-                                    <div class="p-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] space-y-1.5">
-                                        <img src="${escapeHTML(p.image_url || FALLBACK_IMG)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-16 object-contain bg-white rounded-lg p-1">
-                                        <div class="text-[11px] font-extrabold text-slate-900 truncate">${escapeHTML(p.name)}</div>
-                                        <div class="text-[11px] font-black text-[#FF6400]">${Number(p.priceNum) > 0 ? Number(p.priceNum).toLocaleString('uz-UZ') + ' so‘m' : 'Kelishiladi'}</div>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        ` : `<p class="text-xs text-slate-500 py-3 text-center">Katalogda yurakcha (♡) belgisini bosib mahsulotlarni sevimlilarga qo‘shing</p>`}
                     </div>
                 </div>
             `;
@@ -1376,7 +974,7 @@
             contentHtml = `
                 <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 space-y-3 shadow-2xs">
                     <h3 class="text-sm font-black text-slate-900">Buyurtmalarim tarixi (${userOrders.length})</h3>
-                    ${isLoadingOrders ? `<p class="text-xs text-slate-500 py-8 text-center">Buyurtmalar yuklanmoqda...</p>` : (
+                    ${isLoadingOrders ? `<p class="text-xs text-slate-500 py-8 text-center">Yuklanmoqda...</p>` : (
                         userOrders.length ? userOrders.map((ord, idx) => `
                             <div class="p-3.5 rounded-2xl bg-[#FBF8F1] border border-[#EADCC5] flex flex-wrap items-center justify-between gap-3">
                                 <div class="space-y-1">
@@ -1384,15 +982,14 @@
                                         <span class="text-xs font-black text-slate-900">Buyurtma #${escapeHTML(String(ord.id).slice(0, 8))}</span>
                                         <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">${escapeHTML(ord.status || 'Yangi')}</span>
                                     </div>
-                                    <div class="text-xs text-slate-600">${ord.created_at ? new Date(ord.created_at).toLocaleString('uz-UZ') : ''}</div>
                                     <div class="text-sm font-black text-[#FF6400]">${Number(ord.total_price || ord.total || 0).toLocaleString('uz-UZ')} so‘m</div>
                                 </div>
-                                <button type="button" onclick="window.repeatUserOrder(${idx})"
-                                        class="px-4 py-2 rounded-full bg-[#431407] hover:bg-[#FF6400] text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer">
+                                <button type="button" data-repeat-idx="${idx}"
+                                        class="repeat-order-btn px-4 py-2 rounded-full bg-[#431407] hover:bg-[#FF6400] text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer">
                                     <i class="fa-solid fa-rotate-right"></i> Takrorlash
                                 </button>
                             </div>
-                        `).join('') : `<p class="text-xs text-slate-500 py-10 text-center">Sizning raqamingiz/emailingiz bo‘yicha buyurtmalar topilmadi.</p>`
+                        `).join('') : `<p class="text-xs text-slate-500 py-10 text-center">Buyurtmalar topilmadi.</p>`
                     )}
                 </div>
             `;
@@ -1413,12 +1010,12 @@
                                         </div>
                                     </div>
                                     <div class="flex items-center gap-2">
-                                        <button type="button" onclick="if(typeof addItemToCart==='function') addItemToCart('${escapeHTML(p.id)}','${p._catKey}'); if(typeof showToast==='function') showToast('Savatga qo‘shildi');"
-                                                class="flex-1 py-2 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-[11px] font-extrabold cursor-pointer">
+                                        <button type="button" data-fav-add-id="${escapeHTML(p.id)}" data-fav-add-cat="${escapeHTML(p._catKey)}"
+                                                class="fav-add-cart-btn flex-1 py-2 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-[11px] font-extrabold cursor-pointer">
                                             Savatga qo‘shish
                                         </button>
-                                        <button type="button" onclick="window.toggleBogbonFavorite('${escapeHTML(p.id)}','${escapeHTML(p.name)}')"
-                                                class="w-8 h-8 rounded-full bg-[#FFF1F2] text-rose-600 flex items-center justify-center text-xs cursor-pointer" title="Olib tashlash">
+                                        <button type="button" data-fav-del-id="${escapeHTML(p.id)}" data-fav-del-name="${escapeHTML(p.name)}"
+                                                class="fav-del-btn w-8 h-8 rounded-full bg-[#FFF1F2] text-rose-600 flex items-center justify-center text-xs cursor-pointer" title="Olib tashlash">
                                             <i class="fa-solid fa-trash"></i>
                                         </button>
                                     </div>
@@ -1437,17 +1034,14 @@
                     <div class="space-y-1">
                         <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black uppercase tracking-wider">Tez kunda</span>
                         <h3 class="text-base font-black text-slate-900 pt-1">To‘lov usullari (Uzcard, Humo, Click, Payme)</h3>
-                        <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                            Hozirda barcha buyurtmalar naqd yoki kelishuv asosida rasmiylashtiriladi. Bank kartalarini ulash va onlayn to‘lov tizimi tez kunda ishga tushiriladi.
-                        </p>
+                        <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">Onlayn to‘lov tizimi tez kunda ishga tushiriladi.</p>
                     </div>
                 </div>
             `;
         } else if (activeTab === 'settings') {
             contentHtml = `
-                <form onsubmit="window.handleBogbonProfileSave(event)" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-4 max-w-lg shadow-2xs">
+                <form id="bogbonProfileSettingsForm" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-4 max-w-lg shadow-2xs">
                     <h3 class="text-sm font-black text-slate-900">Profil sozlamalari va rasm</h3>
-
                     <div class="flex items-center gap-4 p-3 rounded-2xl bg-[#FBF8F1] border border-[#EADCC5]">
                         <div class="w-16 h-16 rounded-2xl overflow-hidden border border-[#FDBA74] shrink-0">
                             ${renderAvatarHTML(currentUser, 'w-full h-full', 'text-2xl')}
@@ -1455,12 +1049,12 @@
                         <div class="space-y-1.5">
                             <div class="text-xs font-black text-slate-800">Profil rasmi</div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <button type="button" onclick="window.triggerAvatarFilePicker()"
+                                <button type="button" id="setPickAvatarBtn"
                                         class="px-3.5 py-1.5 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer">
                                     <i class="fa-solid fa-camera"></i> Rasm tanlash
                                 </button>
                                 ${currentUser.avatar_url ? `
-                                    <button type="button" onclick="window.removeBogbonAvatar()"
+                                    <button type="button" id="setRemoveAvatarBtn"
                                             class="px-3 py-1.5 rounded-full bg-[#FFF1F2] hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer">
                                         O‘chirish
                                     </button>
@@ -1475,8 +1069,8 @@
                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon / Email (o‘zgarmas ID)</label>
-                        <input type="text" value="${escapeHTML(currentUser.phone || currentUser.email || '')}" disabled
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqami (o‘zgarmas ID)</label>
+                        <input type="text" value="${escapeHTML(currentUser.phone)}" disabled
                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-semibold text-slate-500">
                     </div>
                     <div>
@@ -1497,6 +1091,53 @@
                 <div class="lg:col-span-9">${contentHtml}</div>
             </div>
         `;
+
+        body.querySelectorAll('.cab-nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.getAttribute('data-cab-tab');
+                if (tab === 'calendar') window.openUserAgroCalendar();
+                else if (tab === 'agronom') window.openUserAiAgronom();
+                else {
+                    activeTab = tab;
+                    renderCabinetModalBody();
+                }
+            });
+        });
+
+        body.querySelectorAll('.repeat-order-btn').forEach(btn => {
+            btn.addEventListener('click', () => window.repeatUserOrder(Number(btn.getAttribute('data-repeat-idx'))));
+        });
+
+        body.querySelectorAll('.fav-add-cart-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-fav-add-id');
+                const cat = btn.getAttribute('data-fav-add-cat');
+                if (typeof window.addItemToCart === 'function') window.addItemToCart(id, cat);
+                notify('Savatga qo‘shildi');
+            });
+        });
+
+        body.querySelectorAll('.fav-del-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                window.toggleBogbonFavorite(
+                    btn.getAttribute('data-fav-del-id'),
+                    btn.getAttribute('data-fav-del-name')
+                );
+            });
+        });
+
+        document.getElementById('cabLogoutSideBtn')?.addEventListener('click', () => window.logoutBogbonUser());
+        document.getElementById('cabAvatarUploadTrigger')?.addEventListener('click', () => window.triggerAvatarFilePicker());
+        document.getElementById('cabAvatarLinkBtn')?.addEventListener('click', () => window.triggerAvatarFilePicker());
+        document.getElementById('setPickAvatarBtn')?.addEventListener('click', () => window.triggerAvatarFilePicker());
+        document.getElementById('setRemoveAvatarBtn')?.addEventListener('click', () => window.removeBogbonAvatar());
+        document.getElementById('cabOpenCalCardBtn')?.addEventListener('click', () => window.openUserAgroCalendar());
+        document.getElementById('cabOpenAiCardBtn')?.addEventListener('click', () => window.openUserAiAgronom());
+        document.getElementById('cabStatCartBtn')?.addEventListener('click', () => {
+            window.closeUserCabinetModal();
+            if (typeof window.openCartModal === 'function') window.openCartModal();
+        });
+        document.getElementById('bogbonProfileSettingsForm')?.addEventListener('submit', submitProfileUpdate);
     }
 
     function syncAllHeartButtons() {
@@ -1505,34 +1146,47 @@
             const icon = btn.querySelector('i');
             if (!icon) return;
             const prodId = btn.dataset.productId || btn.getAttribute('data-id');
-            if (prodId && favs.includes(String(prodId))) {
+            if (!prodId) return;
+            if (favs.includes(String(prodId))) {
                 icon.classList.remove('fa-regular');
                 icon.classList.add('fa-solid', 'text-rose-500');
+            } else {
+                icon.classList.remove('fa-solid', 'text-rose-500');
+                icon.classList.add('fa-regular');
             }
         });
     }
 
-    function autofillCheckoutFromCabinet() {
-        if (!currentUser) return;
-        const nameInputs = document.querySelectorAll('#orderName, #customerName, input[name="name"], input[placeholder*="Ism"]');
-        const phoneInputs = document.querySelectorAll('#orderPhone, #customerPhone, input[name="phone"], input[type="tel"]');
-
-        nameInputs.forEach(inp => {
-            if (!inp.closest('#userCabinetModal') && !inp.value.trim() && currentUser.full_name) {
-                inp.value = currentUser.full_name;
-            }
-        });
-        phoneInputs.forEach(inp => {
-            if (!inp.closest('#userCabinetModal') && (!inp.value.trim() || inp.value.trim() === '+998') && currentUser.phone) {
-                inp.value = currentUser.phone;
+    function attachOneTimeCheckoutAutofill() {
+        document.addEventListener('click', (e) => {
+            if (!currentUser || checkoutAutofilledOnce) return;
+            if (e.target.closest('button[onclick*="openCartModal"], #headerCartBtn')) {
+                setTimeout(() => {
+                    const nameInp = document.querySelector('#orderName, #customerName');
+                    const phoneInp = document.querySelector('#orderPhone, #customerPhone');
+                    if (nameInp && !nameInp.value.trim() && currentUser.full_name) {
+                        nameInp.value = currentUser.full_name;
+                    }
+                    if (phoneInp && (!phoneInp.value.trim() || phoneInp.value.trim() === '+998') && currentUser.phone) {
+                        phoneInp.value = currentUser.phone;
+                    }
+                    checkoutAutofilledOnce = true;
+                }, 150);
             }
         });
     }
 
-    function initUserCabinet() {
-        loadSession();
+    async function initUserCabinet() {
         injectHeaderProfileButton();
-        syncAllHeartButtons();
+        await syncAuthSession();
+        attachOneTimeCheckoutAutofill();
+
+        const sb = getSupabase();
+        if (sb && sb.auth) {
+            sb.auth.onAuthStateChange(async () => {
+                await syncAuthSession();
+            });
+        }
     }
 
     if (document.readyState === 'loading') {
@@ -1540,6 +1194,4 @@
     } else {
         initUserCabinet();
     }
-    setInterval(injectHeaderProfileButton, 1200);
-    setInterval(autofillCheckoutFromCabinet, 1200);
 })();
