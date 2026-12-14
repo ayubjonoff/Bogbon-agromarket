@@ -333,3 +333,26 @@ footer {
     height: 170px !important;
     margin-top: -20px !important;
 }
+/* ==========================================================================
+   BANNER VA KATALOG ORASIDAGI BO'SHLIQNI QISQARTIRISH (TEPAROQ TORTISH)
+   ========================================================================== */
+#homeStageView {
+    min-height: auto !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+/* Home ichidagi bo'sh yoki yashirin qolgan ortiqcha bloklar joy egallamasligi uchun */
+#homeStageView > div:not(:first-child) {
+    display: none !important;
+}
+
+#catalogStageView {
+    padding-top: 14px !important;
+    margin-top: 0 !important;
+    min-height: auto !important;
+}
+
+#spatialTopToolbar {
+    margin-top: 0 !important;
+}
