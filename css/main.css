@@ -320,3 +320,82 @@ footer {
   background-color: #FF6400 !important;
   color: #ffffff !important;
 }
+/* ==========================================================================
+   1. KATALOG BOSHIDAGI "BOSH SAHIFA" TUGMASINI OLIB TASHLASH
+   ========================================================================== */
+#spatialTopToolbar button:first-child,
+#spatialBackHomeBtn,
+button[onclick*="switchMainView('home')"] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   2. TEPA BANNER PASTKI 2 BURCHAGI VA FOOTER JOYLASHUVI
+   ========================================================================== */
+html, body {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#homeStageView > div:first-child,
+#heroSliderSection,
+.hero-banner-wrapper {
+  border-bottom-left-radius: 36px !important;
+  border-bottom-right-radius: 36px !important;
+  overflow: hidden !important;
+}
+
+#catalogStageView {
+  display: block !important;
+  padding-top: 16px !important;
+  padding-bottom: 32px !important;
+}
+
+footer {
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  margin: 0 !important;
+  background-color: #FF6400 !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   3. TEPA QIDIRUV UCHUN QALQIB CHIQUVCHI (DROPDOWN) OYNA DIZAYNI
+   ========================================================================== */
+#headerLiveSearchDropdown {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 620px);
+  max-height: 430px;
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1.5px solid #FDBA74;
+  border-radius: 22px;
+  box-shadow: 0 24px 54px rgba(67, 20, 7, 0.24);
+  padding: 10px;
+  z-index: 9999;
+}
+
+#headerLiveSearchDropdown.hidden {
+  display: none !important;
+}
+
+.live-search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.live-search-row:hover {
+  background: #FFF3E6;
+}
