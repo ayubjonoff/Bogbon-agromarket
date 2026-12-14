@@ -2,7 +2,7 @@
 window.BogbonAuth = (function () {
     const SUPABASE_URL = 'https://alacbszhbnddzfzwtbuy.supabase.co';
     // O'zingizning anon public key'ingizni qo'ying (index.html dagi bilan bir xil):
-    const SUPABASE_KEY = window.SUPABASE_ANON_KEY || '';
+    const SUPABASE_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c || '';
 
     function getClient() {
         if (window.supabaseClient) return window.supabaseClient;
