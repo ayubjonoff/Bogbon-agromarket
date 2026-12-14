@@ -309,34 +309,3 @@ footer {
 .hero-badge {
   display: none !important;
 }
-/* ==========================================================================
-   BANNER FON RASMI ZOOMINI UZOQLASHTIRISH (KENGROQ KO'RINISH)
-   ========================================================================== */
-#homeStageView,
-#homeStageView > div:first-child,
-#heroSliderSection,
-.hero-banner-wrapper {
-  height: 64vh !important;
-  min-height: 500px !important;
-  max-height: 620px !important;
-}
-
-#homeStageView img,
-#heroSliderSection img,
-#heroSlideBg,
-.hero-slide-bg {
-  transform: scale(0.96) !important;
-  object-fit: cover !important;
-  object-position: center 55% !important;
-  width: 100% !important;
-  height: 100% !important;
-  transition: transform 0.4s ease !important;
-}
-
-/* Agar fon rasm CSS background-image orqali berilgan bo'lsa: */
-#homeStageView [style*="background-image"],
-#heroSliderSection [style*="background-image"] {
-  background-size: 100% auto !important;
-  background-position: center 55% !important;
-  background-repeat: no-repeat !important;
-}
