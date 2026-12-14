@@ -1490,4 +1490,68 @@
         const cat = normalizeCatKey(catKey) || 'fertilizers';
         openSpatialView(cat, null);
     };
+    // =========================================================================
+    // TEPA QIDIRUV PANELINI BIRINCHI HARFDAN PASTDAGI KATALOG BILAN BOG'LASH
+    // =========================================================================
+    function bindHeaderSearchToSpatialCatalog() {
+        const headerInputs = document.querySelectorAll('#mainHeader input[type="text"], #mainHeader input[type="search"], #globalHeaderSearch');
+        headerInputs.forEach(input => {
+            if (input.dataset.spatialBound) return;
+            input.dataset.spatialBound = '1';
+
+            input.addEventListener('input', function () {
+                const val = this.value || '';
+                const q = val.trim().toLowerCase();
+
+                // Agar yozilgan so'z joriy bo'limda topilmasa, barcha 6 bo'limdan izlab o'sha bo'limga o'tish
+                if (q.length >= 1) {
+                    const currentItems = getItemsByCat(state.category);
+                    const foundInCurrent = currentItems.some(it =>
+                        `${it.name || ''} ${it.category || ''} ${it.composition || ''} ${it.desc || ''}`.toLowerCase().includes(q)
+                    );
+
+                    if (!foundInCurrent) {
+                        for (const catKey of Object.keys(CAT_META)) {
+                            const items = getItemsByCat(catKey);
+                            if (items.some(it => `${it.name || ''} ${it.category || ''} ${it.composition || ''} ${it.desc || ''}`.toLowerCase().includes(q))) {
+                                state.category = catKey;
+                                state.subCategory = 'Barchasi';
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                state.search = val;
+                const spatialInput = document.getElementById('spatialSearchInput');
+                if (spatialInput && spatialInput.value !== val) {
+                    spatialInput.value = val;
+                }
+
+                // Katalog oynasini yangilash
+                const stage = document.getElementById('catalogStageView');
+                if (stage) {
+                    stage.classList.add('is-visible');
+                    stage.classList.remove('hidden');
+                    renderSpatialStage(true);
+                }
+            });
+
+            // Enter bosilganda pastdagi katalogga silliq tushirish
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const stage = document.getElementById('catalogStageView');
+                    if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindHeaderSearchToSpatialCatalog);
+    } else {
+        bindHeaderSearchToSpatialCatalog();
+    }
+    setInterval(bindHeaderSearchToSpatialCatalog, 800);
 })();
