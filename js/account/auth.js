@@ -1,6 +1,7 @@
 // js/account/auth.js
-const SUPABASE_URL = 'https://alacbszhbnddzfzwtbuy.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c';
+// js/account/auth.js ning 1-2 qatorlarini shunga o'zgartiring:
+var BOGBON_SB_URL = window.SUPABASE_URL || https://alacbszhbnddzfzwtbuy.supabase.co;
+var BOGBON_SB_KEY = window.SUPABASE_ANON_KEY || eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c;
 
 window.BogbonAuth = (function () {
     function getClient() {
