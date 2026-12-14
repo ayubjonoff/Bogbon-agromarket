@@ -300,3 +300,12 @@ footer {
     border-radius: 0 0 26px 26px !important;
   }
 }
+/* Tepa banner ichidagi ustki badge/kapsula yozuvini yashirish */
+#homeStageView .inline-flex.items-center.rounded-full,
+#homeStageView span.rounded-full.uppercase,
+#homeStageView div.rounded-full.uppercase,
+#homeStageView p.uppercase,
+#heroBadge,
+.hero-badge {
+  display: none !important;
+}
