@@ -97,85 +97,91 @@
     <header id="mainHeader" class="fixed top-2.5 left-0 right-0 z-40 px-2.5 sm:px-5 pointer-events-none">
         <div class="max-w-7xl mx-auto pointer-events-auto rounded-3xl xl:rounded-full bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_8px_32px_rgba(67,20,7,0.12)] px-3 sm:px-4 py-1.5 transition-all">
             <div class="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
-                <!-- Logotip -->
-                <div class="flex items-center gap-2 shrink-0">
-                    <a href="#" onclick="switchMainView('home'); return false;" class="spring-btn flex items-center gap-2 group bg-[#FFF3E6]/90 hover:bg-[#FFEDD5] px-2.5 sm:px-3 py-1 rounded-full border border-[#FF6400]/70 shadow-sm transition">
-                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#FF6400] flex items-center justify-center shadow-md shadow-[#FF6400]/30 group-hover:scale-105 transition shrink-0 overflow-hidden">
-                            <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect width="100" height="100" fill="#FF6400"/>
-                                <path d="M31 27H53C62.2 27 68 32 68 39.6C68 44.6 65.2 48.3 60.8 50C66.2 51.7 69.5 56 69.5 61.8C69.5 70 63.2 75 53.5 75H31V27Z" stroke="#F7F2EA" stroke-width="5.2" stroke-linejoin="miter"/>
-                                <path d="M40.5 35.5H51.5C55.8 35.5 58.5 37.8 58.5 41.2C58.5 44.6 55.8 46.8 51.5 46.8H40.5V35.5Z" stroke="#F7F2EA" stroke-width="4.5" stroke-linejoin="miter"/>
-                                <path d="M40.5 54H52.5C57.2 54 60 56.4 60 60.2C60 64 57.2 66.5 52.5 66.5H40.5V54Z" stroke="#F7F2EA" stroke-width="4.5" stroke-linejoin="miter"/>
-                            </svg>
-                        </div>
-                        <div class="leading-tight pr-0.5">
-                            <span class="block text-xs sm:text-base font-black tracking-tight text-[#431407]">BOG‘BON</span>
-                            <span class="block text-[8px] sm:text-[10px] font-extrabold tracking-[0.16em] text-[#FF6400]">AGROMARKET</span>
-                        </div>
-                    </a>
+                
+                <!-- CHAP TARAF: Weather (Ob-havo vidjeti shu yerga avtomatik joylashadi) -->
+                <div id="headerWeatherSlot" class="flex items-center gap-2 shrink-0">
                     <span id="dbSyncBadge" class="hidden"></span>
                 </div>
 
-                <!-- Asosiy tugmalar -->
-                <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
+                <!-- O'NG TARAF: [Agro Yordamchi] -> [UZ RU EN] -> [Savat] -> [Original BOG'BON Logotipi] -->
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end ml-auto">
+                    
+                    <!-- 1. Agro Yordamchi -->
                     <button type="button" onclick="openAgroAssistantHub()" class="spring-btn px-3 sm:px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#FF6400] to-[#D95500] hover:brightness-105 text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
                         <span data-i18n="nav_agro_helper">Agro Yordamchi</span>
                     </button>
 
-                    <a href="#biz-haqimizda-section" onclick="scrollToAboutSection(event)" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
-                        <i class="fa-solid fa-circle-info"></i> <span data-i18n="nav_about">Biz haqimizda</span>
-                    </a>
-                    <button type="button" onclick="openNewsListModal(event)" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
-                        <i class="fa-solid fa-newspaper"></i> <span data-i18n="nav_news">Yangiliklar</span>
-                    </button>
-                    <a href="#manzil-section" onclick="scrollToBogbonMap(event)" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
-                        <i class="fa-solid fa-location-dot"></i> <span data-i18n="nav_location">Manzil</span>
-                    </a>
-                    <button type="button" onclick="openAgronomModal()" class="hidden lg:flex spring-btn px-3 py-1.5 rounded-full bg-white/80 hover:bg-[#FF6400] border border-[#FDBA74]/80 text-[#9A3412] hover:text-white text-xs font-bold items-center gap-1 transition">
-                        <i class="fa-solid fa-headset"></i> <span data-i18n="nav_contact">Aloqa</span>
-                    </button>
-
+                    <!-- 2. Til tanlash (UZ / RU / EN) -->
                     <div class="flex items-center bg-white/80 rounded-full p-0.5 border border-[#FDBA74]/80">
                         <button type="button" id="langBtnUz" onclick="setLanguage('uz')" class="px-1.5 sm:px-2 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold bg-[#FF6400] text-white transition">UZ</button>
                         <button type="button" id="langBtnRu" onclick="setLanguage('ru')" class="px-1.5 sm:px-2 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold text-slate-600 hover:text-slate-900 transition">RU</button>
                         <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-1.5 sm:px-2 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold text-slate-600 hover:text-slate-900 transition">EN</button>
                     </div>
 
+                    <!-- 3. Savat -->
                     <button type="button" onclick="openCartModal()" class="spring-btn px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#431407] hover:bg-[#7C2D12] text-white text-[11px] sm:text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
                         <i class="fa-solid fa-cart-shopping text-[#FB923C]"></i>
                         <span class="hidden sm:inline" data-i18n="nav_cart">Savat</span>
                         <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] sm:text-[11px] rounded-full bg-[#FF6400] text-white font-black">0</span>
                     </button>
 
-                    <button type="button" onclick="document.getElementById('mobileDrawerMenu').classList.toggle('hidden')" aria-label="Menyu"
-                            class="lg:hidden spring-btn w-8 h-8 rounded-full bg-[#FFF3E6] border border-[#FDBA74] text-[#9A3412] flex items-center justify-center text-xs font-black">
-                        <i class="fa-solid fa-bars"></i>
-                    </button>
+                    <!-- 4. ENG O'NG CHEKKADA: ORIGINAL BOG'BON LOGOTIPI (Ko'rinishi 100% o'zgarishsiz, bosilganda menyuni ochadi) -->
+                    <div class="relative" id="bogbonLogoMenuWrapper">
+                        <button type="button" onclick="toggleBogbonLogoPopup()" aria-expanded="false" id="bogbonLogoBtn"
+                                class="spring-btn flex items-center gap-2 group bg-[#FFF3E6]/90 hover:bg-[#FFEDD5] px-2.5 sm:px-3 py-1 rounded-full border border-[#FF6400]/70 shadow-sm transition">
+                            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#FF6400] flex items-center justify-center shadow-md shadow-[#FF6400]/30 group-hover:scale-105 transition shrink-0 overflow-hidden">
+                                <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect width="100" height="100" fill="#FF6400"/>
+                                    <path d="M31 27H53C62.2 27 68 32 68 39.6C68 44.6 65.2 48.3 60.8 50C66.2 51.7 69.5 56 69.5 61.8C69.5 70 63.2 75 53.5 75H31V27Z" stroke="#F7F2EA" stroke-width="5.2" stroke-linejoin="miter"/>
+                                    <path d="M40.5 35.5H51.5C55.8 35.5 58.5 37.8 58.5 41.2C58.5 44.6 55.8 46.8 51.5 46.8H40.5V35.5Z" stroke="#F7F2EA" stroke-width="4.5" stroke-linejoin="miter"/>
+                                    <path d="M40.5 54H52.5C57.2 54 60 56.4 60 60.2C60 64 57.2 66.5 52.5 66.5H40.5V54Z" stroke="#F7F2EA" stroke-width="4.5" stroke-linejoin="miter"/>
+                                </svg>
+                            </div>
+                            <div class="leading-tight pr-0.5 text-left">
+                                <span class="block text-xs sm:text-base font-black tracking-tight text-[#431407]">BOG‘BON</span>
+                                <span class="block text-[8px] sm:text-[10px] font-extrabold tracking-[0.16em] text-[#FF6400]">AGROMARKET</span>
+                            </div>
+                        </button>
+
+                        <!-- LOGOTIP BOSILGANDA QALQIB CHIQUVCHI MENYU -->
+                        <div id="bogbonLogoPopup" class="hidden absolute right-0 mt-2.5 w-64 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#EADCC5] shadow-[0_16px_40px_rgba(67,20,7,0.18)] p-2 z-50 space-y-1">
+                            <button type="button" onclick="closeBogbonLogoPopup(); switchMainView('home');"
+                                    class="w-full px-3.5 py-2.5 rounded-xl hover:bg-[#FFF3E6] text-[#431407] text-xs font-extrabold flex items-center gap-2.5 transition text-left">
+                                <span class="w-7 h-7 rounded-lg bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center"><i class="fa-solid fa-house"></i></span>
+                                <span>Bosh sahifa</span>
+                            </button>
+
+                            <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('about');"
+                                    class="w-full px-3.5 py-2.5 rounded-xl hover:bg-[#FFF3E6] text-[#431407] text-xs font-extrabold flex items-center gap-2.5 transition text-left">
+                                <span class="w-7 h-7 rounded-lg bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></span>
+                                <span data-i18n="nav_about">Biz haqimizda</span>
+                            </button>
+
+                            <button type="button" onclick="closeBogbonLogoPopup(); openNewsListModal(event);"
+                                    class="w-full px-3.5 py-2.5 rounded-xl hover:bg-[#FFF3E6] text-[#431407] text-xs font-extrabold flex items-center gap-2.5 transition text-left">
+                                <span class="w-7 h-7 rounded-lg bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center"><i class="fa-solid fa-newspaper"></i></span>
+                                <span data-i18n="nav_news">Yangiliklar</span>
+                            </button>
+
+                            <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('map');"
+                                    class="w-full px-3.5 py-2.5 rounded-xl hover:bg-[#FFF3E6] text-[#431407] text-xs font-extrabold flex items-center gap-2.5 transition text-left">
+                                <span class="w-7 h-7 rounded-lg bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></span>
+                                <span data-i18n="nav_location">Manzil</span>
+                            </button>
+
+                            <button type="button" onclick="closeBogbonLogoPopup(); openAgronomModal();"
+                                    class="w-full px-3.5 py-2.5 rounded-xl hover:bg-[#FFF3E6] text-[#431407] text-xs font-extrabold flex items-center gap-2.5 transition text-left">
+                                <span class="w-7 h-7 rounded-lg bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center"><i class="fa-solid fa-headset"></i></span>
+                                <span data-i18n="nav_contact">Aloqa</span>
+                            </button>
+                        </div>
+                    </div>
+
                 </div>
-            </div>
-            <!-- Telefon va planshet uchun ochiladigan menyu -->
-            <div id="mobileDrawerMenu" class="hidden lg:hidden mt-2 pt-2 border-t border-[#EADCC5] grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                <a href="#biz-haqimizda-section" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); scrollToAboutSection(event);"
-                   class="px-3 py-2 rounded-xl bg-[#FBF8F1] hover:bg-[#FF6400] text-[#431407] hover:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-circle-info text-[#FF6400]"></i> <span data-i18n="nav_about">Biz haqimizda</span>
-                </a>
-                <button type="button" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); openNewsListModal(event);"
-                        class="px-3 py-2 rounded-xl bg-[#FBF8F1] hover:bg-[#FF6400] text-[#431407] hover:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-newspaper text-[#FF6400]"></i> <span data-i18n="nav_news">Yangiliklar</span>
-                </button>
-                <a href="#manzil-section" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); scrollToBogbonMap(event);"
-                   class="px-3 py-2 rounded-xl bg-[#FBF8F1] hover:bg-[#FF6400] text-[#431407] hover:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-location-dot text-[#FF6400]"></i> <span data-i18n="nav_location">Manzil</span>
-                </a>
-                <button type="button" onclick="document.getElementById('mobileDrawerMenu').classList.add('hidden'); openAgronomModal();"
-                        class="px-3 py-2 rounded-xl bg-[#FBF8F1] hover:bg-[#FF6400] text-[#431407] hover:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-headset text-[#FF6400]"></i> <span data-i18n="nav_contact">Aloqa</span>
-                </button>
             </div>
         </div>
     </header>
-
     <!-- 2. ASOSIY KONTENT -->
     <main class="flex-1">
         <div id="homeStageView" class="page-panel is-visible">
@@ -947,5 +953,108 @@
      <script src="/js/contact-chat.js"></script>
     <script src="js/fertilizer-calc.js"></script>
     <script src="/js/agro-calendar.js?v=202612"></script>
+    <!-- Qalqib chiquvchi bo'lim oynasi (Biz haqimizda va Manzil uchun) -->
+<div id="sectionPopupOverlay" onclick="if(event.target===this) closeInfoPopupModal()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#F6EFE2] rounded-3xl max-w-6xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border-2 border-[#EADCC5] animate-modal">
+        <div class="px-5 py-3.5 bg-white border-b border-[#EADCC5] flex items-center justify-between shrink-0">
+            <h3 id="sectionPopupTitle" class="text-base sm:text-lg font-extrabold text-[#431407]">Bog‘bon Agromarket</h3>
+            <button type="button" onclick="closeInfoPopupModal()" class="spring-btn w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div id="sectionPopupContent" class="p-4 sm:p-6 overflow-y-auto flex-1"></div>
+    </div>
+</div>
+
+<script>
+    // 1. Logotip menyusini ochish/yopish
+    function toggleBogbonLogoPopup() {
+        const popup = document.getElementById('bogbonLogoPopup');
+        const btn = document.getElementById('bogbonLogoBtn');
+        const isHidden = popup.classList.contains('hidden');
+        popup.classList.toggle('hidden');
+        if (btn) btn.setAttribute('aria-expanded', String(isHidden));
+    }
+
+    function closeBogbonLogoPopup() {
+        const popup = document.getElementById('bogbonLogoPopup');
+        const btn = document.getElementById('bogbonLogoBtn');
+        if (popup) popup.classList.add('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    // Tashqariga yoki ESC bosilganda menyuni yopish
+    document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('bogbonLogoMenuWrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+            closeBogbonLogoPopup();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeBogbonLogoPopup();
+            closeInfoPopupModal();
+        }
+    });
+
+    // 2. "Biz haqimizda" va "Manzil" bo'limlarini qalqib chiquvchi oynada ochish
+    let activeMovedSection = null;
+    let activeSectionPlaceholder = null;
+
+    function openInfoPopupModal(type) {
+        closeInfoPopupModal(); // Avvalgi ochiq bo'lsa joyiga qaytarish
+
+        const overlay = document.getElementById('sectionPopupOverlay');
+        const container = document.getElementById('sectionPopupContent');
+        const titleEl = document.getElementById('sectionPopupTitle');
+
+        const sectionId = type === 'about' ? 'biz-haqimizda-section' : 'manzil-section';
+        titleEl.textContent = type === 'about' ? 'Biz haqimizda — Bog‘bon Agromarket' : 'Manzil va Xarita — Bogbon Agrokompleks';
+
+        const sec = document.getElementById(sectionId);
+        if (!sec) return;
+
+        // Asl joyini eslab qolib, modal ichiga vaqtincha ko'chiramiz
+        activeMovedSection = sec;
+        activeSectionPlaceholder = document.createElement('div');
+        sec.parentNode.insertBefore(activeSectionPlaceholder, sec);
+
+        sec.classList.remove('pt-14', 'pb-16');
+        container.appendChild(sec);
+        overlay.classList.remove('hidden');
+
+        // Xarita ochilgan bo'lsa o'lchamini yangilash
+        if (type === 'map' && window.bogbonMap && typeof window.bogbonMap.invalidateSize === 'function') {
+            setTimeout(() => window.bogbonMap.invalidateSize(), 150);
+        }
+    }
+
+    function closeInfoPopupModal() {
+        const overlay = document.getElementById('sectionPopupOverlay');
+        if (overlay) overlay.classList.add('hidden');
+
+        if (activeMovedSection && activeSectionPlaceholder && activeSectionPlaceholder.parentNode) {
+            activeSectionPlaceholder.parentNode.insertBefore(activeMovedSection, activeSectionPlaceholder);
+            activeSectionPlaceholder.remove();
+            activeMovedSection = null;
+            activeSectionPlaceholder = null;
+        }
+    }
+
+    // 3. Weather vidjetini chap tarafdagi #headerWeatherSlot ichiga joylashtirish
+    window.addEventListener('DOMContentLoaded', () => {
+        const weatherSlot = document.getElementById('headerWeatherSlot');
+        const mainHeader = document.getElementById('mainHeader');
+        if (!weatherSlot || !mainHeader) return;
+
+        const observer = new MutationObserver(() => {
+            const weatherBtn = mainHeader.querySelector('[id*="weather"], [class*="weather"]');
+            if (weatherBtn && weatherBtn.parentElement !== weatherSlot) {
+                weatherSlot.appendChild(weatherBtn);
+            }
+        });
+        observer.observe(mainHeader, { childList: true, subtree: true });
+    });
+</script>
 </body>
 </html>
