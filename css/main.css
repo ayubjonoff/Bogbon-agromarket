@@ -297,3 +297,26 @@ footer {
     border-bottom-right-radius: 26px !important;
   }
 }
+/* ==========================================================================
+   1. OSTKI FOOTERNI ENG PASTGA YOPISHTIRISH (OQ BO'SHLIQNI YO'QOTISH)
+   ========================================================================== */
+html, body {
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding-bottom: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#catalogStageView {
+  flex: 1 0 auto !important;
+}
+
+footer {
+  display: block !important;
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+  width: 100% !important;
+  background-color: #FF6400 !important;
+  color: #ffffff !important;
+}
