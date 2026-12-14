@@ -15,7 +15,9 @@
             <a href="/index.html" class="inline-flex items-center gap-2 text-xs font-extrabold text-slate-600 hover:text-[#FF6400]">
                 <i class="fa-solid fa-arrow-left"></i> Bosh sahifaga
             </a>
-            <span class="px-3 py-1 rounded-full bg-[#FFF7ED] text-[#FF6400] text-[11px] font-black">Bog‘bon Kabinet</span>
+            <a href="/index.html" class="px-3 py-1 rounded-full bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#FF6400] text-[11px] font-black transition cursor-pointer">
+                Bog‘bon Kabinet
+            </a>
         </div>
 
         <div>
@@ -52,7 +54,9 @@
 
     <script src="/js/account/auth.js"></script>
     <script>
-        BogbonAuth.redirectIfLoggedIn();
+        if (window.BogbonAuth) {
+            BogbonAuth.redirectIfLoggedIn();
+        }
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
