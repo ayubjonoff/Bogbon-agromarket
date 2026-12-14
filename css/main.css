@@ -268,8 +268,17 @@
   background: transparent !important;
 }
 
+/* Faqat "Bosh sahifa" tugmasini yashirish, 6 ta kategoriya tugmasi ko'rinib tursin */
+#spatialBackHomeBtn,
+#spatialTopToolbar button[onclick*="switchMainView('home')"] {
+  display: none !important;
+}
+
 #spatialTopToolbar {
-  margin-top: 0 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-bottom: 14px !important;
 }
 
 /* Kompyuter ekranida pastki mobil menyuni yashirish */
