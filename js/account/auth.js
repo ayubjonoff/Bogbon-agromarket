@@ -1,10 +1,9 @@
 // js/account/auth.js
-// js/account/auth.js ning 1-2 qatorlarini shunga o'zgartiring:
 var BOGBON_SB_URL = window.SUPABASE_URL || 'https://alacbszhbnddzfzwtbuy.supabase.co';
 var BOGBON_SB_KEY = window.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c';
 
 window.BogbonAuth = (function () {
-   function getClient() {
+    function getClient() {
         if (window.supabaseClient) return window.supabaseClient;
         if (window._supabase) return window._supabase;
         if (window.sb) return window.sb;
@@ -15,6 +14,7 @@ window.BogbonAuth = (function () {
         }
         return null;
     }
+
     function normalizePhone(raw) {
         const digits = String(raw || '').replace(/\D/g, '');
         if (!digits) return '';
@@ -131,7 +131,6 @@ window.BogbonAuth = (function () {
     };
 })();
 
-// Logotip bosilganda bosh sahifaga qaytish yoki filtrlarni tozalash
 window.toggleBogbonLogoPopup = function (e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     const isHome = window.location.pathname === '/' || window.location.pathname.endsWith('/index.html');
@@ -145,7 +144,6 @@ window.toggleBogbonLogoPopup = function (e) {
     }
 };
 
-// Yuqori "Kabinet", pastki mobil "Profil" va sahifadagi logotiplarni ulash
 (async function initAccountNavigation() {
     let targetHref = '/account/login.html';
     let userFirstName = null;
@@ -162,10 +160,9 @@ window.toggleBogbonLogoPopup = function (e) {
         } catch (e) {}
     }
 
-  function bindElements() {
-        // 1. Desktop "Kabinet" tugmasini "Savat" tugmasi yoniga qo'shish
+    function bindElements() {
         if (!document.getElementById('headerCabinetLink')) {
-            const allButtons = Array.from(document.querySelectorAll('header button, header a, nav button, nav a'));
+            const allButtons = Array.from(document.querySelectorAll('header button, header a, nav button, nav a, button, a'));
             const cartBtn = document.getElementById('headerCartBtn') ||
                             allButtons.find(el => (el.textContent || '').trim().toLowerCase().startsWith('savat'));
 
@@ -182,20 +179,12 @@ window.toggleBogbonLogoPopup = function (e) {
             }
         }
 
-        // 2. Bog'bon logotipini bosiladigan qilish
-        document.querySelectorAll('[onclick*="toggleBogbonLogoPopup"], .bogbon-logo, #bogbonLogo').forEach(el => {
-            el.style.cursor = 'pointer';
-            el.addEventListener('click', window.toggleBogbonLogoPopup);
-        });
-    }
-        // 2. Har qanday Bog'bon logotipini bosiladigan qilish
         document.querySelectorAll('[onclick*="toggleBogbonLogoPopup"], .bogbon-logo, #bogbonLogo').forEach(el => {
             el.style.cursor = 'pointer';
             el.addEventListener('click', window.toggleBogbonLogoPopup);
         });
     }
 
-    // Pastki mobil menyudagi "Profil" tugmasini ulash
     document.addEventListener('click', function (e) {
         const btn = e.target.closest('button, a');
         if (!btn) return;
