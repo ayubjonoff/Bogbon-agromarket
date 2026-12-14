@@ -338,3 +338,75 @@
 .spatial-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
 .spatial-scroll::-webkit-scrollbar-thumb { background: rgba(255, 100, 0, 0.35); border-radius: 999px; }
 .spatial-scroll::-webkit-scrollbar-track { background: transparent; }
+// =========================================================================
+    // SAVATGA QO'SHISH TUGMASI YONIGA YURAKCHA (SEVIMLILAR) TUGMASINI QO'SHISH
+    // =========================================================================
+    function attachFavoriteHeartNextToAddCart() {
+        const addCartBtns = document.querySelectorAll('button');
+        addCartBtns.forEach(btn => {
+            const txt = (btn.textContent || '').trim().toLowerCase();
+            if (!txt.includes('savatga qo‘shish') && !txt.includes('savatga qo\'shish')) return;
+
+            const parent = btn.parentElement;
+            if (!parent || parent.querySelector('.bogbon-auto-heart-btn')) return;
+
+            const prodId = String(
+                window.spatialSelectedId ||
+                btn.dataset.productId ||
+                btn.getAttribute('data-id') ||
+                ''
+            ).trim();
+
+            const favs = (() => {
+                try {
+                    return JSON.parse(localStorage.getItem('bogbon_user_favorites_v1') || '[]').map(String);
+                } catch (e) {
+                    return [];
+                }
+            })();
+
+            const isFav = prodId && favs.includes(prodId);
+
+            const heartBtn = document.createElement('button');
+            heartBtn.type = 'button';
+            heartBtn.setAttribute('aria-label', 'Istaklarga');
+            heartBtn.dataset.productId = prodId;
+            heartBtn.className = 'bogbon-auto-heart-btn wishlist-btn w-11 h-11 rounded-full bg-[#FBF8F1] hover:bg-rose-50 border border-[#EADCC5] text-slate-600 hover:text-rose-500 flex items-center justify-center transition cursor-pointer shrink-0';
+            heartBtn.innerHTML = `<i class="${isFav ? 'fa-solid text-rose-500' : 'fa-regular'} fa-heart text-sm"></i>`;
+
+            heartBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const activeId = String(
+                    window.spatialSelectedId ||
+                    heartBtn.dataset.productId ||
+                    ''
+                ).trim();
+
+                const headingEl = document.querySelector('#spatialLeftDetailStage h2, #spatialLeftDetailStage h3');
+                const prodName = headingEl ? headingEl.textContent.trim() : 'Mahsulot';
+
+                if (typeof window.toggleBogbonFavorite === 'function' && activeId) {
+                    window.toggleBogbonFavorite(activeId, prodName);
+                }
+
+                const icon = heartBtn.querySelector('i');
+                if (icon) {
+                    const nowFav = icon.classList.contains('fa-solid');
+                    icon.classList.toggle('fa-solid', !nowFav);
+                    icon.classList.toggle('text-rose-500', !nowFav);
+                    icon.classList.toggle('fa-regular', nowFav);
+                }
+            });
+
+            btn.insertAdjacentElement('afterend', heartBtn);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', attachFavoriteHeartNextToAddCart);
+    } else {
+        attachFavoriteHeartNextToAddCart();
+    }
+    setInterval(attachFavoriteHeartNextToAddCart, 700);
