@@ -300,10 +300,19 @@
             window.openCartModal();
         }
     };
-// Agro-Kalendarni har qanday usulda (funksiya, tugma, modal yoki panel) ishga tushirish
+
+    window.closeProfileDropdown = function () {
+        const dd = document.getElementById('headerUserDropdown');
+        if (dd) {
+            dd.classList.add('hidden');
+            dd.style.display = 'none';
+        }
+    };
+
+    // Agro-Kalendarni har qanday usulda (funksiya, tugma, modal yoki panel) ishga tushirish
     window.openUserAgroCalendar = function () {
         window.closeUserCabinetModal();
-        closeProfileDropdown();
+        window.closeProfileDropdown();
 
         const fnCandidates = [
             'openAgroCalendarModal',
@@ -322,7 +331,6 @@
             }
         }
 
-        // 1. Sahifadagi Agro-Kalendar tugmasini matn yoki atribut bo'yicha topib bosish
         const calBtn = Array.from(document.querySelectorAll('button, a, div[role="button"]')).find(el => {
             if (el.closest('#headerUserCabinetWrap, #userCabinetModal')) return false;
             const txt = (el.textContent || '').trim().toLowerCase();
@@ -333,6 +341,7 @@
                 txt.includes('agro-kalendar') ||
                 txt.includes('agro kalendar') ||
                 txt.includes('kalendar') ||
+                txt.includes('dek') ||
                 oc.includes('calendar') ||
                 id.includes('calendar') ||
                 title.includes('calendar') ||
@@ -344,7 +353,6 @@
             return;
         }
 
-        // 2. Yashirin turgan Agro-Kalendar modal yoki oynasini topib ko'rsatish
         const calPanel = Array.from(document.querySelectorAll('div, section, aside')).find(el => {
             if (el.id === 'headerUserCabinetWrap' || el.id === 'userCabinetModal') return false;
             const id = (el.id || '').toLowerCase();
@@ -375,7 +383,7 @@
     // AI Agronomni har qanday usulda (funksiya, tugma, modal yoki chat) ishga tushirish
     window.openUserAiAgronom = function () {
         window.closeUserCabinetModal();
-        closeProfileDropdown();
+        window.closeProfileDropdown();
 
         const fnCandidates = [
             'openAgroChatModal',
@@ -417,6 +425,7 @@
             window.showToast('AI Agronom oynasi ochilmoqda...');
         }
     };
+
     function injectHeaderProfileButton() {
         const header = document.getElementById('mainHeader');
         if (!header) return;
@@ -473,25 +482,17 @@
                 dd.classList.remove('hidden');
                 dd.style.display = 'block';
             } else {
-                closeProfileDropdown();
+                window.closeProfileDropdown();
             }
         });
 
         document.addEventListener('click', (e) => {
             if (!e.target.closest('#headerUserCabinetWrap')) {
-                closeProfileDropdown();
+                window.closeProfileDropdown();
             }
         });
 
         syncHeaderProfileUI();
-    }
-
-    function closeProfileDropdown() {
-        const dd = document.getElementById('headerUserDropdown');
-        if (dd) {
-            dd.classList.add('hidden');
-            dd.style.display = 'none';
-        }
     }
 
     function syncHeaderProfileUI() {
@@ -516,7 +517,6 @@
         }
     }
 
-    // 1- va 2-rasmdagi uslubda tiniq oq fonda qalqib chiquvchi menyu
     function renderProfileDropdown() {
         const box = document.getElementById('headerUserDropdownInner');
         if (!box) return;
@@ -533,7 +533,7 @@
                         <div class="text-xs font-black text-slate-900">Shaxsiy kabinet</div>
                         <div class="text-[11px] text-slate-500">Buyurtmalar, Agro-Kalendar va sevimlilarni boshqaring</div>
                     </div>
-                    <button type="button" onclick="closeProfileDropdown(); window.openUserCabinetModal('overview');"
+                    <button type="button" onclick="window.openUserCabinetModal('overview')"
                             class="w-full py-2 px-3 rounded-xl bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold transition cursor-pointer">
                         Kirish / Ro‘yxatdan o‘tish
                     </button>
@@ -671,7 +671,7 @@
     }
 
     window.openUserCabinetModal = async function (tabName) {
-        closeProfileDropdown();
+        window.closeProfileDropdown();
         if (tabName) activeTab = tabName;
         const modal = ensureCabinetModal();
         modal.classList.remove('hidden');
@@ -708,7 +708,7 @@
     window.logoutBogbonUser = function () {
         saveSession(null);
         userOrders = [];
-        closeProfileDropdown();
+        window.closeProfileDropdown();
         window.closeUserCabinetModal();
         if (typeof window.showToast === 'function') {
             window.showToast('Shaxsiy kabinetdan chiqildi');
@@ -913,7 +913,6 @@
         if (activeTab === 'overview') {
             contentHtml = `
                 <div class="space-y-4">
-                    <!-- 2-rasmdagidek foydalanuvchi kartasi + Savat, Yurakcha va Hisob ikonkalari -->
                     <div style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
                         <div class="flex items-center gap-3.5">
                             <div onclick="window.triggerAvatarFilePicker()" title="Profil rasmini o‘zgartirish"
@@ -936,7 +935,6 @@
                         </div>
 
                         <div class="flex items-center gap-2.5 flex-wrap">
-                            <!-- Savat logotipchasi -->
                             <button type="button" onclick="window.closeUserCabinetModal(); if(typeof openCartModal==='function') openCartModal();"
                                     class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6400] flex items-center gap-2.5 cursor-pointer transition">
                                 <span class="w-9 h-9 rounded-xl bg-[#ECFDF5] text-emerald-600 flex items-center justify-center text-sm shrink-0">
@@ -948,7 +946,6 @@
                                 </div>
                             </button>
 
-                            <!-- Yurakcha (Sevimli) logotipchasi -->
                             <button type="button" onclick="window.setUserCabinetTab('favorites')"
                                     class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-rose-400 flex items-center gap-2.5 cursor-pointer transition">
                                 <span class="w-9 h-9 rounded-xl bg-[#FFF1F2] text-rose-500 flex items-center justify-center text-sm shrink-0">
@@ -960,7 +957,6 @@
                                 </div>
                             </button>
 
-                            <!-- Buyurtmalar / Hisob logotipchasi -->
                             <button type="button" onclick="window.setUserCabinetTab('orders')"
                                     class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6400] flex items-center gap-2.5 cursor-pointer transition">
                                 <span class="w-9 h-9 rounded-xl bg-[#FFF7ED] text-[#FF6400] flex items-center justify-center text-sm shrink-0">
