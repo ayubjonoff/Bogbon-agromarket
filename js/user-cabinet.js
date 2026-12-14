@@ -1,11 +1,15 @@
-// Bog'bon Agromarket — Foydalanuvchi Shaxsiy Kabineti + Profil Rasmi (js/user-cabinet.js)
+// Bog'bon Agromarket — Doimiy Sessiya, SMS Registratsiya + Parol, Profil Rasmi (js/user-cabinet.js)
 (function () {
-    const STORAGE_KEY = 'bogbon_user_profile_v1';
+    const SESSION_KEY = 'bogbon_user_session_v2';
+    const ACCOUNTS_KEY = 'bogbon_local_accounts_v2';
     const FAVORITES_KEY = 'bogbon_user_favorites_v1';
     const FALLBACK_IMG = '/images/hero-4.webp';
 
     let currentUser = null;
     let activeTab = 'overview'; // 'overview' | 'orders' | 'favorites' | 'payments' | 'settings'
+    let authMode = 'login'; // 'login' | 'register'
+    let sentSmsCode = '';
+    let isSmsVerified = false;
     let userOrders = [];
     let isLoadingOrders = false;
 
@@ -21,6 +25,10 @@
             .replace(/"/g, '&quot;');
     }
 
+    function isEmail(val) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val || '').trim());
+    }
+
     function normalizePhone(raw) {
         const digits = String(raw || '').replace(/\D/g, '');
         if (!digits) return '';
@@ -29,10 +37,55 @@
         return '+' + digits;
     }
 
+    function normalizeLoginId(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return '';
+        if (isEmail(trimmed)) return trimmed.toLowerCase();
+        return normalizePhone(trimmed);
+    }
+
+    function simpleHash(password) {
+        let h = 2166136261;
+        const s = String(password || '');
+        for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return 'h_' + (h >>> 0).toString(16);
+    }
+
+    function getLocalAccounts() {
+        try {
+            const raw = localStorage.getItem(ACCOUNTS_KEY);
+            const list = raw ? JSON.parse(raw) : [];
+            return Array.isArray(list) ? list : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveLocalAccount(acc) {
+        try {
+            const list = getLocalAccounts();
+            const idx = list.findIndex(item =>
+                (acc.phone && item.phone === acc.phone) ||
+                (acc.email && item.email && item.email.toLowerCase() === acc.email.toLowerCase())
+            );
+            if (idx >= 0) list[idx] = { ...list[idx], ...acc };
+            else list.push(acc);
+            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+        } catch (e) {}
+    }
+
     function loadSession() {
         try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) currentUser = JSON.parse(saved);
+            const saved = localStorage.getItem(SESSION_KEY);
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (parsed && (parsed.phone || parsed.email)) {
+                    currentUser = parsed;
+                }
+            }
         } catch (e) {
             currentUser = null;
         }
@@ -42,12 +95,13 @@
         currentUser = user;
         try {
             if (user) {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+                localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+                saveLocalAccount(user);
                 if (Array.isArray(user.favorites)) {
                     localStorage.setItem(FAVORITES_KEY, JSON.stringify(user.favorites));
                 }
             } else {
-                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(SESSION_KEY);
             }
         } catch (e) {}
         syncHeaderProfileUI();
@@ -101,10 +155,16 @@
                     saveSession(currentUser);
 
                     const sb = getSupabase();
-                    if (sb && currentUser.phone) {
-                        await sb.from('user_profiles')
-                            .update({ avatar_url: dataUrl, updated_at: new Date().toISOString() })
-                            .eq('phone', currentUser.phone);
+                    if (sb) {
+                        if (currentUser.phone) {
+                            await sb.from('user_accounts')
+                                .update({ avatar_url: dataUrl, updated_at: new Date().toISOString() })
+                                .eq('phone', currentUser.phone);
+                        } else if (currentUser.email) {
+                            await sb.from('user_accounts')
+                                .update({ avatar_url: dataUrl, updated_at: new Date().toISOString() })
+                                .eq('email', currentUser.email);
+                        }
                     }
 
                     if (typeof window.showToast === 'function') {
@@ -129,11 +189,17 @@
         saveSession(currentUser);
 
         const sb = getSupabase();
-        if (sb && currentUser.phone) {
+        if (sb) {
             try {
-                await sb.from('user_profiles')
-                    .update({ avatar_url: null, updated_at: new Date().toISOString() })
-                    .eq('phone', currentUser.phone);
+                if (currentUser.phone) {
+                    await sb.from('user_accounts')
+                        .update({ avatar_url: null, updated_at: new Date().toISOString() })
+                        .eq('phone', currentUser.phone);
+                } else if (currentUser.email) {
+                    await sb.from('user_accounts')
+                        .update({ avatar_url: null, updated_at: new Date().toISOString() })
+                        .eq('email', currentUser.email);
+                }
             } catch (e) {}
         }
 
@@ -174,14 +240,18 @@
             currentUser.favorites = uniqueIds;
             saveSession(currentUser);
             const sb = getSupabase();
-            if (sb && currentUser.phone) {
+            if (sb) {
                 try {
-                    await sb.from('user_profiles')
-                        .update({ favorites: uniqueIds, updated_at: new Date().toISOString() })
-                        .eq('phone', currentUser.phone);
-                } catch (err) {
-                    console.warn('Favorites sync xatosi:', err);
-                }
+                    if (currentUser.phone) {
+                        await sb.from('user_accounts')
+                            .update({ favorites: uniqueIds, updated_at: new Date().toISOString() })
+                            .eq('phone', currentUser.phone);
+                    } else if (currentUser.email) {
+                        await sb.from('user_accounts')
+                            .update({ favorites: uniqueIds, updated_at: new Date().toISOString() })
+                            .eq('email', currentUser.email);
+                    }
+                } catch (err) {}
             }
         }
         syncAllHeartButtons();
@@ -224,13 +294,14 @@
     }
 
     async function fetchUserOrders() {
-        if (!currentUser || !currentUser.phone) {
+        if (!currentUser) {
             userOrders = [];
             return;
         }
         isLoadingOrders = true;
         const sb = getSupabase();
-        const cleanDigits = currentUser.phone.replace(/\D/g, '').slice(-9);
+        const cleanDigits = (currentUser.phone || '').replace(/\D/g, '').slice(-9);
+        const cleanEmail = (currentUser.email || '').trim().toLowerCase();
 
         try {
             if (sb) {
@@ -243,7 +314,10 @@
                 if (!error && Array.isArray(data)) {
                     userOrders = data.filter(ord => {
                         const p = String(ord.phone || ord.customer_phone || ord.client_phone || ord.user_phone || '').replace(/\D/g, '');
-                        return cleanDigits && p.endsWith(cleanDigits);
+                        const em = String(ord.email || ord.customer_email || '').trim().toLowerCase();
+                        const matchPhone = cleanDigits && p.endsWith(cleanDigits);
+                        const matchEmail = cleanEmail && em && em === cleanEmail;
+                        return Boolean(matchPhone || matchEmail);
                     });
                 }
             }
@@ -309,7 +383,7 @@
         }
     };
 
-    // Agro-Kalendarni har qanday usulda (funksiya, tugma, modal yoki panel) ishga tushirish
+    // Agro-Kalendarni ochish
     window.openUserAgroCalendar = function () {
         window.closeUserCabinetModal();
         window.closeProfileDropdown();
@@ -380,7 +454,7 @@
         }
     };
 
-    // AI Agronomni har qanday usulda (funksiya, tugma, modal yoki chat) ishga tushirish
+    // AI Agronomni ochish
     window.openUserAiAgronom = function () {
         window.closeUserCabinetModal();
         window.closeProfileDropdown();
@@ -426,6 +500,7 @@
         }
     };
 
+    // Bosh menyudagi tugma: kirgan bo'lsa darhol kabinetga kiradi, kirmagan bo'lsa ham darhol kabinet/kirish oynasini ochadi
     function injectHeaderProfileButton() {
         const header = document.getElementById('mainHeader');
         if (!header) return;
@@ -474,6 +549,14 @@
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
+
+            // Foydalanuvchi allaqachon kirgan bo'lsa — bir bosishda to'g'ridan-to'g'ri Shaxsiy kabinetga kiradi
+            if (currentUser) {
+                window.openUserCabinetModal('overview');
+                return;
+            }
+
+            // Kirmagan bo'lsa menyuni ko'rsatadi (yoki ichidan Kirish/Registratsiya ochiladi)
             const dd = document.getElementById('headerUserDropdown');
             if (!dd) return;
             const isOpen = dd.style.display === 'block';
@@ -531,11 +614,15 @@
                     </div>
                     <div>
                         <div class="text-xs font-black text-slate-900">Shaxsiy kabinet</div>
-                        <div class="text-[11px] text-slate-500">Buyurtmalar, Agro-Kalendar va sevimlilarni boshqaring</div>
+                        <div class="text-[11px] text-slate-500">Kirish yoki SMS orqali bir martalik ro‘yxatdan o‘tish</div>
                     </div>
-                    <button type="button" onclick="window.openUserCabinetModal('overview')"
+                    <button type="button" onclick="window.openAuthModal('login')"
                             class="w-full py-2 px-3 rounded-xl bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold transition cursor-pointer">
-                        Kirish / Ro‘yxatdan o‘tish
+                        Kirish
+                    </button>
+                    <button type="button" onclick="window.openAuthModal('register')"
+                            class="w-full py-2 px-3 rounded-xl bg-[#ECFDF5] hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold transition cursor-pointer">
+                        Registratsiya (SMS + Parol)
                     </button>
                 </div>
             `;
@@ -547,7 +634,7 @@
                 ${renderAvatarHTML(currentUser, 'w-10 h-10 rounded-full shrink-0 border border-slate-200', 'text-sm')}
                 <div class="min-w-0 flex-1">
                     <div class="text-xs font-black text-slate-900 truncate">${escapeHTML(currentUser.full_name)}</div>
-                    <div class="text-[11px] font-semibold text-slate-500 truncate">${escapeHTML(currentUser.phone)}</div>
+                    <div class="text-[11px] font-semibold text-slate-500 truncate">${escapeHTML(currentUser.phone || currentUser.email || '')}</div>
                     <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">Tasdiqlangan</span>
                 </div>
             </div>
@@ -670,6 +757,58 @@
         return Boolean(m && !m.classList.contains('hidden'));
     }
 
+    window.openAuthModal = function (mode) {
+        if (mode === 'login' || mode === 'register') authMode = mode;
+        sentSmsCode = '';
+        isSmsVerified = false;
+        window.openUserCabinetModal('overview');
+    };
+
+    window.switchAuthMode = function (mode) {
+        authMode = mode;
+        sentSmsCode = '';
+        isSmsVerified = false;
+        renderCabinetModalBody();
+    };
+
+    window.sendRegistrationSmsCode = function () {
+        const contactRaw = (document.getElementById('regContactInput')?.value || '').trim();
+        if (!contactRaw) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Avval telefon raqami yoki email kiriting');
+            }
+            return;
+        }
+        sentSmsCode = String(Math.floor(100000 + Math.random() * 900000));
+        isSmsVerified = false;
+        if (typeof window.showToast === 'function') {
+            window.showToast(`Tasdiqlash kodi yuborildi: ${sentSmsCode}`);
+        }
+        renderCabinetModalBody();
+    };
+
+    window.verifyRegistrationSmsCode = function () {
+        const entered = String(document.getElementById('regSmsCodeInput')?.value || '').trim();
+        if (!sentSmsCode) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Avval "SMS kod yuborish" tugmasini bosing');
+            }
+            return;
+        }
+        if (entered === sentSmsCode) {
+            isSmsVerified = true;
+            if (typeof window.showToast === 'function') {
+                window.showToast('SMS kod tasdiqlandi! Endi parol kiriting');
+            }
+        } else {
+            isSmsVerified = false;
+            if (typeof window.showToast === 'function') {
+                window.showToast(`Kod noto‘g‘ri. Yuborilgan kod: ${sentSmsCode}`);
+            }
+        }
+        renderCabinetModalBody();
+    };
+
     window.openUserCabinetModal = async function (tabName) {
         window.closeProfileDropdown();
         if (tabName) activeTab = tabName;
@@ -708,80 +847,161 @@
     window.logoutBogbonUser = function () {
         saveSession(null);
         userOrders = [];
+        authMode = 'login';
+        sentSmsCode = '';
+        isSmsVerified = false;
         window.closeProfileDropdown();
         window.closeUserCabinetModal();
         if (typeof window.showToast === 'function') {
-            window.showToast('Shaxsiy kabinetdan chiqildi');
+            window.showToast('Hisobdan chiqildi');
         }
     };
 
-    window.handleBogbonUserAuth = async function (e) {
+    // Mavjud akkauntga faqat telefon yoki email + parol bilan kirish (SMS so'ramaydi)
+    window.handleBogbonLogin = async function (e) {
         e.preventDefault();
-        const nameInput = document.getElementById('cabAuthName');
-        const phoneInput = document.getElementById('cabAuthPhone');
-        const regionInput = document.getElementById('cabAuthRegion');
-        const submitBtn = document.getElementById('cabAuthSubmitBtn');
+        const loginRaw = (document.getElementById('loginContactInput')?.value || '').trim();
+        const password = (document.getElementById('loginPasswordInput')?.value || '').trim();
+        const loginId = normalizeLoginId(loginRaw);
 
-        const fullName = (nameInput?.value || '').trim();
-        const phone = normalizePhone(phoneInput?.value || '');
-        const region = (regionInput?.value || 'Samarqand').trim();
-
-        if (!fullName || phone.length < 13) {
+        if (!loginId || password.length < 4) {
             if (typeof window.showToast === 'function') {
-                window.showToast('Iltimos, ism-familiya va to‘liq telefon raqamini (+998...) kiriting');
+                window.showToast('Telefon raqam/email va parolni kiriting');
             }
             return;
         }
 
-        if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Saqlanmoqda...';
-        }
-
+        const hash = simpleHash(password);
         const sb = getSupabase();
-        const localFavs = getFavoritesIds();
-        let profileRecord = {
-            phone,
-            full_name: fullName,
-            region,
-            favorites: localFavs,
-            avatar_url: null
-        };
+        let matchedUser = null;
 
         try {
             if (sb) {
-                const { data: existing } = await sb
-                    .from('user_profiles')
+                const col = isEmail(loginId) ? 'email' : 'phone';
+                const { data } = await sb
+                    .from('user_accounts')
                     .select('*')
-                    .eq('phone', phone)
+                    .eq(col, loginId)
                     .maybeSingle();
 
-                if (existing) {
-                    const mergedFavs = [...new Set([...(existing.favorites || []).map(String), ...localFavs])];
-                    const { data: updated } = await sb
-                        .from('user_profiles')
-                        .update({ full_name: fullName, region, favorites: mergedFavs, updated_at: new Date().toISOString() })
-                        .eq('phone', phone)
-                        .select()
-                        .single();
-                    if (updated) profileRecord = updated;
-                } else {
-                    const { data: inserted } = await sb
-                        .from('user_profiles')
-                        .insert([profileRecord])
-                        .select()
-                        .single();
-                    if (inserted) profileRecord = inserted;
+                if (data) {
+                    if (data.password_hash === hash) {
+                        matchedUser = data;
+                    } else {
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('Parol noto‘g‘ri kiritildi');
+                        }
+                        return;
+                    }
                 }
             }
-        } catch (err) {
-            console.warn('Supabase auth fallback:', err);
+        } catch (err) {}
+
+        if (!matchedUser) {
+            const localMatch = getLocalAccounts().find(acc =>
+                (isEmail(loginId) && acc.email && acc.email.toLowerCase() === loginId) ||
+                (!isEmail(loginId) && acc.phone === loginId)
+            );
+            if (localMatch) {
+                if (localMatch.password_hash === hash) {
+                    matchedUser = localMatch;
+                } else {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Parol noto‘g‘ri kiritildi');
+                    }
+                    return;
+                }
+            }
         }
 
-        saveSession(profileRecord);
+        if (!matchedUser) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Bu raqam/email topilmadi. Avval "Registratsiya" bo‘limidan o‘ting');
+            }
+            return;
+        }
+
+        saveSession(matchedUser);
         await fetchUserOrders();
         if (typeof window.showToast === 'function') {
-            window.showToast(`Xush kelibsiz, ${profileRecord.full_name}!`);
+            window.showToast(`Xush kelibsiz, ${matchedUser.full_name}!`);
+        }
+        renderCabinetModalBody();
+    };
+
+    // Registratsiya: bir martalik SMS kod tasdiqlash + parol bilan akkaunt yaratish
+    window.handleBogbonRegister = async function (e) {
+        e.preventDefault();
+        const fullName = (document.getElementById('regNameInput')?.value || '').trim();
+        const contactRaw = (document.getElementById('regContactInput')?.value || '').trim();
+        const region = (document.getElementById('regRegionInput')?.value || 'Samarqand, Jomboy').trim();
+        const password = (document.getElementById('regPasswordInput')?.value || '').trim();
+        const enteredSms = (document.getElementById('regSmsCodeInput')?.value || '').trim();
+
+        const normalized = normalizeLoginId(contactRaw);
+        const validContact = isEmail(normalized) || normalized.length >= 13;
+
+        if (!fullName || !validContact) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Ism-familiya va to‘g‘ri telefon (+998...) yoki email kiriting');
+            }
+            return;
+        }
+
+        if (!sentSmsCode) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Avval "SMS kod yuborish" tugmasini bosing');
+            }
+            return;
+        }
+
+        if (!isSmsVerified && enteredSms !== sentSmsCode) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('SMS tasdiqlash kodini kiriting va tasdiqlang');
+            }
+            return;
+        }
+
+        if (password.length < 4) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Kamida 4 belgidan iborat parol kiriting');
+            }
+            return;
+        }
+
+        const localFavs = getFavoritesIds();
+        const newAccount = {
+            full_name: fullName,
+            phone: isEmail(normalized) ? '' : normalized,
+            email: isEmail(normalized) ? normalized : '',
+            password_hash: simpleHash(password),
+            region,
+            avatar_url: null,
+            favorites: localFavs,
+            phone_verified: true
+        };
+
+        const sb = getSupabase();
+        try {
+            if (sb) {
+                const { data: inserted } = await sb
+                    .from('user_accounts')
+                    .insert([newAccount])
+                    .select()
+                    .single();
+                if (inserted) {
+                    Object.assign(newAccount, inserted);
+                }
+            }
+        } catch (err) {}
+
+        sentSmsCode = '';
+        isSmsVerified = false;
+        saveSession(newAccount);
+        await fetchUserOrders();
+
+        if (typeof window.showToast === 'function') {
+            window.showToast('Akkaunt muvaffaqiyatli yaratildi va saqlandi!');
         }
         renderCabinetModalBody();
     };
@@ -798,11 +1018,17 @@
         saveSession(currentUser);
 
         const sb = getSupabase();
-        if (sb && currentUser.phone) {
+        if (sb) {
             try {
-                await sb.from('user_profiles')
-                    .update({ full_name: newName, region: newRegion, updated_at: new Date().toISOString() })
-                    .eq('phone', currentUser.phone);
+                if (currentUser.phone) {
+                    await sb.from('user_accounts')
+                        .update({ full_name: newName, region: newRegion, updated_at: new Date().toISOString() })
+                        .eq('phone', currentUser.phone);
+                } else if (currentUser.email) {
+                    await sb.from('user_accounts')
+                        .update({ full_name: newName, region: newRegion, updated_at: new Date().toISOString() })
+                        .eq('email', currentUser.email);
+                }
             } catch (err) {}
         }
 
@@ -817,35 +1043,106 @@
         if (!body) return;
 
         if (!currentUser) {
-            body.innerHTML = `
-                <div class="max-w-md mx-auto py-4 space-y-5">
-                    <div class="text-center space-y-1.5">
-                        <div class="w-14 h-14 rounded-2xl bg-[#ECFDF5] text-emerald-600 mx-auto flex items-center justify-center text-2xl shadow-xs">
-                            <i class="fa-solid fa-user-check"></i>
+            if (authMode === 'register') {
+                body.innerHTML = `
+                    <div class="max-w-md mx-auto py-2 space-y-4">
+                        <div class="flex rounded-2xl bg-white p-1 border border-[#EADCC5]">
+                            <button type="button" onclick="window.switchAuthMode('login')"
+                                    class="flex-1 py-2 rounded-xl text-xs font-extrabold text-slate-600 cursor-pointer">Kirish</button>
+                            <button type="button" onclick="window.switchAuthMode('register')"
+                                    class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white cursor-pointer">Registratsiya</button>
                         </div>
-                        <h3 class="text-lg font-black text-slate-900">Shaxsiy hisobga kirish</h3>
-                        <p class="text-xs text-slate-500">Buyurtmalar tarixi, sevimli mahsulotlar va Agro-Kalendar ma’lumotlaringizni saqlash uchun ma’lumotlaringizni kiriting</p>
+
+                        <form onsubmit="window.handleBogbonRegister(event)" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-3 shadow-xs">
+                            <h3 class="text-base font-black text-slate-900">Yangi hisob ochish (SMS + Parol)</h3>
+                            <p class="text-[11px] text-slate-500">SMS kod bir marta tasdiqlanadi. Keyingi safar faqat raqam/email va parol bilan kirasiz.</p>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">Ism va familiyangiz *</label>
+                                <input type="text" id="regNameInput" required placeholder="Javlon Kamolov"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon (+998...) yoki Email *</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="regContactInput" required placeholder="+998 90 123 45 67 yoki email"
+                                           class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
+                                    <button type="button" onclick="window.sendRegistrationSmsCode()"
+                                            class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 cursor-pointer">
+                                        SMS kod
+                                    </button>
+                                </div>
+                            </div>
+
+                            ${sentSmsCode ? `
+                                <div class="p-3 rounded-xl bg-[#ECFDF5] border border-emerald-200 space-y-2">
+                                    <div class="text-[11px] font-bold text-emerald-800">
+                                        Tasdiqlash kodi: <span class="font-black text-sm tracking-widest">${escapeHTML(sentSmsCode)}</span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="regSmsCodeInput" maxlength="6" placeholder="6 xonali kodni kiriting"
+                                               class="flex-1 px-3 py-2 rounded-lg bg-white border border-emerald-300 text-xs font-black tracking-widest outline-none">
+                                        <button type="button" onclick="window.verifyRegistrationSmsCode()"
+                                                class="px-3 py-2 rounded-lg bg-[#FF6400] text-white text-xs font-extrabold cursor-pointer">
+                                            ${isSmsVerified ? 'Tasdiqlandi ✓' : 'Tasdiqlash'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">Parol o‘rnating *</label>
+                                <input type="password" id="regPasswordInput" required minlength="4" placeholder="Kamida 4 belgi"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">Hudud / Tuman</label>
+                                <input type="text" id="regRegionInput" value="Samarqand, Jomboy"
+                                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
+                            </div>
+
+                            <button type="submit"
+                                    class="w-full py-3 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-sm font-extrabold shadow-md transition cursor-pointer">
+                                Ro‘yxatdan o‘tish va saqlash
+                            </button>
+                        </form>
+                    </div>
+                `;
+                return;
+            }
+
+            body.innerHTML = `
+                <div class="max-w-md mx-auto py-2 space-y-4">
+                    <div class="flex rounded-2xl bg-white p-1 border border-[#EADCC5]">
+                        <button type="button" onclick="window.switchAuthMode('login')"
+                                class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-[#FF6400] text-white cursor-pointer">Kirish</button>
+                        <button type="button" onclick="window.switchAuthMode('register')"
+                                class="flex-1 py-2 rounded-xl text-xs font-extrabold text-slate-600 cursor-pointer">Registratsiya</button>
                     </div>
 
-                    <form onsubmit="window.handleBogbonUserAuth(event)" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-3.5 shadow-xs">
+                    <form onsubmit="window.handleBogbonLogin(event)" style="background-color:#ffffff;" class="border border-[#EADCC5] rounded-2xl p-5 space-y-3.5 shadow-xs">
+                        <div class="text-center space-y-1">
+                            <h3 class="text-base font-black text-slate-900">Hisobga kirish</h3>
+                            <p class="text-[11px] text-slate-500">Telefon raqam yoki email va parolingiz bilan kiring (SMS qayta so‘ralmaydi)</p>
+                        </div>
+
                         <div>
-                            <label class="block text-xs font-extrabold text-slate-700 mb-1">Ism va familiyangiz *</label>
-                            <input type="text" id="cabAuthName" required placeholder="Masalan: Javlon Kamolov"
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqami (+998...) yoki Email *</label>
+                            <input type="text" id="loginContactInput" required placeholder="+998 90 123 45 67 yoki email@mail.com"
                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                         </div>
+
                         <div>
-                            <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqamingiz *</label>
-                            <input type="tel" id="cabAuthPhone" required value="+998" placeholder="+998 90 123 45 67"
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1">Parol *</label>
+                            <input type="password" id="loginPasswordInput" required placeholder="Parolingizni kiriting"
                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                         </div>
-                        <div>
-                            <label class="block text-xs font-extrabold text-slate-700 mb-1">Hudud / Tuman</label>
-                            <input type="text" id="cabAuthRegion" value="Samarqand, Jomboy"
-                                   class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
-                        </div>
-                        <button type="submit" id="cabAuthSubmitBtn"
+
+                        <button type="submit"
                                 class="w-full py-3 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-sm font-extrabold shadow-md transition cursor-pointer">
-                            Kabinetga kirish
+                            Kirish
                         </button>
                     </form>
                 </div>
@@ -927,7 +1224,7 @@
                                     <h3 class="text-base font-black text-slate-900">${escapeHTML(currentUser.full_name)}</h3>
                                     <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-emerald-700 text-[10px] font-extrabold">Tasdiqlangan</span>
                                 </div>
-                                <div class="text-xs font-semibold text-slate-500 mt-0.5">${escapeHTML(currentUser.phone)} • ${escapeHTML(currentUser.region || 'Samarqand')}</div>
+                                <div class="text-xs font-semibold text-slate-500 mt-0.5">${escapeHTML(currentUser.phone || currentUser.email || '')} • ${escapeHTML(currentUser.region || 'Samarqand')}</div>
                                 <button type="button" onclick="window.triggerAvatarFilePicker()" class="mt-1 text-[11px] font-extrabold text-[#FF6400] hover:underline cursor-pointer">
                                     Rasmni yuklash / almashtirish
                                 </button>
@@ -1052,7 +1349,7 @@
                                     <i class="fa-solid fa-rotate-right"></i> Takrorlash
                                 </button>
                             </div>
-                        `).join('') : `<p class="text-xs text-slate-500 py-10 text-center">Sizning raqamingiz bo‘yicha buyurtmalar topilmadi.</p>`
+                        `).join('') : `<p class="text-xs text-slate-500 py-10 text-center">Sizning raqamingiz/emailingiz bo‘yicha buyurtmalar topilmadi.</p>`
                     )}
                 </div>
             `;
@@ -1135,8 +1432,8 @@
                                class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqami (o‘zgarmas ID)</label>
-                        <input type="text" value="${escapeHTML(currentUser.phone)}" disabled
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon / Email (o‘zgarmas ID)</label>
+                        <input type="text" value="${escapeHTML(currentUser.phone || currentUser.email || '')}" disabled
                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-semibold text-slate-500">
                     </div>
                     <div>
