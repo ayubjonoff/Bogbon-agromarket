@@ -162,13 +162,14 @@ window.toggleBogbonLogoPopup = function (e) {
         } catch (e) {}
     }
 
-    function bindElements() {
-        // 1. Desktop "Kabinet" tugmasi
-        const header = document.getElementById('mainHeader');
-        if (header && !document.getElementById('headerCabinetLink')) {
-            const cartBtn = header.querySelector('button[onclick*="openCartModal"], #headerCartBtn');
-            const parent = cartBtn ? cartBtn.parentElement : null;
-            if (parent) {
+  function bindElements() {
+        // 1. Desktop "Kabinet" tugmasini "Savat" tugmasi yoniga qo'shish
+        if (!document.getElementById('headerCabinetLink')) {
+            const allButtons = Array.from(document.querySelectorAll('header button, header a, nav button, nav a'));
+            const cartBtn = document.getElementById('headerCartBtn') ||
+                            allButtons.find(el => (el.textContent || '').trim().toLowerCase().startsWith('savat'));
+
+            if (cartBtn && cartBtn.parentElement) {
                 const link = document.createElement('a');
                 link.id = 'headerCabinetLink';
                 link.href = targetHref;
@@ -177,14 +178,16 @@ window.toggleBogbonLogoPopup = function (e) {
                     ? `<span class="w-5 h-5 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[10px] font-black shrink-0">${userFirstName.charAt(0).toUpperCase()}</span><span class="hidden sm:inline">${userFirstName}</span>`
                     : `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0"><i class="fa-solid fa-user"></i></span><span class="hidden sm:inline">Kabinet</span>`;
 
-                if (cartBtn.nextSibling) {
-                    parent.insertBefore(link, cartBtn.nextSibling);
-                } else {
-                    parent.appendChild(link);
-                }
+                cartBtn.insertAdjacentElement('afterend', link);
             }
         }
 
+        // 2. Bog'bon logotipini bosiladigan qilish
+        document.querySelectorAll('[onclick*="toggleBogbonLogoPopup"], .bogbon-logo, #bogbonLogo').forEach(el => {
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', window.toggleBogbonLogoPopup);
+        });
+    }
         // 2. Har qanday Bog'bon logotipini bosiladigan qilish
         document.querySelectorAll('[onclick*="toggleBogbonLogoPopup"], .bogbon-logo, #bogbonLogo').forEach(el => {
             el.style.cursor = 'pointer';
