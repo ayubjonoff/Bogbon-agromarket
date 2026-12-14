@@ -4,18 +4,17 @@ var BOGBON_SB_URL = window.SUPABASE_URL || https://alacbszhbnddzfzwtbuy.supabase
 var BOGBON_SB_KEY = window.SUPABASE_ANON_KEY || eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c;
 
 window.BogbonAuth = (function () {
-    function getClient() {
+   function getClient() {
         if (window.supabaseClient) return window.supabaseClient;
         if (window._supabase) return window._supabase;
         if (window.sb) return window.sb;
 
         if (window.supabase && typeof window.supabase.createClient === 'function') {
-            window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            window.supabaseClient = window.supabase.createClient(BOGBON_SB_URL, BOGBON_SB_KEY);
             return window.supabaseClient;
         }
         return null;
     }
-
     function normalizePhone(raw) {
         const digits = String(raw || '').replace(/\D/g, '');
         if (!digits) return '';
