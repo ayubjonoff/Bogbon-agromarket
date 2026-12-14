@@ -120,115 +120,74 @@ window.BogbonAuth = (function () {
     };
 })();
 
-(async function initHeaderNavigation() {
-    function fixBrandLogo(header) {
-        const logoEl = Array.from(header.querySelectorAll('a, div, button, span')).find(el => {
-            const txt = (el.textContent || '').trim().toLowerCase();
-            return txt.includes("bog'bon") || txt.includes("bog‘bon");
-        });
-        if (!logoEl) return;
-
-        const clickableLogo = logoEl.closest('a, button') || logoEl;
-        clickableLogo.style.cursor = 'pointer';
-        clickableLogo.style.pointerEvents = 'auto';
-        clickableLogo.style.position = 'relative';
-        clickableLogo.style.zIndex = '20';
-
-        if (clickableLogo.tagName === 'A') {
-            clickableLogo.setAttribute('href', '/index.html');
+// index.html dagi logotip onclick="toggleBogbonLogoPopup()" xatosini bartaraf etish
+window.toggleBogbonLogoPopup = function () {
+    const isHome = window.location.pathname === '/' || window.location.pathname.endsWith('/index.html');
+    if (isHome) {
+        if (typeof window.resetFiltersAndShowAll === 'function') {
+            window.resetFiltersAndShowAll();
         }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+        window.location.href = '/index.html';
+    }
+};
 
-        clickableLogo.addEventListener('click', (e) => {
-            const isHome = window.location.pathname === '/' || window.location.pathname.endsWith('/index.html');
-            if (isHome) {
-                e.preventDefault();
-                if (typeof window.resetFiltersAndShowAll === 'function') {
-                    window.resetFiltersAndShowAll();
-                }
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
-                window.location.href = '/index.html';
+// Yuqori "Kabinet" tugmasi va pastki mobil "Profil" tugmasini ulash
+(async function initAccountNavigation() {
+    let targetHref = '/account/login.html';
+    let userFirstName = null;
+
+    const sb = window.BogbonAuth ? BogbonAuth.getClient() : null;
+    if (sb) {
+        try {
+            const { data: { session } } = await sb.auth.getSession();
+            if (session && session.user) {
+                targetHref = '/account/dashboard.html';
+                const fullName = session.user.user_metadata?.full_name || 'Kabinet';
+                userFirstName = fullName.trim().split(' ')[0];
             }
-        });
+        } catch (e) {}
     }
 
-    function mountCabinetButton(header) {
-        if (document.getElementById('headerCabinetLink')) {
-            return document.getElementById('headerCabinetLink');
-        }
+    function mountDesktopButton() {
+        const header = document.getElementById('mainHeader');
+        if (!header || document.getElementById('headerCabinetLink')) return;
 
         const cartBtn = header.querySelector('button[onclick*="openCartModal"], #headerCartBtn');
         const parent = cartBtn ? cartBtn.parentElement : null;
-        if (!parent) return null;
+        if (!parent) return;
 
         const link = document.createElement('a');
         link.id = 'headerCabinetLink';
-        link.href = '/account/login.html';
-        link.style.position = 'relative';
-        link.style.zIndex = '20';
+        link.href = targetHref;
         link.className = 'h-9 sm:h-10 px-3 rounded-full bg-white hover:bg-[#FFF3E6] border border-[#EADCC5] text-[#431407] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition shrink-0 cursor-pointer';
-        link.innerHTML = `
-            <span id="headerCabinetAvatar" class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0">
-                <i class="fa-solid fa-user"></i>
-            </span>
-            <span id="headerCabinetLabel" class="hidden sm:inline">Kabinet</span>
-        `;
+        link.innerHTML = userFirstName
+            ? `<span class="w-5 h-5 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[10px] font-black shrink-0">${userFirstName.charAt(0).toUpperCase()}</span><span class="hidden sm:inline">${userFirstName}</span>`
+            : `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0"><i class="fa-solid fa-user"></i></span><span class="hidden sm:inline">Kabinet</span>`;
 
         if (cartBtn.nextSibling) {
             parent.insertBefore(link, cartBtn.nextSibling);
         } else {
             parent.appendChild(link);
         }
-        return link;
     }
 
-    function bindMobileProfileTab(targetHref) {
-        const mobProfile = Array.from(document.querySelectorAll('nav a, nav button, footer a, footer button')).find(el => {
-            return (el.textContent || '').trim().toLowerCase() === 'profil';
-        });
-        if (!mobProfile) return;
-        mobProfile.addEventListener('click', (e) => {
+    // Pastki mobil menyudagi "Profil" tugmasi bosilganda darhol kabinetga o'tkazish
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('button, a');
+        if (!btn) return;
+        const txt = (btn.textContent || '').trim().toLowerCase();
+        if (txt === 'profil' && btn.closest('nav, footer, .fixed')) {
             e.preventDefault();
-            e.stopPropagation();
+            e.stopImmediatePropagation();
             window.location.href = targetHref;
-        });
-    }
-
-    const run = async () => {
-        const header = document.getElementById('mainHeader');
-        if (header) fixBrandLogo(header);
-        const link = header ? mountCabinetButton(header) : null;
-
-        let targetHref = '/account/login.html';
-        const sb = window.BogbonAuth ? BogbonAuth.getClient() : null;
-
-        if (sb) {
-            try {
-                const { data: { session } } = await sb.auth.getSession();
-                if (session && session.user) {
-                    targetHref = '/account/dashboard.html';
-                    if (link) {
-                        const fullName = session.user.user_metadata?.full_name || 'Kabinet';
-                        const firstName = fullName.trim().split(' ')[0];
-                        link.href = targetHref;
-                        const lbl = document.getElementById('headerCabinetLabel');
-                        const av = document.getElementById('headerCabinetAvatar');
-                        if (lbl) lbl.textContent = firstName;
-                        if (av) {
-                            av.textContent = firstName.charAt(0).toUpperCase();
-                            av.className = 'w-5 h-5 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[10px] font-black shrink-0';
-                        }
-                    }
-                }
-            } catch (e) {}
         }
-
-        bindMobileProfileTab(targetHref);
-    };
+    }, true);
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', run);
+        document.addEventListener('DOMContentLoaded', mountDesktopButton);
     } else {
-        run();
+        mountDesktopButton();
     }
 })();
