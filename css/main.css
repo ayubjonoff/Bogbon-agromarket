@@ -309,3 +309,20 @@ footer {
 .hero-badge {
   display: none !important;
 }
+/* Shaxsiy kabinet tugmasi va qalqib chiquvchi menyu moslashuvi */
+#headerUserCabinetWrap {
+  z-index: 9998;
+}
+
+@media (max-width: 768px) {
+  #headerUserCabinetBtn {
+    height: 28px !important;
+    padding: 0 7px !important;
+    gap: 4px !important;
+  }
+  #headerUserAvatarCircle {
+    width: 20px !important;
+    height: 20px !important;
+    font-size: 10px !important;
+  }
+}
