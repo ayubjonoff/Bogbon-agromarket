@@ -4,393 +4,782 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shaxsiy kabinet — Bog‘bon Agromarket</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: #F4F9F4;
+            color: #0F172A;
+        }
+        .dash-card {
+            background: #FFFFFF;
+            border: 1px solid #DCEAD9;
+            border-radius: 22px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .dash-card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(22, 128, 60, 0.09);
+            border-color: #86EFAC;
+        }
+        .weather-compact-bg {
+            background: linear-gradient(145deg, #F0FDF4 0%, #EFF6FF 55%, #FFFFFF 100%);
+            border: 1.5px solid #BBF7D0;
+        }
+        .weather-compact-bg.is-night {
+            background: linear-gradient(145deg, #0F172A 0%, #1E293B 60%, #0F172A 100%);
+            border-color: #334155;
+            color: #F8FAFC;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
 </head>
-<body class="bg-[#F6F8F5] text-slate-900 min-h-screen">
+<body class="min-h-screen flex flex-col">
 
-    <!-- Yuqori Header -->
-    <header class="bg-white border-b border-emerald-100 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <a href="/index.html" class="flex items-center gap-2.5 group">
-                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm group-hover:bg-emerald-700 transition">
-                    <i class="fa-solid fa-seedling text-lg"></i>
-                </div>
-                <div class="leading-tight">
-                    <span class="block text-base font-black text-slate-900 tracking-tight">Bog‘bon</span>
-                    <span class="block text-[11px] font-bold text-emerald-600 -mt-0.5">Agromarket</span>
-                </div>
-            </a>
-
-            <div class="flex items-center gap-2.5">
-                <a href="/index.html" class="px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-store"></i> Do‘konga o‘tish
+    <!-- ===================================================================== -->
+    <!-- 1. YUQORI HEADER (Logo + Avtomatik Agro-Ob-havo tugmasi + Bosh sahifa) -->
+    <!-- ===================================================================== -->
+    <header id="mainHeader" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#DCEAD9]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                <a href="/" class="flex items-center gap-2.5 shrink-0 group">
+                    <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#16803C] to-[#15803D] text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition">
+                        <i class="fa-solid fa-leaf"></i>
+                    </span>
+                    <div class="leading-tight">
+                        <div class="text-base sm:text-lg font-black tracking-tight text-[#0F172A]">
+                            BOG‘BON <span class="text-[#16803C]">AGRO</span>
+                        </div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Shaxsiy kabinet</div>
+                    </div>
                 </a>
-                <button onclick="BogbonAuth.logoutUser()" class="px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer">
-                    <i class="fa-solid fa-right-from-bracket"></i> Chiqish
+                <!-- /js/agro-calendar.js bu yerga avtomatik #bogbonHeaderAgroWeatherBtn qo'shadi -->
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a href="/" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#F4F9F4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-extrabold transition">
+                    <i class="fa-solid fa-store"></i>
+                    <span class="hidden sm:inline">Katalogga o‘tish</span>
+                </a>
+                <button type="button" onclick="openCartShortcut()" class="relative inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FFF3E6] hover:bg-[#FFEDD5] text-[#FF6400] border border-[#FDBA74] transition" title="Savat">
+                    <i class="fa-solid fa-cart-shopping text-sm"></i>
+                    <span id="dashCartBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF6400] text-white text-[10px] font-black items-center justify-center">0</span>
+                </button>
+                <button type="button" onclick="logoutDashboardUser()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition" title="Chiqish">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hidden md:inline">Chiqish</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Asosiy Konteyner -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- ===================================================================== -->
+    <!-- 2. ASOSIY KABINET KONTEYNERI                                          -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-        <!-- Chap Sidebar Menyu -->
-        <aside class="lg:col-span-3 space-y-4">
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-3 shadow-xs space-y-1" id="sidebarNav">
-                <button data-tab="overview" class="nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer">
-                    <i class="fa-solid fa-house w-4 text-center"></i> Asosiy
-                </button>
-                <button data-tab="orders" class="nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition cursor-pointer">
-                    <i class="fa-solid fa-box-open w-4 text-center"></i> Buyurtmalarim
-                </button>
-                <button data-tab="favorites" class="nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition cursor-pointer">
-                    <i class="fa-regular fa-heart w-4 text-center"></i> Sevimlilar
-                </button>
-                <button data-tab="addresses" class="nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition cursor-pointer">
-                    <i class="fa-solid fa-location-dot w-4 text-center"></i> Manzil va dalalarim
-                </button>
-                <button data-tab="payments" class="nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition cursor-pointer">
-                    <i class="fa-regular fa-credit-card w-4 text-center"></i> To‘lov usullari
-                </button>
-                <button data-tab="settings" class="nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition cursor-pointer">
-                    <i class="fa-solid fa-gear w-4 text-center"></i> Sozlamalar
-                </button>
-                <button data-tab="help" class="nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition cursor-pointer">
-                    <i class="fa-solid fa-headset w-4 text-center"></i> Yordam
-                </button>
-            </div>
-
-            <!-- Savol bormi kartasi -->
-            <div class="bg-emerald-50/80 border border-emerald-200/70 rounded-3xl p-4 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-white text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs">
-                    <i class="fa-solid fa-headset"></i>
-                </div>
-                <div class="min-w-0">
-                    <div class="text-xs font-black text-slate-900">Savol bormi?</div>
-                    <button onclick="switchTab('help')" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Biz bilan bog‘laning →</button>
-                </div>
-            </div>
-        </aside>
-
-        <!-- O'ng Asosiy Qism -->
-        <section class="lg:col-span-9 space-y-6">
-
-            <!-- Profil Yuqori Kartasi -->
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <!-- YUQORI BANNER + TEZKOR XIZMAT TUGMALARI (AGRO CALENDAR + AI AGRONOM) -->
+        <section class="dash-card p-5 sm:p-6 bg-gradient-to-r from-white via-[#F4F9F4] to-[#ECFDF5] border-[#BBF7D0]">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
                 <div class="flex items-center gap-4">
-                    <div id="userAvatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center text-2xl font-black shadow-sm shrink-0">
-                        B
+                    <div id="dashUserAvatar" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-[#16803C] to-[#0D9488] text-white flex items-center justify-center text-xl sm:text-2xl font-black shadow-md shrink-0">
+                        JK
                     </div>
                     <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h1 id="userFullName" class="text-lg sm:text-xl font-black text-slate-900">Yuklanmoqda...</h1>
-                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">Tasdiqlangan</span>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] text-[11px] font-extrabold mb-1">
+                            <i class="fa-solid fa-circle-check text-[10px]"></i> Tasdiqlangan fermer kabineti
                         </div>
-                        <p id="userPhoneRegion" class="text-xs font-semibold text-slate-500 mt-1">+998 -- --- -- --</p>
+                        <h1 id="dashWelcomeName" class="text-xl sm:text-2xl font-black text-[#0F172A] leading-tight">
+                            Xush kelibsiz, Kamolov Javlon!
+                        </h1>
+                        <p id="dashUserMetaLine" class="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">
+                            <i class="fa-solid fa-location-dot text-[#16803C]"></i> Samarqand viloyati, Jomboy tumani &bull; +998 93 889 88 08
+                        </p>
                     </div>
                 </div>
 
-                <!-- 3 ta Statistika Kartasi -->
-                <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
-                    <button onclick="switchTab('orders')" class="px-3.5 py-3 rounded-2xl bg-[#F8FAF7] hover:bg-emerald-50 border border-slate-200/70 text-center transition cursor-pointer">
-                        <div class="w-7 h-7 mx-auto mb-1 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs">
-                            <i class="fa-solid fa-cart-shopping"></i>
-                        </div>
-                        <div id="statOrdersCount" class="text-base font-black text-slate-900">0</div>
-                        <div class="text-[11px] font-bold text-slate-500">Buyurtma</div>
-                    </button>
-
-                    <button onclick="switchTab('favorites')" class="px-3.5 py-3 rounded-2xl bg-[#F8FAF7] hover:bg-rose-50 border border-slate-200/70 text-center transition cursor-pointer">
-                        <div class="w-7 h-7 mx-auto mb-1 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center text-xs">
-                            <i class="fa-solid fa-heart"></i>
-                        </div>
-                        <div id="statFavCount" class="text-base font-black text-slate-900">0</div>
-                        <div class="text-[11px] font-bold text-slate-500">Sevimli</div>
-                    </button>
-
-                    <button onclick="switchTab('payments')" class="px-3.5 py-3 rounded-2xl bg-[#F8FAF7] hover:bg-amber-50 border border-slate-200/70 text-center transition cursor-pointer">
-                        <div class="w-7 h-7 mx-auto mb-1 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs">
-                            <i class="fa-solid fa-wallet"></i>
-                        </div>
-                        <div id="statBalance" class="text-sm sm:text-base font-black text-slate-900">0 so‘m</div>
-                        <div class="text-[11px] font-bold text-slate-500">Balans</div>
-                    </button>
-                </div>
-            </div>
-
-            <!-- TAB 1: ASOSIY -->
-            <div id="tab-overview" class="tab-panel space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Oxirgi buyurtmangiz -->
-                    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+                <!-- 2 ASOSIY INTERAKTIV TUGMA: AGRO CALENDAR VA AI AGRONOM -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 shrink-0">
+                    <button type="button" onclick="openDashboardAgroCalendar()" class="group flex items-center gap-3.5 px-5 py-3.5 rounded-2xl bg-[#16803C] hover:bg-[#116530] text-white shadow-lg shadow-emerald-900/15 transition text-left">
+                        <span class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-calendar-days"></i>
+                        </span>
                         <div>
-                            <div class="flex items-center justify-between mb-4">
-                                <h2 class="text-sm font-black text-slate-900">Oxirgi buyurtmangiz</h2>
-                                <button onclick="switchTab('orders')" class="text-xs font-extrabold text-emerald-700 hover:underline cursor-pointer">Barchasi →</button>
-                            </div>
-                            <div id="lastOrderBox" class="p-4 rounded-2xl bg-[#F8FAF7] border border-slate-200/60 text-xs text-slate-500">
-                                Hozircha buyurtmalar mavjud emas.
-                            </div>
+                            <div class="text-sm font-black leading-tight">Agro Calendar</div>
+                            <div class="text-[11px] text-emerald-100 font-semibold mt-0.5">Ekin rejasi va 10 kunlik ob-havo</div>
                         </div>
-                        <a href="/index.html" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold text-center transition">
-                            <i class="fa-solid fa-rotate-right mr-1"></i> Katalogdan xarid qilish
-                        </a>
-                    </div>
+                    </button>
 
-                    <!-- Banner: Bog'bon bilan hosildorlik sari! -->
-                    <div class="rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-lime-700 text-white p-6 shadow-xs flex flex-col justify-between relative overflow-hidden">
-                        <div class="relative z-10 space-y-2 max-w-xs">
-                            <span class="inline-block px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-extrabold uppercase tracking-wider">Agro-Xizmatlar</span>
-                            <h3 class="text-xl font-black leading-snug">Bog‘bon bilan hosildorlik sari!</h3>
-                            <p class="text-xs text-emerald-100">Mineral o‘g‘itlar, elita urug‘lar va AI Agronom maslahati bir joyda.</p>
+                    <button type="button" onclick="openDashboardAiAgronom()" class="group flex items-center gap-3.5 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#FF6400] to-[#EA580C] hover:brightness-105 text-white shadow-lg shadow-orange-900/15 transition text-left">
+                        <span class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-robot"></i>
+                        </span>
+                        <div>
+                            <div class="text-sm font-black leading-tight">AI Agronom</div>
+                            <div class="text-[11px] text-orange-100 font-semibold mt-0.5">Diagnostika, suv va o‘g‘it hisobi</div>
                         </div>
-                        <div class="relative z-10 flex flex-wrap gap-2 mt-5">
-                            <a href="/index.html" class="px-4 py-2 rounded-full bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-                                Katalog <i class="fa-solid fa-arrow-right"></i>
-                            </a>
-                            <a href="/index.html#ai-agronom" class="px-4 py-2 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition">
-                                <i class="fa-solid fa-robot"></i> AI Agronom
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sevimli mahsulotlar & Hisob statistikasi -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs">
-                        <div class="flex items-center justify-between mb-3">
-                            <h2 class="text-sm font-black text-slate-900">Sevimli mahsulotlar</h2>
-                            <button onclick="switchTab('favorites')" class="text-xs font-extrabold text-emerald-700 hover:underline cursor-pointer">Barchasi →</button>
-                        </div>
-                        <div id="overviewFavList" class="text-xs text-slate-500 py-6 text-center bg-[#F8FAF7] rounded-2xl">
-                            Sevimli mahsulotlar ro‘yxati hozircha bo‘sh.
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
-                        <div class="flex items-center justify-between mb-3">
-                            <h2 class="text-sm font-black text-slate-900 flex items-center gap-2">
-                                <i class="fa-solid fa-chart-line text-emerald-600"></i> Hisob statistikasi
-                            </h2>
-                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-extrabold">Joriy yil</span>
-                        </div>
-                        <div class="pt-4">
-                            <div class="flex items-end justify-between gap-2 h-24 px-2">
-                                <div class="w-full bg-emerald-100 rounded-t-lg h-8"></div>
-                                <div class="w-full bg-emerald-200 rounded-t-lg h-12"></div>
-                                <div class="w-full bg-emerald-300 rounded-t-lg h-10"></div>
-                                <div class="w-full bg-emerald-400 rounded-t-lg h-16"></div>
-                                <div class="w-full bg-emerald-500 rounded-t-lg h-14"></div>
-                                <div class="w-full bg-emerald-600 rounded-t-lg h-24 relative">
-                                    <span class="absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-emerald-900 text-white text-[10px] font-black">Faol</span>
-                                </div>
-                            </div>
-                            <div class="flex justify-between text-[10px] font-bold text-slate-400 mt-2 px-1">
-                                <span>Yan</span><span>Fev</span><span>Mar</span><span>Apr</span><span>May</span><span>Iyun</span>
-                            </div>
-                        </div>
-                    </div>
+                    </button>
                 </div>
             </div>
-
-            <!-- TAB 2: BUYURTMALARIM -->
-            <div id="tab-orders" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <h2 class="text-base font-black text-slate-900">Buyurtmalar tarixi</h2>
-                <div id="ordersListContainer" class="text-xs text-slate-500 py-8 text-center bg-[#F8FAF7] rounded-2xl">
-                    Sizda hali rasmiylashtirilgan buyurtmalar yo‘q.
-                </div>
-            </div>
-
-            <!-- TAB 3: SEVIMLILAR -->
-            <div id="tab-favorites" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <h2 class="text-base font-black text-slate-900">Saqlangan sevimli mahsulotlar</h2>
-                <div id="favoritesListContainer" class="text-xs text-slate-500 py-8 text-center bg-[#F8FAF7] rounded-2xl">
-                    Hozircha sevimli mahsulotlar qo‘shilmagan. Bosh sahifadagi mahsulotlarda yurakcha tugmasini bosing.
-                </div>
-            </div>
-
-            <!-- TAB 4: MANZIL VA DALALARIM -->
-            <div id="tab-addresses" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <h2 class="text-base font-black text-slate-900">Manzil va ekin maydonlarim</h2>
-                <form id="fieldForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Hudud / Tuman</label>
-                        <input type="text" id="fieldRegion" placeholder="Masalan: Samarqand, Jomboy" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAF7] border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Asosiy ekin turi va maydoni</label>
-                        <input type="text" id="fieldCrop" placeholder="Masalan: Olxo‘ri bog‘i, 2 gektar" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAF7] border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <button type="submit" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer">
-                            Manzil va dalani saqlash
-                        </button>
-                        <span id="fieldMsg" class="ml-3 text-xs font-bold text-emerald-700"></span>
-                    </div>
-                </form>
-            </div>
-
-            <!-- TAB 5: TO'LOV USULLARI -->
-            <div id="tab-payments" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <h2 class="text-base font-black text-slate-900">To‘lov usullari va bonuslar</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-                        <div class="text-xs font-bold text-emerald-800">Bonus balansingiz</div>
-                        <div class="text-2xl font-black text-emerald-950 mt-1">0 so‘m</div>
-                        <p class="text-[11px] text-emerald-700 mt-1">Har bir xariddan keshbek ballari yig‘iladi.</p>
-                    </div>
-                    <div class="p-4 rounded-2xl bg-[#F8FAF7] border border-slate-200 space-y-2">
-                        <div class="text-xs font-extrabold text-slate-800">Mavjud to‘lov turlari:</div>
-                        <div class="flex flex-wrap gap-2 text-[11px] font-bold">
-                            <span class="px-3 py-1 rounded-full bg-white border border-slate-200">Naqd (yetkazib berilganda)</span>
-                            <span class="px-3 py-1 rounded-full bg-white border border-slate-200">Uzcard / Humo</span>
-                            <span class="px-3 py-1 rounded-full bg-white border border-slate-200">Click / Payme</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 6: SOZLAMALAR -->
-            <div id="tab-settings" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <h2 class="text-base font-black text-slate-900">Profil sozlamalari</h2>
-                <form id="settingsForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Ism-familiya</label>
-                        <input type="text" id="setFullName" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAF7] border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqam (o‘zgarmas)</label>
-                        <input type="text" id="setPhone" disabled class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-500">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <button type="submit" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer">
-                            O‘zgarishlarni saqlash
-                        </button>
-                        <span id="settingsMsg" class="ml-3 text-xs font-bold text-emerald-700"></span>
-                    </div>
-                </form>
-            </div>
-
-            <!-- TAB 7: YORDAM -->
-            <div id="tab-help" class="tab-panel hidden bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <h2 class="text-base font-black text-slate-900">Yordam va qo‘llab-quvvatlash</h2>
-                <p class="text-xs text-slate-600">Agronom maslahati yoki buyurtmalar bo‘yicha savolingiz bo‘lsa, bizga to‘g‘ridan-to‘g‘ri qo‘ng‘iroq qiling yoki xabar qoldiring:</p>
-                <div class="flex flex-wrap gap-3">
-                    <a href="tel:+998938898808" class="px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold inline-flex items-center gap-2">
-                        <i class="fa-solid fa-phone"></i> +998 93 889 88 08
-                    </a>
-                    <a href="/index.html" class="px-4 py-2.5 rounded-full bg-[#FF6400] text-white text-xs font-extrabold inline-flex items-center gap-2">
-                        <i class="fa-solid fa-robot"></i> AI Agronom bilan suhbat
-                    </a>
-                </div>
-            </div>
-
         </section>
+
+        <!-- O'RTA QISM: SHAXSIY MA'LUMOTLAR + IXCHAM AGRO-OB-HAVO VIDJETI ("Hisob statistikasi" o'rniga) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+            <!-- CHAP USTUN (5/12): SHAXSIY PROFIL MA'LUMOTLARI -->
+            <div class="lg:col-span-5 dash-card p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-[#ECFDF5] text-[#16803C] flex items-center justify-center text-sm">
+                                <i class="fa-solid fa-user-gear"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-base font-black text-[#0F172A]">Shaxsiy ma’lumotlar</h2>
+                                <p class="text-[11px] font-semibold text-slate-500">Bog‘bon Agromarket hisobingiz</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleProfileEditForm()" id="btnEditProfileToggle" class="px-3 py-1.5 rounded-xl bg-[#F4F9F4] hover:bg-[#DCFCE7] text-[#16803C] border border-[#BBF7D0] text-xs font-extrabold transition">
+                            <i class="fa-solid fa-pen-to-square"></i> Tahrirlash
+                        </button>
+                    </div>
+
+                    <!-- Ko'rish rejimi -->
+                    <div id="profileViewBox" class="space-y-3 text-xs sm:text-sm">
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-slate-500">F.I.Sh:</span>
+                            <strong id="profFullNameVal" class="font-extrabold text-[#0F172A]">Kamolov Javlon</strong>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-slate-500">Telefon raqam:</span>
+                            <strong id="profPhoneVal" class="font-extrabold text-[#0F172A]">+998 93 889 88 08</strong>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-slate-500">Hudud:</span>
+                            <strong id="profRegionVal" class="font-extrabold text-[#16803C]">Samarqand, Jomboy</strong>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <span class="font-bold text-slate-500">Xo‘jalik yo‘nalishi:</span>
+                            <strong id="profFarmTypeVal" class="font-extrabold text-[#0F172A]">Bog‘dorchilik va g‘allachilik</strong>
+                        </div>
+                    </div>
+
+                    <!-- Tahrirlash rejimi -->
+                    <form id="profileEditForm" onsubmit="saveDashboardProfile(event)" class="hidden space-y-3 text-xs">
+                        <div>
+                            <label class="block font-extrabold text-slate-700 mb-1">To‘liq ism-familiya</label>
+                            <input id="inpProfName" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#16803C] font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-extrabold text-slate-700 mb-1">Telefon raqam</label>
+                            <input id="inpProfPhone" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#16803C] font-bold outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-extrabold text-slate-700 mb-1">Xo‘jalik yo‘nalishi</label>
+                            <input id="inpProfFarmType" type="text" placeholder="Masalan: Issiqxona, Bog‘dorchilik..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#16803C] font-bold outline-none">
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#16803C] hover:bg-[#116530] text-white font-extrabold transition">Saqlash</button>
+                            <button type="button" onclick="toggleProfileEditForm(false)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold transition">Bekor qilish</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="font-bold text-slate-500">Tezkor agro-maslahat:</span>
+                    <a href="https://t.me/Mr_kamolov_571" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 font-extrabold text-[#FF6400] hover:underline">
+                        <i class="fa-brands fa-telegram"></i> Agronom bilan bog‘lanish
+                    </a>
+                </div>
+            </div>
+
+            <!-- O'NG USTUN (7/12): IXCHAM AGRO-OB-HAVO VIDJETI ("Hisob statistikasi" o'rniga) -->
+            <div id="compactAgroWeatherCard" class="lg:col-span-7 dash-card weather-compact-bg p-5 flex flex-col justify-between">
+                <div class="text-center py-10 text-xs font-bold text-slate-500">
+                    <i class="fa-solid fa-spinner fa-spin text-[#16803C] text-lg mb-2 block"></i>
+                    Agro-ob-havo ma’lumotlari yuklanmoqda...
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 3. MENING DALALARIM VA AGROTEXNIK REJA (agro-calendar.js bilan 1:1) -->
+        <!-- ================================================================= -->
+        <section class="dash-card p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-[#DCFCE7] text-[#16803C] flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-seedling"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black text-[#0F172A]">Mening dalalarim va navbatdagi agro-tadbirlar</h2>
+                        <p class="text-xs font-semibold text-slate-500">Agro Calendar tizimidagi barcha ekin maydonlaringiz</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" onclick="openAddFieldFromDash()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#16803C] hover:bg-[#116530] text-white text-xs font-extrabold transition shadow-sm">
+                        <i class="fa-solid fa-plus"></i> Yangi dala qo‘shish
+                    </button>
+                    <button type="button" onclick="openDashboardAgroCalendar('my_fields')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F4F9F4] hover:bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0] text-xs font-extrabold transition">
+                        <span>Batafsil reja</span> <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="dashMyFieldsContainer"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 4. BUYURTMALAR TARIXI VA JORIY SAVAT                                -->
+        <!-- ================================================================= -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 dash-card p-5 sm:p-6">
+                <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-box-open"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-base font-black text-[#0F172A]">Buyurtmalar tarixi</h2>
+                            <p class="text-[11px] font-semibold text-slate-500">Mineral o‘g‘itlar, urug‘lar va himoya vositalari</p>
+                        </div>
+                    </div>
+                    <a href="/" class="text-xs font-extrabold text-[#16803C] hover:underline">+ Yangi buyurtma</a>
+                </div>
+                <div id="dashOrdersList"></div>
+            </div>
+
+            <div class="lg:col-span-4 dash-card p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm">
+                                <i class="fa-solid fa-basket-shopping"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-base font-black text-[#0F172A]">Savatdagi tovarlar</h2>
+                                <p class="text-[11px] font-semibold text-slate-500">Tezkor rasmiylashtirish</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="dashCartSummaryBox"></div>
+                </div>
+
+                <a href="/" class="mt-4 w-full py-3 px-4 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-xs text-center transition shadow-sm block">
+                    Agromarket katalogiga o‘tish &rarr;
+                </a>
+            </div>
+        </section>
+
     </main>
 
-    <script src="/js/account/auth.js"></script>
+    <!-- ===================================================================== -->
+    <!-- 5. SUV VA HOVUZ KALKULYATORI MODALI (app.js dagi openCalcModal uchun)  -->
+    <!-- ===================================================================== -->
+    <div id="calcModal" class="hidden fixed inset-0 z-[9998] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeCalcModal()">
+        <div class="bg-[#FBF8F1] border border-[#EADCC5] rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-5 py-4 border-b border-[#EADCC5] flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button id="calcBackBtn" type="button" onclick="calcGoBack()" class="hidden px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FFEDD5] text-[#9A3412] text-xs font-extrabold transition">
+                        <i class="fa-solid fa-arrow-left"></i> Orqaga
+                    </button>
+                    <div>
+                        <span id="calcStepBadge" class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF6400] block">Bog‘bon Agromarket</span>
+                        <h3 id="calcModalTitle" class="text-base sm:text-lg font-black text-[#431407]">Sug‘orish va hovuz kalkulyatori</h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCalcModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center">✕</button>
+            </div>
+            <div id="calcStageBody" class="p-4 sm:p-6"></div>
+        </div>
+    </div>
+
+    <!-- TOAST XABARNOMA -->
+    <div id="dashToast" class="fixed bottom-5 right-5 z-[10050] hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-extrabold shadow-xl border border-slate-700">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="dashToastText">Bajarildi</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 6. SCRIPTS: app.js MOSLIK QATLAMI + agro-calendar.js + app.js          -->
+    <!-- ===================================================================== -->
     <script>
-        let currentUser = null;
+        // js/app.js ichidagi global o'zgaruvchilar uchun xavfsiz tayanch
+        var currentLang = localStorage.getItem('bogbon_lang') || 'uz';
+        var I18N = { uz: {}, ru: {}, en: {} };
+        var catalogTab = 'fertilizers';
+        var catalogSearch = '';
+        var FERTILIZERS_DATA = [];
+        var CHEMICALS_DATA = [];
+        var SEEDS_DATA = [];
 
-        function switchTab(tabName) {
-            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-            const target = document.getElementById('tab-' + tabName);
-            if (target) target.classList.remove('hidden');
+        window.showToast = function (msg) {
+            const box = document.getElementById('dashToast');
+            const txt = document.getElementById('dashToastText');
+            if (!box || !txt) return;
+            txt.textContent = msg;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            clearTimeout(window._dashToastTimer);
+            window._dashToastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+            }, 3000);
+        };
 
-            document.querySelectorAll('.nav-tab').forEach(btn => {
-                if (btn.dataset.tab === tabName) {
-                    btn.className = 'nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-extrabold bg-emerald-600 text-white shadow-xs transition cursor-pointer';
-                } else {
-                    btn.className = 'nav-tab w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition cursor-pointer';
+        function syncCartBadges() {
+            try {
+                const cart = JSON.parse(localStorage.getItem('bogbon_cart') || '[]') || [];
+                const totalQty = cart.reduce((acc, item) => acc + (Number(item.qty) || 1), 0);
+                const badge = document.getElementById('dashCartBadge');
+                if (badge) {
+                    badge.textContent = totalQty;
+                    badge.classList.toggle('hidden', totalQty === 0);
+                    badge.classList.toggle('inline-flex', totalQty > 0);
                 }
-            });
+            } catch (_) {}
         }
 
-        document.querySelectorAll('.nav-tab').forEach(btn => {
-            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-        });
+        function syncProductsFromSupabase() {}
+        function renderCatalogCategories() {}
+        function renderCatalogGrid() {}
+        function renderCartDrawer() {}
 
-        (async function initDashboard() {
-            if (!window.BogbonAuth) return;
-            currentUser = await BogbonAuth.requireAuth();
-            if (!currentUser) return;
+        // Agro Calendar ichidagi "Agromarket" tugmasi bosilganda bosh sahifa katalogiga o'tkazish
+        window.switchMainView = function (tab) {
+            if (!tab || tab === 'home') {
+                window.location.href = '/';
+            } else {
+                window.location.href = '/?tab=' + encodeURIComponent(tab);
+            }
+        };
 
-            const sb = BogbonAuth.getClient();
-            const profile = await BogbonAuth.getProfile(currentUser.id);
+        // AI Agronom Markazidan boshqa sahifadagi modallarga xavfsiz o'tish
+        window.openScannerModal = function () {
+            window.location.href = '/?tool=scanner';
+        };
+        window.openCalculatorSection = function () {
+            window.location.href = '/?tool=fertilizer';
+        };
+    </script>
 
-            const fullName = profile?.full_name || currentUser.user_metadata?.full_name || 'Foydalanuvchi';
-            const phone = profile?.phone || currentUser.user_metadata?.phone || '';
-            const region = profile?.region || currentUser.user_metadata?.region || 'Samarqand, Jomboy';
-            const favs = Array.isArray(profile?.favorites) ? profile.favorites : [];
+    <!-- Mavjud loyiha skriptlari -->
+    <script src="/js/agro-calendar.js"></script>
+    <script src="/js/app.js"></script>
 
-            document.getElementById('userFullName').textContent = fullName;
-            document.getElementById('userAvatar').textContent = fullName.charAt(0).toUpperCase();
-            document.getElementById('userPhoneRegion').textContent = `${phone} • ${region}`;
-            document.getElementById('statFavCount').textContent = favs.length;
+    <!-- ===================================================================== -->
+    <!-- 7. KABINET LOGIKASI: IXCHAM OB-HAVO, AGRO-CALENDAR VA AI AGRONOM       -->
+    <!-- ===================================================================== -->
+    <script>
+        const DASH_PROFILE_KEY = 'bogbon_user_profile_v1';
+        const CROP_LABELS = {
+            kuzgi_bugdoy: "Kuzgi bug‘doy",
+            bahorgi_bugdoy: "Bahorgi bug‘doy",
+            arpa: "Arpa",
+            makkajo_don: "Makkajo‘xori (don)",
+            makkajo_silos: "Makkajo‘xori (silos)",
+            sholi: "Sholi",
+            mosh: "Mosh",
+            loviya: "Loviya",
+            noxat: "No‘xat",
+            soya: "Soya",
+            goza: "G‘o‘za (Paxta)",
+            kungaboqar: "Kungaboqar",
+            qand_lavlagi: "Qand lavlagi",
+            kartoshka: "Kartoshka",
+            pomidor_dala: "Pomidor (ochiq dala)",
+            bodring_dala: "Bodring (ochiq dala)",
+            piyoz: "Piyoz",
+            sabzi: "Sabzi",
+            karam: "Karam",
+            pomidor_issiqxona: "Pomidor (issiqxona)",
+            bodring_issiqxona: "Bodring (issiqxona)",
+            qulupnay_issiqxona: "Qulupnay",
+            qovun: "Qovun",
+            tarvuz: "Tarvuz",
+            olxori: "Olxo‘ri (Vengerka domashnaya)",
+            olma: "Olma",
+            nok: "Nok",
+            gilos: "Gilos va Olcha",
+            shaftoli_orik: "Shaftoli va O‘rik",
+            uzum: "Uzum (tokzor)",
+            yongoq_bodom: "Yong‘oq va Bodom",
+            beda: "Beda"
+        };
 
-            document.getElementById('setFullName').value = fullName;
-            document.getElementById('setPhone').value = phone;
-            document.getElementById('fieldRegion').value = region;
-            document.getElementById('fieldCrop').value = localStorage.getItem('bogbon_crop_' + currentUser.id) || '';
+        // 1) AGRO CALENDAR tugmasi — kabinetning o'zida qalqib chiquvchi oynani ochadi
+        function openDashboardAgroCalendar(viewName = 'dashboard') {
+            if (typeof window.openAgroCalendarPopup === 'function') {
+                window.openAgroCalendarPopup(viewName);
+            } else {
+                window.showToast("Agro-kalendar moduli yuklanmoqda...");
+            }
+        }
 
-            // Buyurtmalarni yuklash
-            if (sb && phone) {
-                const { data: orders } = await sb.from('orders').select('*').eq('phone', phone).order('created_at', { ascending: false });
-                if (orders && orders.length > 0) {
-                    document.getElementById('statOrdersCount').textContent = orders.length;
-                    const last = orders[0];
-                    document.getElementById('lastOrderBox').innerHTML = `
-                        <div class="flex items-center justify-between">
+        // 2) AI AGRONOM tugmasi — app.js dagi AI Agronom Markazini ochadi
+        function openDashboardAiAgronom() {
+            if (typeof window.openAgroAssistantHub === 'function') {
+                window.openAgroAssistantHub();
+            } else {
+                window.location.href = '/?tool=scanner';
+            }
+        }
+
+        function openAddFieldFromDash() {
+            if (typeof window.openAgroCalendarPopup === 'function') {
+                window.openAgroCalendarPopup('my_fields');
+                setTimeout(() => {
+                    if (typeof window.openAddFieldModal === 'function') {
+                        window.openAddFieldModal();
+                    }
+                }, 80);
+            }
+        }
+
+        // 3) "Hisob statistikasi" o'rniga IXCHAM AGRO-OB-HAVO VIDJETI (BogbonWeatherService)
+        function renderCompactDashboardWeather() {
+            const card = document.getElementById('compactAgroWeatherCard');
+            const svc = window.BogbonWeatherService;
+            if (!card || !svc || !svc.state) return;
+
+            const w = svc.state;
+            const disp = svc.getActiveDisplayWeather();
+            const isNight = !!disp.isNight;
+            card.classList.toggle('is-night', isNight);
+
+            const textMain = isNight ? 'text-white' : 'text-[#0F172A]';
+            const textSub = isNight ? 'text-slate-300' : 'text-slate-600';
+            const chipBg = isNight ? 'bg-slate-800/80 border-slate-700 text-slate-100' : 'bg-white/85 border-[#DCEAD9] text-[#0F172A]';
+
+            const tempStr = disp.temp !== null && disp.temp !== undefined
+                ? `${disp.temp > 0 ? '+' : ''}${disp.temp}°C`
+                : '--°C';
+            const tMaxStr = disp.tMax !== null && disp.tMax !== undefined ? `${disp.tMax > 0 ? '+' : ''}${disp.tMax}°` : '--';
+            const tMinStr = disp.tMin !== null && disp.tMin !== undefined ? `${disp.tMin > 0 ? '+' : ''}${disp.tMin}°` : '--';
+
+            const previewDays = (w.days10 || []).slice(0, 6);
+            const miniDaysHtml = previewDays.map(d => `
+                <button type="button" onclick="openDashboardAgroCalendar('dashboard')" class="flex-1 min-w-[66px] p-2 rounded-xl border ${isNight ? 'bg-slate-800/75 border-slate-700 hover:border-emerald-400' : 'bg-white/90 border-[#DCEAD9] hover:border-[#16803C]'} text-center transition">
+                    <div class="text-[10px] font-extrabold ${textMain}">${d.label}</div>
+                    <div class="text-[9px] ${textSub}">${d.dateLabel}</div>
+                    <i class="fa-solid ${d.icon} my-1 text-sm" style="color:${d.color};"></i>
+                    <div class="text-[9.5px] font-black text-sky-500">💧${d.precipProb}%</div>
+                    <div class="text-[10.5px] font-black ${textMain}">${d.tMax > 0 ? '+' : ''}${d.tMax}° <span class="font-bold opacity-70">${d.tMin}°</span></div>
+                </button>
+            `).join('');
+
+            // Agro-maslahat indikatori
+            let agroTip = "Dala va bog‘ ishlari uchun qulay ob-havo sharoiti.";
+            let tipTone = isNight ? "bg-emerald-950/70 border-emerald-700 text-emerald-200" : "bg-[#ECFDF5] border-[#BBF7D0] text-[#166534]";
+            if ((disp.tMin ?? 5) < 0) {
+                agroTip = `Diqqat! Harorat ${disp.tMin}°C gacha pasayadi — ko‘chat va issiqxonani himoyalang.`;
+                tipTone = "bg-rose-50 border-rose-200 text-rose-800";
+            } else if ((disp.precipProb ?? 0) >= 40) {
+                agroTip = `Yog‘ingarchilik ehtimoli ${disp.precipProb}% — bargdan dorilashni kechiktiring.`;
+                tipTone = "bg-sky-50 border-sky-200 text-sky-900";
+            } else if ((disp.windSpeed ?? 0) >= 16) {
+                agroTip = `Shamol tezligi ${disp.windSpeed} km/s — purkash ishlarini to‘xtatib turing.`;
+                tipTone = "bg-amber-50 border-amber-200 text-amber-900";
+            }
+
+            card.innerHTML = `
+                <div>
+                    <!-- Yuqori qator: Sarlavha + Hudud + Yangilash -->
+                    <div class="flex items-center justify-between gap-2 flex-wrap pb-3 mb-3 border-b ${isNight ? 'border-slate-700/80' : 'border-[#DCEAD9]'}">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl bg-[#16803C] text-white flex items-center justify-center text-xs shadow-sm">
+                                <i class="fa-solid fa-cloud-sun-rain"></i>
+                            </span>
                             <div>
-                                <div class="font-black text-slate-900 text-sm">${last.product_name || 'Buyurtma #' + last.id}</div>
-                                <div class="text-emerald-700 font-extrabold mt-0.5">${Number(last.total_price || 0).toLocaleString()} so‘m</div>
+                                <div class="text-xs sm:text-sm font-black ${textMain}">Ixcham Agro-Ob-havo</div>
+                                <div class="text-[10.5px] font-bold ${textSub}">
+                                    <i class="fa-solid fa-location-dot text-[#16803C]"></i> ${w.district}, ${w.region}
+                                </div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">${last.status || 'Qabul qilindi'}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(false)" class="px-2.5 py-1.5 rounded-xl border ${chipBg} text-[11px] font-extrabold hover:border-[#16803C] transition" title="Yangilash">
+                                <i class="fa-solid fa-arrows-rotate text-[#16803C]"></i>
+                            </button>
+                            <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(true)" class="px-2.5 py-1.5 rounded-xl border ${chipBg} text-[11px] font-extrabold hover:border-[#16803C] transition" title="GPS joylashuv">
+                                <i class="fa-solid fa-crosshairs text-[#16803C]"></i>
+                            </button>
+                            <button type="button" onclick="openDashboardAgroCalendar('dashboard')" class="px-3 py-1.5 rounded-xl bg-[#16803C] hover:bg-[#116530] text-white text-[11px] font-extrabold transition">
+                                10 kunlik &rarr;
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Asosiy ko'rsatkichlar -->
+                    <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid ${disp.icon}" style="color:${disp.color};font-size:36px;"></i>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-2xl sm:text-3xl font-black ${textMain}">${tempStr}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isNight ? 'bg-slate-800 text-amber-300' : 'bg-[#DCFCE7] text-[#166534]'}">${disp.dateBadge}</span>
+                                </div>
+                                <div class="text-xs font-bold ${textSub} mt-0.5">${disp.condText} &bull; Yuqori: <strong>${tMaxStr}</strong> / Past: <strong>${tMinStr}</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="px-2.5 py-1.5 rounded-xl border ${chipBg}">
+                                <div class="text-[9.5px] font-bold ${textSub}">Namlik</div>
+                                <div class="text-xs font-black text-sky-500">${disp.humidity}%</div>
+                            </div>
+                            <div class="px-2.5 py-1.5 rounded-xl border ${chipBg}">
+                                <div class="text-[9.5px] font-bold ${textSub}">Shamol</div>
+                                <div class="text-xs font-black text-teal-500">${disp.windSpeed} km/s</div>
+                            </div>
+                            <div class="px-2.5 py-1.5 rounded-xl border ${chipBg}">
+                                <div class="text-[9.5px] font-bold ${textSub}">Yog‘in</div>
+                                <div class="text-xs font-black text-blue-500">${disp.precipProb ?? 0}%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6 kunlik tezkor prognoz -->
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                        ${miniDaysHtml || `<div class="text-xs ${textSub}">Prognoz yuklanmoqda...</div>`}
+                    </div>
+                </div>
+
+                <!-- Pastki agro-tavsiyalar qatori -->
+                <div class="mt-3 px-3 py-2 rounded-xl border text-[11px] font-extrabold flex items-center gap-2 ${tipTone}">
+                    <i class="fa-solid fa-circle-info shrink-0"></i>
+                    <span>${agroTip}</span>
+                </div>
+            `;
+        }
+
+        // BogbonWeatherService yangilanganda ixcham vidjetni ham darhol qayta chizish
+        function hookWeatherServiceToDashboard() {
+            if (window.BogbonWeatherService && !window.BogbonWeatherService._dashHooked) {
+                window.BogbonWeatherService._dashHooked = true;
+                const origArrange = window.BogbonWeatherService.arrangeHeaderLogoFirstThenWeather.bind(window.BogbonWeatherService);
+                window.BogbonWeatherService.arrangeHeaderLogoFirstThenWeather = function () {
+                    origArrange();
+                    renderCompactDashboardWeather();
+                    syncRegionInProfile();
+                };
+            }
+            renderCompactDashboardWeather();
+        }
+
+        // 4) MENING DALALARIM (agro-calendar.js dagi bogbon_farmer_fields_v11 bilan sinxron)
+        function renderDashboardFields() {
+            const box = document.getElementById('dashMyFieldsContainer');
+            if (!box) return;
+
+            let fields = [];
+            let doneIds = [];
+            try {
+                fields = JSON.parse(localStorage.getItem('bogbon_farmer_fields_v11') || '[]') || [];
+                doneIds = JSON.parse(localStorage.getItem('bogbon_done_tasks_v11') || '[]') || [];
+            } catch (_) {}
+
+            if (fields.length === 0) {
+                box.innerHTML = `
+                    <div class="rounded-2xl border-2 border-dashed border-[#BBF7D0] bg-[#F4F9F4]/70 p-6 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-[#DCFCE7] text-[#16803C] flex items-center justify-center text-xl mx-auto mb-2.5">
+                            <i class="fa-solid fa-seedling"></i>
+                        </div>
+                        <h3 class="text-sm sm:text-base font-black text-[#0F172A]">Hali ekin maydoni qo‘shilmagan</h3>
+                        <p class="text-xs font-semibold text-slate-600 max-w-md mx-auto mt-1 mb-4">
+                            Ekin turini, muhitni (Issiqxona yoki Ochiq dala) va ekilgan sanani kiriting — o‘g‘itlash va sug‘orish taqvimi avtomatik tuziladi.
+                        </p>
+                        <button type="button" onclick="openAddFieldFromDash()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#16803C] hover:bg-[#116530] text-white text-xs font-extrabold transition shadow-sm">
+                            <i class="fa-solid fa-plus"></i> Birinchi dalani qo‘shish
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            box.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${fields.map(f => {
+                        const cropTitle = CROP_LABELS[f.cropId] || f.cropId;
+                        const doneCount = doneIds.filter(id => id.startsWith(f.id + '_p_')).length;
+                        const progressPct = Math.min(100, Math.round((doneCount / 7) * 100));
+                        const isGh = f.env === 'Issiqxona';
+
+                        return `
+                            <div onclick="openDashboardAgroCalendar('my_fields')" class="dash-card dash-card-hover p-4 cursor-pointer flex flex-col justify-between bg-[#FBFDFB]">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold ${isGh ? 'bg-amber-100 text-amber-800' : 'bg-[#DCFCE7] text-[#166534]'}">
+                                            ${isGh ? '🏠 Issiqxona' : '🌾 Ochiq dala'}
+                                        </span>
+                                        <span class="text-xs font-black text-[#16803C]">${f.area} ga</span>
+                                    </div>
+                                    <h3 class="text-sm sm:text-base font-black text-[#0F172A]">${cropTitle}</h3>
+                                    <div class="text-[11px] font-semibold text-slate-500 mt-1">
+                                        <i class="fa-regular fa-calendar text-[#16803C]"></i> Ekilgan sana: <strong class="text-slate-700">${f.plantedDate}</strong>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 pt-3 border-t border-slate-100">
+                                    <div class="flex items-center justify-between text-[11px] font-extrabold mb-1">
+                                        <span class="text-slate-500">Agro-reja bajarilishi:</span>
+                                        <span class="text-[#16803C]">${doneCount} / 7 bosqich</span>
+                                    </div>
+                                    <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                                        <div class="h-full bg-[#16803C] rounded-full transition-all" style="width:${progressPct}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // 5) SHAXSIY PROFILNI YUKLASH VA SAQLASH
+        function loadDashboardProfile() {
+            const loc = window.BogbonWeatherService?.state || { region: "Samarqand viloyati", district: "Jomboy tumani" };
+            let prof = {
+                name: "Kamolov Javlon",
+                phone: "+998 93 889 88 08",
+                farmType: "Bog‘dorchilik va g‘allachilik"
+            };
+            try {
+                const saved = JSON.parse(localStorage.getItem(DASH_PROFILE_KEY) || 'null');
+                if (saved && saved.name) prof = { ...prof, ...saved };
+            } catch (_) {}
+
+            const initials = prof.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'BG';
+            document.getElementById('dashUserAvatar').textContent = initials;
+            document.getElementById('dashWelcomeName').textContent = `Xush kelibsiz, ${prof.name}!`;
+            document.getElementById('dashUserMetaLine').innerHTML = `<i class="fa-solid fa-location-dot text-[#16803C]"></i> ${loc.region}, ${loc.district} &bull; ${prof.phone}`;
+
+            document.getElementById('profFullNameVal').textContent = prof.name;
+            document.getElementById('profPhoneVal').textContent = prof.phone;
+            document.getElementById('profRegionVal').textContent = `${loc.region.replace(' viloyati', '')}, ${loc.district.replace(' tumani', '')}`;
+            document.getElementById('profFarmTypeVal').textContent = prof.farmType;
+
+            document.getElementById('inpProfName').value = prof.name;
+            document.getElementById('inpProfPhone').value = prof.phone;
+            document.getElementById('inpProfFarmType').value = prof.farmType;
+        }
+
+        function syncRegionInProfile() {
+            const loc = window.BogbonWeatherService?.state;
+            if (!loc) return;
+            const phone = document.getElementById('profPhoneVal')?.textContent || "+998 93 889 88 08";
+            document.getElementById('profRegionVal').textContent = `${loc.region.replace(' viloyati', '')}, ${loc.district.replace(' tumani', '')}`;
+            document.getElementById('dashUserMetaLine').innerHTML = `<i class="fa-solid fa-location-dot text-[#16803C]"></i> ${loc.region}, ${loc.district} &bull; ${phone}`;
+        }
+
+        function toggleProfileEditForm(forceShow) {
+            const viewBox = document.getElementById('profileViewBox');
+            const formBox = document.getElementById('profileEditForm');
+            const showForm = typeof forceShow === 'boolean' ? forceShow : formBox.classList.contains('hidden');
+            viewBox.classList.toggle('hidden', showForm);
+            formBox.classList.toggle('hidden', !showForm);
+        }
+
+        function saveDashboardProfile(e) {
+            e.preventDefault();
+            const updated = {
+                name: document.getElementById('inpProfName').value.trim() || "Kamolov Javlon",
+                phone: document.getElementById('inpProfPhone').value.trim() || "+998 93 889 88 08",
+                farmType: document.getElementById('inpProfFarmType').value.trim() || "Dehqonchilik"
+            };
+            localStorage.setItem(DASH_PROFILE_KEY, JSON.stringify(updated));
+            loadDashboardProfile();
+            toggleProfileEditForm(false);
+            window.showToast("Profil ma’lumotlari saqlandi!");
+        }
+
+        // 6) BUYURTMALAR VA SAVAT KO'RINISHI
+        function renderDashboardOrdersAndCart() {
+            const ordersBox = document.getElementById('dashOrdersList');
+            const cartBox = document.getElementById('dashCartSummaryBox');
+
+            let orders = [];
+            let cart = [];
+            try {
+                orders = JSON.parse(localStorage.getItem('bogbon_orders') || '[]') || [];
+                cart = JSON.parse(localStorage.getItem('bogbon_cart') || '[]') || [];
+            } catch (_) {}
+
+            if (ordersBox) {
+                if (orders.length === 0) {
+                    ordersBox.innerHTML = `
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-5 text-center">
+                            <p class="text-xs sm:text-sm font-bold text-slate-600">Hozircha rasmiylashtirilgan buyurtmalar mavjud emas.</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Katalogdan kerakli o‘g‘it yoki urug‘larni tanlab buyurtma berishingiz mumkin.</p>
                         </div>
                     `;
-                    document.getElementById('ordersListContainer').innerHTML = orders.map(o => `
-                        <div class="p-4 mb-2 rounded-2xl bg-[#F8FAF7] border border-slate-200 flex items-center justify-between text-left">
+                } else {
+                    ordersBox.innerHTML = `<div class="space-y-2.5">` + orders.slice(0, 5).map((ord, idx) => `
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
                             <div>
-                                <div class="font-black text-slate-900">${o.product_name || 'Buyurtma'}</div>
-                                <div class="text-[11px] text-slate-500">${new Date(o.created_at).toLocaleDateString()}</div>
+                                <div class="text-xs font-black text-[#0F172A]">Buyurtma #${ord.id || (1001 + idx)}</div>
+                                <div class="text-[11px] font-semibold text-slate-500">${ord.date || 'Yaqinda'} &bull; ${ord.itemsCount || 1} xil mahsulot</div>
                             </div>
                             <div class="text-right">
-                                <div class="font-black text-emerald-700">${Number(o.total_price || 0).toLocaleString()} so‘m</div>
-                                <div class="text-[11px] font-bold text-slate-600">${o.status || 'Yangi'}</div>
+                                <div class="text-xs font-black text-[#16803C]">${ord.totalText || ''}</div>
+                                <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">${ord.status || 'Qabul qilingan'}</span>
                             </div>
                         </div>
-                    `).join('');
+                    `).join('') + `</div>`;
                 }
             }
 
-            // Sozlamalarni saqlash
-            document.getElementById('settingsForm').addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const newName = document.getElementById('setFullName').value.trim();
-                if (!newName || !sb) return;
-                await sb.from('user_profiles').update({ full_name: newName }).eq('id', currentUser.id);
-                await sb.auth.updateUser({ data: { full_name: newName } });
-                document.getElementById('userFullName').textContent = newName;
-                document.getElementById('userAvatar').textContent = newName.charAt(0).toUpperCase();
-                document.getElementById('settingsMsg').textContent = 'Saqlandi!';
-            });
-
-            // Manzil va dalani saqlash
-            document.getElementById('fieldForm').addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const newRegion = document.getElementById('fieldRegion').value.trim();
-                const newCrop = document.getElementById('fieldCrop').value.trim();
-                if (sb && newRegion) {
-                    await sb.from('user_profiles').update({ region: newRegion }).eq('id', currentUser.id);
-                    document.getElementById('userPhoneRegion').textContent = `${phone} • ${newRegion}`;
+            if (cartBox) {
+                if (cart.length === 0) {
+                    cartBox.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-center text-xs font-semibold text-slate-500">
+                            Savat hozircha bo‘sh.
+                        </div>
+                    `;
+                } else {
+                    cartBox.innerHTML = `<div class="space-y-2">` + cart.slice(0, 4).map(item => `
+                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                            <span class="font-bold text-[#0F172A] truncate">${item.name || item.title || 'Mahsulot'}</span>
+                            <span class="font-black text-[#FF6400] shrink-0">${item.qty || 1} dona</span>
+                        </div>
+                    `).join('') + `</div>`;
                 }
-                localStorage.setItem('bogbon_crop_' + currentUser.id, newCrop);
-                document.getElementById('fieldMsg').textContent = 'Manzil va ekin maydoni saqlandi!';
-            });
-        })();
+            }
+        }
+
+        function openCartShortcut() {
+            window.location.href = '/?open=cart';
+        }
+
+        function logoutDashboardUser() {
+            localStorage.removeItem('bogbon_auth_session');
+            window.location.href = '/';
+        }
+
+        // Barcha bo'limlarni ishga tushirish va popup yopilganda dalalarni yangilash
+        document.addEventListener('DOMContentLoaded', () => {
+            syncCartBadges();
+            loadDashboardProfile();
+            renderDashboardFields();
+            renderDashboardOrdersAndCart();
+            hookWeatherServiceToDashboard();
+
+            // Agro Calendar popup ichida dala qo'shilsa yoki vazifa belgilansa kabinetni darhol yangilash
+            const origCloseCal = window.closeAgroCalendarPopup;
+            if (typeof origCloseCal === 'function') {
+                window.closeAgroCalendarPopup = function () {
+                    origCloseCal();
+                    renderDashboardFields();
+                    renderCompactDashboardWeather();
+                };
+            }
+        });
     </script>
 </body>
 </html>
