@@ -28,6 +28,7 @@
         localStorage.setItem(TOKEN_KEY, session.access_token);
       }
     } catch (_) {}
+    updateTopbarAuthButton();
   }
 
   function clearSession() {
@@ -35,6 +36,7 @@
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(TOKEN_KEY);
     } catch (_) {}
+    updateTopbarAuthButton();
   }
 
   const auth = {
@@ -69,7 +71,7 @@
       if (!current || !current.refresh_token) return false;
 
       try {
-        const res = await fetch("/api/admin/login", {
+        const res = await origFetch("/api/admin/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ refresh_token: current.refresh_token }),
@@ -86,7 +88,7 @@
     },
 
     async login(email, password) {
-      const res = await fetch("/api/admin/login", {
+      const res = await origFetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -149,8 +151,8 @@
             <div>
               <label style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:5px;">Parol</label>
               <div style="position:relative;">
-                <input id="bgAuthPassword" type="password" required placeholder="Parolingizni kiriting" style="width:100%;box-sizing:border-box;padding:11px 42px 11px 13px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;outline:none;" />
-                <button id="bgAuthTogglePwd" type="button" title="Parolni ko‘rish" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:none;color:#64748b;cursor:pointer;font-size:12px;font-weight:700;">Ko‘rish</button>
+                <input id="bgAuthPassword" type="password" required placeholder="Parolingizni kiriting" style="width:100%;box-sizing:border-box;padding:11px 58px 11px 13px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;outline:none;" />
+                <button id="bgAuthTogglePwd" type="button" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:none;color:#64748b;cursor:pointer;font-size:12px;font-weight:700;">Ko‘rish</button>
               </div>
             </div>
 
@@ -201,12 +203,91 @@
         closeModal();
         if (typeof onSuccess === "function") {
           onSuccess(result.session);
+        } else {
+          window.location.reload();
         }
       });
 
       setTimeout(() => pwdInput.focus(), 50);
     },
   };
+
+  // Barcha /api/admin/* so'rovlariga (Dashboard, Products va b.) tokenni avtomatik ulash
+  const origFetch = global.fetch.bind(global);
+  global.fetch = async function (input, init = {}) {
+    const url = typeof input === "string" ? input : input?.url || "";
+    const isAdminApi = url.includes("/api/admin/") && !url.includes("/api/admin/login");
+
+    if (!isAdminApi) {
+      return origFetch(input, init);
+    }
+
+    const buildInit = (tokenOverride) => {
+      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+      const token = tokenOverride || auth.getToken();
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+      return { ...init, headers };
+    };
+
+    let response = await origFetch(input, buildInit());
+
+    if (response.status === 401) {
+      const refreshed = await auth.refreshSession();
+      if (refreshed) {
+        response = await origFetch(input, buildInit(auth.getToken()));
+      } else {
+        updateTopbarAuthButton(true);
+      }
+    } else if (response.ok) {
+      updateTopbarAuthButton(false);
+    }
+
+    return response;
+  };
+
+  function updateTopbarAuthButton(forceExpired = false) {
+    const btn = document.getElementById("bogbonTopbarAuthBtn");
+    if (!btn) return;
+    const active = !forceExpired && auth.isAuthenticated();
+    if (active) {
+      btn.textContent = "Admin faol";
+      btn.style.background = "#ecfdf5";
+      btn.style.color = "#15803d";
+      btn.style.border = "1px solid #bbf7d0";
+    } else {
+      btn.textContent = "Administrator kirishi";
+      btn.style.background = "#15803d";
+      btn.style.color = "#ffffff";
+      btn.style.border = "1px solid #15803d";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const topbar = document.querySelector(".bogbon-topbar");
+    const storeLink = topbar?.querySelector(".bogbon-store-link");
+    if (topbar && storeLink && !document.getElementById("bogbonTopbarAuthBtn")) {
+      const wrapper = document.createElement("div");
+      wrapper.style.cssText = "display:flex;align-items:center;gap:8px;";
+
+      const authBtn = document.createElement("button");
+      authBtn.id = "bogbonTopbarAuthBtn";
+      authBtn.type = "button";
+      authBtn.style.cssText =
+        "padding:9px 14px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s ease;";
+      authBtn.addEventListener("click", function () {
+        auth.openLoginModal(function () {
+          window.location.reload();
+        });
+      });
+
+      storeLink.parentNode.insertBefore(wrapper, storeLink);
+      wrapper.appendChild(authBtn);
+      wrapper.appendChild(storeLink);
+      updateTopbarAuthButton();
+    }
+  });
 
   global.BogbonAdmin.auth = auth;
 })(window);
