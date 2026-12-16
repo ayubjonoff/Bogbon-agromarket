@@ -13,9 +13,10 @@
 
   function formatCompactValue(val, metric) {
     const n = Number(val || 0);
-    if (metric === "orders") {
+    if (metric === "orders" || metric === "quantity") {
+      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
       if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
-      return `${Math.round(n)}`;
+      return Number.isInteger(n) ? `${n}` : n.toFixed(1);
     }
     if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)} mlrd`;
     if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} mln`;
@@ -39,14 +40,23 @@
   function renderTrendChart(container, series = [], options = {}) {
     if (!container) return;
 
-    const metric = options.metric === "orders" ? "orders" : "revenue";
-    const barColor = metric === "orders" ? "#0284c7" : "#16a34a";
-    const barHoverColor = metric === "orders" ? "#0369a1" : "#15803d";
+    const metric =
+      options.metric === "orders"
+        ? "orders"
+        : options.metric === "quantity"
+        ? "quantity"
+        : "revenue";
+    const unitLabel = options.unit ? ` ${options.unit}` : "";
+
+    const barColor =
+      metric === "orders" ? "#0284c7" : metric === "quantity" ? "#7c3aed" : "#16a34a";
+    const barHoverColor =
+      metric === "orders" ? "#0369a1" : metric === "quantity" ? "#6d28d9" : "#15803d";
 
     if (!Array.isArray(series) || series.length === 0) {
       container.innerHTML = `
         <div style="padding:36px;text-align:center;color:#64748b;font-size:13px;">
-          Tanlangan sana oralig‘ida savdo dinamikasi ma'lumotlari mavjud emas.
+          Tanlangan sana oralig‘ida dinamika ma'lumotlari mavjud emas.
         </div>
       `;
       return;
@@ -61,8 +71,11 @@
     const plotW = width - padLeft - padRight;
     const plotH = height - padTop - padBottom;
 
-    const getVal = (pt) =>
-      metric === "orders" ? Number(pt.orders || 0) : Number(pt.revenue || 0);
+    const getVal = (pt) => {
+      if (metric === "orders") return Number(pt.orders || 0);
+      if (metric === "quantity") return Number(pt.quantity || 0);
+      return Number(pt.revenue || 0);
+    };
 
     const maxVal = Math.max(...series.map(getVal), 1);
     const yTicks = 4;
@@ -155,11 +168,16 @@
             ? Math.round(Number(pt.revenue || 0) / Number(pt.orders || 1))
             : 0;
 
+        const qtyLine =
+          pt.quantity !== undefined
+            ? `<div>Sotuv miqdori: <strong>${Number(pt.quantity || 0).toLocaleString("ru-RU")}${esc(unitLabel)}</strong></div>`
+            : "";
+
         tooltip.innerHTML = `
           <div style="font-weight:700;color:#86efac;margin-bottom:3px;">${esc(pt.label || pt.date)}</div>
           <div>Haqiqiy tushum: <strong>${esc(formatFullMoney(pt.revenue))}</strong></div>
-          <div>Buyurtmalar jami summasi: <strong>${esc(formatFullMoney(pt.grossAmount ?? pt.revenue))}</strong></div>
-          <div>Tasdiqlangan buyurtmalar: <strong>${Number(pt.orders || 0)} ta</strong></div>
+          ${qtyLine}
+          <div>Buyurtmalar: <strong>${Number(pt.orders || 0)} ta</strong></div>
           <div>O‘rtacha chek: <strong>${esc(formatFullMoney(aov))}</strong></div>
         `;
         tooltip.style.display = "block";
@@ -169,7 +187,7 @@
         if (!tooltip || !wrapper) return;
         const bounds = wrapper.getBoundingClientRect();
         const left = Math.min(Math.max(e.clientX - bounds.left + 12, 8), bounds.width - 235);
-        const top = Math.max(e.clientY - bounds.top - 96, 4);
+        const top = Math.max(e.clientY - bounds.top - 98, 4);
         tooltip.style.left = `${left}px`;
         tooltip.style.top = `${top}px`;
       });
