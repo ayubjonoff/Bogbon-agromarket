@@ -1,8 +1,8 @@
 // api/admin/_auth.js
-// Bogbon Admin — Server-side autentifikatsiya, rol nazorati va audit log
+// Bogbon Admin — Server-side autentifikatsiya, RBAC rol/ruxsat nazorati va audit log
 
-const WRITE_ROLES = ["super_admin", "admin"];
-const READ_ROLES = ["super_admin", "admin", "viewer"];
+const WRITE_ROLES = ["super_admin", "admin", "manager"];
+const READ_ROLES = ["super_admin", "admin", "manager", "viewer"];
 
 export function getSupabaseServerConfig() {
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -23,7 +23,7 @@ export function getAdminHeaders(serviceRoleKey) {
 }
 
 export async function verifyAdminRequest(req, options = {}) {
-  const { requireWrite = false } = options;
+  const { requireWrite = false, permission = null } = options;
   const { supabaseUrl, serviceRoleKey } = getSupabaseServerConfig();
 
   if (!supabaseUrl || !serviceRoleKey) {
@@ -67,33 +67,50 @@ export async function verifyAdminRequest(req, options = {}) {
     const authUser = await userRes.json();
     const headers = getAdminHeaders(serviceRoleKey);
 
-    const adminCheckRes = await fetch(
-      `${supabaseUrl}/rest/v1/admin_users?user_id=eq.${encodeURIComponent(
+    // 1. Yangi user_roles jadvalidan tekshirish
+    let admin = null;
+    const roleRes = await fetch(
+      `${supabaseUrl}/rest/v1/user_roles?user_id=eq.${encodeURIComponent(
         authUser.id
-      )}&is_active=eq.true&select=id,user_id,role,full_name,email`,
+      )}&is_active=eq.true&select=id,user_id,role,is_active`,
       { headers }
     );
 
-    if (!adminCheckRes.ok) {
-      return {
-        ok: false,
-        status: 403,
-        code: "ADMIN_TABLE_UNAVAILABLE",
-        error: "Bazadagi admin_users jadvali topilmadi. 003_products_management.sql migratsiyasini ishga tushiring.",
-      };
+    if (roleRes.ok) {
+      const roleRows = await roleRes.json();
+      if (Array.isArray(roleRows) && roleRows.length > 0) {
+        admin = {
+          ...roleRows[0],
+          email: authUser.email,
+        };
+      }
     }
 
-    const adminRows = await adminCheckRes.json();
-    if (!Array.isArray(adminRows) || adminRows.length === 0) {
+    // 2. Zaxira sifatida admin_users jadvalidan tekshirish
+    if (!admin) {
+      const adminCheckRes = await fetch(
+        `${supabaseUrl}/rest/v1/admin_users?user_id=eq.${encodeURIComponent(
+          authUser.id
+        )}&is_active=eq.true&select=id,user_id,role,full_name,email`,
+        { headers }
+      );
+      if (adminCheckRes.ok) {
+        const adminRows = await adminCheckRes.json();
+        if (Array.isArray(adminRows) && adminRows.length > 0) {
+          admin = adminRows[0];
+        }
+      }
+    }
+
+    if (!admin) {
       return {
         ok: false,
         status: 403,
         code: "FORBIDDEN",
-        error: "Sizda administrator huquqi mavjud emas (admin_users jadvaliga biriktirilmagan).",
+        error: "Sizda administrator huquqi mavjud emas (user_roles jadvaliga biriktirilmagan).",
       };
     }
 
-    const admin = adminRows[0];
     const allowedRoles = requireWrite ? WRITE_ROLES : READ_ROLES;
     if (!allowedRoles.includes(admin.role)) {
       return {
@@ -104,6 +121,34 @@ export async function verifyAdminRequest(req, options = {}) {
       };
     }
 
+    // 3. role_permissions jadvalidan ruxsatlarni yuklash
+    let permissions = admin.role === "super_admin" ? ["*"] : [];
+    const permRes = await fetch(
+      `${supabaseUrl}/rest/v1/role_permissions?role=eq.${encodeURIComponent(
+        admin.role
+      )}&select=permission_key`,
+      { headers }
+    );
+    if (permRes.ok) {
+      const permRows = await permRes.json();
+      if (Array.isArray(permRows) && permRows.length > 0) {
+        permissions = permRows.map((r) => r.permission_key);
+      }
+    }
+
+    if (
+      permission &&
+      !permissions.includes("*") &&
+      !permissions.includes(permission)
+    ) {
+      return {
+        ok: false,
+        status: 403,
+        code: "PERMISSION_DENIED",
+        error: `Ushbu amal uchun '${permission}' ruxsati talab etiladi.`,
+      };
+    }
+
     return {
       ok: true,
       supabaseUrl,
@@ -111,6 +156,7 @@ export async function verifyAdminRequest(req, options = {}) {
       headers,
       user: authUser,
       admin,
+      permissions,
     };
   } catch (_) {
     return {
