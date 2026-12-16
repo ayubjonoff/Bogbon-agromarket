@@ -8,8 +8,8 @@ const ALLOWED_SECTIONS = new Set([
   "overview",
   "sales",
   "products",
-  "full_report",
   "customers",
+  "full_report",
   "inventory",
   "archive",
 ]);
@@ -223,6 +223,7 @@ function resolveDateRange(query = {}) {
 
   return {
     ok: true,
+    todayStr,
     preset,
     fromStr,
     toStr,
@@ -253,6 +254,23 @@ function normalizePhone(phone) {
   if (digits.length === 9) return `+998${digits}`;
   if (digits.length === 12 && digits.startsWith("998")) return `+${digits}`;
   return `+${digits}`;
+}
+
+function extractRegionLabel(record = {}) {
+  const explicit =
+    record.region ||
+    record.district ||
+    record.city ||
+    record.viloyat ||
+    record.tuman ||
+    "";
+  if (String(explicit).trim()) {
+    return String(explicit).trim();
+  }
+  const addr = String(record.address || record.delivery_address || "").trim();
+  if (!addr) return "Ko‘rsatilmagan";
+  const firstPart = addr.split(",")[0].trim();
+  return firstPart ? firstPart.slice(0, 36) : "Ko‘rsatilmagan";
 }
 
 async function fetchAllRows(supabaseUrl, headers, pathWithQuery) {
@@ -374,6 +392,8 @@ function resolveCustomerKey(order) {
   if (order.user_id) return `uid:${String(order.user_id)}`;
   const phone = normalizePhone(order.customer_phone);
   if (phone) return `ph:${phone}`;
+  const nameNorm = norm(order.customer_name);
+  if (nameNorm) return `nm:${nameNorm}`;
   return "";
 }
 
@@ -700,9 +720,12 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
         grossAmount: 0,
         orders: 0,
         quantity: 0,
+        activeBuyers: 0,
+        newCustomers: 0,
         activeOrders: 0,
         cancelledOrders: 0,
         returnedOrders: 0,
+        _buyerKeys: new Set(),
       });
     }
     return buckets;
@@ -720,9 +743,12 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
         grossAmount: 0,
         orders: 0,
         quantity: 0,
+        activeBuyers: 0,
+        newCustomers: 0,
         activeOrders: 0,
         cancelledOrders: 0,
         returnedOrders: 0,
+        _buyerKeys: new Set(),
       });
       curYm = nextYearMonth(curYm);
     }
@@ -742,9 +768,12 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
         grossAmount: 0,
         orders: 0,
         quantity: 0,
+        activeBuyers: 0,
+        newCustomers: 0,
         activeOrders: 0,
         cancelledOrders: 0,
         returnedOrders: 0,
+        _buyerKeys: new Set(),
       });
       curMon = addDaysToDateStr(curMon, 7);
     }
@@ -761,9 +790,12 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
       grossAmount: 0,
       orders: 0,
       quantity: 0,
+      activeBuyers: 0,
+      newCustomers: 0,
       activeOrders: 0,
       cancelledOrders: 0,
       returnedOrders: 0,
+      _buyerKeys: new Set(),
     });
     cursor = addDaysToDateStr(cursor, 1);
   }
@@ -991,7 +1023,6 @@ function buildSalesPayload({ range, granularity, orders }) {
   };
 }
 
-// 5-BOSQICH: MAHSULOTLAR TAHLILI (BARCHA KATEGORIYALAR VA MAHSULOTLAR BILAN)
 function buildProductsPayload({
   range,
   granularity,
@@ -1054,7 +1085,6 @@ function buildProductsPayload({
     let totalProductRevenue = 0;
     let totalSoldLineItems = 0;
 
-    // 1) Avval 'categories' jadvalidagi BARCHA kategoriyalarni ro'yxatga qo'shamiz
     for (const c of categories) {
       const catLabel = String(c.name || c.title || c.slug || "").trim();
       if (!catLabel) continue;
@@ -1072,7 +1102,6 @@ function buildProductsPayload({
       }
     }
 
-    // 2) Katalogdagi BARCHA mahsulotlarni bazaga qo'shamiz
     for (const p of products) {
       const pid = String(p.id);
       const catName = resolveCategoryName(extractRawProductCategory(p), categoryLookup);
@@ -1281,7 +1310,12 @@ function buildProductsPayload({
         grossProfit: c.hasCostData ? Math.round(c.grossProfit) : null,
         hasCostData: c.hasCostData,
       }))
-      .sort((a, b) => b.revenue - a.revenue || b.catalogProductsCount - a.catalogProductsCount || a.category.localeCompare(b.category));
+      .sort(
+        (a, b) =>
+          b.revenue - a.revenue ||
+          b.catalogProductsCount - a.catalogProductsCount ||
+          a.category.localeCompare(b.category)
+      );
 
     const series = trendBuckets
       ? Array.from(trendBuckets.values()).map((b) => ({
@@ -1373,6 +1407,430 @@ function buildProductsPayload({
     lowSelling: current.lowSelling,
     unsoldProducts: current.unsoldProducts,
     allProducts: current.allProducts,
+  };
+}
+
+// 6-BOSQICH: MIJOZLAR TAHLILI (VIP, DOIMIY, YANGI, XAVF OSTIDA, HUDUDLAR VA LTV)
+function buildCustomersPayload({
+  range,
+  granularity,
+  orders,
+  orderItems,
+  customers,
+}) {
+  const itemsByOrderId = new Map();
+  for (const row of orderItems) {
+    const oid = String(row.order_id);
+    if (!itemsByOrderId.has(oid)) itemsByOrderId.set(oid, []);
+    itemsByOrderId.get(oid).push(row);
+  }
+
+  // Yagona mijozlar reestri (customers jadvali + orders ichidagi xaridorlar)
+  const profileByKey = new Map();
+  const aliasToCanonical = new Map();
+
+  function getOrCreateProfile(rawRecord, sourceType) {
+    const cid =
+      sourceType === "customer"
+        ? rawRecord.id
+          ? `cid:${String(rawRecord.id)}`
+          : ""
+        : rawRecord.customer_id
+        ? `cid:${String(rawRecord.customer_id)}`
+        : "";
+    const uid = rawRecord.user_id ? `uid:${String(rawRecord.user_id)}` : "";
+    const phoneNorm = normalizePhone(
+      sourceType === "customer" ? rawRecord.phone : rawRecord.customer_phone
+    );
+    const ph = phoneNorm ? `ph:${phoneNorm}` : "";
+    const rawName = String(
+      sourceType === "customer"
+        ? rawRecord.full_name || rawRecord.name || ""
+        : rawRecord.customer_name || ""
+    ).trim();
+    const nm = rawName ? `nm:${norm(rawName)}` : "";
+
+    const candidates = [cid, uid, ph, nm].filter(Boolean);
+    let canonical = "";
+    for (const k of candidates) {
+      if (aliasToCanonical.has(k)) {
+        canonical = aliasToCanonical.get(k);
+        break;
+      }
+    }
+    if (!canonical) {
+      canonical = cid || uid || ph || nm || `anon:${Math.random().toString(36).slice(2, 9)}`;
+    }
+    for (const k of candidates) {
+      aliasToCanonical.set(k, canonical);
+    }
+
+    let prof = profileByKey.get(canonical);
+    if (!prof) {
+      prof = {
+        customer_key: canonical,
+        name: rawName || "Noma'lum mijoz",
+        phone: phoneNorm || "—",
+        email: String(
+          sourceType === "customer" ? rawRecord.email || "" : rawRecord.customer_email || ""
+        ).trim(),
+        region: extractRegionLabel(rawRecord),
+        registeredDate:
+          sourceType === "customer" ? toTashkentDateStr(rawRecord.created_at) : null,
+        firstOrderDate: null,
+        lastOrderDate: null,
+        totalOrdersCount: 0,
+        totalLifetimeRevenue: 0,
+        cancelledOrdersCount: 0,
+        returnedOrdersCount: 0,
+        productFreq: new Map(),
+      };
+      profileByKey.set(canonical, prof);
+    } else {
+      if (rawName && (prof.name === "Noma'lum mijoz" || rawName.length > prof.name.length)) {
+        prof.name = rawName;
+      }
+      if (phoneNorm && prof.phone === "—") {
+        prof.phone = phoneNorm;
+      }
+      const regReg = extractRegionLabel(rawRecord);
+      if (regReg !== "Ko‘rsatilmagan" && prof.region === "Ko‘rsatilmagan") {
+        prof.region = regReg;
+      }
+      if (sourceType === "customer") {
+        const regDt = toTashkentDateStr(rawRecord.created_at);
+        if (regDt && (!prof.registeredDate || regDt < prof.registeredDate)) {
+          prof.registeredDate = regDt;
+        }
+      }
+    }
+
+    return prof;
+  }
+
+  for (const c of customers) {
+    getOrCreateProfile(c, "customer");
+  }
+
+  const enrichedOrders = orders.map((o) => {
+    const meta = classifyOrder(o);
+    const prof = getOrCreateProfile(o, "order");
+    const lines = extractOrderLines(o, itemsByOrderId);
+
+    if (meta.isCancelled) {
+      prof.cancelledOrdersCount += 1;
+    } else if (meta.isReturned) {
+      prof.returnedOrdersCount += 1;
+    } else if (meta.isRealSale) {
+      prof.totalOrdersCount += 1;
+      prof.totalLifetimeRevenue += meta.totalAmount;
+      if (meta.localDate) {
+        if (!prof.firstOrderDate || meta.localDate < prof.firstOrderDate) {
+          prof.firstOrderDate = meta.localDate;
+        }
+        if (!prof.lastOrderDate || meta.localDate > prof.lastOrderDate) {
+          prof.lastOrderDate = meta.localDate;
+        }
+      }
+      for (const line of lines) {
+        const pLabel = line.product_name || "Mahsulot";
+        prof.productFreq.set(pLabel, (prof.productFreq.get(pLabel) || 0) + line.quantity);
+      }
+    }
+
+    return { raw: o, meta, prof };
+  });
+
+  // Har bir mijozning birinchi paydo bo'lgan sanasi (ro'yxatdan o'tgan yoki ilk xarid sanasi)
+  for (const prof of profileByKey.values()) {
+    if (prof.registeredDate && prof.firstOrderDate) {
+      prof.acquiredDate =
+        prof.registeredDate < prof.firstOrderDate ? prof.registeredDate : prof.firstOrderDate;
+    } else {
+      prof.acquiredDate = prof.registeredDate || prof.firstOrderDate || null;
+    }
+  }
+
+  function evaluatePeriodCustomers(pFrom, pTo, captureDetails) {
+    const periodBuyerStats = new Map();
+    let periodRealRevenue = 0;
+    let periodRealOrders = 0;
+    let newCustomersCount = 0;
+
+    const trendBuckets = captureDetails ? buildSalesBuckets(pFrom, pTo, granularity) : null;
+
+    for (const prof of profileByKey.values()) {
+      if (prof.acquiredDate && prof.acquiredDate >= pFrom && prof.acquiredDate <= pTo) {
+        newCustomersCount += 1;
+        if (trendBuckets) {
+          const bKey = getBucketKeyForDate(prof.acquiredDate, granularity);
+          const b = trendBuckets.get(bKey);
+          if (b) b.newCustomers += 1;
+        }
+      }
+    }
+
+    for (const item of enrichedOrders) {
+      const { meta, prof } = item;
+      const d = meta.localDate;
+      if (!d || d < pFrom || d > pTo) continue;
+      if (!meta.isRealSale) continue;
+
+      periodRealRevenue += meta.totalAmount;
+      periodRealOrders += 1;
+
+      const cur = periodBuyerStats.get(prof.customer_key) || {
+        ordersCount: 0,
+        revenue: 0,
+      };
+      cur.ordersCount += 1;
+      cur.revenue += meta.totalAmount;
+      periodBuyerStats.set(prof.customer_key, cur);
+
+      if (trendBuckets) {
+        const bKey = getBucketKeyForDate(d, granularity);
+        const b = trendBuckets.get(bKey);
+        if (b) {
+          b.revenue += meta.totalAmount;
+          b.orders += 1;
+          b._buyerKeys.add(prof.customer_key);
+          b.activeBuyers = b._buyerKeys.size;
+        }
+      }
+    }
+
+    const activeBuyersCount = periodBuyerStats.size;
+    let repeatBuyersCount = 0;
+    for (const [cKey] of periodBuyerStats.entries()) {
+      const prof = profileByKey.get(cKey);
+      if (prof && prof.totalOrdersCount >= 2) {
+        repeatBuyersCount += 1;
+      }
+    }
+
+    const repeatRatePercent =
+      activeBuyersCount > 0
+        ? Math.round((repeatBuyersCount / activeBuyersCount) * 1000) / 10
+        : 0;
+    const avgRevenuePerBuyer =
+      activeBuyersCount > 0 ? Math.round(periodRealRevenue / activeBuyersCount) : 0;
+
+    if (!captureDetails) {
+      return {
+        activeBuyersCount,
+        newCustomersCount,
+        repeatBuyersCount,
+        repeatRatePercent,
+        avgRevenuePerBuyer,
+        periodRealRevenue: Math.round(periodRealRevenue),
+      };
+    }
+
+    // VIP chegarasi: jami 3+ buyurtma yoki 5 000 000+ so'm tushum
+    const segmentCounts = {
+      vip: { id: "vip", label: "VIP mijozlar", count: 0, revenue: 0, desc: "3+ buyurtma yoki 5 mln+ so‘m" },
+      loyal: { id: "loyal", label: "Doimiy mijozlar", count: 0, revenue: 0, desc: "2+ tasdiqlangan xarid" },
+      one_time: { id: "one_time", label: "Yangi / 1 martalik", count: 0, revenue: 0, desc: "1 ta tasdiqlangan xarid" },
+      at_risk: { id: "at_risk", label: "Xavf ostida (60+ kun)", count: 0, revenue: 0, desc: "Oxirgi xariddan 60+ kun o‘tgan" },
+      no_purchase: { id: "no_purchase", label: "Xarid qilmaganlar", count: 0, revenue: 0, desc: "Hali tasdiqlangan xaridi yo‘q" },
+    };
+
+    const regionMap = new Map();
+    const allCustomersList = [];
+
+    for (const prof of profileByKey.values()) {
+      const pStat = periodBuyerStats.get(prof.customer_key) || { ordersCount: 0, revenue: 0 };
+      const daysSinceLastOrder = prof.lastOrderDate
+        ? Math.max(diffDaysInclusive(prof.lastOrderDate, range.todayStr) - 1, 0)
+        : null;
+
+      let segmentId = "no_purchase";
+      let segmentLabel = "Xarid qilmagan";
+
+      if (prof.totalOrdersCount === 0) {
+        segmentId = "no_purchase";
+        segmentLabel = "Xarid qilmagan";
+      } else if (daysSinceLastOrder !== null && daysSinceLastOrder > 60) {
+        segmentId = "at_risk";
+        segmentLabel = "Xavf ostida (60+ kun)";
+      } else if (prof.totalOrdersCount >= 3 || prof.totalLifetimeRevenue >= 5_000_000) {
+        segmentId = "vip";
+        segmentLabel = "VIP mijoz";
+      } else if (prof.totalOrdersCount >= 2) {
+        segmentId = "loyal";
+        segmentLabel = "Doimiy mijoz";
+      } else {
+        segmentId = "one_time";
+        segmentLabel = "Yangi / 1 martalik";
+      }
+
+      if (segmentCounts[segmentId]) {
+        segmentCounts[segmentId].count += 1;
+        segmentCounts[segmentId].revenue += pStat.revenue;
+      }
+
+      // Hududlar kesimi
+      const regName = prof.region || "Ko‘rsatilmagan";
+      const regEntry = regionMap.get(regName) || {
+        region: regName,
+        customersCount: 0,
+        activeBuyersCount: 0,
+        ordersCount: 0,
+        revenue: 0,
+      };
+      regEntry.customersCount += 1;
+      if (pStat.ordersCount > 0) {
+        regEntry.activeBuyersCount += 1;
+        regEntry.ordersCount += pStat.ordersCount;
+        regEntry.revenue += pStat.revenue;
+      }
+      regionMap.set(regName, regEntry);
+
+      let topProductName = "—";
+      let maxProdQty = 0;
+      for (const [pName, q] of prof.productFreq.entries()) {
+        if (q > maxProdQty) {
+          maxProdQty = q;
+          topProductName = pName;
+        }
+      }
+
+      const avgCheck =
+        prof.totalOrdersCount > 0
+          ? Math.round(prof.totalLifetimeRevenue / prof.totalOrdersCount)
+          : 0;
+
+      allCustomersList.push({
+        customer_key: prof.customer_key,
+        name: prof.name,
+        phone: prof.phone,
+        region: regName,
+        segmentId,
+        segmentLabel,
+        periodOrdersCount: pStat.ordersCount,
+        periodRevenue: Math.round(pStat.revenue),
+        totalOrdersCount: prof.totalOrdersCount,
+        totalLifetimeRevenue: Math.round(prof.totalLifetimeRevenue),
+        averageOrderValue: avgCheck,
+        lastOrderDate: prof.lastOrderDate || "—",
+        daysSinceLastOrder,
+        topProductName,
+        cancelledOrdersCount: prof.cancelledOrdersCount,
+        sharePercent:
+          periodRealRevenue > 0
+            ? Math.round((pStat.revenue / periodRealRevenue) * 1000) / 10
+            : 0,
+      });
+    }
+
+    const totalProfiles = profileByKey.size;
+    const segmentsSummary = Object.values(segmentCounts).map((s) => ({
+      ...s,
+      revenue: Math.round(s.revenue),
+      sharePercent:
+        totalProfiles > 0 ? Math.round((s.count / totalProfiles) * 1000) / 10 : 0,
+    }));
+
+    const regionBreakdown = Array.from(regionMap.values())
+      .map((r) => ({
+        ...r,
+        revenue: Math.round(r.revenue),
+        sharePercent:
+          periodRealRevenue > 0
+            ? Math.round((r.revenue / periodRealRevenue) * 1000) / 10
+            : 0,
+      }))
+      .sort((a, b) => b.revenue - a.revenue || b.customersCount - a.customersCount);
+
+    const series = trendBuckets
+      ? Array.from(trendBuckets.values()).map((b) => ({
+          key: b.key,
+          date: b.date,
+          label: b.label,
+          revenue: Math.round(b.revenue),
+          orders: b.orders,
+          activeBuyers: b.activeBuyers,
+          newCustomers: b.newCustomers,
+          averageOrderValue: b.orders > 0 ? Math.round(b.revenue / b.orders) : 0,
+        }))
+      : [];
+
+    const sortedByPeriodRev = allCustomersList
+      .slice()
+      .sort(
+        (a, b) =>
+          b.periodRevenue - a.periodRevenue ||
+          b.totalLifetimeRevenue - a.totalLifetimeRevenue ||
+          a.name.localeCompare(b.name)
+      );
+
+    return {
+      activeBuyersCount,
+      newCustomersCount,
+      repeatBuyersCount,
+      repeatRatePercent,
+      avgRevenuePerBuyer,
+      periodRealRevenue: Math.round(periodRealRevenue),
+      periodRealOrders,
+      totalRegisteredCustomers: totalProfiles,
+      segmentsSummary,
+      regionBreakdown,
+      series,
+      topByRevenue: sortedByPeriodRev.filter((c) => c.totalOrdersCount > 0).slice(0, 20),
+      topByOrders: allCustomersList
+        .filter((c) => c.totalOrdersCount > 0)
+        .slice()
+        .sort((a, b) => b.totalOrdersCount - a.totalOrdersCount || b.totalLifetimeRevenue - a.totalLifetimeRevenue)
+        .slice(0, 20),
+      loyalCustomers: allCustomersList
+        .filter((c) => c.totalOrdersCount >= 2)
+        .slice()
+        .sort((a, b) => b.totalLifetimeRevenue - a.totalLifetimeRevenue),
+      atRiskCustomers: allCustomersList
+        .filter((c) => c.segmentId === "at_risk")
+        .slice()
+        .sort((a, b) => (b.daysSinceLastOrder || 0) - (a.daysSinceLastOrder || 0)),
+      allCustomers: sortedByPeriodRev,
+    };
+  }
+
+  const current = evaluatePeriodCustomers(range.fromStr, range.toStr, true);
+  const previous = evaluatePeriodCustomers(range.prevFromStr, range.prevToStr, false);
+
+  return {
+    granularity,
+    kpis: {
+      activeBuyers: {
+        value: current.activeBuyersCount,
+        previousValue: previous.activeBuyersCount,
+        growth: calcGrowth(current.activeBuyersCount, previous.activeBuyersCount),
+        totalRegistered: current.totalRegisteredCustomers,
+      },
+      newCustomers: {
+        value: current.newCustomersCount,
+        previousValue: previous.newCustomersCount,
+        growth: calcGrowth(current.newCustomersCount, previous.newCustomersCount),
+      },
+      repeatRate: {
+        value: current.repeatRatePercent,
+        previousValue: previous.repeatRatePercent,
+        repeatBuyersCount: current.repeatBuyersCount,
+        growth: calcGrowth(current.repeatRatePercent, previous.repeatRatePercent),
+      },
+      avgRevenuePerBuyer: {
+        value: current.avgRevenuePerBuyer,
+        previousValue: previous.avgRevenuePerBuyer,
+        growth: calcGrowth(current.avgRevenuePerBuyer, previous.avgRevenuePerBuyer),
+      },
+    },
+    segmentsSummary: current.segmentsSummary,
+    regionBreakdown: current.regionBreakdown,
+    series: current.series,
+    topByRevenue: current.topByRevenue,
+    topByOrders: current.topByOrders,
+    loyalCustomers: current.loyalCustomers,
+    atRiskCustomers: current.atRiskCustomers,
+    allCustomers: current.allCustomers,
   };
 }
 
@@ -1507,6 +1965,34 @@ export default async function analyticsHandler(req, res) {
       });
     }
 
+    if (section === "customers") {
+      const [ordersRes, itemsRes, customersRes] = await Promise.all([
+        fetchAllRows(supabaseUrl, headers, "orders?select=*&order=created_at.desc"),
+        fetchAllRows(supabaseUrl, headers, "order_items?select=*"),
+        fetchAllRows(supabaseUrl, headers, "customers?select=*"),
+      ]);
+
+      if (!ordersRes.ok) {
+        return res.status(500).json({
+          ok: false,
+          error: `Buyurtmalar jadvalini o‘qishda xatolik: ${ordersRes.error}`,
+        });
+      }
+
+      const payload = buildCustomersPayload({
+        range,
+        granularity,
+        orders: ordersRes.rows,
+        orderItems: itemsRes.ok ? itemsRes.rows : [],
+        customers: customersRes.ok ? customersRes.rows : [],
+      });
+
+      return res.status(200).json({
+        ok: true,
+        data: { meta, payload },
+      });
+    }
+
     if (section === "full_report") {
       const [ordersRes, itemsRes, productsRes, categoriesRes, customersRes] = await Promise.all([
         fetchAllRows(supabaseUrl, headers, "orders?select=*&order=created_at.desc"),
@@ -1554,6 +2040,13 @@ export default async function analyticsHandler(req, res) {
             orderItems,
             products,
             categories,
+          }),
+          customers: buildCustomersPayload({
+            range,
+            granularity,
+            orders,
+            orderItems,
+            customers,
           }),
         },
       });
