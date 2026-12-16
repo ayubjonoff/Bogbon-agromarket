@@ -5,6 +5,7 @@
     const config = global.BogbonAdmin.navigationConfig;
     const SidebarComponent = global.BogbonAdmin.SidebarComponent;
     const DashboardPage = global.BogbonAdmin.pages.DashboardPage;
+    const ProductsPage = global.BogbonAdmin.pages.ProductsPage;
 
     const allItems = config.groups.flatMap((group) => group.items);
     const titleEl = document.getElementById("adminPageTitle");
@@ -24,25 +25,32 @@
       );
     }
 
+    function navigateTo(route) {
+      const next = findItemByPath(route);
+      sidebar.setActive(next.id);
+      if (window.history && typeof window.history.pushState === "function") {
+        window.history.pushState({ sectionId: next.id }, "", next.route);
+      }
+      renderActiveSection(next);
+    }
+
     function renderActiveSection(target) {
       if (titleEl) titleEl.textContent = target.label;
       if (routeEl) routeEl.textContent = target.route;
-
       if (!viewContainer) return;
 
       if (target.id === "dashboard" && DashboardPage) {
         const dashboard = new DashboardPage({
           container: viewContainer,
-          navigate: function (route) {
-            const next = findItemByPath(route);
-            sidebar.setActive(next.id);
-            if (window.history && typeof window.history.pushState === "function") {
-              window.history.pushState({ sectionId: next.id }, "", next.route);
-            }
-            renderActiveSection(next);
-          },
+          navigate: navigateTo,
         });
         dashboard.mount();
+      } else if (target.id === "products" && ProductsPage) {
+        const productsPage = new ProductsPage({
+          container: viewContainer,
+          navigate: navigateTo,
+        });
+        productsPage.mount();
       } else {
         viewContainer.innerHTML = `
           <div class="bogbon-placeholder-card">
@@ -63,13 +71,7 @@
       onNavigate: function ({ id, event }) {
         event.preventDefault();
         const target = findItemById(id);
-        sidebar.setActive(target.id);
-
-        if (window.history && typeof window.history.pushState === "function") {
-          window.history.pushState({ sectionId: target.id }, "", target.route);
-        }
-
-        renderActiveSection(target);
+        navigateTo(target.route);
         return true;
       },
       onLogout: function () {
