@@ -85,6 +85,21 @@
       }
     }
 
+    if (!normalized.some((s) => s.id === "analytics" || s.route === "/admin/analytics")) {
+      const settingsIdx = normalized.findIndex((s) => s.id === "settings");
+      const analyticsItem = {
+        id: "analytics",
+        label: "Tahlil va hisobotlar",
+        route: "/admin/analytics",
+        icon: "bar-chart-3",
+      };
+      if (settingsIdx >= 0) {
+        normalized.splice(settingsIdx, 0, analyticsItem);
+      } else {
+        normalized.push(analyticsItem);
+      }
+    }
+
     return normalized;
   }
 
@@ -202,6 +217,7 @@
       const OrdersPage = pages.OrdersPage || global.BogbonAdmin.OrdersPage;
       const CustomersPage = pages.CustomersPage || global.BogbonAdmin.CustomersPage;
       const InventoryPage = pages.InventoryPage || global.BogbonAdmin.InventoryPage;
+      const AnalyticsPage = pages.AnalyticsPage || global.BogbonAdmin.AnalyticsPage;
 
       if (section.id === "dashboard" && DashboardPage) {
         const dashboardPage = new DashboardPage({
@@ -237,12 +253,18 @@
           navigate: navigateTo,
         });
         customersPage.mount();
-        } else if (section.id === "inventory" && InventoryPage) {
+      } else if (section.id === "inventory" && InventoryPage) {
         const inventoryPage = new InventoryPage({
           container: viewContainer,
           navigate: navigateTo,
         });
         inventoryPage.mount();
+      } else if (section.id === "analytics" && AnalyticsPage) {
+        const analyticsPage = new AnalyticsPage({
+          container: viewContainer,
+          navigate: navigateTo,
+        });
+        analyticsPage.mount();
       } else {
         renderComingSoon(viewContainer, section);
         if (global.lucide && typeof global.lucide.createIcons === "function") {
