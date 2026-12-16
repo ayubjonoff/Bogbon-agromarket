@@ -1,10 +1,17 @@
 // api/admin/dashboard.js
 // Vercel Serverless Function — Bogbon Admin Dashboard va modullar routeri
 import ordersHandler from "./_orders.js";
+import customersHandler from "./_customers.js";
 
 export default async function handler(req, res) {
-  if (req.query?.resource === "orders" || req.body?.resource === "orders") {
+  const resource = req.query?.resource || (typeof req.body === "object" ? req.body?.resource : null);
+
+  if (resource === "orders") {
     return ordersHandler(req, res);
+  }
+
+  if (resource === "customers") {
+    return customersHandler(req, res);
   }
 
   if (req.method !== "GET") {
@@ -98,10 +105,11 @@ export default async function handler(req, res) {
       return { exists: true, data: Array.isArray(data) ? data : [] };
     }
 
-    const [productsRes, ordersRes, messagesRes, profilesRes] = await Promise.all([
+    const [productsRes, ordersRes, messagesRes, customersRes, profilesRes] = await Promise.all([
       safeQuery("products?select=*"),
       safeQuery(`orders?select=*${dateFilterQuery}&order=created_at.desc&limit=50`),
       safeQuery("contact_messages?select=*&order=created_at.desc&limit=8"),
+      safeQuery("customers?select=id,created_at"),
       safeQuery("profiles?select=id,created_at"),
     ]);
 
@@ -130,6 +138,8 @@ export default async function handler(req, res) {
         .reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
     }
 
+    const customerSource = customersRes.exists ? customersRes : profilesRes;
+
     return res.status(200).json({
       admin: adminRows[0],
       range: { startDate: startDate || null, endDate: endDate || null },
@@ -151,8 +161,8 @@ export default async function handler(req, res) {
           comparison: null,
         },
         customersCount: {
-          connected: profilesRes.exists,
-          value: profilesRes.exists ? profilesRes.data.length : null,
+          connected: customerSource.exists,
+          value: customerSource.exists ? customerSource.data.length : null,
           comparison: null,
         },
       },
