@@ -1,6 +1,6 @@
 // api/admin/dashboard.js
 // Vercel Serverless Function — Bogbon Admin Dashboard ma'lumotlari
-
+import ordersHandler from "./_orders.js";
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Faqat GET so‘roviga ruxsat etiladi." });
