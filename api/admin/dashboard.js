@@ -10,7 +10,8 @@ export default async function handler(req, res) {
     req.query?.resource ||
     (typeof req.body === "object" && req.body !== null ? req.body?.resource : null);
 
-  if (resource === "homepage_builder" || resource === "homepage_config") {
+  // Ommaviy sayt (index.html) uchun faqat tasdiqlangan published konfiguratsiya
+  if (resource === "homepage_config") {
     return handleHomepageBuilder(req, res);
   }
 
@@ -20,12 +21,11 @@ export default async function handler(req, res) {
   if (resource === "customers") {
     return customersHandler(req, res);
   }
-
   if (resource === "analytics") {
     return analyticsHandler(req, res);
   }
 
-  if (req.method !== "GET") {
+  if (req.method !== "GET" && resource !== "homepage_builder") {
     return res.status(405).json({ error: "Faqat GET so‘roviga ruxsat etiladi." });
   }
 
@@ -95,6 +95,17 @@ export default async function handler(req, res) {
         error: "Sizda administrator paneliga kirish huquqi yo‘q.",
         code: "FORBIDDEN",
       });
+    }
+
+    // Tasdiqlangan administratorni Home Page Builder moduliga o‘tkazish
+    if (resource === "homepage_builder") {
+      req.isAdminVerified = true;
+      req.adminUser = {
+        ...adminRows[0],
+        user_id: authUser.id,
+        email: authUser.email || "",
+      };
+      return handleHomepageBuilder(req, res);
     }
 
     // 2. Sana oralig'i parametrlarini olish
