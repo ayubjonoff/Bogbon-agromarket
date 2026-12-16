@@ -1,3 +1,6 @@
+// admin/js/analytics.service.js
+// Bogbon Admin — Tahlil va hisobotlar API hamda Excel eksport servisi (1–8-bosqichlar)
+
 (function (global) {
   "use strict";
 
@@ -115,11 +118,12 @@
     }
   }
 
-  async function logExport(meta) {
+  async function logExport(meta = {}) {
     const token = await resolveToken();
-    if (!token) return;
+    if (!token) return null;
+    const section = meta.section || meta.reportType || "overview";
     try {
-      await fetch("/api/admin/dashboard?resource=analytics", {
+      const res = await fetch("/api/admin/dashboard?resource=analytics", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -128,10 +132,21 @@
         body: JSON.stringify({
           resource: "analytics",
           action: "log_export",
-          ...meta,
+          section,
+          reportType: section,
+          format: String(meta.format || "XLSX").toUpperCase(),
+          preset: meta.preset || "30d",
+          granularity: meta.granularity || "daily",
+          dateFrom: meta.dateFrom || "",
+          dateTo: meta.dateTo || "",
+          fileName: meta.fileName || "",
+          rowsCount: Number(meta.rowsCount || 0),
         }),
       });
-    } catch (_) {}
+      return await res.json().catch(() => null);
+    } catch (_) {
+      return null;
+    }
   }
 
   function ensureXlsxLibrary() {
@@ -217,10 +232,17 @@
     }
 
     const wb = XLSX.utils.book_new();
+    const usedNames = new Set();
+
     for (const sh of sheets) {
-      const safeName = String(sh.name || "Hisobot")
+      let safeName = String(sh.name || "Hisobot")
         .replace(/[\\/?*[\]:]/g, "_")
         .slice(0, 31);
+      if (usedNames.has(safeName)) {
+        safeName = `${safeName.slice(0, 28)}_${usedNames.size + 1}`;
+      }
+      usedNames.add(safeName);
+
       const rows = Array.isArray(sh.rows) && sh.rows.length > 0 ? sh.rows : [["Ma'lumot topilmadi"]];
       const ws = XLSX.utils.aoa_to_sheet(rows);
 
@@ -502,12 +524,218 @@
     ];
   }
 
+  // =========================================================================
+  // 7-BOSQICH: OMBOR HISOBOTLARI (INVENTORY) EXCEL VARAQLARI
+  // =========================================================================
+
+  function buildInventorySheets(meta, payload) {
+    const periodStr = meta?.period ? `${meta.period.from} — ${meta.period.to}` : "";
+    const k = payload?.kpis || {};
+    const hs = payload?.healthSummary || {};
+
+    const stockRows = [
+      ["BOGBON AGROMARKET — OMBOR QOLDIQLARI VA ZAXIRALAR HISOBOTI", periodStr],
+      [
+        "Sotuv qiymati (so‘m):",
+        Number(k.retailStockValue?.value || 0),
+        "Tannarx qiymati (so‘m):",
+        Number(k.costStockValue?.value || 0),
+        "Kutilayotgan yalpi foyda (so‘m):",
+        Number(k.costStockValue?.potentialGrossProfit || 0),
+      ],
+      [
+        "Yetarli qoldiq (xil):",
+        Number(hs.healthyCount || 0),
+        "Kam qoldiq (xil):",
+        Number(hs.lowStockCount || 0),
+        "Tugagan (xil):",
+        Number(hs.outOfStockCount || 0),
+        "Harakatsiz 60+ kun (xil):",
+        Number(hs.deadStockCount || 0),
+      ],
+      [],
+      [
+        "#",
+        "Mahsulot nomi",
+        "SKU",
+        "Kategoriya",
+        "Birlik",
+        "Jami qoldiq",
+        "Band qilingan",
+        "Mavjud qoldiq",
+        "Min. chegara",
+        "Kunlik sotuv tezligi",
+        "Yetarlilik (kun)",
+        "Sotuv qiymati (so‘m)",
+        "Tannarx qiymati (so‘m)",
+        "Oxirgi sotuv sanasi",
+        "Holat",
+      ],
+      ...(payload?.allInventoryItems || []).map((item, idx) => [
+        idx + 1,
+        item.name,
+        item.sku,
+        item.category,
+        item.unit,
+        Number(item.stockQuantity || 0),
+        Number(item.reservedQuantity || 0),
+        Number(item.availableQuantity || 0),
+        Number(item.minStock || 0),
+        Number(item.dailyVelocity || 0),
+        item.daysOfSupply !== null && item.daysOfSupply !== undefined ? Number(item.daysOfSupply) : "Aniqlanmagan",
+        Number(item.retailValue || 0),
+        item.costValue !== null && item.costValue !== undefined ? Number(item.costValue) : "Tannarx yo‘q",
+        item.lastSoldDate || "—",
+        item.stockStatusLabel || "",
+      ]),
+    ];
+
+    const attentionRows = [
+      ["DIQQAT TALAB TOVARLAR (KAM QOLDIQ VA TUGAGANLAR)", periodStr],
+      [],
+      ["#", "Mahsulot nomi", "SKU", "Kategoriya", "Mavjud qoldiq", "Min. chegara", "Birlik", "Yetarlilik (kun)", "Holat"],
+      ...(payload?.lowStockItems || []).map((item, idx) => [
+        idx + 1,
+        item.name,
+        item.sku,
+        item.category,
+        Number(item.availableQuantity || 0),
+        Number(item.minStock || 0),
+        item.unit,
+        item.daysOfSupply !== null && item.daysOfSupply !== undefined ? Number(item.daysOfSupply) : 0,
+        item.stockStatusLabel || "",
+      ]),
+      [],
+      ["HARAKATSIZ ZAXIRA (60+ KUN SOTILMAGANLAR)", ""],
+      ["#", "Mahsulot nomi", "SKU", "Kategoriya", "Joriy qoldiq", "Birlik", "Muzlatilgan qiymat (so‘m)", "Oxirgi sotuv sanasi", "Holat"],
+      ...(payload?.deadStockItems || []).map((item, idx) => [
+        idx + 1,
+        item.name,
+        item.sku,
+        item.category,
+        Number(item.stockQuantity || 0),
+        item.unit,
+        Number(item.retailValue || 0),
+        item.lastSoldDate || "Umuman sotilmagan",
+        item.stockStatusLabel || "Harakatsiz zaxira",
+      ]),
+    ];
+
+    const catRows = [
+      ["Kategoriya", "Mavjud turlar", "Jami turlar", "Jami qoldiq", "Band qilingan", "Kam qoldiq (xil)", "Tugagan (xil)", "Sotuv qiymati (so‘m)", "Tannarx qiymati (so‘m)", "Ulush (%)"],
+      ...(payload?.categoryBreakdown || []).map((c) => [
+        c.category,
+        Number(c.inStockCount || 0),
+        Number(c.productsCount || 0),
+        Number(c.totalStockQty || 0),
+        Number(c.reservedQty || 0),
+        Number(c.lowStockCount || 0),
+        Number(c.outOfStockCount || 0),
+        Number(c.retailValue || 0),
+        Number(c.costValue || 0),
+        Number(c.sharePercent || 0),
+      ]),
+    ];
+
+    const movementRows = [
+      ["OMBOR KIRIM-CHIQIM HARAKATLARI JURNALI", periodStr],
+      [],
+      ["#", "Sana va vaqt", "Mahsulot nomi", "SKU", "Harakat turi", "Miqdor", "Birlik", "Oldingi qoldiq", "Yangi qoldiq", "Taxminiy qiymat (so‘m)", "Sabab / Izoh"],
+      ...(payload?.recentMovements || []).map((m, idx) => [
+        idx + 1,
+        m.createdAtFormatted,
+        m.productName,
+        m.sku,
+        m.typeLabel,
+        m.kind === "outflow" ? -Math.abs(Number(m.absQuantity || 0)) : Number(m.absQuantity || 0),
+        m.unit,
+        m.previousStock !== null && m.previousStock !== undefined ? Number(m.previousStock) : "—",
+        m.newStock !== null && m.newStock !== undefined ? Number(m.newStock) : "—",
+        Number(m.estimatedValue || 0),
+        m.reason || "",
+      ]),
+    ];
+
+    return [
+      { name: "Ombor_qoldiqlari", rows: stockRows },
+      { name: "Diqqat_talab_zaxira", rows: attentionRows },
+      { name: "Ombor_kategoriyalari", rows: catRows },
+      { name: "Kirim_chiqim_jurnali", rows: movementRows },
+    ];
+  }
+
+  // =========================================================================
+  // 8-BOSQICH: HISOBOTLAR ARXIVI (ARCHIVE) EXCEL VARAQLARI
+  // =========================================================================
+
+  function buildArchiveSheets(meta, payload) {
+    const periodStr = meta?.period ? `${meta.period.from} — ${meta.period.to}` : "";
+    const k = payload?.kpis || {};
+
+    const archiveRows = [
+      ["BOGBON AGROMARKET — EKSPORT QILINGAN HISOBOTLAR ARXIVI", periodStr],
+      [
+        "Jami eksportlar (ta):",
+        Number(k.totalExports || 0),
+        "Tanlangan davrda (ta):",
+        Number(k.periodExports || 0),
+        "Faol administratorlar:",
+        Number(k.activeAdminsCount || 0),
+      ],
+      [],
+      [
+        "#",
+        "Eksport vaqti",
+        "Bo‘lim",
+        "Tanlangan davr",
+        "Davr turi",
+        "Fayl nomi",
+        "Format",
+        "Qatorlar soni",
+        "Administrator",
+        "Email",
+      ],
+      ...(payload?.entries || []).map((e, idx) => [
+        idx + 1,
+        e.createdAtFormatted,
+        e.sectionLabel,
+        e.periodLabel,
+        e.presetLabel,
+        e.fileName,
+        e.format,
+        Number(e.rowsCount || 0),
+        e.actorName,
+        e.actorEmail || "—",
+      ]),
+    ];
+
+    const breakdownRows = [
+      ["Bo‘lim nomi", "Eksportlar soni (ta)", "Ulush (%)", "Oxirgi eksport vaqti"],
+      ...(payload?.sectionBreakdown || []).map((b) => [
+        b.sectionLabel,
+        Number(b.count || 0),
+        Number(b.sharePercent || 0),
+        b.lastExportedAt || "—",
+      ]),
+    ];
+
+    return [
+      { name: "Hisobotlar_arxivi", rows: archiveRows },
+      { name: "Bolimlar_statistikasi", rows: breakdownRows },
+    ];
+  }
+
+  // =========================================================================
+  // BARCHA BO‘LIMLARNI BITTA YIG‘MA JADVALGA BIRLASHTIRISH (1–7-BOSQICHLAR)
+  // =========================================================================
+
   function buildConsolidatedFullReportSheets(meta, fullData) {
     const periodStr = meta?.period ? `${meta.period.from} — ${meta.period.to}` : "";
     const ov = fullData?.overview || {};
     const sl = fullData?.sales || {};
     const pr = fullData?.products || {};
     const cu = fullData?.customers || {};
+    const inv = fullData?.inventory || {};
 
     const unifiedRows = [
       ["BOGBON AGROMARKET — YIG‘MA TAHLIL VA HISOBOT (BITTA JADVAL)"],
@@ -574,10 +802,26 @@
         "",
         "Tushumdan chiqarilgan",
       ],
+      [
+        "3. Ombor holati",
+        "Joriy ombor qiymati (Sotuv / Tannarx)",
+        `${Number(inv.kpis?.retailStockValue?.totalProductsCount || 0)} xil tovar`,
+        Number(inv.kpis?.retailStockValue?.value || 0),
+        `Tannarx: ${Number(inv.kpis?.costStockValue?.value || 0).toLocaleString("ru-RU")} so‘m`,
+        `Kutilayotgan yalpi foyda: ${Number(inv.kpis?.costStockValue?.potentialGrossProfit || 0).toLocaleString("ru-RU")} so‘m`,
+      ],
+      [
+        "3. Ombor holati",
+        "Diqqat talab tovarlar (Kam / Tugagan / Harakatsiz)",
+        `${Number(inv.kpis?.attentionItemsCount?.value || 0)} xil`,
+        Number(inv.kpis?.periodOutflowValue?.value || 0),
+        `Tugagan: ${Number(inv.healthSummary?.outOfStockCount || 0)} • Kam: ${Number(inv.healthSummary?.lowStockCount || 0)}`,
+        `O‘ng ustunda davr ichidagi ombor chiqimi qiymati`,
+      ],
       [],
-      ["3. KATEGORIYALAR BO‘YICHA SOTUV", "Kategoriya nomi", "Sotuv miqdori", "Haqiqiy tushum (so‘m)", "Ulush (%)", "Yalpi foyda (so‘m)"],
+      ["4. KATEGORIYALAR BO‘YICHA SOTUV", "Kategoriya nomi", "Sotuv miqdori", "Haqiqiy tushum (so‘m)", "Ulush (%)", "Yalpi foyda (so‘m)"],
       ...(pr.categoriesSummary || []).map((c) => [
-        "3. Kategoriyalar",
+        "4. Kategoriyalar",
         c.category,
         c.unitSummary || "0",
         Number(c.revenue || 0),
@@ -585,9 +829,9 @@
         c.hasCostData ? Number(c.grossProfit || 0) : "Tannarx yo‘q",
       ]),
       [],
-      ["4. TO‘LOV USULLARI BO‘YICHA", "To‘lov usuli", "Buyurtmalar soni", "To‘langan summa (so‘m)", "Ulush (%)", "Kutilayotgan summa (so‘m)"],
+      ["5. TO‘LOV USULLARI BO‘YICHA", "To‘lov usuli", "Buyurtmalar soni", "To‘langan summa (so‘m)", "Ulush (%)", "Kutilayotgan summa (so‘m)"],
       ...(sl.paymentBreakdown || []).map((p) => [
-        "4. To‘lov usullari",
+        "5. To‘lov usullari",
         p.paymentMethod,
         `${p.ordersCount} ta`,
         Number(p.paidAmount || 0),
@@ -595,9 +839,9 @@
         Number(p.unpaidAmount || 0),
       ]),
       [],
-      ["5. BARCHA MAHSULOTLAR KESIMI", "Mahsulot nomi (SKU)", "Sotuv miqdori", "Haqiqiy tushum (so‘m)", "Ulush (%)", "Joriy qoldiq / Holat"],
+      ["6. BARCHA MAHSULOTLAR KESIMI", "Mahsulot nomi (SKU)", "Sotuv miqdori", "Haqiqiy tushum (so‘m)", "Ulush (%)", "Joriy qoldiq / Holat"],
       ...(pr.allProducts || []).map((p) => [
-        "5. Mahsulotlar",
+        "6. Mahsulotlar",
         `${p.name} (${p.sku}) — [${p.category}]`,
         `${p.soldQuantity} ${p.unit}`,
         Number(p.revenue || 0),
@@ -605,9 +849,9 @@
         `Qoldiq: ${p.stockQuantity} ${p.unit} (${p.neverSoldEver ? "Umuman sotilmagan" : p.soldQuantity > 0 ? "Sotilgan" : "Davrda sotilmagan"})`,
       ]),
       [],
-      ["6. MIJOZLAR TAHLILI", "Mijoz F.I.O (Telefon)", "Davrdagi / Jami buyurtma", "Davrdagi tushum (so‘m)", "Jami LTV (so‘m)", "Segment / Hudud / Oxirgi xarid"],
+      ["7. MIJOZLAR TAHLILI", "Mijoz F.I.O (Telefon)", "Davrdagi / Jami buyurtma", "Davrdagi tushum (so‘m)", "Jami LTV (so‘m)", "Segment / Hudud / Oxirgi xarid"],
       ...(cu.allCustomers || []).map((c) => [
-        "6. Mijozlar",
+        "7. Mijozlar",
         `${c.name} (${c.phone})`,
         `${c.periodOrdersCount} ta / ${c.totalOrdersCount} ta`,
         Number(c.periodRevenue || 0),
@@ -619,13 +863,35 @@
     const salesSheets = buildSalesSheets(meta, sl);
     const prodSheets = buildProductsSheets(meta, pr);
     const custSheets = buildCustomersSheets(meta, cu);
+    const invSheets = buildInventorySheets(meta, inv);
 
     return [
       { name: "Yigma_hisobot", rows: unifiedRows },
       ...salesSheets,
       ...prodSheets,
       ...custSheets,
+      ...invSheets,
     ];
+  }
+
+  function countPayloadRows(section, payload) {
+    if (!payload) return 0;
+    if (section === "inventory") {
+      return Array.isArray(payload.allInventoryItems) ? payload.allInventoryItems.length : 0;
+    }
+    if (section === "archive") {
+      return Array.isArray(payload.entries) ? payload.entries.length : 0;
+    }
+    if (section === "products") {
+      return Array.isArray(payload.allProducts) ? payload.allProducts.length : 0;
+    }
+    if (section === "customers") {
+      return Array.isArray(payload.allCustomers) ? payload.allCustomers.length : 0;
+    }
+    if (section === "sales") {
+      return Array.isArray(payload.series) ? payload.series.length : 0;
+    }
+    return Array.isArray(payload.trendSeries) ? payload.trendSeries.length : 0;
   }
 
   async function exportSectionExcel({ section, meta, payload }) {
@@ -645,17 +911,27 @@
     } else if (section === "customers") {
       sheets = buildCustomersSheets(meta, payload);
       baseFilename = `Bogbon_Mijozlar_Tahlili_${suffix}`;
+    } else if (section === "inventory") {
+      sheets = buildInventorySheets(meta, payload);
+      baseFilename = `Bogbon_Ombor_Hisoboti_${suffix}`;
+    } else if (section === "archive") {
+      sheets = buildArchiveSheets(meta, payload);
+      baseFilename = `Bogbon_Hisobotlar_Arxivi_${suffix}`;
     } else {
       sheets = buildOverviewSheets(meta, payload);
       baseFilename = `Bogbon_Umumiy_Tahlil_${suffix}`;
     }
 
     const savedFile = await downloadExcelWorkbook(sheets, baseFilename);
-    logExport({
-      reportType: section,
+    await logExport({
+      section: section || "overview",
+      preset: meta?.period?.preset || "30d",
+      granularity: payload?.granularity || "daily",
       dateFrom: from,
       dateTo: to,
-      format: savedFile.endsWith(".xls") ? "xls" : "xlsx",
+      fileName: savedFile,
+      rowsCount: countPayloadRows(section, payload),
+      format: savedFile.endsWith(".xls") ? "XLS" : "XLSX",
     });
     return savedFile;
   }
@@ -666,27 +942,41 @@
       { cancelPrevious: false }
     );
 
-    if (!fullRes.ok || !fullRes.data?.overview) {
-      const [ovRes, slRes, prRes, cuRes] = await Promise.all([
+    if (!fullRes.ok || !fullRes.data?.overview || !fullRes.data?.inventory) {
+      const [ovRes, slRes, prRes, cuRes, invRes] = await Promise.all([
         fetchAnalytics({ section: "overview", ...filters }, { cancelPrevious: false }),
         fetchAnalytics({ section: "sales", ...filters }, { cancelPrevious: false }),
         fetchAnalytics({ section: "products", ...filters }, { cancelPrevious: false }),
         fetchAnalytics({ section: "customers", ...filters }, { cancelPrevious: false }),
+        fetchAnalytics({ section: "inventory", ...filters }, { cancelPrevious: false }),
       ]);
-      if (!ovRes.ok && !slRes.ok && !prRes.ok && !cuRes.ok) {
+      if (!ovRes.ok && !slRes.ok && !prRes.ok && !cuRes.ok && !invRes.ok) {
         return {
           ok: false,
-          error: ovRes.error || slRes.error || prRes.error || cuRes.error || "Hisobot ma'lumotlarini yuklab bo‘lmadi.",
+          error:
+            ovRes.error ||
+            slRes.error ||
+            prRes.error ||
+            cuRes.error ||
+            invRes.error ||
+            "Hisobot ma'lumotlarini yuklab bo‘lmadi.",
         };
       }
       fullRes = {
         ok: true,
         data: {
-          meta: ovRes.data?.meta || slRes.data?.meta || prRes.data?.meta || cuRes.data?.meta || {},
+          meta:
+            ovRes.data?.meta ||
+            slRes.data?.meta ||
+            prRes.data?.meta ||
+            cuRes.data?.meta ||
+            invRes.data?.meta ||
+            {},
           overview: ovRes.data?.payload || {},
           sales: slRes.data?.payload || {},
           products: prRes.data?.payload || {},
           customers: cuRes.data?.payload || {},
+          inventory: invRes.data?.payload || {},
         },
       };
     }
@@ -701,17 +991,27 @@
       `Bogbon_Yigma_Hisobot_${suffix}`
     );
 
-    logExport({
-      reportType: "full_consolidated",
+    const totalRows =
+      countPayloadRows("products", fullRes.data.products) +
+      countPayloadRows("customers", fullRes.data.customers) +
+      countPayloadRows("inventory", fullRes.data.inventory);
+
+    await logExport({
+      section: "full_report",
+      preset: filters.preset || meta?.period?.preset || "30d",
+      granularity: filters.granularity || "daily",
       dateFrom: from,
       dateTo: to,
-      format: savedFile.endsWith(".xls") ? "xls" : "xlsx",
+      fileName: savedFile,
+      rowsCount: totalRows,
+      format: savedFile.endsWith(".xls") ? "XLS" : "XLSX",
     });
 
-    return { ok: true, filename: savedFile };
+    return { ok: true, filename: savedFile, rowsCount: totalRows };
   }
 
   global.BogbonAdmin.analyticsService = {
+    _autoLogsExports: true,
     getOverview(filters = {}) {
       return fetchAnalytics({ section: "overview", ...filters });
     },
@@ -723,6 +1023,12 @@
     },
     getCustomers(filters = {}) {
       return fetchAnalytics({ section: "customers", ...filters });
+    },
+    getInventory(filters = {}) {
+      return fetchAnalytics({ section: "inventory", ...filters });
+    },
+    getArchive(filters = {}) {
+      return fetchAnalytics({ section: "archive", ...filters });
     },
     getFullReport(filters = {}) {
       return fetchAnalytics({ section: "full_report", ...filters }, { cancelPrevious: false });
