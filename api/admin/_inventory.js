@@ -12,7 +12,7 @@ function normalizeText(val) {
     .replace(/\s+/g, " ");
 }
 
-async function safeFetchAll(supabaseUrl, headers, pathWithQuery) {
+async function fetchTable(supabaseUrl, headers, pathWithQuery) {
   const pageSize = 1000;
   let offset = 0;
   let all = [];
@@ -23,14 +23,17 @@ async function safeFetchAll(supabaseUrl, headers, pathWithQuery) {
       `${supabaseUrl}/rest/v1/${pathWithQuery}${sep}limit=${pageSize}&offset=${offset}`,
       { headers }
     );
-    if (!res.ok) return [];
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      return { ok: false, status: res.status, error: errText || `Jadvalni o‘qishda xato (${res.status})`, data: [] };
+    }
     const chunk = await res.json();
     if (!Array.isArray(chunk) || chunk.length === 0) break;
     all = all.concat(chunk);
     if (chunk.length < pageSize) break;
     offset += pageSize;
   }
-  return all;
+  return { ok: true, status: 200, data: all };
 }
 
 async function callRpc(supabaseUrl, headers, fnName, payload) {
@@ -64,7 +67,11 @@ export default async function handler(req, res) {
   const auth = await verifyAdminRequest(req, { requireWrite: isWrite });
 
   if (!auth.ok) {
-    return res.status(auth.status).json({ ok: false, code: auth.code, error: auth.error });
+    return res.status(auth.status || 401).json({
+      ok: false,
+      code: auth.code || "AUTH_ERROR",
+      error: auth.error || "Avtorizatsiya xatoligi.",
+    });
   }
 
   const adminRole = String(auth.admin?.role || "").toLowerCase();
@@ -90,15 +97,21 @@ export default async function handler(req, res) {
         pageSize = "12",
       } = req.query || {};
 
-      // HARAKATLAR TARIXI
       if (view === "movements") {
-        const allMovs = await safeFetchAll(
+        const movRes = await fetchTable(
           supabaseUrl,
           headers,
           "stock_movements?select=*&order=created_at.desc"
         );
+        if (!movRes.ok) {
+          return res.status(500).json({
+            ok: false,
+            error: `Harakatlar tarixini o‘qishda xato: ${movRes.error}`,
+          });
+        }
+
         const normQ = normalizeText(q);
-        const filtered = allMovs.filter((m) => {
+        const filtered = movRes.data.filter((m) => {
           if (movement_type !== "all" && m.movement_type !== movement_type) return false;
           if (normQ) {
             const hay = normalizeText(
@@ -124,11 +137,20 @@ export default async function handler(req, res) {
         });
       }
 
-      // OMBOR DASHBOARDI VA QOLDIQLAR JADVALI (Single Source of Truth: public.products)
-      const [productsRaw, categoriesRaw] = await Promise.all([
-        safeFetchAll(supabaseUrl, headers, "products?select=*&order=created_at.desc"),
-        safeFetchAll(supabaseUrl, headers, "categories?select=*"),
+      const [prodRes, catRes] = await Promise.all([
+        fetchTable(supabaseUrl, headers, "products?select=*"),
+        fetchTable(supabaseUrl, headers, "categories?select=*"),
       ]);
+
+      if (!prodRes.ok) {
+        return res.status(500).json({
+          ok: false,
+          error: `Mahsulotlar bazasini o‘qishda xato: ${prodRes.error}`,
+        });
+      }
+
+      const productsRaw = prodRes.data;
+      const categoriesRaw = catRes.ok ? catRes.data : [];
 
       const catById = new Map(categoriesRaw.map((c) => [String(c.id), c.name || c.title || ""]));
       const catBySlug = new Map(
@@ -139,10 +161,11 @@ export default async function handler(req, res) {
 
       const enriched = productsRaw.map((p) => {
         const pid = String(p.id);
-        const currentQty = Number(p.stock_quantity ?? p.quantity ?? 0);
-        const reservedQty = Number(p.reserved_quantity ?? 0);
+        const rawQty = p.stock_quantity ?? p.quantity ?? p.stock ?? 0;
+        const currentQty = Number(rawQty) || 0;
+        const reservedQty = Number(p.reserved_quantity ?? 0) || 0;
         const availableQty = Math.max(currentQty - reservedQty, 0);
-        const minStock = Number(p.min_stock ?? 5);
+        const minStock = Number(p.min_stock ?? 5) || 0;
         const unit = p.unit || "dona";
 
         const rawCat = p.category_id ?? p.category ?? "";
@@ -153,7 +176,7 @@ export default async function handler(req, res) {
 
         return {
           product_id: p.id,
-          name: p.name || "Nomsiz mahsulot",
+          name: p.name || p.title || "Nomsiz mahsulot",
           sku: p.sku || `BGB-${pid.slice(0, 6).toUpperCase()}`,
           image_url: p.image_url || p.image || null,
           category_id: p.category_id ?? null,
@@ -258,9 +281,10 @@ export default async function handler(req, res) {
           p_product_id: String(body.product_id || ""),
           p_quantity: Number(body.quantity || 0),
           p_unit: body.unit || null,
-          p_unit_cost: body.unit_cost !== "" && body.unit_cost !== null && body.unit_cost !== undefined
-            ? Number(body.unit_cost)
-            : null,
+          p_unit_cost:
+            body.unit_cost !== "" && body.unit_cost !== null && body.unit_cost !== undefined
+              ? Number(body.unit_cost)
+              : null,
           p_supplier_name: body.supplier_name || null,
           p_document_number: body.document_number || null,
           p_note: body.note || null,
