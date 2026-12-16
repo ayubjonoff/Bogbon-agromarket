@@ -134,6 +134,9 @@
     getOverview(filters = {}) {
       return fetchAnalytics({ section: "overview", ...filters });
     },
+    getSales(filters = {}) {
+      return fetchAnalytics({ section: "sales", ...filters });
+    },
     logExport,
   };
 })(window);
