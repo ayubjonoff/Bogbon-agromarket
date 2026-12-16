@@ -1,10 +1,11 @@
 // js/homepage-cms-loader.js
-// Bogbon Agromarket — Ommaviy sayt (SPA bilan mos) uchun PUBLISHED Home Page yuklovchi modul
+// Bogbon Agromarket — Ommaviy sayt uchun PUBLISHED Home Page yuklovchi xavfsiz modul
 
 (function (global) {
   "use strict";
 
   const CONFIG_ENDPOINT = "/api/admin/dashboard?resource=homepage_config";
+  const SLOT_SELECTOR = "#bogbon-home-cms-slot, [data-home-cms-slot]";
   const ROOT_CONTAINER_ID = "bogbon-cms-homepage";
 
   const DEFAULT_CATEGORIES = [
@@ -17,7 +18,6 @@
 
   let cmsPayload = null;
   let currentLang = detectActiveLang();
-  let hiddenStaticHomeNodes = [];
 
   // =========================================================================
   // XAVFSIZLIK VA TIL YORDAMCHILARI
@@ -86,11 +86,6 @@
     return `${Math.round(n).toLocaleString("ru-RU")} so‘m`;
   }
 
-  function isHomeRoute() {
-    const raw = String(global.location.hash || "").toLowerCase().split("?")[0];
-    return raw === "" || raw === "#" || raw === "#/" || raw === "#home" || raw === "#/home" || raw === "#bosh-sahifa";
-  }
-
   function getSvgIcon(name) {
     const icons = {
       "shield-check": `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
@@ -108,7 +103,7 @@
   }
 
   // =========================================================================
-  // SCOPED STILLAR (SUZUVCHI HEADER VA BOTTOM-BAR BILAN MOS)
+  // SCOPED STILLAR
   // =========================================================================
 
   function ensureStyles(theme = {}) {
@@ -132,13 +127,6 @@
         font-family: ${font};
         color: #0f172a;
         background: #ffffff;
-        padding-top: 78px;
-        padding-bottom: 76px;
-        position: relative;
-        z-index: 1;
-      }
-      #${ROOT_CONTAINER_ID}.is-hidden-route {
-        display: none !important;
       }
       #${ROOT_CONTAINER_ID} * { box-sizing: border-box; }
       #${ROOT_CONTAINER_ID} .cms-sec {
@@ -244,8 +232,6 @@
         justify-content: center;
         flex-shrink: 0;
       }
-
-      /* Hero */
       #${ROOT_CONTAINER_ID} .cms-hero-grid {
         display: grid;
         grid-template-columns: 1.15fr 0.85fr;
@@ -281,8 +267,6 @@
         box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
         display: block;
       }
-
-      /* Grids */
       #${ROOT_CONTAINER_ID} .cms-grid-3 {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -305,8 +289,6 @@
         line-height: 1.55;
         color: #475569;
       }
-
-      /* Categories */
       #${ROOT_CONTAINER_ID} .cms-cat-grid { display: grid; gap: 16px; }
       #${ROOT_CONTAINER_ID} .cms-cat-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
       #${ROOT_CONTAINER_ID} .cms-cat-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
@@ -321,8 +303,6 @@
       }
       #${ROOT_CONTAINER_ID} .cms-cat-card h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
       #${ROOT_CONTAINER_ID} .cms-cat-card p { margin: 4px 0 8px; font-size: 12.5px; color: #64748b; }
-
-      /* Products */
       #${ROOT_CONTAINER_ID} .cms-prod-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
@@ -359,8 +339,6 @@
         font-weight: 700;
         line-height: 1.35;
       }
-
-      /* Split & Seasonal */
       #${ROOT_CONTAINER_ID} .cms-split {
         padding: 28px;
         display: grid;
@@ -381,8 +359,6 @@
         justify-content: space-between;
         gap: 20px;
       }
-
-      /* Contacts */
       #${ROOT_CONTAINER_ID} .cms-contact-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -398,9 +374,7 @@
         margin-bottom: 10px;
         font-family: inherit;
       }
-
       @media (max-width: 900px) {
-        #${ROOT_CONTAINER_ID} { padding-top: 72px; padding-bottom: 84px; }
         #${ROOT_CONTAINER_ID} .cms-hero-grid,
         #${ROOT_CONTAINER_ID} .cms-split,
         #${ROOT_CONTAINER_ID} .cms-contact-grid { grid-template-columns: 1fr; }
@@ -770,7 +744,7 @@
   }
 
   // =========================================================================
-  // INTERAKTIV HODISALAR (SAVATCHA, KATEGORIYA, FORMA)
+  // INTERAKTIV HODISALAR
   // =========================================================================
 
   function bindEvents(rootEl, catalog) {
@@ -823,61 +797,17 @@
   }
 
   // =========================================================================
-  // SPA ROUTE BILAN SINXRONLASH (KATALOG VA BOSHQA BO‘LIMLARGA XALAQIT BERMASLIK)
-  // =========================================================================
-
-  function syncRouteVisibility() {
-    const rootEl = document.getElementById(ROOT_CONTAINER_ID);
-    if (!rootEl) return;
-
-    const onHome = isHomeRoute();
-    rootEl.classList.toggle("is-hidden-route", !onHome);
-
-    if (onHome) {
-      const mainEl = rootEl.parentElement;
-      if (mainEl && hiddenStaticHomeNodes.length === 0) {
-        const preserveIds = new Set([
-          ROOT_CONTAINER_ID,
-          "catalog",
-          "catalog-section",
-          "spatial-catalog",
-          "ai-scanner",
-          "scanner-section",
-          "fertilizer-calc",
-          "irrigation-calc",
-          "about",
-          "about-section",
-          "news",
-          "news-section",
-          "cart",
-          "wishlist",
-          "profile",
-          "account",
-        ]);
-
-        Array.from(mainEl.children).forEach((child) => {
-          const cid = String(child.id || "").toLowerCase();
-          if (preserveIds.has(cid)) return;
-          if (child.style.display !== "none" && !child.classList.contains("hidden")) {
-            hiddenStaticHomeNodes.push({ el: child, prevDisplay: child.style.display || "" });
-            child.style.display = "none";
-          }
-        });
-      }
-    } else if (hiddenStaticHomeNodes.length > 0) {
-      hiddenStaticHomeNodes.forEach(({ el, prevDisplay }) => {
-        el.style.display = prevDisplay;
-      });
-      hiddenStaticHomeNodes = [];
-    }
-  }
-
-  // =========================================================================
-  // RENDER VA YUKLASH
+  // XAVFSIZ RENDER (FAQAT MAXSUS SLOT TOPILGANDA CHIZADI, HECH NARSANI YASHIRMAYDI)
   // =========================================================================
 
   function renderPublishedHomepage() {
     if (!cmsPayload || !Array.isArray(cmsPayload.sections) || cmsPayload.sections.length === 0) {
+      return;
+    }
+
+    const slot = document.querySelector(SLOT_SELECTOR);
+    if (!slot) {
+      // Slot hali index.html ga qo‘yilmagan bo‘lsa, mavjud sayt dizayniga umuman tegmaymiz
       return;
     }
 
@@ -886,23 +816,12 @@
 
     ensureStyles(cmsPayload.theme_settings || {});
 
-    let rootEl = document.getElementById(ROOT_CONTAINER_ID);
+    let rootEl = slot.querySelector(`#${ROOT_CONTAINER_ID}`);
     if (!rootEl) {
-      const mainEl = document.querySelector("main") || document.body;
       rootEl = document.createElement("div");
       rootEl.id = ROOT_CONTAINER_ID;
-
-      if (mainEl.tagName === "MAIN") {
-        // MUHIM: mainEl.innerHTML ni o‘chirmaymiz, faqat boshiga qo‘shamiz
-        mainEl.prepend(rootEl);
-      } else {
-        const header = document.querySelector("header");
-        if (header && header.nextSibling) {
-          header.parentNode.insertBefore(rootEl, header.nextSibling);
-        } else {
-          document.body.prepend(rootEl);
-        }
-      }
+      slot.innerHTML = "";
+      slot.appendChild(rootEl);
     }
 
     rootEl.innerHTML = visibleSections
@@ -910,28 +829,19 @@
       .join("");
 
     bindEvents(rootEl, cmsPayload.catalog || {});
-    syncRouteVisibility();
   }
 
-  function watchLanguageAndRoutes() {
-    global.addEventListener("hashchange", syncRouteVisibility);
-
+  function watchLanguageChanges() {
     document.addEventListener("click", (e) => {
-      const navBtn = e.target.closest("a[href^='#'], [data-tab], [data-nav], nav button");
-      if (navBtn) {
-        setTimeout(syncRouteVisibility, 30);
-      }
-
       const langBtn = e.target.closest("[data-lang], [data-set-lang], .lang-btn");
-      if (langBtn) {
-        setTimeout(() => {
-          const nextLang = detectActiveLang();
-          if (nextLang !== currentLang) {
-            currentLang = nextLang;
-            renderPublishedHomepage();
-          }
-        }, 40);
-      }
+      if (!langBtn) return;
+      setTimeout(() => {
+        const nextLang = detectActiveLang();
+        if (nextLang !== currentLang) {
+          currentLang = nextLang;
+          renderPublishedHomepage();
+        }
+      }, 40);
     });
 
     if (typeof MutationObserver !== "undefined") {
@@ -965,7 +875,7 @@
   }
 
   function init() {
-    watchLanguageAndRoutes();
+    watchLanguageChanges();
     loadPublishedConfig();
   }
 
