@@ -237,6 +237,12 @@
           navigate: navigateTo,
         });
         customersPage.mount();
+        } else if (section.id === "inventory" && InventoryPage) {
+        const inventoryPage = new InventoryPage({
+          container: viewContainer,
+          navigate: navigateTo,
+        });
+        inventoryPage.mount();
       } else {
         renderComingSoon(viewContainer, section);
         if (global.lucide && typeof global.lucide.createIcons === "function") {
