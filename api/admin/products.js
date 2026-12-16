@@ -1,17 +1,7 @@
-const { createClient } = require("@supabase/supabase-js");
-const authModule = require("./_auth");
+// api/admin/products.js
+// Bogbon Admin — Mahsulotlar CRUD, filtr va qidiruv API (ESM)
 
-function getAdminSupabase(auth) {
-  if (auth && auth.supabase) return auth.supabase;
-  if (typeof authModule.getServiceClient === "function") {
-    return authModule.getServiceClient();
-  }
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
+import { verifyAdminRequest, writeAuditLog } from "./_auth.js";
 
 function normalizeText(val) {
   return String(val ?? "")
@@ -34,39 +24,27 @@ function computeProductState(p) {
   return "active";
 }
 
-async function fetchAllProducts(supabase) {
+async function fetchAllProducts(supabaseUrl, headers) {
   const pageSize = 1000;
-  let from = 0;
+  let offset = 0;
   let all = [];
 
   while (true) {
-    const { data, error } = await supabase
-      .from("products")
-      .select("*")
-      .range(from, from + pageSize - 1);
+    const url = `${supabaseUrl}/rest/v1/products?select=*&limit=${pageSize}&offset=${offset}`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      const errBody = await res.text();
+      throw new Error(errBody || `Mahsulotlarni yuklashda xatolik (${res.status})`);
+    }
+    const chunk = await res.json();
+    if (!Array.isArray(chunk) || chunk.length === 0) break;
 
-    if (error) throw error;
-    if (!data || data.length === 0) break;
-
-    all = all.concat(data);
-    if (data.length < pageSize) break;
-    from += pageSize;
+    all = all.concat(chunk);
+    if (chunk.length < pageSize) break;
+    offset += pageSize;
   }
 
   return all;
-}
-
-async function writeAuditLog(supabase, auth, action, entityId, details) {
-  try {
-    await supabase.from("audit_logs").insert({
-      admin_user_id: auth?.admin?.id || auth?.user?.id || null,
-      admin_email: auth?.user?.email || null,
-      action,
-      entity_type: "product",
-      entity_id: String(entityId || ""),
-      details: details || {},
-    });
-  } catch (_) {}
 }
 
 function validatePayload(body, isPatch = false) {
@@ -111,13 +89,31 @@ function validatePayload(body, isPatch = false) {
   return errors;
 }
 
-module.exports = async function handler(req, res) {
-  const auth = await authModule.requireAdmin(req, res);
-  if (!auth) return;
+async function parseSupabaseError(res, fallback) {
+  try {
+    const data = await res.json();
+    return data?.message || data?.error || data?.details || fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
 
-  const supabase = getAdminSupabase(auth);
+export default async function handler(req, res) {
+  const isWrite = req.method !== "GET";
+  const auth = await verifyAdminRequest(req, { requireWrite: isWrite });
+
+  if (!auth.ok) {
+    return res.status(auth.status).json({
+      ok: false,
+      code: auth.code,
+      error: auth.error,
+    });
+  }
+
+  const { supabaseUrl, headers } = auth;
 
   try {
+    // 1. RO'YXAT, QIDIRUV VA FILTRLASH (GET)
     if (req.method === "GET") {
       const {
         q = "",
@@ -131,9 +127,9 @@ module.exports = async function handler(req, res) {
         pageSize = "12",
       } = req.query || {};
 
-      const allRaw = await fetchAllProducts(supabase);
+      const allRaw = await fetchAllProducts(supabaseUrl, headers);
 
-      // Barcha 779 ta eski va yangi mahsulotlardan unikal kategoriyalarni yig'ish
+      // Barcha eski va yangi mahsulotlardan unikal kategoriyalarni yig'ish
       const categoryMap = new Map();
       for (const item of allRaw) {
         const rawCat = String(item.category || "").trim();
@@ -162,16 +158,14 @@ module.exports = async function handler(req, res) {
       const filtered = enriched.filter((p) => {
         if (normQuery) {
           const haystack = normalizeText(
-            `${p.name || ""} ${p.sku || ""} ${p.brand || ""} ${p.category || ""} ${p.short_description || ""}`
+            `${p.name || ""} ${p.sku || ""} ${p.brand || ""} ${p.category || ""} ${p.short_description || ""} ${p.active_ingredient || ""}`
           );
           if (!haystack.includes(normQuery)) return false;
         }
 
         if (category && category !== "all") {
           const itemCat = normalizeText(p.category);
-          if (itemCat !== normCategory && !itemCat.includes(normCategory)) {
-            return false;
-          }
+          if (itemCat !== normCategory) return false;
         }
 
         const effectivePrice =
@@ -239,6 +233,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    // 2. YANGI MAHSULOT QO'SHISH (POST)
     if (req.method === "POST") {
       const body = req.body || {};
       const errors = validatePayload(body, false);
@@ -248,13 +243,15 @@ module.exports = async function handler(req, res) {
 
       const sku = String(body.sku || "").trim() || null;
       if (sku) {
-        const { data: dupSku } = await supabase
-          .from("products")
-          .select("id")
-          .ilike("sku", sku)
-          .limit(1);
-        if (dupSku && dupSku.length > 0) {
-          return res.status(400).json({ ok: false, error: "Bu SKU kodi boshqa mahsulotda band." });
+        const dupRes = await fetch(
+          `${supabaseUrl}/rest/v1/products?sku=ilike.${encodeURIComponent(sku)}&select=id&limit=1`,
+          { headers }
+        );
+        if (dupRes.ok) {
+          const dupRows = await dupRes.json();
+          if (Array.isArray(dupRows) && dupRows.length > 0) {
+            return res.status(400).json({ ok: false, error: "Bu SKU kodi boshqa mahsulotda band." });
+          }
         }
       }
 
@@ -288,20 +285,34 @@ module.exports = async function handler(req, res) {
         seo_description: String(body.seo_description || "").trim() || null,
       };
 
-      const { data: created, error } = await supabase
-        .from("products")
-        .insert(insertRow)
-        .select("*")
-        .single();
+      const createRes = await fetch(`${supabaseUrl}/rest/v1/products`, {
+        method: "POST",
+        headers: {
+          ...headers,
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify(insertRow),
+      });
 
-      if (error) {
-        return res.status(400).json({ ok: false, error: String(error.message || "Saqlashda xatolik.") });
+      if (!createRes.ok) {
+        const msg = await parseSupabaseError(createRes, "Mahsulotni saqlashda xatolik.");
+        return res.status(400).json({ ok: false, error: msg });
       }
 
-      await writeAuditLog(supabase, auth, "create_product", created.id, { name: created.name });
+      const createdRows = await createRes.json();
+      const created = Array.isArray(createdRows) ? createdRows[0] : createdRows;
+
+      await writeAuditLog(auth, {
+        action: "create_product",
+        entityType: "product",
+        entityId: created?.id,
+        details: { name: created?.name },
+      });
+
       return res.status(201).json({ ok: true, data: created });
     }
 
+    // 3. MAHSULOTNI TAHRIRLASH (PATCH / PUT)
     if (req.method === "PATCH" || req.method === "PUT") {
       const body = req.body || {};
       const id = (req.query && req.query.id) || body.id;
@@ -322,24 +333,26 @@ module.exports = async function handler(req, res) {
         const cleanSku = String(patchData.sku || "").trim() || null;
         patchData.sku = cleanSku;
         if (cleanSku) {
-          const { data: dupSku } = await supabase
-            .from("products")
-            .select("id")
-            .ilike("sku", cleanSku)
-            .neq("id", id)
-            .limit(1);
-          if (dupSku && dupSku.length > 0) {
-            return res.status(400).json({ ok: false, error: "Bu SKU kodi boshqa mahsulotda band." });
+          const dupRes = await fetch(
+            `${supabaseUrl}/rest/v1/products?sku=ilike.${encodeURIComponent(cleanSku)}&id=neq.${encodeURIComponent(id)}&select=id&limit=1`,
+            { headers }
+          );
+          if (dupRes.ok) {
+            const dupRows = await dupRes.json();
+            if (Array.isArray(dupRows) && dupRows.length > 0) {
+              return res.status(400).json({ ok: false, error: "Bu SKU kodi boshqa mahsulotda band." });
+            }
           }
         }
       }
 
       if (patchData.stock_quantity !== undefined || patchData.status !== undefined) {
-        const { data: existing } = await supabase
-          .from("products")
-          .select("stock_quantity, status")
-          .eq("id", id)
-          .single();
+        const curRes = await fetch(
+          `${supabaseUrl}/rest/v1/products?id=eq.${encodeURIComponent(id)}&select=stock_quantity,status&limit=1`,
+          { headers }
+        );
+        const curRows = curRes.ok ? await curRes.json() : [];
+        const existing = Array.isArray(curRows) ? curRows[0] : null;
 
         const nextQty =
           patchData.stock_quantity !== undefined
@@ -351,40 +364,77 @@ module.exports = async function handler(req, res) {
 
       patchData.updated_at = new Date().toISOString();
 
-      const { data: updated, error } = await supabase
-        .from("products")
-        .update(patchData)
-        .eq("id", id)
-        .select("*")
-        .single();
+      const updateRes = await fetch(
+        `${supabaseUrl}/rest/v1/products?id=eq.${encodeURIComponent(id)}`,
+        {
+          method: "PATCH",
+          headers: {
+            ...headers,
+            Prefer: "return=representation",
+          },
+          body: JSON.stringify(patchData),
+        }
+      );
 
-      if (error) {
-        return res.status(400).json({ ok: false, error: String(error.message || "Yangilashda xatolik.") });
+      if (!updateRes.ok) {
+        const msg = await parseSupabaseError(updateRes, "Mahsulotni yangilashda xatolik.");
+        return res.status(400).json({ ok: false, error: msg });
       }
 
-      await writeAuditLog(supabase, auth, "update_product", id, patchData);
+      const updatedRows = await updateRes.json();
+      const updated = Array.isArray(updatedRows) ? updatedRows[0] : updatedRows;
+
+      await writeAuditLog(auth, {
+        action: "update_product",
+        entityType: "product",
+        entityId: id,
+        details: patchData,
+      });
+
       return res.status(200).json({ ok: true, data: updated });
     }
 
+    // 4. MAHSULOTNI O'CHIRISH YOKI XAVFSIZ ARXIVLASH (DELETE)
     if (req.method === "DELETE") {
       const id = (req.query && req.query.id) || (req.body && req.body.id);
       if (!id) {
         return res.status(400).json({ ok: false, error: "Mahsulot ID ko‘rsatilmagan." });
       }
 
-      const { error: delError } = await supabase.from("products").delete().eq("id", id);
+      const delRes = await fetch(
+        `${supabaseUrl}/rest/v1/products?id=eq.${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+          headers,
+        }
+      );
 
-      if (delError) {
-        const { error: archError } = await supabase
-          .from("products")
-          .update({ status: "archived", in_stock: false, updated_at: new Date().toISOString() })
-          .eq("id", id);
+      if (!delRes.ok) {
+        const archRes = await fetch(
+          `${supabaseUrl}/rest/v1/products?id=eq.${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({
+              status: "archived",
+              in_stock: false,
+              updated_at: new Date().toISOString(),
+            }),
+          }
+        );
 
-        if (archError) {
-          return res.status(400).json({ ok: false, error: String(delError.message || "O‘chirishda xatolik.") });
+        if (!archRes.ok) {
+          const msg = await parseSupabaseError(delRes, "Mahsulotni o‘chirishda xatolik.");
+          return res.status(400).json({ ok: false, error: msg });
         }
 
-        await writeAuditLog(supabase, auth, "archive_product", id, { reason: "referenced_in_orders" });
+        await writeAuditLog(auth, {
+          action: "archive_product",
+          entityType: "product",
+          entityId: id,
+          details: { reason: "referenced_in_orders" },
+        });
+
         return res.status(200).json({
           ok: true,
           data: {
@@ -394,7 +444,13 @@ module.exports = async function handler(req, res) {
         });
       }
 
-      await writeAuditLog(supabase, auth, "delete_product", id, {});
+      await writeAuditLog(auth, {
+        action: "delete_product",
+        entityType: "product",
+        entityId: id,
+        details: {},
+      });
+
       return res.status(200).json({
         ok: true,
         data: { deleted: true, message: "Mahsulot o‘chirildi." },
@@ -408,4 +464,4 @@ module.exports = async function handler(req, res) {
       error: String(err?.message || "Serverda ichki xatolik yuz berdi."),
     });
   }
-};
+}
