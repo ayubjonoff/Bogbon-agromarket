@@ -1,5 +1,6 @@
 // api/admin/dashboard.js
-// Vercel Serverless Function — Bogbon Admin Dashboard va modullar routeri
+// Vercel Serverless Function – Bogbon Admin Dashboard va modullar routeri
+import { handleHomepageBuilder } from "../../lib/homepage-builder.handler.js";
 import ordersHandler from "./_orders.js";
 import customersHandler from "./_customers.js";
 import analyticsHandler from "./_analytics.js";
@@ -9,10 +10,13 @@ export default async function handler(req, res) {
     req.query?.resource ||
     (typeof req.body === "object" && req.body !== null ? req.body?.resource : null);
 
+  if (resource === "homepage_builder" || resource === "homepage_config") {
+    return handleHomepageBuilder(req, res);
+  }
+
   if (resource === "orders") {
     return ordersHandler(req, res);
   }
-
   if (resource === "customers") {
     return customersHandler(req, res);
   }
