@@ -4,8 +4,9 @@
   document.addEventListener("DOMContentLoaded", function () {
     const config = global.BogbonAdmin.navigationConfig;
     const SidebarComponent = global.BogbonAdmin.SidebarComponent;
-    const DashboardPage = global.BogbonAdmin.pages.DashboardPage;
-    const ProductsPage = global.BogbonAdmin.pages.ProductsPage;
+    const pages = global.BogbonAdmin.pages || {};
+    const DashboardPage = pages.DashboardPage;
+    const ProductsPage = pages.ProductsPage;
 
     const allItems = config.groups.flatMap((group) => group.items);
     const titleEl = document.getElementById("adminPageTitle");
@@ -75,6 +76,9 @@
         return true;
       },
       onLogout: function () {
+        if (global.BogbonAdmin.auth) {
+          global.BogbonAdmin.auth.clearSession();
+        }
         window.location.href = "/";
       },
     });
