@@ -1,10 +1,17 @@
 // api/admin/_auth.js
-// Bogbon Admin — Umumiy server-side autentifikatsiya va audit log moduli
+// Bogbon Admin — Server-side autentifikatsiya, rol nazorati va audit log
+
+const WRITE_ROLES = ["super_admin", "admin"];
+const READ_ROLES = ["super_admin", "admin", "viewer"];
 
 export function getSupabaseServerConfig() {
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return { supabaseUrl, serviceRoleKey };
+  const anonKey =
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    serviceRoleKey;
+  return { supabaseUrl, serviceRoleKey, anonKey };
 }
 
 export function getAdminHeaders(serviceRoleKey) {
@@ -15,14 +22,16 @@ export function getAdminHeaders(serviceRoleKey) {
   };
 }
 
-export async function verifyAdminRequest(req) {
+export async function verifyAdminRequest(req, options = {}) {
+  const { requireWrite = false } = options;
   const { supabaseUrl, serviceRoleKey } = getSupabaseServerConfig();
+
   if (!supabaseUrl || !serviceRoleKey) {
     return {
       ok: false,
       status: 503,
       code: "SUPABASE_ENV_MISSING",
-      error: "Serverda Supabase muhit o‘zgaruvchilari sozlanmagan.",
+      error: "Serverda Supabase muhit o‘zgaruvchilari (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY) sozlanmagan.",
     };
   }
 
@@ -34,7 +43,7 @@ export async function verifyAdminRequest(req) {
       ok: false,
       status: 401,
       code: "AUTH_REQUIRED",
-      error: "Administrator sessiyasi topilmadi. Avval tizimga kiring.",
+      error: "Administrator sessiyasi topilmadi. Iltimos, administrator hisobi bilan kiring.",
     };
   }
 
@@ -51,7 +60,7 @@ export async function verifyAdminRequest(req) {
         ok: false,
         status: 401,
         code: "INVALID_TOKEN",
-        error: "Sessiya muddati tugagan yoki yaroqsiz.",
+        error: "Sessiya muddati tugagan yoki token yaroqsiz. Qayta tizimga kiring.",
       };
     }
 
@@ -61,7 +70,7 @@ export async function verifyAdminRequest(req) {
     const adminCheckRes = await fetch(
       `${supabaseUrl}/rest/v1/admin_users?user_id=eq.${encodeURIComponent(
         authUser.id
-      )}&is_active=eq.true&select=id,user_id,role,full_name`,
+      )}&is_active=eq.true&select=id,user_id,role,full_name,email`,
       { headers }
     );
 
@@ -70,7 +79,7 @@ export async function verifyAdminRequest(req) {
         ok: false,
         status: 403,
         code: "ADMIN_TABLE_UNAVAILABLE",
-        error: "Administratorlar jadvali topilmadi yoki ruxsat tekshirilmadi.",
+        error: "Bazadagi admin_users jadvali topilmadi. 003_products_management.sql migratsiyasini ishga tushiring.",
       };
     }
 
@@ -80,7 +89,18 @@ export async function verifyAdminRequest(req) {
         ok: false,
         status: 403,
         code: "FORBIDDEN",
-        error: "Sizda administrator huquqi mavjud emas.",
+        error: "Sizda administrator huquqi mavjud emas (admin_users jadvaliga biriktirilmagan).",
+      };
+    }
+
+    const admin = adminRows[0];
+    const allowedRoles = requireWrite ? WRITE_ROLES : READ_ROLES;
+    if (!allowedRoles.includes(admin.role)) {
+      return {
+        ok: false,
+        status: 403,
+        code: "INSUFFICIENT_ROLE",
+        error: "Sizning rolingiz ushbu amalni bajarish huquqiga ega emas.",
       };
     }
 
@@ -90,14 +110,14 @@ export async function verifyAdminRequest(req) {
       serviceRoleKey,
       headers,
       user: authUser,
-      admin: adminRows[0],
+      admin,
     };
   } catch (_) {
     return {
       ok: false,
       status: 500,
       code: "AUTH_VERIFY_ERROR",
-      error: "Autentifikatsiyani tekshirishda server xatoligi yuz berdi.",
+      error: "Administrator huquqini tekshirishda server xatoligi yuz berdi.",
     };
   }
 }
@@ -116,7 +136,5 @@ export async function writeAuditLog(ctx, { action, entityType, entityId, details
         details: details || {},
       }),
     });
-  } catch (_) {
-    // Audit log jadvali hali yaratilmagan bo'lsa ham asosiy amal to'xtab qolmaydi
-  }
+  } catch (_) {}
 }
