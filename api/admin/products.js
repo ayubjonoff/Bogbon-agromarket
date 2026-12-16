@@ -1,5 +1,5 @@
 // api/admin/products.js
-// Bogbon Admin — Mahsulotlar CRUD, filtr va qidiruv API (ESM)
+// Bogbon Admin — Mahsulotlar CRUD, filtr va categories (category_id) bog'lanishi (ESM)
 
 import { verifyAdminRequest, writeAuditLog } from "./_auth.js";
 
@@ -10,6 +10,16 @@ function normalizeText(val) {
     .replace(/['‘’`ʻʼ]/g, "'")
     .replace(/[—–]/g, "-")
     .replace(/\s+/g, " ");
+}
+
+function slugifyUz(text) {
+  return String(text || "")
+    .trim()
+    .toLowerCase()
+    .replace(/['‘’`ʻʼ"]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
 }
 
 function computeProductState(p) {
@@ -24,17 +34,17 @@ function computeProductState(p) {
   return "active";
 }
 
-async function fetchAllProducts(supabaseUrl, headers) {
+async function fetchAllTable(supabaseUrl, headers, table, selectCols = "*") {
   const pageSize = 1000;
   let offset = 0;
   let all = [];
 
   while (true) {
-    const url = `${supabaseUrl}/rest/v1/products?select=*&limit=${pageSize}&offset=${offset}`;
+    const url = `${supabaseUrl}/rest/v1/${table}?select=${encodeURIComponent(selectCols)}&limit=${pageSize}&offset=${offset}`;
     const res = await fetch(url, { headers });
     if (!res.ok) {
       const errBody = await res.text();
-      throw new Error(errBody || `Mahsulotlarni yuklashda xatolik (${res.status})`);
+      throw new Error(errBody || `${table} jadvalini yuklashda xatolik (${res.status})`);
     }
     const chunk = await res.json();
     if (!Array.isArray(chunk) || chunk.length === 0) break;
@@ -47,6 +57,47 @@ async function fetchAllProducts(supabaseUrl, headers) {
   return all;
 }
 
+async function resolveCategoryLink(supabaseUrl, headers, categoryIdInput, categoryNameInput) {
+  const allCats = await fetchAllTable(supabaseUrl, headers, "categories", "id,name,slug,is_active");
+
+  if (categoryIdInput) {
+    const foundById = allCats.find((c) => String(c.id) === String(categoryIdInput));
+    if (foundById) {
+      return { category_id: foundById.id, category: foundById.name };
+    }
+  }
+
+  const cleanName = String(categoryNameInput || "").trim();
+  if (!cleanName) {
+    return { category_id: null, category: "" };
+  }
+
+  const norm = normalizeText(cleanName);
+  const foundByName = allCats.find((c) => normalizeText(c.name) === norm);
+  if (foundByName) {
+    return { category_id: foundByName.id, category: foundByName.name };
+  }
+
+  // Yangi kategoriya matni kiritilgan bo'lsa, categories jadvalida ham yaratib bog'laymiz
+  const baseSlug = slugifyUz(cleanName) || `cat-${Date.now()}`;
+  const slug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+  const createCatRes = await fetch(`${supabaseUrl}/rest/v1/categories`, {
+    method: "POST",
+    headers: { ...headers, Prefer: "return=representation" },
+    body: JSON.stringify({ name: cleanName, slug, is_active: true }),
+  });
+
+  if (createCatRes.ok) {
+    const rows = await createCatRes.json();
+    const created = Array.isArray(rows) ? rows[0] : rows;
+    if (created?.id) {
+      return { category_id: created.id, category: created.name };
+    }
+  }
+
+  return { category_id: null, category: cleanName };
+}
+
 function validatePayload(body, isPatch = false) {
   const errors = [];
 
@@ -56,8 +107,8 @@ function validatePayload(body, isPatch = false) {
     }
   }
 
-  if (!isPatch || body.category !== undefined) {
-    if (!String(body.category || "").trim()) {
+  if (!isPatch || body.category !== undefined || body.category_id !== undefined) {
+    if (!String(body.category || "").trim() && !String(body.category_id || "").trim()) {
       errors.push("Kategoriya majburiy.");
     }
   }
@@ -118,6 +169,7 @@ export default async function handler(req, res) {
       const {
         q = "",
         category = "all",
+        categoryId = "",
         minPrice = "",
         maxPrice = "",
         stockState = "all",
@@ -127,10 +179,21 @@ export default async function handler(req, res) {
         pageSize = "12",
       } = req.query || {};
 
-      const allRaw = await fetchAllProducts(supabaseUrl, headers);
+      const [allRaw, dbCategories] = await Promise.all([
+        fetchAllTable(supabaseUrl, headers, "products", "*"),
+        fetchAllTable(supabaseUrl, headers, "categories", "id,name,slug,parent_id,is_active,sort_order"),
+      ]);
 
-      // Barcha eski va yangi mahsulotlardan unikal kategoriyalarni yig'ish
+      const catById = new Map(dbCategories.map((c) => [String(c.id), c]));
+
+      // Unikal kategoriyalar ro'yxati (categories jadvalidan + eski mahsulotlardan)
       const categoryMap = new Map();
+      for (const c of dbCategories) {
+        const norm = normalizeText(c.name);
+        if (norm && !categoryMap.has(norm)) {
+          categoryMap.set(norm, c.name);
+        }
+      }
       for (const item of allRaw) {
         const rawCat = String(item.category || "").trim();
         if (!rawCat) continue;
@@ -143,10 +206,29 @@ export default async function handler(req, res) {
         a.localeCompare(b, "uz")
       );
 
-      const enriched = allRaw.map((p) => ({
-        ...p,
-        computed_state: computeProductState(p),
-      }));
+      const categoryOptions = [...dbCategories]
+        .sort((a, b) => {
+          const ord = Number(a.sort_order || 0) - Number(b.sort_order || 0);
+          return ord !== 0 ? ord : String(a.name || "").localeCompare(String(b.name || ""), "uz");
+        })
+        .map((c) => {
+          const parent = c.parent_id ? catById.get(String(c.parent_id)) : null;
+          return {
+            id: c.id,
+            name: c.name,
+            label: parent ? `${parent.name} → ${c.name}` : c.name,
+            is_active: c.is_active,
+          };
+        });
+
+      const enriched = allRaw.map((p) => {
+        const linkedCat = p.category_id ? catById.get(String(p.category_id)) : null;
+        return {
+          ...p,
+          category: linkedCat ? linkedCat.name : p.category,
+          computed_state: computeProductState(p),
+        };
+      });
 
       const normQuery = normalizeText(q);
       const normCategory = normalizeText(category);
@@ -163,7 +245,9 @@ export default async function handler(req, res) {
           if (!haystack.includes(normQuery)) return false;
         }
 
-        if (category && category !== "all") {
+        if (categoryId) {
+          if (String(p.category_id || "") !== String(categoryId)) return false;
+        } else if (category && category !== "all") {
           const itemCat = normalizeText(p.category);
           if (itemCat !== normCategory) return false;
         }
@@ -219,6 +303,7 @@ export default async function handler(req, res) {
         data: {
           items,
           categories,
+          categoryOptions,
           summary: {
             totalAll: enriched.length,
             totalFiltered: totalItems,
@@ -255,10 +340,13 @@ export default async function handler(req, res) {
         }
       }
 
+      const catLink = await resolveCategoryLink(supabaseUrl, headers, body.category_id, body.category);
+
       const stockQty = body.stock_quantity !== undefined ? Number(body.stock_quantity) : 10;
       const insertRow = {
         name: String(body.name).trim(),
-        category: String(body.category).trim(),
+        category: catLink.category,
+        category_id: catLink.category_id,
         short_description: String(body.short_description || "").trim() || null,
         description: String(body.description || "").trim() || null,
         brand: String(body.brand || "").trim() || null,
@@ -287,10 +375,7 @@ export default async function handler(req, res) {
 
       const createRes = await fetch(`${supabaseUrl}/rest/v1/products`, {
         method: "POST",
-        headers: {
-          ...headers,
-          Prefer: "return=representation",
-        },
+        headers: { ...headers, Prefer: "return=representation" },
         body: JSON.stringify(insertRow),
       });
 
@@ -306,7 +391,7 @@ export default async function handler(req, res) {
         action: "create_product",
         entityType: "product",
         entityId: created?.id,
-        details: { name: created?.name },
+        details: { name: created?.name, category_id: created?.category_id },
       });
 
       return res.status(201).json({ ok: true, data: created });
@@ -327,6 +412,17 @@ export default async function handler(req, res) {
       const errors = validatePayload(patchData, true);
       if (errors.length > 0) {
         return res.status(400).json({ ok: false, error: errors.join(" ") });
+      }
+
+      if (patchData.category !== undefined || patchData.category_id !== undefined) {
+        const catLink = await resolveCategoryLink(
+          supabaseUrl,
+          headers,
+          patchData.category_id,
+          patchData.category
+        );
+        patchData.category = catLink.category;
+        patchData.category_id = catLink.category_id;
       }
 
       if (patchData.sku !== undefined) {
@@ -368,10 +464,7 @@ export default async function handler(req, res) {
         `${supabaseUrl}/rest/v1/products?id=eq.${encodeURIComponent(id)}`,
         {
           method: "PATCH",
-          headers: {
-            ...headers,
-            Prefer: "return=representation",
-          },
+          headers: { ...headers, Prefer: "return=representation" },
           body: JSON.stringify(patchData),
         }
       );
@@ -394,7 +487,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, data: updated });
     }
 
-    // 4. MAHSULOTNI O'CHIRISH YOKI XAVFSIZ ARXIVLASH (DELETE)
+    // 4. MAHSULOTNI O'CHIRISH YOKI ARXIVLASH (DELETE)
     if (req.method === "DELETE") {
       const id = (req.query && req.query.id) || (req.body && req.body.id);
       if (!id) {
@@ -403,10 +496,7 @@ export default async function handler(req, res) {
 
       const delRes = await fetch(
         `${supabaseUrl}/rest/v1/products?id=eq.${encodeURIComponent(id)}`,
-        {
-          method: "DELETE",
-          headers,
-        }
+        { method: "DELETE", headers }
       );
 
       if (!delRes.ok) {
