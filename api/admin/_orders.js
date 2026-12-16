@@ -68,6 +68,64 @@ async function parseError(res, fallback) {
 }
 
 export default async function handler(req, res) {
+  // Mijoz saytdan buyurtma berganda Telegramga yuborish (admin login talab qilmaydi, bazadagi buyurtmani tekshiradi)
+  if (req.method === "POST" && req.body?.action === "notify_telegram") {
+    const botToken = process.env.TELEGRAM_BOT_TOKEN;
+    const chatId = process.env.TELEGRAM_CHAT_ID;
+    const orderId = Number(req.body?.order_id);
+
+    if (!botToken || !chatId) {
+      return res.status(200).json({ ok: false, skipped: true, error: "TELEGRAM_BOT_TOKEN yoki TELEGRAM_CHAT_ID sozlanmagan." });
+    }
+
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const srvHeaders = {
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+      "Content-Type": "application/json",
+    };
+
+    const ordRes = await fetch(
+      `${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`,
+      { headers: srvHeaders }
+    );
+    const ordRows = ordRes.ok ? await ordRes.json() : [];
+    const ord = Array.isArray(ordRows) ? ordRows[0] : null;
+    if (!ord) {
+      return res.status(404).json({ ok: false, error: "Buyurtma topilmadi." });
+    }
+
+    const itemsList = Array.isArray(ord.items) ? ord.items : [];
+    const lines = itemsList
+      .map((it, idx) => `${idx + 1}. ${it.name || "Mahsulot"} — ${it.quantity || it.qty || 1} x ${Number(it.price || 0).toLocaleString("ru-RU")} so‘m`)
+      .join("\n");
+
+    const text = [
+      `🛒 <b>Yangi buyurtma: ${ord.order_number || `#${ord.id}`}</b>`,
+      `👤 Mijoz: ${ord.customer_name || "Ko‘rsatilmagan"}`,
+      `📞 Telefon: ${ord.customer_phone || "—"}`,
+      `📍 Manzil: ${ord.shipping_address || ord.region || "Ko‘rsatilmagan"}`,
+      ``,
+      `📦 <b>Mahsulotlar:</b>`,
+      lines || "—",
+      ``,
+      `💰 <b>Jami summa:</b> ${Number(ord.total_amount || 0).toLocaleString("ru-RU")} so‘m`,
+    ].join("\n");
+
+    const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "HTML",
+      }),
+    });
+
+    const tgData = await tgRes.json();
+    return res.status(200).json({ ok: Boolean(tgData?.ok), telegram: tgData });
+  }
   const isWrite = req.method !== "GET";
   const auth = await verifyAdminRequest(req, {
     requireWrite: isWrite,
