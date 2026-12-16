@@ -31,26 +31,9 @@
     }
 
     let token = "";
-    if (auth && typeof auth.getToken === "function") {
-      token = auth.getToken() || "";
-    }
-    if (!token) {
-      try {
-        token = localStorage.getItem("bogbon_admin_token") || "";
-        if (!token) {
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
-              const parsed = JSON.parse(localStorage.getItem(k) || "{}");
-              if (parsed?.access_token) {
-                token = parsed.access_token;
-                break;
-              }
-            }
-          }
-        }
-      } catch (_) {}
-    }
+    try {
+      token = localStorage.getItem("bogbon_admin_token") || "";
+    } catch (_) {}
 
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
@@ -58,7 +41,7 @@
     return headers;
   }
 
-  async function requestJson(url, options = {}) {
+  async function requestJson(url, options = {}, _retried = false) {
     try {
       const res = await fetch(url, {
         ...options,
@@ -67,6 +50,13 @@
           ...(options.headers || {}),
         },
       });
+
+      if (res.status === 401 && !_retried && global.BogbonAdmin.auth?.refreshSession) {
+        const refreshed = await global.BogbonAdmin.auth.refreshSession();
+        if (refreshed) {
+          return requestJson(url, options, true);
+        }
+      }
 
       const text = await res.text();
       let payload = null;
