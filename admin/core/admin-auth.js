@@ -2,24 +2,20 @@
   "use strict";
 
   global.BogbonAdmin = global.BogbonAdmin || {};
-  const STORAGE_KEY = "bogbon_admin_session_v1";
 
-  function readStoredSession() {
+  const SESSION_KEY = "bogbon_admin_session";
+  const TOKEN_KEY = "bogbon_admin_token";
+
+  function readSession() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.access_token) return parsed;
       }
-      // Asosiy sayt Supabase sessiyasidan fallback o'qish
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
-          const sb = JSON.parse(localStorage.getItem(k) || "null");
-          const token =
-            sb?.access_token || sb?.currentSession?.access_token || sb?.session?.access_token;
-          if (token) return { access_token: token, refresh_token: sb?.refresh_token || "" };
-        }
+      const legacyToken = localStorage.getItem(TOKEN_KEY);
+      if (legacyToken) {
+        return { access_token: legacyToken };
       }
     } catch (_) {}
     return null;
@@ -27,102 +23,190 @@
 
   function saveSession(session) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      if (session && session.access_token) {
+        localStorage.setItem(TOKEN_KEY, session.access_token);
+      }
     } catch (_) {}
   }
 
   function clearSession() {
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(TOKEN_KEY);
     } catch (_) {}
   }
 
-  function getAccessToken() {
-    const sess = readStoredSession();
-    return sess?.access_token || "";
-  }
+  const auth = {
+    getSession() {
+      return readSession();
+    },
 
-  function openLoginModal(onSuccess) {
-    const existing = document.getElementById("bogbonAdminAuthModal");
-    if (existing) existing.remove();
+    getToken() {
+      const s = readSession();
+      return s ? s.access_token || "" : "";
+    },
 
-    const backdrop = document.createElement("div");
-    backdrop.id = "bogbonAdminAuthModal";
-    backdrop.style.cssText =
-      "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;";
+    getAuthHeaders() {
+      const token = this.getToken();
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    },
 
-    backdrop.innerHTML = `
-      <div style="width:100%;max-width:400px;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;padding:24px;box-shadow:0 20px 45px rgba(15,23,42,0.2);">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <h3 style="margin:0;font-size:18px;font-weight:800;color:#0f172a;">Administrator kirishi</h3>
-          <button id="bgAuthCloseBtn" type="button" style="border:none;background:none;font-size:20px;color:#64748b;cursor:pointer;">&times;</button>
-        </div>
-        <p style="margin:0 0 16px;font-size:13px;color:#64748b;">
-          Bogbon Agromarket boshqaruv paneliga faqat ruxsat etilgan administratorlar kirishi mumkin.
-        </p>
-        <div id="bgAuthError" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;color:#be123c;font-size:12.5px;font-weight:600;"></div>
-        <form id="bgAuthForm" style="display:flex;flex-direction:column;gap:12px;">
-          <div>
-            <label style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:5px;">Email</label>
-            <input id="bgAuthEmail" type="email" required placeholder="admin@bogbon.uz" style="width:100%;height:38px;padding:0 12px;border-radius:10px;border:1px solid #e2e8f0;font-size:13px;" />
-          </div>
-          <div>
-            <label style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:5px;">Parol</label>
-            <input id="bgAuthPass" type="password" required placeholder="••••••••" style="width:100%;height:38px;padding:0 12px;border-radius:10px;border:1px solid #e2e8f0;font-size:13px;" />
-          </div>
-          <button id="bgAuthSubmit" type="submit" style="height:40px;margin-top:4px;border:none;border-radius:10px;background:#16834a;color:#ffffff;font-size:13.5px;font-weight:700;cursor:pointer;">
-            Tizimga kirish
-          </button>
-        </form>
-      </div>
-    `;
+    isAuthenticated() {
+      return Boolean(this.getToken());
+    },
 
-    document.body.appendChild(backdrop);
+    setSession(session) {
+      saveSession(session);
+    },
 
-    backdrop.querySelector("#bgAuthCloseBtn").addEventListener("click", () => backdrop.remove());
-    backdrop.querySelector("#bgAuthForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errBox = backdrop.querySelector("#bgAuthError");
-      const btn = backdrop.querySelector("#bgAuthSubmit");
-      const email = backdrop.querySelector("#bgAuthEmail").value.trim();
-      const password = backdrop.querySelector("#bgAuthPass").value;
+    clearSession() {
+      clearSession();
+    },
 
-      errBox.style.display = "none";
-      btn.disabled = true;
-      btn.textContent = "Tekshirilmoqda...";
+    async refreshSession() {
+      const current = readSession();
+      if (!current || !current.refresh_token) return false;
 
       try {
         const res = await fetch("/api/admin/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ refresh_token: current.refresh_token }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          errBox.textContent = data.error || "Kirish amalga oshmadi.";
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok || payload.ok === false || !payload.access_token) {
+          return false;
+        }
+        saveSession(payload.data || payload);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    },
+
+    async login(email, password) {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const text = await res.text();
+      let payload = {};
+      try {
+        payload = text ? JSON.parse(text) : {};
+      } catch (_) {
+        payload = { error: text || "Serverdan noto‘g‘ri javob keldi." };
+      }
+
+      if (!res.ok || payload.ok === false) {
+        return {
+          ok: false,
+          error: payload.error || `Kirishda xatolik (${res.status})`,
+        };
+      }
+
+      const session = payload.data || payload;
+      if (!session.access_token) {
+        return { ok: false, error: "Kirish tokeni olinmadi." };
+      }
+
+      saveSession(session);
+      return { ok: true, session };
+    },
+
+    openLoginModal(onSuccess) {
+      const existing = document.getElementById("bogbonAdminAuthModal");
+      if (existing) existing.remove();
+
+      const saved = readSession();
+      const defaultEmail = saved?.user?.email || "javlonk143@gmail.com";
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "bogbonAdminAuthModal";
+      backdrop.style.cssText =
+        "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.52);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;";
+
+      backdrop.innerHTML = `
+        <div style="width:100%;max-width:410px;background:#ffffff;border-radius:20px;padding:26px;box-shadow:0 24px 48px rgba(15,23,42,0.2);font-family:inherit;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <h3 style="margin:0;font-size:20px;font-weight:800;color:#0f172a;">Administrator kirishi</h3>
+            <button id="bgAuthCloseBtn" type="button" style="border:none;background:none;font-size:22px;line-height:1;color:#64748b;cursor:pointer;">&times;</button>
+          </div>
+          <p style="margin:0 0 16px;font-size:13px;color:#64748b;line-height:1.45;">
+            Bogbon Agromarket boshqaruv paneliga faqat ruxsat etilgan administratorlar kirishi mumkin.
+          </p>
+
+          <div id="bgAuthErrorBox" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13px;font-weight:600;"></div>
+
+          <form id="bgAuthForm" style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <label style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:5px;">Email</label>
+              <input id="bgAuthEmail" type="email" required value="${defaultEmail}" style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;outline:none;" />
+            </div>
+
+            <div>
+              <label style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:5px;">Parol</label>
+              <div style="position:relative;">
+                <input id="bgAuthPassword" type="password" required placeholder="Parolingizni kiriting" style="width:100%;box-sizing:border-box;padding:11px 42px 11px 13px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;outline:none;" />
+                <button id="bgAuthTogglePwd" type="button" title="Parolni ko‘rish" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:none;color:#64748b;cursor:pointer;font-size:12px;font-weight:700;">Ko‘rish</button>
+              </div>
+            </div>
+
+            <button id="bgAuthSubmitBtn" type="submit" style="margin-top:4px;width:100%;padding:12px;border:none;border-radius:12px;background:#15803d;color:#ffffff;font-size:14px;font-weight:700;cursor:pointer;">
+              Tizimga kirish
+            </button>
+          </form>
+        </div>
+      `;
+
+      document.body.appendChild(backdrop);
+
+      const closeModal = () => backdrop.remove();
+      backdrop.querySelector("#bgAuthCloseBtn").addEventListener("click", closeModal);
+
+      const pwdInput = backdrop.querySelector("#bgAuthPassword");
+      const toggleBtn = backdrop.querySelector("#bgAuthTogglePwd");
+      toggleBtn.addEventListener("click", () => {
+        const isHidden = pwdInput.type === "password";
+        pwdInput.type = isHidden ? "text" : "password";
+        toggleBtn.textContent = isHidden ? "Yashirish" : "Ko‘rish";
+      });
+
+      const form = backdrop.querySelector("#bgAuthForm");
+      const errBox = backdrop.querySelector("#bgAuthErrorBox");
+      const submitBtn = backdrop.querySelector("#bgAuthSubmitBtn");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errBox.style.display = "none";
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Tekshirilmoqda...";
+
+        const emailVal = backdrop.querySelector("#bgAuthEmail").value.trim();
+        const passVal = pwdInput.value;
+
+        const result = await auth.login(emailVal, passVal);
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Tizimga kirish";
+
+        if (!result.ok) {
+          errBox.textContent = result.error;
           errBox.style.display = "block";
-          btn.disabled = false;
-          btn.textContent = "Tizimga kirish";
           return;
         }
 
-        saveSession(data);
-        backdrop.remove();
-        if (typeof onSuccess === "function") onSuccess(data);
-      } catch (_) {
-        errBox.textContent = "Server bilan aloqa o‘rnatilmadi.";
-        errBox.style.display = "block";
-        btn.disabled = false;
-        btn.textContent = "Tizimga kirish";
-      }
-    });
-  }
+        closeModal();
+        if (typeof onSuccess === "function") {
+          onSuccess(result.session);
+        }
+      });
 
-  global.BogbonAdmin.auth = {
-    getAccessToken,
-    readStoredSession,
-    saveSession,
-    clearSession,
-    openLoginModal,
+      setTimeout(() => pwdInput.focus(), 50);
+    },
   };
+
+  global.BogbonAdmin.auth = auth;
 })(window);
