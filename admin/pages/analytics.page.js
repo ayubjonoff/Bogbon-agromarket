@@ -8,7 +8,7 @@
     { id: "overview", label: "Umumiy tahlil", ready: true },
     { id: "sales", label: "Savdo hisobotlari", ready: true },
     { id: "products", label: "Mahsulotlar tahlili", ready: true },
-    { id: "customers", label: "Mijozlar tahlili", ready: false, stage: "6-bosqich" },
+    { id: "customers", label: "Mijozlar tahlili", ready: true },
     { id: "inventory", label: "Ombor hisobotlari", ready: false, stage: "7-bosqich" },
     { id: "archive", label: "Hisobotlar arxivi", ready: false, stage: "8-bosqich" },
   ];
@@ -35,6 +35,14 @@
     { id: "low_selling", label: "Eng kam sotilganlar" },
     { id: "unsold", label: "Umuman sotilmaganlar" },
     { id: "all", label: "Barcha mahsulotlar" },
+  ];
+
+  const CUSTOMER_SUBVIEWS = [
+    { id: "top_revenue", label: "Top xaridorlar (Tushum)" },
+    { id: "top_orders", label: "Eng faol (Buyurtmalar soni)" },
+    { id: "loyal", label: "Doimiy mijozlar (2+)" },
+    { id: "at_risk", label: "Xavf ostida (60+ kun)" },
+    { id: "all", label: "Barcha mijozlar" },
   ];
 
   function esc(val) {
@@ -72,6 +80,18 @@
     return `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:#f1f5f9;color:#475569;">0%</span>`;
   }
 
+  function renderSegmentBadge(segmentId, label) {
+    const styles = {
+      vip: "background:#fef3c7;color:#92400e;border:1px solid #fde68a;",
+      loyal: "background:#dcfce7;color:#166534;border:1px solid #bbf7d0;",
+      one_time: "background:#e0f2fe;color:#075985;border:1px solid #bae6fd;",
+      at_risk: "background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;",
+      no_purchase: "background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;",
+    };
+    const st = styles[segmentId] || styles.no_purchase;
+    return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;${st}">${esc(label)}</span>`;
+  }
+
   class AnalyticsPage {
     constructor(options = {}) {
       this.container = options.container;
@@ -88,6 +108,11 @@
         productSearch: "",
         selectedProductId: "",
         productTrendMetric: "revenue",
+        customerSubView: "top_revenue",
+        customerSegment: "all",
+        customerRegion: "all",
+        customerSearch: "",
+        customerTrendMetric: "revenue",
         loading: true,
         exportingType: "",
         notice: null,
@@ -96,6 +121,7 @@
         overviewPayload: null,
         salesPayload: null,
         productsPayload: null,
+        customersPayload: null,
       };
     }
 
@@ -139,6 +165,9 @@
             params.productId = this.state.selectedProductId;
           }
           res = await svc.getProducts(params);
+        } else if (this.state.activeTab === "customers") {
+          params.granularity = this.state.granularity;
+          res = await svc.getCustomers(params);
         } else {
           res = await svc.getOverview(params);
         }
@@ -174,6 +203,11 @@
         if (this.state.productsPayload?.granularity) {
           this.state.granularity = this.state.productsPayload.granularity;
         }
+      } else if (this.state.activeTab === "customers") {
+        this.state.customersPayload = res.data?.payload || null;
+        if (this.state.customersPayload?.granularity) {
+          this.state.granularity = this.state.customersPayload.granularity;
+        }
       } else {
         this.state.overviewPayload = res.data?.payload || null;
       }
@@ -182,12 +216,21 @@
     }
 
     async handleExportCurrentSection() {
-      const { activeTab, meta, overviewPayload, salesPayload, productsPayload } = this.state;
+      const {
+        activeTab,
+        meta,
+        overviewPayload,
+        salesPayload,
+        productsPayload,
+        customersPayload,
+      } = this.state;
       const payload =
         activeTab === "sales"
           ? salesPayload
           : activeTab === "products"
           ? productsPayload
+          : activeTab === "customers"
+          ? customersPayload
           : overviewPayload;
 
       if (!payload) {
@@ -817,7 +860,6 @@
         },
       ];
 
-      // Barcha kategoriyalarni birlashtirish (categoriesSummary + allProducts ichidagi kategoriyalar)
       const categoryNamesSet = new Set();
       categoriesSummary.forEach((c) => {
         if (c.category) categoryNamesSet.add(c.category);
@@ -1118,13 +1160,396 @@
       `;
     }
 
+    _renderCustomers() {
+      const payload = this.state.customersPayload;
+      const meta = this.state.meta;
+      const {
+        granularity,
+        customerSubView,
+        customerSegment,
+        customerRegion,
+        customerSearch,
+        customerTrendMetric,
+      } = this.state;
+
+      if (!payload) {
+        return `
+          <div class="prd-card" style="padding:36px;text-align:center;color:#64748b;">
+            <strong style="display:block;color:#0f172a;margin-bottom:6px;">Mijozlar tahlili ma'lumotlari topilmadi</strong>
+            Tanlangan davr bo‘yicha mijozlar yoki buyurtmalar mavjud emas.
+          </div>
+        `;
+      }
+
+      const {
+        kpis,
+        segmentsSummary = [],
+        regionBreakdown = [],
+        series = [],
+        topByRevenue = [],
+        topByOrders = [],
+        loyalCustomers = [],
+        atRiskCustomers = [],
+        allCustomers = [],
+      } = payload;
+
+      const prevLabel = meta?.previousPeriod
+        ? `${meta.previousPeriod.from} — ${meta.previousPeriod.to}`
+        : "Oldingi davr";
+
+      const cards = [
+        {
+          title: "Faol xarid qilgan mijozlar",
+          value: `${Number(kpis.activeBuyers?.value || 0)} nafar`,
+          prev: `${Number(kpis.activeBuyers?.previousValue || 0)} nafar (Bazadagi jami: ${Number(kpis.activeBuyers?.totalRegistered || 0)})`,
+          growth: kpis.activeBuyers?.growth,
+          accent: "#0d9488",
+        },
+        {
+          title: "Yangi mijozlar",
+          value: `${Number(kpis.newCustomers?.value || 0)} nafar`,
+          prev: `${Number(kpis.newCustomers?.previousValue || 0)} nafar`,
+          growth: kpis.newCustomers?.growth,
+          accent: "#6d28d9",
+        },
+        {
+          title: "Takroriy xarid (Retention)",
+          value: `${Number(kpis.repeatRate?.value || 0)}%`,
+          prev: `${Number(kpis.repeatRate?.previousValue || 0)}% (Doimiy: ${Number(kpis.repeatRate?.repeatBuyersCount || 0)} nafar)`,
+          growth: kpis.repeatRate?.growth,
+          accent: "#15803d",
+        },
+        {
+          title: "Mijozdan o‘rtacha tushum (ARPU)",
+          value: formatMoney(kpis.avgRevenuePerBuyer?.value),
+          prev: formatMoney(kpis.avgRevenuePerBuyer?.previousValue),
+          growth: kpis.avgRevenuePerBuyer?.growth,
+          accent: "#0369a1",
+        },
+      ];
+
+      let baseRows = topByRevenue;
+      if (customerSubView === "top_orders") baseRows = topByOrders;
+      else if (customerSubView === "loyal") baseRows = loyalCustomers;
+      else if (customerSubView === "at_risk") baseRows = atRiskCustomers;
+      else if (customerSubView === "all") baseRows = allCustomers;
+
+      const qNorm = customerSearch.trim().toLowerCase();
+      const filteredRows = baseRows.filter((c) => {
+        if (customerSegment !== "all" && c.segmentId !== customerSegment) return false;
+        if (customerRegion !== "all" && c.region !== customerRegion) return false;
+        if (qNorm) {
+          const hay = `${c.name} ${c.phone} ${c.region} ${c.topProductName}`.toLowerCase();
+          if (!hay.includes(qNorm)) return false;
+        }
+        return true;
+      });
+
+      const granTitleMap = {
+        daily: "Kunlik",
+        weekly: "Haftalik",
+        monthly: "Oylik",
+        yearly: "Yillik",
+      };
+
+      return `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px;margin-bottom:14px;">
+          ${cards
+            .map(
+              (c) => `
+              <div class="prd-card" style="padding:16px 18px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                  <span style="font-size:12.5px;font-weight:600;color:#64748b;">${esc(c.title)}</span>
+                  ${renderGrowthBadge(c.growth)}
+                </div>
+                <div style="font-size:21px;font-weight:800;color:${c.accent};line-height:1.2;margin-bottom:8px;">
+                  ${esc(c.value)}
+                </div>
+                <div style="font-size:11.5px;color:#64748b;">
+                  Oldingi davr (${esc(prevLabel)}): <strong style="color:#334155;">${esc(c.prev)}</strong>
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+
+        <section class="prd-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">Mijozlar segmentatsiyasi (Xarid faolligi bo‘yicha)</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">Segment ustiga bosing — pastdagi mijozlar jadvali avtomatik filtrlanadi</p>
+            </div>
+            <span class="prd-count-pill">Jami baza: ${allCustomers.length} nafar mijoz</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;">
+            ${segmentsSummary
+              .map((seg) => {
+                const isSelected = customerSegment === seg.id;
+                return `
+                  <button
+                    type="button"
+                    data-an-cust-seg-card="${esc(seg.id)}"
+                    style="text-align:left;padding:12px 14px;border-radius:12px;cursor:pointer;background:${
+                      isSelected ? "#f0fdf4" : "#f8fafc"
+                    };border:1.5px solid ${isSelected ? "#16a34a" : "#e2e8f0"};transition:all 0.15s;"
+                  >
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                      <span style="font-size:12px;font-weight:700;color:#0f172a;">${esc(seg.label)}</span>
+                      <span style="font-size:11px;font-weight:700;color:#64748b;">${seg.sharePercent}%</span>
+                    </div>
+                    <div style="font-size:18px;font-weight:800;color:#15803d;margin-bottom:2px;">
+                      ${seg.count} nafar
+                    </div>
+                    <div style="font-size:11.5px;color:#334155;font-weight:600;">
+                      Davr tushumi: ${esc(formatMoney(seg.revenue))}
+                    </div>
+                    <div style="font-size:11px;color:#64748b;margin-top:2px;">${esc(seg.desc)}</div>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+
+        <section class="prd-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">
+                ${esc(granTitleMap[granularity] || "Kunlik")} mijozlar xarid dinamikasi
+              </h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">
+                Ustun ustiga olib boring — faol xaridorlar soni, yangi mijozlar va tushum ko‘rinadi
+              </p>
+            </div>
+
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${GRANULARITIES.map(
+                (g) => `
+                <button
+                  type="button"
+                  data-an-gran="${g.id}"
+                  class="prd-btn ${granularity === g.id ? "prd-btn-primary" : ""}"
+                >
+                  ${esc(g.label)}
+                </button>
+              `
+              ).join("")}
+
+              <button
+                type="button"
+                data-an-cust-metric="revenue"
+                class="prd-btn ${customerTrendMetric === "revenue" ? "prd-btn-primary" : ""}"
+              >
+                Tushum
+              </button>
+              <button
+                type="button"
+                data-an-cust-metric="customers"
+                class="prd-btn ${customerTrendMetric === "customers" ? "prd-btn-primary" : ""}"
+              >
+                Faol xaridorlar
+              </button>
+            </div>
+          </div>
+
+          <div id="anCustomerTrendChartHost"></div>
+        </section>
+
+        <section class="prd-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">Hududlar bo‘yicha mijozlar va savdo tahlili</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">Mijozlar geografiyasi va hududiy tushum ulushi</p>
+            </div>
+            <span class="prd-count-pill">${regionBreakdown.length} ta hudud</span>
+          </div>
+
+          ${
+            regionBreakdown.length === 0
+              ? `<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">Hududlar bo‘yicha ma'lumot mavjud emas.</div>`
+              : `
+            <div class="prd-table-wrap">
+              <table class="prd-table">
+                <thead>
+                  <tr>
+                    <th>Hudud / Manzil</th>
+                    <th>Jami mijozlar</th>
+                    <th>Faol xaridorlar</th>
+                    <th>Buyurtmalar</th>
+                    <th>Haqiqiy tushum</th>
+                    <th>Ulush</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${regionBreakdown
+                    .map(
+                      (r) => `
+                      <tr>
+                        <td><strong>${esc(r.region)}</strong></td>
+                        <td>${r.customersCount} nafar</td>
+                        <td>${r.activeBuyersCount} nafar</td>
+                        <td>${r.ordersCount} ta</td>
+                        <td><strong style="color:#15803d;">${esc(formatMoney(r.revenue))}</strong></td>
+                        <td style="min-width:130px;">
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <div style="flex:1;height:7px;background:#f1f5f9;border-radius:999px;overflow:hidden;">
+                              <div style="height:100%;width:${Math.min(r.sharePercent, 100)}%;background:#0d9488;"></div>
+                            </div>
+                            <span style="font-size:12px;font-weight:700;color:#334155;">${r.sharePercent}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          `
+          }
+        </section>
+
+        <section class="prd-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${CUSTOMER_SUBVIEWS.map(
+                (sv) => `
+                <button
+                  type="button"
+                  data-an-cust-sub="${sv.id}"
+                  class="prd-btn ${customerSubView === sv.id ? "prd-btn-primary" : ""}"
+                >
+                  ${esc(sv.label)}
+                </button>
+              `
+              ).join("")}
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="anCustomerSegFilter" class="prd-select" style="min-width:175px;">
+                <option value="all" ${customerSegment === "all" ? "selected" : ""}>Barcha segmentlar</option>
+                ${segmentsSummary
+                  .map(
+                    (s) => `
+                    <option value="${esc(s.id)}" ${customerSegment === s.id ? "selected" : ""}>
+                      ${esc(s.label)} (${s.count})
+                    </option>
+                  `
+                  )
+                  .join("")}
+              </select>
+
+              <select id="anCustomerRegionFilter" class="prd-select" style="min-width:170px;">
+                <option value="all" ${customerRegion === "all" ? "selected" : ""}>Barcha hududlar (${regionBreakdown.length})</option>
+                ${regionBreakdown
+                  .map(
+                    (r) => `
+                    <option value="${esc(r.region)}" ${customerRegion === r.region ? "selected" : ""}>
+                      ${esc(r.region)}
+                    </option>
+                  `
+                  )
+                  .join("")}
+              </select>
+
+              <input
+                id="anCustomerSearchInput"
+                type="search"
+                value="${esc(customerSearch)}"
+                placeholder="Ism, telefon yoki mahsulot..."
+                class="prd-input"
+                style="width:210px;"
+              />
+            </div>
+          </div>
+
+          ${
+            filteredRows.length === 0
+              ? `<div style="padding:32px;text-align:center;color:#64748b;font-size:13px;">
+                   Tanlangan filtr bo‘yicha mijozlar topilmadi.
+                 </div>`
+              : `
+            <div class="prd-table-wrap">
+              <table class="prd-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Mijoz va telefon</th>
+                    <th>Hudud</th>
+                    <th>Segment</th>
+                    <th>Davr / Jami xarid</th>
+                    <th>Davrdagi tushum</th>
+                    <th>Jami tushum (LTV)</th>
+                    <th>Oxirgi xarid / Asosiy tovar</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filteredRows
+                    .map(
+                      (c, idx) => `
+                      <tr>
+                        <td style="color:#64748b;font-weight:700;">${idx + 1}</td>
+                        <td>
+                          <div class="prd-name-title">${esc(c.name)}</div>
+                          <div class="prd-name-sub">${esc(c.phone)}</div>
+                        </td>
+                        <td>${esc(c.region)}</td>
+                        <td>${renderSegmentBadge(c.segmentId, c.segmentLabel)}</td>
+                        <td>
+                          <strong>${c.periodOrdersCount} ta</strong>
+                          <span style="color:#64748b;font-size:12px;"> / ${c.totalOrdersCount} ta</span>
+                        </td>
+                        <td>
+                          <strong style="color:${c.periodRevenue > 0 ? "#15803d" : "#94a3b8"};">
+                            ${esc(formatMoney(c.periodRevenue))}
+                          </strong>
+                          ${
+                            c.sharePercent > 0
+                              ? `<div style="font-size:11px;color:#64748b;">Ulush: ${c.sharePercent}%</div>`
+                              : ""
+                          }
+                        </td>
+                        <td>
+                          <strong style="color:#0f172a;">${esc(formatMoney(c.totalLifetimeRevenue))}</strong>
+                          <div style="font-size:11px;color:#64748b;">O‘rtacha: ${esc(formatMoney(c.averageOrderValue))}</div>
+                        </td>
+                        <td>
+                          <div style="font-size:12.5px;font-weight:600;color:#0f172a;">
+                            ${esc(c.lastOrderDate)}
+                            ${
+                              c.daysSinceLastOrder !== null
+                                ? `<span style="color:${
+                                    c.daysSinceLastOrder > 60 ? "#b91c1c" : "#64748b"
+                                  };font-weight:500;"> (${c.daysSinceLastOrder} kun oldin)</span>`
+                                : ""
+                            }
+                          </div>
+                          <div class="prd-name-sub" title="${esc(c.topProductName)}">
+                            ${esc(c.topProductName)}
+                          </div>
+                        </td>
+                      </tr>
+                    `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          `
+          }
+        </section>
+      `;
+    }
+
     _renderPendingStageNotice(tabObj) {
       return `
         <section class="prd-card" style="padding:36px;text-align:center;">
           <span class="prd-count-pill" style="margin-bottom:10px;">${esc(tabObj.stage)} rejada</span>
           <h3 style="margin:6px 0;font-size:17px;font-weight:800;color:#0f172a;">«${esc(tabObj.label)}» bo‘limi</h3>
           <p style="margin:0 auto;max-width:520px;font-size:13px;color:#64748b;">
-            Hozir <strong>5-bosqich: Mahsulotlar tahlili</strong> yakunlandi. Ushbu bo‘lim tasdiqlangan ishlab chiqish ketma-ketligi bo‘yicha ${esc(tabObj.stage)}da ishga tushiriladi.
+            Hozir <strong>6-bosqich: Mijozlar tahlili</strong> yakunlandi. Ushbu bo‘lim tasdiqlangan ishlab chiqish ketma-ketligi bo‘yicha ${esc(tabObj.stage)}da ishga tushiriladi.
           </p>
         </section>
       `;
@@ -1142,7 +1567,7 @@
               <div>
                 <div class="prd-title-row">
                   <h2 class="prd-title">Tahlil va hisobotlar</h2>
-                  <span class="prd-count-pill">5-bosqich: Mahsulotlar tahlili</span>
+                  <span class="prd-count-pill">6-bosqich: Mijozlar tahlili</span>
                 </div>
                 <p class="prd-subtitle">Bogbon Agromarket savdo, mahsulotlar, mijozlar va ombor ko‘rsatkichlari markazi</p>
               </div>
@@ -1246,6 +1671,8 @@
               ? this._renderSales()
               : activeTab === "products"
               ? this._renderProducts()
+              : activeTab === "customers"
+              ? this._renderCustomers()
               : this._renderOverview()
           }
         </div>
@@ -1278,6 +1705,13 @@
               metric: this.state.productTrendMetric,
               unit: selProd ? selProd.unit : "",
             }
+          );
+        } else if (activeTab === "customers" && this.state.customersPayload) {
+          const custHost = this.container.querySelector("#anCustomerTrendChartHost");
+          global.BogbonAdmin.analyticsCharts?.renderTrendChart(
+            custHost,
+            this.state.customersPayload.series || [],
+            { metric: this.state.customerTrendMetric }
           );
         }
       }
@@ -1348,6 +1782,51 @@
 
       root.querySelector("#anProductSearchInput")?.addEventListener("input", (e) => {
         this.state.productSearch = e.target.value;
+        this.render();
+      });
+
+      // Mijozlar tahlili eventlari
+      root.querySelectorAll("[data-an-cust-metric]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const m = btn.getAttribute("data-an-cust-metric");
+          if (!m || m === this.state.customerTrendMetric) return;
+          this.state.customerTrendMetric = m;
+          this.render();
+        });
+      });
+
+      root.querySelectorAll("[data-an-cust-sub]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sv = btn.getAttribute("data-an-cust-sub");
+          if (!sv || sv === this.state.customerSubView) return;
+          this.state.customerSubView = sv;
+          this.render();
+        });
+      });
+
+      root.querySelectorAll("[data-an-cust-seg-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const segId = btn.getAttribute("data-an-cust-seg-card");
+          if (!segId) return;
+          this.state.customerSegment = this.state.customerSegment === segId ? "all" : segId;
+          this.state.customerSubView = "all";
+          this.render();
+        });
+      });
+
+      root.querySelector("#anCustomerSegFilter")?.addEventListener("change", (e) => {
+        this.state.customerSegment = e.target.value;
+        this.state.customerSubView = "all";
+        this.render();
+      });
+
+      root.querySelector("#anCustomerRegionFilter")?.addEventListener("change", (e) => {
+        this.state.customerRegion = e.target.value;
+        this.render();
+      });
+
+      root.querySelector("#anCustomerSearchInput")?.addEventListener("input", (e) => {
+        this.state.customerSearch = e.target.value;
         this.render();
       });
 
