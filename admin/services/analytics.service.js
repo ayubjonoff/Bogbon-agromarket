@@ -224,7 +224,6 @@
       const rows = Array.isArray(sh.rows) && sh.rows.length > 0 ? sh.rows : [["Ma'lumot topilmadi"]];
       const ws = XLSX.utils.aoa_to_sheet(rows);
 
-      // Ustun kengliklarini avtomatik moslash
       const colWidths = [];
       for (const r of rows) {
         r.forEach((val, idx) => {
@@ -440,12 +439,75 @@
     ];
   }
 
-  // Barcha hisobotlarni BITTA YIG'MA JADVALGA va alohida sahifalarga yig'uvchi funksiya
+  function buildCustomersSheets(meta, payload) {
+    const periodStr = meta?.period ? `${meta.period.from} — ${meta.period.to}` : "";
+
+    const custRows = [
+      ["BOGBON AGROMARKET — MIJOZLAR TAHLILI", periodStr],
+      [],
+      [
+        "#",
+        "Mijoz F.I.O",
+        "Telefon raqami",
+        "Hudud / Manzil",
+        "Segment",
+        "Davrdagi buyurtmalar (ta)",
+        "Davrdagi tushum (so‘m)",
+        "Jami buyurtmalar (ta)",
+        "Jami tushum LTV (so‘m)",
+        "O‘rtacha chek (so‘m)",
+        "Oxirgi xarid sanasi",
+        "Asosiy mahsuloti",
+      ],
+      ...(payload?.allCustomers || []).map((c, idx) => [
+        idx + 1,
+        c.name,
+        c.phone,
+        c.region,
+        c.segmentLabel,
+        Number(c.periodOrdersCount || 0),
+        Number(c.periodRevenue || 0),
+        Number(c.totalOrdersCount || 0),
+        Number(c.totalLifetimeRevenue || 0),
+        Number(c.averageOrderValue || 0),
+        c.lastOrderDate,
+        c.topProductName,
+      ]),
+    ];
+
+    const segRegionRows = [
+      ["MIJOZ SEGMENTLARI", "Mijozlar soni (nafar)", "Ulush (%)", "Davrdagi tushum (so‘m)", "Mezon"],
+      ...(payload?.segmentsSummary || []).map((s) => [
+        s.label,
+        Number(s.count || 0),
+        Number(s.sharePercent || 0),
+        Number(s.revenue || 0),
+        s.desc,
+      ]),
+      [],
+      ["HUDUDLAR BO‘YICHA TAHLIL", "Jami mijozlar (nafar)", "Faol xaridorlar", "Buyurtmalar (ta)", "Haqiqiy tushum (so‘m)", "Ulush (%)"],
+      ...(payload?.regionBreakdown || []).map((r) => [
+        r.region,
+        Number(r.customersCount || 0),
+        Number(r.activeBuyersCount || 0),
+        Number(r.ordersCount || 0),
+        Number(r.revenue || 0),
+        Number(r.sharePercent || 0),
+      ]),
+    ];
+
+    return [
+      { name: "Mijozlar_tahlili", rows: custRows },
+      { name: "Segmentlar_hududlar", rows: segRegionRows },
+    ];
+  }
+
   function buildConsolidatedFullReportSheets(meta, fullData) {
     const periodStr = meta?.period ? `${meta.period.from} — ${meta.period.to}` : "";
     const ov = fullData?.overview || {};
     const sl = fullData?.sales || {};
     const pr = fullData?.products || {};
+    const cu = fullData?.customers || {};
 
     const unifiedRows = [
       ["BOGBON AGROMARKET — YIG‘MA TAHLIL VA HISOBOT (BITTA JADVAL)"],
@@ -474,13 +536,11 @@
       ],
       [
         "1. Umumiy tahlil",
-        "Yangi mijozlar soni",
-        `${Number(ov.kpis?.newCustomersCount?.value || 0)} nafar`,
-        0,
-        ov.kpis?.newCustomersCount?.growth?.percent !== null && ov.kpis?.newCustomersCount?.growth?.percent !== undefined
-          ? `${ov.kpis.newCustomersCount.growth.percent}%`
-          : "0%",
-        "Tanlangan davrda qo‘shilgan",
+        "Faol xaridorlar / Yangi mijozlar",
+        `${Number(cu.kpis?.activeBuyers?.value || 0)} faol / ${Number(ov.kpis?.newCustomersCount?.value || 0)} yangi`,
+        Number(cu.kpis?.avgRevenuePerBuyer?.value || 0),
+        `Retention: ${cu.kpis?.repeatRate?.value || 0}%`,
+        "O‘ng ustunda 1 mijozga o‘rtacha tushum (ARPU)",
       ],
       [
         "1. Umumiy tahlil",
@@ -544,15 +604,27 @@
         `${p.sharePercent}%`,
         `Qoldiq: ${p.stockQuantity} ${p.unit} (${p.neverSoldEver ? "Umuman sotilmagan" : p.soldQuantity > 0 ? "Sotilgan" : "Davrda sotilmagan"})`,
       ]),
+      [],
+      ["6. MIJOZLAR TAHLILI", "Mijoz F.I.O (Telefon)", "Davrdagi / Jami buyurtma", "Davrdagi tushum (so‘m)", "Jami LTV (so‘m)", "Segment / Hudud / Oxirgi xarid"],
+      ...(cu.allCustomers || []).map((c) => [
+        "6. Mijozlar",
+        `${c.name} (${c.phone})`,
+        `${c.periodOrdersCount} ta / ${c.totalOrdersCount} ta`,
+        Number(c.periodRevenue || 0),
+        Number(c.totalLifetimeRevenue || 0),
+        `${c.segmentLabel} • ${c.region} • Oxirgi: ${c.lastOrderDate}`,
+      ]),
     ];
 
     const salesSheets = buildSalesSheets(meta, sl);
     const prodSheets = buildProductsSheets(meta, pr);
+    const custSheets = buildCustomersSheets(meta, cu);
 
     return [
       { name: "Yigma_hisobot", rows: unifiedRows },
       ...salesSheets,
       ...prodSheets,
+      ...custSheets,
     ];
   }
 
@@ -570,6 +642,9 @@
     } else if (section === "products") {
       sheets = buildProductsSheets(meta, payload);
       baseFilename = `Bogbon_Mahsulotlar_Tahlili_${suffix}`;
+    } else if (section === "customers") {
+      sheets = buildCustomersSheets(meta, payload);
+      baseFilename = `Bogbon_Mijozlar_Tahlili_${suffix}`;
     } else {
       sheets = buildOverviewSheets(meta, payload);
       baseFilename = `Bogbon_Umumiy_Tahlil_${suffix}`;
@@ -591,26 +666,27 @@
       { cancelPrevious: false }
     );
 
-    // Agar serverda full_report hali deploy bo'lmagan bo'lsa, 3 ta bo'limni parallel yuklab yig'amiz
     if (!fullRes.ok || !fullRes.data?.overview) {
-      const [ovRes, slRes, prRes] = await Promise.all([
+      const [ovRes, slRes, prRes, cuRes] = await Promise.all([
         fetchAnalytics({ section: "overview", ...filters }, { cancelPrevious: false }),
         fetchAnalytics({ section: "sales", ...filters }, { cancelPrevious: false }),
         fetchAnalytics({ section: "products", ...filters }, { cancelPrevious: false }),
+        fetchAnalytics({ section: "customers", ...filters }, { cancelPrevious: false }),
       ]);
-      if (!ovRes.ok && !slRes.ok && !prRes.ok) {
+      if (!ovRes.ok && !slRes.ok && !prRes.ok && !cuRes.ok) {
         return {
           ok: false,
-          error: ovRes.error || slRes.error || prRes.error || "Hisobot ma'lumotlarini yuklab bo‘lmadi.",
+          error: ovRes.error || slRes.error || prRes.error || cuRes.error || "Hisobot ma'lumotlarini yuklab bo‘lmadi.",
         };
       }
       fullRes = {
         ok: true,
         data: {
-          meta: ovRes.data?.meta || slRes.data?.meta || prRes.data?.meta || {},
+          meta: ovRes.data?.meta || slRes.data?.meta || prRes.data?.meta || cuRes.data?.meta || {},
           overview: ovRes.data?.payload || {},
           sales: slRes.data?.payload || {},
           products: prRes.data?.payload || {},
+          customers: cuRes.data?.payload || {},
         },
       };
     }
@@ -644,6 +720,9 @@
     },
     getProducts(filters = {}) {
       return fetchAnalytics({ section: "products", ...filters });
+    },
+    getCustomers(filters = {}) {
+      return fetchAnalytics({ section: "customers", ...filters });
     },
     getFullReport(filters = {}) {
       return fetchAnalytics({ section: "full_report", ...filters }, { cancelPrevious: false });
