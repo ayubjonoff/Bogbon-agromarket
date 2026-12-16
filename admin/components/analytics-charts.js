@@ -13,7 +13,7 @@
 
   function formatCompactValue(val, metric) {
     const n = Number(val || 0);
-    if (metric === "orders" || metric === "quantity") {
+    if (metric === "orders" || metric === "quantity" || metric === "customers") {
       if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
       if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
       return Number.isInteger(n) ? `${n}` : n.toFixed(1);
@@ -45,13 +45,27 @@
         ? "orders"
         : options.metric === "quantity"
         ? "quantity"
+        : options.metric === "customers"
+        ? "customers"
         : "revenue";
     const unitLabel = options.unit ? ` ${options.unit}` : "";
 
     const barColor =
-      metric === "orders" ? "#0284c7" : metric === "quantity" ? "#7c3aed" : "#16a34a";
+      metric === "orders"
+        ? "#0284c7"
+        : metric === "quantity"
+        ? "#7c3aed"
+        : metric === "customers"
+        ? "#0d9488"
+        : "#16a34a";
     const barHoverColor =
-      metric === "orders" ? "#0369a1" : metric === "quantity" ? "#6d28d9" : "#15803d";
+      metric === "orders"
+        ? "#0369a1"
+        : metric === "quantity"
+        ? "#6d28d9"
+        : metric === "customers"
+        ? "#0f766e"
+        : "#15803d";
 
     if (!Array.isArray(series) || series.length === 0) {
       container.innerHTML = `
@@ -74,6 +88,7 @@
     const getVal = (pt) => {
       if (metric === "orders") return Number(pt.orders || 0);
       if (metric === "quantity") return Number(pt.quantity || 0);
+      if (metric === "customers") return Number(pt.activeBuyers || 0);
       return Number(pt.revenue || 0);
     };
 
@@ -169,14 +184,20 @@
             : 0;
 
         const qtyLine =
-          pt.quantity !== undefined
+          pt.quantity !== undefined && metric === "quantity"
             ? `<div>Sotuv miqdori: <strong>${Number(pt.quantity || 0).toLocaleString("ru-RU")}${esc(unitLabel)}</strong></div>`
+            : "";
+
+        const buyersLine =
+          pt.activeBuyers !== undefined
+            ? `<div>Faol xaridorlar: <strong>${Number(pt.activeBuyers || 0)} nafar</strong> (Yangi: ${Number(pt.newCustomers || 0)})</div>`
             : "";
 
         tooltip.innerHTML = `
           <div style="font-weight:700;color:#86efac;margin-bottom:3px;">${esc(pt.label || pt.date)}</div>
           <div>Haqiqiy tushum: <strong>${esc(formatFullMoney(pt.revenue))}</strong></div>
           ${qtyLine}
+          ${buyersLine}
           <div>Buyurtmalar: <strong>${Number(pt.orders || 0)} ta</strong></div>
           <div>O‘rtacha chek: <strong>${esc(formatFullMoney(aov))}</strong></div>
         `;
@@ -186,8 +207,8 @@
       g.addEventListener("mousemove", (e) => {
         if (!tooltip || !wrapper) return;
         const bounds = wrapper.getBoundingClientRect();
-        const left = Math.min(Math.max(e.clientX - bounds.left + 12, 8), bounds.width - 235);
-        const top = Math.max(e.clientY - bounds.top - 98, 4);
+        const left = Math.min(Math.max(e.clientX - bounds.left + 12, 8), bounds.width - 245);
+        const top = Math.max(e.clientY - bounds.top - 105, 4);
         tooltip.style.left = `${left}px`;
         tooltip.style.top = `${top}px`;
       });
