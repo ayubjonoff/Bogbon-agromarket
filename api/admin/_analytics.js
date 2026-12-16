@@ -8,6 +8,7 @@ const ALLOWED_SECTIONS = new Set([
   "overview",
   "sales",
   "products",
+  "full_report",
   "customers",
   "inventory",
   "archive",
@@ -114,7 +115,7 @@ function diffDaysInclusive(fromStr, toStr) {
 function getMondayOfWeek(dateStr) {
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  const dow = dt.getUTCDay(); // 0=Yakshanba, 1=Dushanba
+  const dow = dt.getUTCDay();
   const diffToMon = dow === 0 ? -6 : 1 - dow;
   return addDaysToDateStr(dateStr, diffToMon);
 }
@@ -376,6 +377,35 @@ function resolveCustomerKey(order) {
   return "";
 }
 
+function buildCategoryLookup(categories) {
+  const categoryBySlugOrId = new Map();
+  for (const c of categories) {
+    const label = String(c.name || c.title || c.slug || "").trim();
+    if (!label) continue;
+    if (c.id !== undefined && c.id !== null) categoryBySlugOrId.set(String(c.id), label);
+    if (c.slug) categoryBySlugOrId.set(norm(c.slug), label);
+    categoryBySlugOrId.set(norm(label), label);
+  }
+  return categoryBySlugOrId;
+}
+
+function extractRawProductCategory(prod) {
+  if (!prod) return "";
+  return String(
+    prod.category ??
+      prod.category_name ??
+      prod.category_slug ??
+      prod.category_id ??
+      ""
+  ).trim();
+}
+
+function resolveCategoryName(rawCat, categoryLookup) {
+  const clean = String(rawCat ?? "").trim();
+  if (!clean) return "Kategoriyasiz";
+  return categoryLookup.get(clean) || categoryLookup.get(norm(clean)) || clean;
+}
+
 function buildOverviewPayload({
   range,
   orders,
@@ -388,12 +418,7 @@ function buildOverviewPayload({
   const productBySku = new Map(
     products.filter((p) => p.sku).map((p) => [norm(p.sku), p])
   );
-  const categoryBySlugOrId = new Map();
-  for (const c of categories) {
-    if (c.id) categoryBySlugOrId.set(String(c.id), c.name);
-    if (c.slug) categoryBySlugOrId.set(norm(c.slug), c.name);
-    if (c.name) categoryBySlugOrId.set(norm(c.name), c.name);
-  }
+  const categoryLookup = buildCategoryLookup(categories);
 
   const itemsByOrderId = new Map();
   for (const row of orderItems) {
@@ -505,10 +530,7 @@ function buildOverviewPayload({
           const pName = prod?.name || line.product_name;
           const pSku = prod?.sku || line.sku || "—";
           const pUnit = prod?.unit || line.unit || "dona";
-          const rawCat = prod?.category || "";
-          const catName =
-            categoryBySlugOrId.get(norm(rawCat)) ||
-            (rawCat ? rawCat : "Kategoriyasiz");
+          const catName = resolveCategoryName(extractRawProductCategory(prod), categoryLookup);
 
           totalRealLines += 1;
           const purchasePrice = Number(prod?.purchase_price);
@@ -662,7 +684,6 @@ function buildOverviewPayload({
   };
 }
 
-// 4-BOSQICH: SAVDO HISOBOTLARI (Kunlik / Haftalik / Oylik / Yillik + Holatlar + To'lovlar)
 function buildSalesBuckets(fromStr, toStr, granularity) {
   const buckets = new Map();
 
@@ -678,6 +699,7 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
         revenue: 0,
         grossAmount: 0,
         orders: 0,
+        quantity: 0,
         activeOrders: 0,
         cancelledOrders: 0,
         returnedOrders: 0,
@@ -697,6 +719,7 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
         revenue: 0,
         grossAmount: 0,
         orders: 0,
+        quantity: 0,
         activeOrders: 0,
         cancelledOrders: 0,
         returnedOrders: 0,
@@ -718,6 +741,7 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
         revenue: 0,
         grossAmount: 0,
         orders: 0,
+        quantity: 0,
         activeOrders: 0,
         cancelledOrders: 0,
         returnedOrders: 0,
@@ -727,7 +751,6 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
     return buckets;
   }
 
-  // daily
   let cursor = fromStr;
   while (cursor <= toStr) {
     buckets.set(cursor, {
@@ -737,6 +760,7 @@ function buildSalesBuckets(fromStr, toStr, granularity) {
       revenue: 0,
       grossAmount: 0,
       orders: 0,
+      quantity: 0,
       activeOrders: 0,
       cancelledOrders: 0,
       returnedOrders: 0,
@@ -784,7 +808,6 @@ function buildSalesPayload({ range, granularity, orders }) {
       const bKey = withBuckets ? getBucketKeyForDate(d, granularity) : null;
       const bucket = buckets && bKey ? buckets.get(bKey) : null;
 
-      // Buyurtmalar holati bo'yicha tahlil (barcha buyurtmalar uchun)
       if (withBuckets) {
         const stLabel = formatOrderStatusUz(raw.status);
         const stRow = statusMap.get(stLabel) || {
@@ -840,7 +863,6 @@ function buildSalesPayload({ range, granularity, orders }) {
         }
       }
 
-      // To'lov usuli kesimi (faol buyurtmalar)
       if (withBuckets) {
         const pmLabel = formatPaymentMethodUz(raw.payment_method);
         const pmRow = paymentMethodMap.get(pmLabel) || {
@@ -969,6 +991,391 @@ function buildSalesPayload({ range, granularity, orders }) {
   };
 }
 
+// 5-BOSQICH: MAHSULOTLAR TAHLILI (BARCHA KATEGORIYALAR VA MAHSULOTLAR BILAN)
+function buildProductsPayload({
+  range,
+  granularity,
+  selectedProductId = "",
+  orders,
+  orderItems,
+  products,
+  categories,
+}) {
+  const categoryLookup = buildCategoryLookup(categories);
+  const productById = new Map();
+  const productBySku = new Map();
+  const productByName = new Map();
+
+  for (const p of products) {
+    const pid = String(p.id);
+    productById.set(pid, p);
+    if (p.sku) productBySku.set(norm(p.sku), p);
+    if (p.name) productByName.set(norm(p.name), p);
+  }
+
+  const itemsByOrderId = new Map();
+  for (const row of orderItems) {
+    const oid = String(row.order_id);
+    if (!itemsByOrderId.has(oid)) itemsByOrderId.set(oid, []);
+    itemsByOrderId.get(oid).push(row);
+  }
+
+  function matchCatalogProduct(line) {
+    if (line.product_id && productById.has(line.product_id)) {
+      return productById.get(line.product_id);
+    }
+    if (line.sku && productBySku.has(norm(line.sku))) {
+      return productBySku.get(norm(line.sku));
+    }
+    if (line.product_name && productByName.has(norm(line.product_name))) {
+      return productByName.get(norm(line.product_name));
+    }
+    return null;
+  }
+
+  const allTimeSoldProductIds = new Set();
+  const classifiedOrders = orders.map((o) => {
+    const meta = classifyOrder(o);
+    const lines = extractOrderLines(o, itemsByOrderId);
+    if (meta.isRealSale) {
+      for (const line of lines) {
+        const prod = matchCatalogProduct(line);
+        if (prod) allTimeSoldProductIds.add(String(prod.id));
+        else if (line.product_id) allTimeSoldProductIds.add(line.product_id);
+      }
+    }
+    return { raw: o, meta, lines };
+  });
+
+  function evaluatePeriodProducts(pFrom, pTo, captureBuckets) {
+    const prodStats = new Map();
+    const catStats = new Map();
+    const unitTotals = new Map();
+    let totalProductRevenue = 0;
+    let totalSoldLineItems = 0;
+
+    // 1) Avval 'categories' jadvalidagi BARCHA kategoriyalarni ro'yxatga qo'shamiz
+    for (const c of categories) {
+      const catLabel = String(c.name || c.title || c.slug || "").trim();
+      if (!catLabel) continue;
+      if (!catStats.has(catLabel)) {
+        catStats.set(catLabel, {
+          category: catLabel,
+          catalogProductsCount: 0,
+          soldProductsCount: 0,
+          soldQuantity: 0,
+          revenue: 0,
+          grossProfit: 0,
+          hasCostData: false,
+          unitBreakdown: new Map(),
+        });
+      }
+    }
+
+    // 2) Katalogdagi BARCHA mahsulotlarni bazaga qo'shamiz
+    for (const p of products) {
+      const pid = String(p.id);
+      const catName = resolveCategoryName(extractRawProductCategory(p), categoryLookup);
+      const purchasePrice = Number(p.purchase_price);
+      const hasCost = Number.isFinite(purchasePrice) && purchasePrice > 0;
+      const effectivePrice =
+        Number(p.discount_price) > 0 ? Number(p.discount_price) : Number(p.price || 0);
+
+      prodStats.set(pid, {
+        product_id: pid,
+        name: p.name || "Nomsiz mahsulot",
+        sku: p.sku || "—",
+        category: catName,
+        unit: p.unit || "dona",
+        catalogPrice: effectivePrice,
+        purchasePrice: hasCost ? purchasePrice : null,
+        stockQuantity: Number(p.stock_quantity ?? 0),
+        minStock: Number(p.min_stock ?? 0),
+        status: p.status || "active",
+        inCatalog: true,
+        soldQuantity: 0,
+        ordersCount: 0,
+        revenue: 0,
+        returnedQuantity: 0,
+        returnedAmount: 0,
+        grossProfit: 0,
+        hasCostData: hasCost,
+        neverSoldEver: !allTimeSoldProductIds.has(pid),
+        _orderIds: new Set(),
+      });
+
+      if (!catStats.has(catName)) {
+        catStats.set(catName, {
+          category: catName,
+          catalogProductsCount: 0,
+          soldProductsCount: 0,
+          soldQuantity: 0,
+          revenue: 0,
+          grossProfit: 0,
+          hasCostData: false,
+          unitBreakdown: new Map(),
+        });
+      }
+      catStats.get(catName).catalogProductsCount += 1;
+    }
+
+    const trendBuckets = captureBuckets ? buildSalesBuckets(pFrom, pTo, granularity) : null;
+
+    for (const item of classifiedOrders) {
+      const { raw, meta, lines } = item;
+      const d = meta.localDate;
+      if (!d || d < pFrom || d > pTo) continue;
+      if (meta.isCancelled) continue;
+
+      const bKey = captureBuckets ? getBucketKeyForDate(d, granularity) : null;
+      const bucket = trendBuckets && bKey ? trendBuckets.get(bKey) : null;
+
+      for (const line of lines) {
+        const prod = matchCatalogProduct(line);
+        const pid = prod
+          ? String(prod.id)
+          : line.product_id || `ext:${norm(line.product_name)}`;
+        const pName = prod?.name || line.product_name;
+        const pSku = prod?.sku || line.sku || "—";
+        const pUnit = prod?.unit || line.unit || "dona";
+        const catName = resolveCategoryName(extractRawProductCategory(prod), categoryLookup);
+        const purchasePrice = Number(prod?.purchase_price);
+        const hasCost = Number.isFinite(purchasePrice) && purchasePrice > 0;
+
+        if (!prodStats.has(pid)) {
+          prodStats.set(pid, {
+            product_id: pid,
+            name: pName,
+            sku: pSku,
+            category: catName,
+            unit: pUnit,
+            catalogPrice: line.unit_price,
+            purchasePrice: hasCost ? purchasePrice : null,
+            stockQuantity: 0,
+            minStock: 0,
+            status: "archived",
+            inCatalog: false,
+            soldQuantity: 0,
+            ordersCount: 0,
+            revenue: 0,
+            returnedQuantity: 0,
+            returnedAmount: 0,
+            grossProfit: 0,
+            hasCostData: hasCost,
+            neverSoldEver: false,
+            _orderIds: new Set(),
+          });
+        }
+
+        if (!catStats.has(catName)) {
+          catStats.set(catName, {
+            category: catName,
+            catalogProductsCount: 0,
+            soldProductsCount: 0,
+            soldQuantity: 0,
+            revenue: 0,
+            grossProfit: 0,
+            hasCostData: false,
+            unitBreakdown: new Map(),
+          });
+        }
+
+        const pEntry = prodStats.get(pid);
+        const cEntry = catStats.get(catName);
+
+        if (meta.isReturned) {
+          pEntry.returnedQuantity += line.quantity;
+          pEntry.returnedAmount += line.total_price;
+          continue;
+        }
+
+        if (!meta.isRealSale) continue;
+
+        pEntry.soldQuantity += line.quantity;
+        pEntry.revenue += line.total_price;
+        pEntry._orderIds.add(String(raw.id));
+        pEntry.ordersCount = pEntry._orderIds.size;
+
+        if (hasCost) {
+          const lineProfit = line.total_price - purchasePrice * line.quantity;
+          pEntry.grossProfit += lineProfit;
+          cEntry.grossProfit += lineProfit;
+          cEntry.hasCostData = true;
+        }
+
+        cEntry.soldQuantity += line.quantity;
+        cEntry.revenue += line.total_price;
+        cEntry.unitBreakdown.set(
+          pUnit,
+          (cEntry.unitBreakdown.get(pUnit) || 0) + line.quantity
+        );
+
+        unitTotals.set(pUnit, (unitTotals.get(pUnit) || 0) + line.quantity);
+        totalProductRevenue += line.total_price;
+        totalSoldLineItems += 1;
+
+        if (bucket && (!selectedProductId || selectedProductId === pid)) {
+          bucket.revenue += line.total_price;
+          bucket.quantity += line.quantity;
+          bucket.orders += 1;
+        }
+      }
+    }
+
+    const allRows = Array.from(prodStats.values()).map((p) => {
+      const avgUnitPrice =
+        p.soldQuantity > 0 ? Math.round(p.revenue / p.soldQuantity) : p.catalogPrice;
+      const sharePercent =
+        totalProductRevenue > 0
+          ? Math.round((p.revenue / totalProductRevenue) * 1000) / 10
+          : 0;
+      return {
+        product_id: p.product_id,
+        name: p.name,
+        sku: p.sku,
+        category: p.category,
+        unit: p.unit,
+        catalogPrice: Math.round(p.catalogPrice),
+        purchasePrice: p.purchasePrice !== null ? Math.round(p.purchasePrice) : null,
+        stockQuantity: p.stockQuantity,
+        minStock: p.minStock,
+        status: p.status,
+        inCatalog: p.inCatalog,
+        soldQuantity: Math.round(p.soldQuantity * 1000) / 1000,
+        ordersCount: p.ordersCount,
+        revenue: Math.round(p.revenue),
+        avgUnitPrice,
+        sharePercent,
+        returnedQuantity: Math.round(p.returnedQuantity * 1000) / 1000,
+        returnedAmount: Math.round(p.returnedAmount),
+        grossProfit: p.hasCostData ? Math.round(p.grossProfit) : null,
+        hasCostData: p.hasCostData,
+        neverSoldEver: p.neverSoldEver,
+      };
+    });
+
+    const soldProducts = allRows.filter((r) => r.soldQuantity > 0);
+    const unsoldProducts = allRows
+      .filter((r) => r.inCatalog && r.soldQuantity === 0)
+      .sort((a, b) => b.stockQuantity - a.stockQuantity || a.name.localeCompare(b.name));
+
+    for (const s of soldProducts) {
+      const cEntry = catStats.get(s.category);
+      if (cEntry) cEntry.soldProductsCount += 1;
+    }
+
+    const categoriesSummary = Array.from(catStats.values())
+      .map((c) => ({
+        category: c.category,
+        catalogProductsCount: c.catalogProductsCount,
+        soldProductsCount: c.soldProductsCount,
+        soldQuantity: Math.round(c.soldQuantity * 1000) / 1000,
+        unitSummary: Array.from(c.unitBreakdown.entries())
+          .map(([u, q]) => `${Math.round(q * 100) / 100} ${u}`)
+          .join(", "),
+        revenue: Math.round(c.revenue),
+        sharePercent:
+          totalProductRevenue > 0
+            ? Math.round((c.revenue / totalProductRevenue) * 1000) / 10
+            : 0,
+        grossProfit: c.hasCostData ? Math.round(c.grossProfit) : null,
+        hasCostData: c.hasCostData,
+      }))
+      .sort((a, b) => b.revenue - a.revenue || b.catalogProductsCount - a.catalogProductsCount || a.category.localeCompare(b.category));
+
+    const series = trendBuckets
+      ? Array.from(trendBuckets.values()).map((b) => ({
+          key: b.key,
+          date: b.date,
+          label: b.label,
+          revenue: Math.round(b.revenue),
+          quantity: Math.round(b.quantity * 1000) / 1000,
+          orders: b.orders,
+          averageOrderValue: b.orders > 0 ? Math.round(b.revenue / b.orders) : 0,
+        }))
+      : [];
+
+    return {
+      totalProductRevenue: Math.round(totalProductRevenue),
+      soldProductsCount: soldProducts.length,
+      unsoldProductsCount: unsoldProducts.length,
+      totalCatalogCount: products.length,
+      totalSoldLineItems,
+      unitBreakdown: Array.from(unitTotals.entries()).map(([unit, quantity]) => ({
+        unit,
+        quantity: Math.round(quantity * 1000) / 1000,
+      })),
+      topByRevenue: soldProducts
+        .slice()
+        .sort((a, b) => b.revenue - a.revenue)
+        .slice(0, 15),
+      topByQuantity: soldProducts
+        .slice()
+        .sort((a, b) => b.soldQuantity - a.soldQuantity)
+        .slice(0, 15),
+      lowSelling: soldProducts
+        .slice()
+        .sort((a, b) => a.soldQuantity - b.soldQuantity || a.revenue - b.revenue)
+        .slice(0, 15),
+      unsoldProducts,
+      allProducts: allRows.sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name)),
+      categoriesSummary,
+      series,
+    };
+  }
+
+  const current = evaluatePeriodProducts(range.fromStr, range.toStr, true);
+  const previous = evaluatePeriodProducts(range.prevFromStr, range.prevToStr, false);
+
+  const selectedProductObj = selectedProductId
+    ? current.allProducts.find((p) => p.product_id === selectedProductId) || null
+    : null;
+
+  return {
+    granularity,
+    kpis: {
+      productRevenue: {
+        value: current.totalProductRevenue,
+        previousValue: previous.totalProductRevenue,
+        growth: calcGrowth(current.totalProductRevenue, previous.totalProductRevenue),
+      },
+      soldProductsCount: {
+        value: current.soldProductsCount,
+        previousValue: previous.soldProductsCount,
+        growth: calcGrowth(current.soldProductsCount, previous.soldProductsCount),
+        totalCatalogCount: current.totalCatalogCount,
+      },
+      soldLinesCount: {
+        value: current.totalSoldLineItems,
+        previousValue: previous.totalSoldLineItems,
+        growth: calcGrowth(current.totalSoldLineItems, previous.totalSoldLineItems),
+        unitBreakdown: current.unitBreakdown,
+      },
+      unsoldProductsCount: {
+        value: current.unsoldProductsCount,
+        previousValue: previous.unsoldProductsCount,
+        growth: calcGrowth(current.unsoldProductsCount, previous.unsoldProductsCount),
+      },
+    },
+    selectedProduct: selectedProductObj
+      ? {
+          product_id: selectedProductObj.product_id,
+          name: selectedProductObj.name,
+          unit: selectedProductObj.unit,
+          soldQuantity: selectedProductObj.soldQuantity,
+          revenue: selectedProductObj.revenue,
+        }
+      : null,
+    series: current.series,
+    categoriesSummary: current.categoriesSummary,
+    topByRevenue: current.topByRevenue,
+    topByQuantity: current.topByQuantity,
+    lowSelling: current.lowSelling,
+    unsoldProducts: current.unsoldProducts,
+    allProducts: current.allProducts,
+  };
+}
+
 export default async function analyticsHandler(req, res) {
   const isWrite = req.method !== "GET";
   const auth = await verifyAdminRequest(req, { requireWrite: isWrite });
@@ -995,7 +1402,7 @@ export default async function analyticsHandler(req, res) {
             reportType: String(body.reportType || "overview"),
             dateFrom: String(body.dateFrom || ""),
             dateTo: String(body.dateTo || ""),
-            format: String(body.format || "csv"),
+            format: String(body.format || "xlsx"),
           },
         });
         return res.status(200).json({ ok: true });
@@ -1062,16 +1469,102 @@ export default async function analyticsHandler(req, res) {
       });
     }
 
+    if (section === "products") {
+      const selectedProductId = String(query.productId || "").trim();
+      const [ordersRes, itemsRes, productsRes, categoriesRes] = await Promise.all([
+        fetchAllRows(supabaseUrl, headers, "orders?select=*&order=created_at.desc"),
+        fetchAllRows(supabaseUrl, headers, "order_items?select=*"),
+        fetchAllRows(supabaseUrl, headers, "products?select=*"),
+        fetchAllRows(supabaseUrl, headers, "categories?select=*"),
+      ]);
+
+      if (!ordersRes.ok) {
+        return res.status(500).json({
+          ok: false,
+          error: `Buyurtmalar jadvalini o‘qishda xatolik: ${ordersRes.error}`,
+        });
+      }
+      if (!productsRes.ok) {
+        return res.status(500).json({
+          ok: false,
+          error: `Mahsulotlar jadvalini o‘qishda xatolik: ${productsRes.error}`,
+        });
+      }
+
+      const payload = buildProductsPayload({
+        range,
+        granularity,
+        selectedProductId,
+        orders: ordersRes.rows,
+        orderItems: itemsRes.ok ? itemsRes.rows : [],
+        products: productsRes.rows,
+        categories: categoriesRes.ok ? categoriesRes.rows : [],
+      });
+
+      return res.status(200).json({
+        ok: true,
+        data: { meta, payload },
+      });
+    }
+
+    if (section === "full_report") {
+      const [ordersRes, itemsRes, productsRes, categoriesRes, customersRes] = await Promise.all([
+        fetchAllRows(supabaseUrl, headers, "orders?select=*&order=created_at.desc"),
+        fetchAllRows(supabaseUrl, headers, "order_items?select=*"),
+        fetchAllRows(supabaseUrl, headers, "products?select=*"),
+        fetchAllRows(supabaseUrl, headers, "categories?select=*"),
+        fetchAllRows(supabaseUrl, headers, "customers?select=*"),
+      ]);
+
+      if (!ordersRes.ok) {
+        return res.status(500).json({
+          ok: false,
+          error: `Buyurtmalar jadvalini o‘qishda xatolik: ${ordersRes.error}`,
+        });
+      }
+
+      const orders = ordersRes.rows;
+      const orderItems = itemsRes.ok ? itemsRes.rows : [];
+      const products = productsRes.ok ? productsRes.rows : [];
+      const categories = categoriesRes.ok ? categoriesRes.rows : [];
+      const customers = customersRes.ok ? customersRes.rows : [];
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          meta,
+          overview: buildOverviewPayload({
+            range,
+            orders,
+            orderItems,
+            products,
+            categories,
+            customers,
+          }),
+          sales: buildSalesPayload({
+            range,
+            granularity,
+            orders,
+          }),
+          products: buildProductsPayload({
+            range,
+            granularity,
+            selectedProductId: "",
+            orders,
+            orderItems,
+            products,
+            categories,
+          }),
+        },
+      });
+    }
+
     const [ordersRes, itemsRes, productsRes, categoriesRes, customersRes] = await Promise.all([
       fetchAllRows(supabaseUrl, headers, "orders?select=*&order=created_at.desc"),
       fetchAllRows(supabaseUrl, headers, "order_items?select=*"),
       fetchAllRows(supabaseUrl, headers, "products?select=*"),
-      fetchAllRows(supabaseUrl, headers, "categories?select=id,name,slug,is_active"),
-      fetchAllRows(
-        supabaseUrl,
-        headers,
-        "customers?select=id,user_id,full_name,phone,region,total_orders,total_spent,status,created_at"
-      ),
+      fetchAllRows(supabaseUrl, headers, "categories?select=*"),
+      fetchAllRows(supabaseUrl, headers, "customers?select=*"),
     ]);
 
     if (!ordersRes.ok) {
