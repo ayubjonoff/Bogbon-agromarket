@@ -7,7 +7,7 @@
   const TABS = [
     { id: "overview", label: "Umumiy tahlil", ready: true },
     { id: "sales", label: "Savdo hisobotlari", ready: true },
-    { id: "products", label: "Mahsulotlar tahlili", ready: false, stage: "5-bosqich" },
+    { id: "products", label: "Mahsulotlar tahlili", ready: true },
     { id: "customers", label: "Mijozlar tahlili", ready: false, stage: "6-bosqich" },
     { id: "inventory", label: "Ombor hisobotlari", ready: false, stage: "7-bosqich" },
     { id: "archive", label: "Hisobotlar arxivi", ready: false, stage: "8-bosqich" },
@@ -27,6 +27,14 @@
     { id: "weekly", label: "Haftalik" },
     { id: "monthly", label: "Oylik" },
     { id: "yearly", label: "Yillik" },
+  ];
+
+  const PRODUCT_SUBVIEWS = [
+    { id: "top_revenue", label: "Eng ko‘p sotilgan (Tushum)" },
+    { id: "top_qty", label: "Eng ko‘p sotilgan (Miqdor)" },
+    { id: "low_selling", label: "Eng kam sotilganlar" },
+    { id: "unsold", label: "Umuman sotilmaganlar" },
+    { id: "all", label: "Barcha mahsulotlar" },
   ];
 
   function esc(val) {
@@ -75,11 +83,17 @@
         dateTo: "",
         granularity: "daily",
         salesMetric: "revenue",
+        productSubView: "top_revenue",
+        productCategory: "all",
+        productSearch: "",
+        selectedProductId: "",
+        productTrendMetric: "revenue",
         loading: true,
         error: null,
         meta: null,
         overviewPayload: null,
         salesPayload: null,
+        productsPayload: null,
       };
     }
 
@@ -110,6 +124,12 @@
       if (this.state.activeTab === "sales") {
         params.granularity = this.state.granularity;
         res = await global.BogbonAdmin.analyticsService.getSales(params);
+      } else if (this.state.activeTab === "products") {
+        params.granularity = this.state.granularity;
+        if (this.state.selectedProductId) {
+          params.productId = this.state.selectedProductId;
+        }
+        res = await global.BogbonAdmin.analyticsService.getProducts(params);
       } else {
         res = await global.BogbonAdmin.analyticsService.getOverview(params);
       }
@@ -133,6 +153,11 @@
         this.state.salesPayload = res.data?.payload || null;
         if (this.state.salesPayload?.granularity) {
           this.state.granularity = this.state.salesPayload.granularity;
+        }
+      } else if (this.state.activeTab === "products") {
+        this.state.productsPayload = res.data?.payload || null;
+        if (this.state.productsPayload?.granularity) {
+          this.state.granularity = this.state.productsPayload.granularity;
         }
       } else {
         this.state.overviewPayload = res.data?.payload || null;
@@ -411,7 +436,6 @@
       };
 
       return `
-        <!-- KESIM ALMASHTIRGICH (KUNLIK / HAFTALIK / OYLIK / YILLIK) -->
         <section class="prd-card" style="margin-bottom:14px;padding:14px 18px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -449,7 +473,6 @@
           </div>
         </section>
 
-        <!-- 4 TA SAVDO KPI KARTASI -->
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px;margin-bottom:14px;">
           ${cards
             .map(
@@ -471,7 +494,6 @@
             .join("")}
         </div>
 
-        <!-- QO'SHIMCHA MOLIYAVIY KO'RSATKICHLAR -->
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:14px;">
           <div class="prd-card" style="padding:12px 14px;background:#eff6ff;border-color:#bfdbfe;">
             <div style="font-size:11.5px;color:#1d4ed8;">To‘langan, bajarilmagan (${breakdown.paidUnfulfilledCount} ta)</div>
@@ -497,7 +519,6 @@
           </div>
         </div>
 
-        <!-- INTERAKTIV SAVDO GRAFIGI -->
         <section class="prd-card" style="margin-bottom:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
             <div>
@@ -515,7 +536,6 @@
           <div id="anSalesChartHost"></div>
         </section>
 
-        <!-- BUYURTMALAR HOLATI VA TO'LOV USULLARI BO'YICHA TAHLIL -->
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px;">
           <section class="prd-card">
             <h3 style="margin:0 0 10px;font-size:15px;font-weight:800;color:#0f172a;">Buyurtmalar holati bo‘yicha tahlil</h3>
@@ -597,7 +617,6 @@
           </section>
         </div>
 
-        <!-- DAVRLAR KESIMIDA BATAFSIL SAVDO JADVALI -->
         <section class="prd-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">
@@ -648,13 +667,385 @@
       `;
     }
 
+    _renderProducts() {
+      const payload = this.state.productsPayload;
+      const meta = this.state.meta;
+      const {
+        granularity,
+        productSubView,
+        productCategory,
+        productSearch,
+        selectedProductId,
+        productTrendMetric,
+      } = this.state;
+
+      if (!payload) {
+        return `
+          <div class="prd-card" style="padding:36px;text-align:center;color:#64748b;">
+            <strong style="display:block;color:#0f172a;margin-bottom:6px;">Mahsulotlar tahlili ma'lumotlari topilmadi</strong>
+            Katalog yoki buyurtmalar ma'lumotlari yuklanmadi.
+          </div>
+        `;
+      }
+
+      const {
+        kpis,
+        selectedProduct,
+        series = [],
+        categoriesSummary = [],
+        topByRevenue = [],
+        topByQuantity = [],
+        lowSelling = [],
+        unsoldProducts = [],
+        allProducts = [],
+      } = payload;
+
+      const prevLabel = meta?.previousPeriod
+        ? `${meta.previousPeriod.from} — ${meta.previousPeriod.to}`
+        : "Oldingi davr";
+
+      const unitSummaryText =
+        Array.isArray(kpis.soldLinesCount?.unitBreakdown) &&
+        kpis.soldLinesCount.unitBreakdown.length > 0
+          ? kpis.soldLinesCount.unitBreakdown
+              .map((u) => `${Number(u.quantity || 0).toLocaleString("ru-RU")} ${u.unit}`)
+              .join(" • ")
+          : `${Number(kpis.soldLinesCount?.value || 0)} ta pozitsiya`;
+
+      const cards = [
+        {
+          title: "Mahsulotlardan haqiqiy tushum",
+          value: formatMoney(kpis.productRevenue?.value),
+          prev: formatMoney(kpis.productRevenue?.previousValue),
+          growth: kpis.productRevenue?.growth,
+          accent: "#15803d",
+        },
+        {
+          title: "Sotilgan mahsulot turlari",
+          value: `${Number(kpis.soldProductsCount?.value || 0)} / ${Number(kpis.soldProductsCount?.totalCatalogCount || 0)} xil`,
+          prev: `${Number(kpis.soldProductsCount?.previousValue || 0)} xil`,
+          growth: kpis.soldProductsCount?.growth,
+          accent: "#0f172a",
+        },
+        {
+          title: "Sotuv miqdori (Birliklar kesimida)",
+          value: unitSummaryText,
+          prev: `${Number(kpis.soldLinesCount?.previousValue || 0)} ta savdo qatori`,
+          growth: kpis.soldLinesCount?.growth,
+          accent: "#6d28d9",
+        },
+        {
+          title: "Umuman sotilmagan mahsulotlar",
+          value: `${Number(kpis.unsoldProductsCount?.value || 0)} ta`,
+          prev: `${Number(kpis.unsoldProductsCount?.previousValue || 0)} ta (Tanlangan davrda 0 sotuv)`,
+          growth: null,
+          accent: Number(kpis.unsoldProductsCount?.value || 0) > 0 ? "#b45309" : "#15803d",
+        },
+      ];
+
+      // Tanlangan sub-tab ro'yxatini olish va kategoriya + qidiruv bo'yicha filtrlash
+      let baseRows = topByRevenue;
+      if (productSubView === "top_qty") baseRows = topByQuantity;
+      else if (productSubView === "low_selling") baseRows = lowSelling;
+      else if (productSubView === "unsold") baseRows = unsoldProducts;
+      else if (productSubView === "all") baseRows = allProducts;
+
+      const qNorm = productSearch.trim().toLowerCase();
+      const filteredRows = baseRows.filter((r) => {
+        if (productCategory !== "all" && r.category !== productCategory) return false;
+        if (qNorm) {
+          const hay = `${r.name} ${r.sku} ${r.category}`.toLowerCase();
+          if (!hay.includes(qNorm)) return false;
+        }
+        return true;
+      });
+
+      const granTitleMap = {
+        daily: "Kunlik",
+        weekly: "Haftalik",
+        monthly: "Oylik",
+        yearly: "Yillik",
+      };
+
+      return `
+        <!-- 4 TA MAHSULOT KPI KARTASI -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px;margin-bottom:14px;">
+          ${cards
+            .map(
+              (c) => `
+              <div class="prd-card" style="padding:16px 18px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                  <span style="font-size:12.5px;font-weight:600;color:#64748b;">${esc(c.title)}</span>
+                  ${renderGrowthBadge(c.growth)}
+                </div>
+                <div style="font-size:19px;font-weight:800;color:${c.accent};line-height:1.25;margin-bottom:8px;">
+                  ${esc(c.value)}
+                </div>
+                <div style="font-size:11.5px;color:#64748b;">
+                  Oldingi davr (${esc(prevLabel)}): <strong style="color:#334155;">${esc(c.prev)}</strong>
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+
+        <!-- MAHSULOTLAR SOTUV DINAMIKASI GRAFIGI -->
+        <section class="prd-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">
+                Mahsulotlar sotuv dinamikasi — ${
+                  selectedProduct ? esc(selectedProduct.name) : "Barcha mahsulotlar"
+                }
+              </h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">
+                Aniq mahsulotni tanlab, uning ${esc((granTitleMap[granularity] || "kunlik").toLowerCase())} sotuv miqdori va tushum o‘zgarishini kuzating
+              </p>
+            </div>
+
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="anProductSelect" class="prd-select" style="min-width:210px;max-width:280px;">
+                <option value="" ${!selectedProductId ? "selected" : ""}>Barcha mahsulotlar (Umumiy)</option>
+                ${allProducts
+                  .map(
+                    (p) => `
+                    <option value="${esc(p.product_id)}" ${
+                      selectedProductId === p.product_id ? "selected" : ""
+                    }>
+                      ${esc(p.name)} (${formatQty(p.soldQuantity, p.unit)})
+                    </option>
+                  `
+                  )
+                  .join("")}
+              </select>
+
+              ${GRANULARITIES.map(
+                (g) => `
+                <button
+                  type="button"
+                  data-an-gran="${g.id}"
+                  class="prd-btn ${granularity === g.id ? "prd-btn-primary" : ""}"
+                >
+                  ${esc(g.label)}
+                </button>
+              `
+              ).join("")}
+
+              <button
+                type="button"
+                data-an-prod-metric="revenue"
+                class="prd-btn ${productTrendMetric === "revenue" ? "prd-btn-primary" : ""}"
+              >
+                Tushum
+              </button>
+              <button
+                type="button"
+                data-an-prod-metric="quantity"
+                class="prd-btn ${productTrendMetric === "quantity" ? "prd-btn-primary" : ""}"
+              >
+                Sotuv miqdori
+              </button>
+            </div>
+          </div>
+
+          <div id="anProductTrendChartHost"></div>
+        </section>
+
+        <!-- KATEGORIYALAR BO'YICHA SOTUV TAHLILI -->
+        <section class="prd-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">Kategoriyalar bo‘yicha sotuv tahlili</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">Har bir kategoriyaning tushum ulushi, sotilgan miqdori va yalpi foydasi</p>
+            </div>
+            <span class="prd-count-pill">${categoriesSummary.length} ta kategoriya</span>
+          </div>
+
+          ${
+            categoriesSummary.length === 0
+              ? `<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">Kategoriyalar bo‘yicha ma'lumot mavjud emas.</div>`
+              : `
+            <div class="prd-table-wrap">
+              <table class="prd-table">
+                <thead>
+                  <tr>
+                    <th>Kategoriya</th>
+                    <th>Sotilgan / Jami turlar</th>
+                    <th>Sotuv miqdori</th>
+                    <th>Haqiqiy tushum</th>
+                    <th>Ulush</th>
+                    <th>Yalpi foyda</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${categoriesSummary
+                    .map(
+                      (c) => `
+                      <tr>
+                        <td><strong>${esc(c.category)}</strong></td>
+                        <td>${c.soldProductsCount} / ${c.catalogProductsCount} xil</td>
+                        <td>${esc(c.unitSummary || "0")}</td>
+                        <td><strong style="color:#15803d;">${esc(formatMoney(c.revenue))}</strong></td>
+                        <td style="min-width:130px;">
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <div style="flex:1;height:7px;background:#f1f5f9;border-radius:999px;overflow:hidden;">
+                              <div style="height:100%;width:${Math.min(c.sharePercent, 100)}%;background:#16a34a;"></div>
+                            </div>
+                            <span style="font-size:12px;font-weight:700;color:#334155;">${c.sharePercent}%</span>
+                          </div>
+                        </td>
+                        <td style="color:${c.hasCostData ? "#15803d" : "#64748b"};font-weight:600;">
+                          ${c.hasCostData ? esc(formatMoney(c.grossProfit)) : "Tannarx yo‘q"}
+                        </td>
+                      </tr>
+                    `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          `
+          }
+        </section>
+
+        <!-- ENG KO'P, ENG KAM VA UMUMA SOTILMAGAN MAHSULOTLAR JADVALI -->
+        <section class="prd-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${PRODUCT_SUBVIEWS.map(
+                (sv) => `
+                <button
+                  type="button"
+                  data-an-prod-sub="${sv.id}"
+                  class="prd-btn ${productSubView === sv.id ? "prd-btn-primary" : ""}"
+                >
+                  ${esc(sv.label)}
+                </button>
+              `
+              ).join("")}
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="anProductCatFilter" class="prd-select" style="min-width:170px;">
+                <option value="all" ${productCategory === "all" ? "selected" : ""}>Barcha kategoriyalar</option>
+                ${categoriesSummary
+                  .map(
+                    (c) => `
+                    <option value="${esc(c.category)}" ${
+                      productCategory === c.category ? "selected" : ""
+                    }>
+                      ${esc(c.category)}
+                    </option>
+                  `
+                  )
+                  .join("")}
+              </select>
+
+              <input
+                id="anProductSearchInput"
+                type="search"
+                value="${esc(productSearch)}"
+                placeholder="Mahsulot nomi yoki SKU..."
+                class="prd-input"
+                style="width:210px;"
+              />
+            </div>
+          </div>
+
+          ${
+            filteredRows.length === 0
+              ? `<div style="padding:32px;text-align:center;color:#64748b;font-size:13px;">
+                   Tanlangan filtr bo‘yicha mahsulotlar topilmadi.
+                 </div>`
+              : `
+            <div class="prd-table-wrap">
+              <table class="prd-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Mahsulot va SKU</th>
+                    <th>Kategoriya</th>
+                    <th>Sotuv miqdori</th>
+                    <th>Buyurtmalar</th>
+                    <th>Haqiqiy tushum</th>
+                    <th>Yalpi foyda</th>
+                    <th>Joriy qoldiq</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filteredRows
+                    .map(
+                      (p, idx) => `
+                      <tr>
+                        <td style="color:#64748b;font-weight:700;">${idx + 1}</td>
+                        <td>
+                          <div class="prd-name-title">${esc(p.name)}</div>
+                          <div class="prd-name-sub">
+                            ${esc(p.sku)} • Narx: ${esc(formatMoney(p.catalogPrice))}
+                            ${
+                              p.neverSoldEver
+                                ? `<span style="margin-left:6px;padding:1px 6px;border-radius:6px;background:#fef2f2;color:#b91c1c;font-weight:700;">Umuman sotilmagan</span>`
+                                : ""
+                            }
+                            ${
+                              p.returnedQuantity > 0
+                                ? `<span style="margin-left:6px;color:#b91c1c;">(Qaytarilgan: ${formatQty(p.returnedQuantity, p.unit)})</span>`
+                                : ""
+                            }
+                          </div>
+                        </td>
+                        <td>${esc(p.category)}</td>
+                        <td>
+                          <strong style="color:${p.soldQuantity > 0 ? "#0f172a" : "#94a3b8"};">
+                            ${formatQty(p.soldQuantity, p.unit)}
+                          </strong>
+                        </td>
+                        <td>${p.ordersCount} ta</td>
+                        <td>
+                          <strong style="color:${p.revenue > 0 ? "#15803d" : "#94a3b8"};">
+                            ${esc(formatMoney(p.revenue))}
+                          </strong>
+                          ${
+                            p.sharePercent > 0
+                              ? `<div style="font-size:11px;color:#64748b;">Ulush: ${p.sharePercent}%</div>`
+                              : ""
+                          }
+                        </td>
+                        <td style="color:${p.hasCostData ? "#15803d" : "#64748b"};font-weight:600;">
+                          ${p.hasCostData ? esc(formatMoney(p.grossProfit)) : "Tannarx yo‘q"}
+                        </td>
+                        <td>
+                          <span style="font-weight:700;color:${
+                            p.stockQuantity <= 0
+                              ? "#b91c1c"
+                              : p.stockQuantity <= p.minStock
+                              ? "#b45309"
+                              : "#334155"
+                          };">
+                            ${formatQty(p.stockQuantity, p.unit)}
+                          </span>
+                        </td>
+                      </tr>
+                    `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          `
+          }
+        </section>
+      `;
+    }
+
     _renderPendingStageNotice(tabObj) {
       return `
         <section class="prd-card" style="padding:36px;text-align:center;">
           <span class="prd-count-pill" style="margin-bottom:10px;">${esc(tabObj.stage)} rejada</span>
           <h3 style="margin:6px 0;font-size:17px;font-weight:800;color:#0f172a;">«${esc(tabObj.label)}» bo‘limi</h3>
           <p style="margin:0 auto;max-width:520px;font-size:13px;color:#64748b;">
-            Hozir <strong>4-bosqich: Savdo hisobotlari</strong> yakunlandi. Ushbu bo‘lim tasdiqlangan ishlab chiqish ketma-ketligi bo‘yicha ${esc(tabObj.stage)}da ishga tushiriladi.
+            Hozir <strong>5-bosqich: Mahsulotlar tahlili</strong> yakunlandi. Ushbu bo‘lim tasdiqlangan ishlab chiqish ketma-ketligi bo‘yicha ${esc(tabObj.stage)}da ishga tushiriladi.
           </p>
         </section>
       `;
@@ -672,7 +1063,7 @@
               <div>
                 <div class="prd-title-row">
                   <h2 class="prd-title">Tahlil va hisobotlar</h2>
-                  <span class="prd-count-pill">4-bosqich: Savdo hisobotlari</span>
+                  <span class="prd-count-pill">5-bosqich: Mahsulotlar tahlili</span>
                 </div>
                 <p class="prd-subtitle">Bogbon Agromarket savdo, mahsulotlar, mijozlar va ombor ko‘rsatkichlari markazi</p>
               </div>
@@ -741,6 +1132,8 @@
               ? this._renderSkeleton()
               : activeTab === "sales"
               ? this._renderSales()
+              : activeTab === "products"
+              ? this._renderProducts()
               : this._renderOverview()
           }
         </div>
@@ -762,6 +1155,17 @@
             salesHost,
             this.state.salesPayload.series || [],
             { metric: this.state.salesMetric }
+          );
+        } else if (activeTab === "products" && this.state.productsPayload) {
+          const prodHost = this.container.querySelector("#anProductTrendChartHost");
+          const selProd = this.state.productsPayload.selectedProduct;
+          global.BogbonAdmin.analyticsCharts?.renderTrendChart(
+            prodHost,
+            this.state.productsPayload.series || [],
+            {
+              metric: this.state.productTrendMetric,
+              unit: selProd ? selProd.unit : "",
+            }
           );
         }
       }
@@ -799,6 +1203,39 @@
           this.state.salesMetric = m;
           this.render();
         });
+      });
+
+      root.querySelectorAll("[data-an-prod-metric]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const m = btn.getAttribute("data-an-prod-metric");
+          if (!m || m === this.state.productTrendMetric) return;
+          this.state.productTrendMetric = m;
+          this.render();
+        });
+      });
+
+      root.querySelectorAll("[data-an-prod-sub]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sv = btn.getAttribute("data-an-prod-sub");
+          if (!sv || sv === this.state.productSubView) return;
+          this.state.productSubView = sv;
+          this.render();
+        });
+      });
+
+      root.querySelector("#anProductSelect")?.addEventListener("change", (e) => {
+        this.state.selectedProductId = e.target.value;
+        this.loadActiveSection();
+      });
+
+      root.querySelector("#anProductCatFilter")?.addEventListener("change", (e) => {
+        this.state.productCategory = e.target.value;
+        this.render();
+      });
+
+      root.querySelector("#anProductSearchInput")?.addEventListener("input", (e) => {
+        this.state.productSearch = e.target.value;
+        this.render();
       });
 
       root.querySelector("#anPresetSelect")?.addEventListener("change", (e) => {
