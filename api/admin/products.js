@@ -18,6 +18,7 @@ function normalizeText(val) {
     .trim()
     .toLowerCase()
     .replace(/['‘’`ʻʼ]/g, "'")
+    .replace(/[—–]/g, "-")
     .replace(/\s+/g, " ");
 }
 
@@ -65,9 +66,7 @@ async function writeAuditLog(supabase, auth, action, entityId, details) {
       entity_id: String(entityId || ""),
       details: details || {},
     });
-  } catch (_) {
-    // Audit jadvali hali yaratilmagan bo'lsa ham asosiy amal to'xtab qolmaydi
-  }
+  } catch (_) {}
 }
 
 function validatePayload(body, isPatch = false) {
@@ -119,7 +118,6 @@ module.exports = async function handler(req, res) {
   const supabase = getAdminSupabase(auth);
 
   try {
-    // 1. RO'YXAT VA FILTRLASH (GET)
     if (req.method === "GET") {
       const {
         q = "",
@@ -135,7 +133,7 @@ module.exports = async function handler(req, res) {
 
       const allRaw = await fetchAllProducts(supabase);
 
-      // Barcha eski va yangi mahsulotlardan unikal kategoriyalarni yig'ish
+      // Barcha 779 ta eski va yangi mahsulotlardan unikal kategoriyalarni yig'ish
       const categoryMap = new Map();
       for (const item of allRaw) {
         const rawCat = String(item.category || "").trim();
@@ -149,13 +147,11 @@ module.exports = async function handler(req, res) {
         a.localeCompare(b, "uz")
       );
 
-      // Holatlarni hisoblash
       const enriched = allRaw.map((p) => ({
         ...p,
         computed_state: computeProductState(p),
       }));
 
-      // Filtrlash
       const normQuery = normalizeText(q);
       const normCategory = normalizeText(category);
       const hasMinPrice = minPrice !== "" && !Number.isNaN(Number(minPrice));
@@ -205,7 +201,6 @@ module.exports = async function handler(req, res) {
         return true;
       });
 
-      // Saralash
       filtered.sort((a, b) => {
         if (sort === "price_asc") return Number(a.price || 0) - Number(b.price || 0);
         if (sort === "price_desc") return Number(b.price || 0) - Number(a.price || 0);
@@ -213,13 +208,11 @@ module.exports = async function handler(req, res) {
         if (sort === "created_asc") {
           return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
         }
-        // created_desc (default)
         const timeDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
         if (timeDiff !== 0) return timeDiff;
         return String(b.id || "").localeCompare(String(a.id || ""));
       });
 
-      // Sahifalash
       const safePageSize = Math.min(Math.max(parseInt(pageSize, 10) || 12, 1), 100);
       const totalItems = filtered.length;
       const totalPages = Math.max(Math.ceil(totalItems / safePageSize), 1);
@@ -246,7 +239,6 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 2. YANGI MAHSULOT QO'SHISH (POST)
     if (req.method === "POST") {
       const body = req.body || {};
       const errors = validatePayload(body, false);
@@ -303,14 +295,13 @@ module.exports = async function handler(req, res) {
         .single();
 
       if (error) {
-        return res.status(400).json({ ok: false, error: error.message });
+        return res.status(400).json({ ok: false, error: String(error.message || "Saqlashda xatolik.") });
       }
 
       await writeAuditLog(supabase, auth, "create_product", created.id, { name: created.name });
       return res.status(201).json({ ok: true, data: created });
     }
 
-    // 3. MAHSULOTNI TAHRIRLASH (PATCH / PUT)
     if (req.method === "PATCH" || req.method === "PUT") {
       const body = req.body || {};
       const id = (req.query && req.query.id) || body.id;
@@ -368,14 +359,13 @@ module.exports = async function handler(req, res) {
         .single();
 
       if (error) {
-        return res.status(400).json({ ok: false, error: error.message });
+        return res.status(400).json({ ok: false, error: String(error.message || "Yangilashda xatolik.") });
       }
 
       await writeAuditLog(supabase, auth, "update_product", id, patchData);
       return res.status(200).json({ ok: true, data: updated });
     }
 
-    // 4. MAHSULOTNI O'CHIRISH YOKI ARXIVLASH (DELETE)
     if (req.method === "DELETE") {
       const id = (req.query && req.query.id) || (req.body && req.body.id);
       if (!id) {
@@ -385,14 +375,13 @@ module.exports = async function handler(req, res) {
       const { error: delError } = await supabase.from("products").delete().eq("id", id);
 
       if (delError) {
-        // Agar buyurtmalarga bog'langan bo'lsa, xavfsiz arxivlaymiz
         const { error: archError } = await supabase
           .from("products")
           .update({ status: "archived", in_stock: false, updated_at: new Date().toISOString() })
           .eq("id", id);
 
         if (archError) {
-          return res.status(400).json({ ok: false, error: delError.message });
+          return res.status(400).json({ ok: false, error: String(delError.message || "O‘chirishda xatolik.") });
         }
 
         await writeAuditLog(supabase, auth, "archive_product", id, { reason: "referenced_in_orders" });
@@ -416,7 +405,7 @@ module.exports = async function handler(req, res) {
   } catch (err) {
     return res.status(500).json({
       ok: false,
-      error: err.message || "Serverda ichki xatolik yuz berdi.",
+      error: String(err?.message || "Serverda ichki xatolik yuz berdi."),
     });
   }
 };
