@@ -40,7 +40,6 @@
       description: item.description || "",
     }));
 
-    // Kategoriyalar bo'limi navigation.config.js da bo'lmasa ham menyuga qo'shamiz
     if (!normalized.some((s) => s.id === "categories" || s.route === "/admin/categories")) {
       const prodIdx = normalized.findIndex((s) => s.id === "products");
       const catItem = {
@@ -53,6 +52,21 @@
         normalized.splice(prodIdx + 1, 0, catItem);
       } else {
         normalized.push(catItem);
+      }
+    }
+
+    if (!normalized.some((s) => s.id === "orders" || s.route === "/admin/orders")) {
+      const catIdx = normalized.findIndex((s) => s.id === "categories");
+      const ordItem = {
+        id: "orders",
+        label: "Buyurtmalar",
+        route: "/admin/orders",
+        icon: "shopping-bag",
+      };
+      if (catIdx >= 0) {
+        normalized.splice(catIdx + 1, 0, ordItem);
+      } else {
+        normalized.push(ordItem);
       }
     }
 
@@ -170,6 +184,7 @@
       const DashboardPage = pages.DashboardPage || global.BogbonAdmin.DashboardPage;
       const ProductsPage = pages.ProductsPage || global.BogbonAdmin.ProductsPage;
       const CategoriesPage = pages.CategoriesPage || global.BogbonAdmin.CategoriesPage;
+      const OrdersPage = pages.OrdersPage || global.BogbonAdmin.OrdersPage;
 
       if (section.id === "dashboard" && DashboardPage) {
         const dashboardPage = new DashboardPage({
@@ -193,6 +208,12 @@
           navigate: navigateTo,
         });
         categoriesPage.mount();
+      } else if (section.id === "orders" && OrdersPage) {
+        const ordersPage = new OrdersPage({
+          container: viewContainer,
+          navigate: navigateTo,
+        });
+        ordersPage.mount();
       } else {
         renderComingSoon(viewContainer, section);
         if (global.lucide && typeof global.lucide.createIcons === "function") {
