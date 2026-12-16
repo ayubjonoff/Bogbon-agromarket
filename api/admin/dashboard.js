@@ -1,215 +1,121 @@
 // api/admin/dashboard.js
-// Vercel Serverless Function — Bogbon Admin Dashboard va modullar routeri
-import ordersHandler from "./_orders.js";
-import customersHandler from "./_customers.js";
+import { verifyAdminRequest } from "./_auth.js";
+import analyticsHandler from "./_analytics.js";
+
+const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
+const CANCELLED = new Set(["cancelled", "canceled", "bekor qilingan", "bekor qilindi"]);
+
+function toTashkentDate(iso) {
+  const ms = iso ? Date.parse(String(iso)) : Date.now();
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms + TASHKENT_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+async function fetchTable(supabaseUrl, headers, query) {
+  try {
+    const res = await fetch(`${supabaseUrl}/rest/v1/${query}`, { headers });
+    if (!res.ok) return { ok: false, rows: [], error: `HTTP ${res.status}` };
+    const rows = await res.json();
+    return { ok: true, rows: Array.isArray(rows) ? rows : [] };
+  } catch (err) {
+    return { ok: false, rows: [], error: String(err?.message || "Fetch error") };
+  }
+}
 
 export default async function handler(req, res) {
-  const resource = req.query?.resource || (typeof req.body === "object" ? req.body?.resource : null);
+  const resource = String(
+    (req.query && req.query.resource) || (req.body && req.body.resource) || ""
+  ).trim();
 
-  if (resource === "orders") {
-    return ordersHandler(req, res);
-  }
-
-  if (resource === "customers") {
-    return customersHandler(req, res);
+  if (resource === "analytics") {
+    return analyticsHandler(req, res);
   }
 
   if (req.method !== "GET") {
-    return res.status(405).json({ error: "Faqat GET so‘roviga ruxsat etiladi." });
+    return res.status(405).json({ ok: false, error: "Ruxsat etilmagan metod." });
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !serviceRoleKey) {
-    return res.status(503).json({
-      error: "Serverda Supabase muhit o‘zgaruvchilari sozlanmagan.",
-      code: "SUPABASE_ENV_MISSING",
+  const auth = await verifyAdminRequest(req, { requireWrite: false });
+  if (!auth.ok) {
+    return res.status(auth.status || 401).json({
+      ok: false,
+      code: auth.code || "AUTH_REQUIRED",
+      error: auth.error || "Administrator sessiyasi topilmadi.",
     });
   }
 
-  // 1. Server tomonda Bearer token va administrator huquqini tekshirish
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-
-  if (!token) {
-    return res.status(401).json({
-      error: "Administrator sessiyasi topilmadi. Tizimga kiring.",
-      code: "AUTH_REQUIRED",
-    });
-  }
-
-  const headers = {
-    apikey: serviceRoleKey,
-    Authorization: `Bearer ${serviceRoleKey}`,
-    "Content-Type": "application/json",
-  };
+  const { supabaseUrl, headers } = auth;
 
   try {
-    // Foydalanuvchini Supabase Auth orqali tasdiqlash
-    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: {
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!userRes.ok) {
-      return res.status(401).json({
-        error: "Sessiya muddati tugagan yoki token yaroqsiz.",
-        code: "INVALID_TOKEN",
-      });
-    }
-
-    const authUser = await userRes.json();
-
-    // admin_users jadvalidan faol administrator ekanligini tekshirish
-    const adminCheckRes = await fetch(
-      `${supabaseUrl}/rest/v1/admin_users?user_id=eq.${encodeURIComponent(
-        authUser.id
-      )}&is_active=eq.true&select=id,role,full_name`,
-      { headers }
-    );
-
-    if (!adminCheckRes.ok) {
-      return res.status(403).json({
-        error: "admin_users jadvali topilmadi yoki ruxsat tekshiruvi amalga oshmadi.",
-        code: "ADMIN_TABLE_UNAVAILABLE",
-      });
-    }
-
-    const adminRows = await adminCheckRes.json();
-    if (!Array.isArray(adminRows) || adminRows.length === 0) {
-      return res.status(403).json({
-        error: "Sizda administrator paneliga kirish huquqi yo‘q.",
-        code: "FORBIDDEN",
-      });
-    }
-
-    // 2. Sana oralig'i parametrlarini olish
-    const { startDate, endDate } = req.query || {};
-    const dateFilterQuery =
-      startDate && endDate
-        ? `&created_at=gte.${encodeURIComponent(startDate)}T00:00:00Z&created_at=lte.${encodeURIComponent(
-            endDate
-          )}T23:59:59Z`
-        : "";
-
-    // 3. Mavjud jadvallarni xavfsiz tekshirish (jadval yo'q bo'lsa xatoni ushlab qolish)
-    async function safeQuery(path) {
-      const r = await fetch(`${supabaseUrl}/rest/v1/${path}`, { headers });
-      if (!r.ok) {
-        return { exists: false, data: [] };
-      }
-      const data = await r.json();
-      return { exists: true, data: Array.isArray(data) ? data : [] };
-    }
-
-    const [productsRes, ordersRes, messagesRes, customersRes, profilesRes] = await Promise.all([
-      safeQuery("products?select=*"),
-      safeQuery(`orders?select=*${dateFilterQuery}&order=created_at.desc&limit=50`),
-      safeQuery("contact_messages?select=*&order=created_at.desc&limit=8"),
-      safeQuery("customers?select=id,created_at"),
-      safeQuery("profiles?select=id,created_at"),
+    const [ordersRes, productsRes, customersRes] = await Promise.all([
+      fetchTable(supabaseUrl, headers, "orders?select=*&order=created_at.desc&limit=1000"),
+      fetchTable(supabaseUrl, headers, "products?select=*&limit=1000"),
+      fetchTable(supabaseUrl, headers, "customers?select=*&limit=1000"),
     ]);
 
-    // Mahsulotlar va ombor ustunlari tahlili
-    const activeProducts = productsRes.exists
-      ? productsRes.data.filter((p) => p.in_stock !== false && p.is_active !== false)
-      : [];
+    const orders = ordersRes.rows;
+    const products = productsRes.rows;
+    const customers = customersRes.rows;
 
-    const hasNumericStock =
-      productsRes.exists &&
-      productsRes.data.some(
-        (p) => typeof p.stock_quantity === "number" && typeof p.min_stock === "number"
-      );
+    const validOrders = orders.filter(
+      (o) => !CANCELLED.has(String(o.status || "").trim().toLowerCase())
+    );
 
-    const lowStockItems = hasNumericStock
-      ? productsRes.data.filter((p) => p.stock_quantity <= p.min_stock)
-      : [];
+    const totalRevenue = validOrders.reduce(
+      (sum, o) => sum + (Number(o.total_amount) || 0),
+      0
+    );
 
-    // Buyurtmalar va savdo hisobi (faqat orders jadvali mavjud bo'lsa)
-    let totalSales = null;
-    let ordersCount = null;
-    if (ordersRes.exists) {
-      ordersCount = ordersRes.data.length;
-      totalSales = ordersRes.data
-        .filter((o) => o.status !== "Bekor qilingan" && o.status !== "cancelled")
-        .reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+    const activeProducts = products.filter(
+      (p) => p.in_stock !== false && String(p.status || "active") !== "archived"
+    ).length;
+
+    const dayMap = new Map();
+    for (const o of validOrders) {
+      const d = toTashkentDate(o.created_at);
+      if (!d) continue;
+      const prev = dayMap.get(d) || { date: d, revenue: 0, orders: 0 };
+      prev.revenue += Number(o.total_amount) || 0;
+      prev.orders += 1;
+      dayMap.set(d, prev);
     }
 
-    const customerSource = customersRes.exists ? customersRes : profilesRes;
+    const series = Array.from(dayMap.values()).sort((a, b) =>
+      a.date.localeCompare(b.date)
+    );
 
     return res.status(200).json({
-      admin: adminRows[0],
-      range: { startDate: startDate || null, endDate: endDate || null },
-      kpis: {
-        totalSales: {
-          connected: ordersRes.exists,
-          value: totalSales,
-          comparison: null,
+      ok: true,
+      data: {
+        tables: {
+          orders: ordersRes.ok,
+          products: productsRes.ok,
+          customers: customersRes.ok,
+          profiles: customersRes.ok,
         },
-        ordersCount: {
-          connected: ordersRes.exists,
-          value: ordersCount,
-          comparison: null,
+        kpis: {
+          totalRevenue: Math.round(totalRevenue),
+          ordersCount: validOrders.length,
+          activeProducts,
+          customersCount: customers.length,
         },
-        activeProducts: {
-          connected: productsRes.exists,
-          value: productsRes.exists ? activeProducts.length : null,
-          totalCount: productsRes.exists ? productsRes.data.length : null,
-          comparison: null,
+        summary: {
+          totalRevenue: Math.round(totalRevenue),
+          ordersCount: validOrders.length,
+          activeProducts,
+          customersCount: customers.length,
         },
-        customersCount: {
-          connected: customerSource.exists,
-          value: customerSource.exists ? customerSource.data.length : null,
-          comparison: null,
-        },
+        series,
+        recentOrders: orders.slice(0, 8),
+        lowStockProducts: products
+          .filter((p) => Number(p.stock_quantity || 0) <= Number(p.min_stock || 5))
+          .slice(0, 8),
       },
-      salesSeries: {
-        connected: ordersRes.exists,
-        orders: ordersRes.exists ? ordersRes.data : [],
-      },
-      recentOrders: {
-        connected: ordersRes.exists,
-        items: ordersRes.exists ? ordersRes.data : [],
-      },
-      inventory: {
-        productsConnected: productsRes.exists,
-        hasNumericStock,
-        lowStockItems,
-      },
-      inquiries: {
-        connected: messagesRes.exists,
-        items: messagesRes.exists ? messagesRes.data : [],
-      },
-      alerts: [
-        ...(!ordersRes.exists
-          ? [
-              {
-                level: "warning",
-                title: "Buyurtmalar bazasi (orders) ulanmagan",
-                message:
-                  "Savdo summasi, buyurtmalar grafigi va jadvali uchun Supabase'da orders jadvali yaratilishi kerak.",
-              },
-            ]
-          : []),
-        ...(!hasNumericStock
-          ? [
-              {
-                level: "info",
-                title: "Sonli ombor hisobi mavjud emas",
-                message:
-                  "products jadvalida faqat in_stock holati mavjud. Minimal zaxira nazorati uchun stock_quantity va min_stock ustunlari talab etiladi.",
-              },
-            ]
-          : []),
-      ],
     });
   } catch (err) {
     return res.status(500).json({
-      error: "Dashboard ma'lumotlarini yuklashda server xatoligi yuz berdi.",
-      code: "SERVER_ERROR",
+      ok: false,
+      error: String(err?.message || "Dashboard ma'lumotlarini olishda xatolik."),
     });
   }
 }
