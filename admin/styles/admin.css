@@ -1,0 +1,478 @@
+:root {
+  --bogbon-sidebar-width: 280px;
+  --bogbon-sidebar-collapsed: 80px;
+  --bogbon-bg: #f8fafc;
+  --bogbon-surface: #ffffff;
+  --bogbon-border: #e2e8f0;
+  --bogbon-green: #059669;
+  --bogbon-green-dark: #047857;
+  --bogbon-green-soft: #ecfdf5;
+  --bogbon-green-border: #a7f3d0;
+  --bogbon-text: #0f172a;
+  --bogbon-muted: #64748b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bogbon-bg);
+  color: var(--bogbon-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Asosiy layout */
+.bogbon-admin-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Mobil fon pardasi */
+.bogbon-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.bogbon-sidebar-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Chap Sidebar */
+.bogbon-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  width: var(--bogbon-sidebar-width);
+  background: var(--bogbon-surface);
+  border-right: 1px solid var(--bogbon-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transform: translateX(-100%);
+  transition: width 0.22s ease, transform 0.22s ease;
+}
+
+.bogbon-sidebar.is-mobile-open {
+  transform: translateX(0);
+}
+
+@media (min-width: 1024px) {
+  .bogbon-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    transform: translateX(0);
+    flex-shrink: 0;
+  }
+
+  .bogbon-sidebar.is-collapsed {
+    width: var(--bogbon-sidebar-collapsed);
+  }
+
+  .bogbon-sidebar-backdrop {
+    display: none;
+  }
+}
+
+/* Yuqori qism: Logotip va ADMIN PANEL */
+.bogbon-sidebar-header {
+  height: 68px;
+  padding: 0 16px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bogbon-sidebar.is-collapsed .bogbon-sidebar-header {
+  justify-content: center;
+  padding: 0 12px;
+}
+
+.bogbon-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.bogbon-brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);
+  flex-shrink: 0;
+}
+
+.bogbon-brand-meta {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.bogbon-brand-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--bogbon-text);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.bogbon-brand-title span {
+  color: var(--bogbon-green);
+}
+
+.bogbon-admin-badge {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--bogbon-green-dark);
+  background: var(--bogbon-green-soft);
+  border: 1px solid var(--bogbon-green-border);
+}
+
+.bogbon-sidebar.is-collapsed .bogbon-brand-meta {
+  display: none;
+}
+
+.bogbon-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--bogbon-border);
+  background: #ffffff;
+  color: var(--bogbon-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.bogbon-icon-btn:hover {
+  background: var(--bogbon-green-soft);
+  color: var(--bogbon-green-dark);
+  border-color: var(--bogbon-green-border);
+}
+
+.bogbon-desktop-collapse-btn {
+  display: none;
+}
+
+.bogbon-mobile-close-btn {
+  display: inline-flex;
+}
+
+@media (min-width: 1024px) {
+  .bogbon-desktop-collapse-btn {
+    display: inline-flex;
+  }
+  .bogbon-mobile-close-btn {
+    display: none;
+  }
+}
+
+/* O'rta menyu ro'yxati */
+.bogbon-sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.bogbon-sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.bogbon-sidebar-nav::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.bogbon-nav-group + .bogbon-nav-group {
+  margin-top: 14px;
+}
+
+.bogbon-nav-group-title {
+  padding: 4px 12px 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  user-select: none;
+}
+
+.bogbon-sidebar.is-collapsed .bogbon-nav-group-title {
+  height: 1px;
+  padding: 0;
+  margin: 10px auto;
+  width: 24px;
+  background: #e2e8f0;
+  overflow: hidden;
+  color: transparent;
+}
+
+.bogbon-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bogbon-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #475569;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.bogbon-nav-item:hover {
+  background: #f8fafc;
+  color: var(--bogbon-text);
+}
+
+.bogbon-nav-item:hover .bogbon-nav-icon {
+  color: var(--bogbon-green);
+}
+
+/* Faol menyu: och yashil fon va yashil ikonka */
+.bogbon-nav-item.is-active {
+  background: var(--bogbon-green-soft);
+  color: var(--bogbon-green-dark);
+  font-weight: 700;
+  border-color: var(--bogbon-green-border);
+}
+
+.bogbon-nav-item.is-active .bogbon-nav-icon {
+  color: var(--bogbon-green);
+}
+
+.bogbon-nav-icon {
+  width: 18px;
+  height: 18px;
+  color: #64748b;
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+
+.bogbon-nav-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bogbon-sidebar.is-collapsed .bogbon-nav-item {
+  justify-content: center;
+  padding: 11px;
+}
+
+.bogbon-sidebar.is-collapsed .bogbon-nav-label {
+  display: none;
+}
+
+/* Pastki qism: Administrator profili va Chiqish */
+.bogbon-sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+
+.bogbon-admin-profile-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  background: #ffffff;
+  border: 1px solid var(--bogbon-border);
+  border-radius: 14px;
+}
+
+.bogbon-sidebar.is-collapsed .bogbon-admin-profile-card {
+  flex-direction: column;
+  padding: 8px 6px;
+}
+
+.bogbon-admin-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bogbon-admin-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bogbon-green-soft);
+  color: var(--bogbon-green-dark);
+  border: 1px solid var(--bogbon-green-border);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.bogbon-admin-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bogbon-admin-info {
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.bogbon-admin-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bogbon-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bogbon-admin-role {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bogbon-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bogbon-sidebar.is-collapsed .bogbon-admin-info {
+  display: none;
+}
+
+.bogbon-logout-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--bogbon-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.bogbon-logout-btn:hover {
+  background: #fff1f2;
+  color: #e11d48;
+  border-color: #fecdd3;
+}
+
+/* O'ng asosiy maydon va yuqori bar */
+.bogbon-main-shell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bogbon-topbar {
+  height: 68px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--bogbon-border);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bogbon-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bogbon-mobile-menu-btn {
+  display: inline-flex;
+}
+
+@media (min-width: 1024px) {
+  .bogbon-mobile-menu-btn {
+    display: none;
+  }
+}
+
+.bogbon-page-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--bogbon-text);
+}
+
+.bogbon-page-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--bogbon-muted);
+}
+
+.bogbon-store-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--bogbon-green-soft);
+  color: var(--bogbon-green-dark);
+  border: 1px solid var(--bogbon-green-border);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.bogbon-store-link:hover {
+  background: #d1fae5;
+}
+
+.bogbon-content-area {
+  flex: 1;
+  padding: 24px 20px;
+}
+
+.bogbon-placeholder-card {
+  background: #ffffff;
+  border: 1px solid var(--bogbon-border);
+  border-radius: 18px;
+  padding: 24px;
+}
