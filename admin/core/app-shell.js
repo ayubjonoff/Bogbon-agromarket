@@ -201,6 +201,7 @@
       const CategoriesPage = pages.CategoriesPage || global.BogbonAdmin.CategoriesPage;
       const OrdersPage = pages.OrdersPage || global.BogbonAdmin.OrdersPage;
       const CustomersPage = pages.CustomersPage || global.BogbonAdmin.CustomersPage;
+      const InventoryPage = pages.InventoryPage || global.BogbonAdmin.InventoryPage;
 
       if (section.id === "dashboard" && DashboardPage) {
         const dashboardPage = new DashboardPage({
