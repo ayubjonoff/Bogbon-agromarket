@@ -1,3 +1,6 @@
+// admin/js/analytics.page.js
+// Bogbon Admin — Tahlil va hisobotlar sahifasi moduli (1–8-bosqichlar)
+
 (function (global) {
   "use strict";
 
@@ -9,8 +12,8 @@
     { id: "sales", label: "Savdo hisobotlari", ready: true },
     { id: "products", label: "Mahsulotlar tahlili", ready: true },
     { id: "customers", label: "Mijozlar tahlili", ready: true },
-    { id: "inventory", label: "Ombor hisobotlari", ready: false, stage: "7-bosqich" },
-    { id: "archive", label: "Hisobotlar arxivi", ready: false, stage: "8-bosqich" },
+    { id: "inventory", label: "Ombor hisobotlari", ready: true },
+    { id: "archive", label: "Hisobotlar arxivi", ready: true },
   ];
 
   const PRESETS = [
@@ -44,6 +47,23 @@
     { id: "at_risk", label: "Xavf ostida (60+ kun)" },
     { id: "all", label: "Barcha mijozlar" },
   ];
+
+  const INVENTORY_SUBVIEWS = [
+    { id: "attention", label: "Diqqat talab (Kam va tugaganlar)" },
+    { id: "all", label: "Barcha ombor qoldiqlari" },
+    { id: "dead_stock", label: "Harakatsiz zaxira (60+ kun)" },
+    { id: "movements", label: "Kirim-chiqim harakatlari jurnali" },
+  ];
+
+  const SECTION_LABELS_UZ = {
+    overview: "Umumiy tahlil",
+    sales: "Savdo hisobotlari",
+    products: "Mahsulotlar tahlili",
+    customers: "Mijozlar tahlili",
+    inventory: "Ombor hisobotlari",
+    full_report: "Yig‘ma hisobot (Barchasi)",
+    archive: "Hisobotlar arxivi",
+  };
 
   function esc(val) {
     return String(val ?? "")
@@ -92,6 +112,30 @@
     return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;${st}">${esc(label)}</span>`;
   }
 
+  function renderStockStatusBadge(statusId, label) {
+    const styles = {
+      healthy: "background:#dcfce7;color:#166534;border:1px solid #bbf7d0;",
+      low_stock: "background:#fffbeb;color:#b45309;border:1px solid #fde68a;",
+      out_of_stock: "background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;",
+      dead_stock: "background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;",
+    };
+    const st = styles[statusId] || styles.healthy;
+    return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;${st}">${esc(label)}</span>`;
+  }
+
+  function renderMovementKindBadge(kind, label) {
+    const styles = {
+      inflow: "background:#dcfce7;color:#166534;border:1px solid #bbf7d0;",
+      outflow: "background:#ffedd5;color:#c2410c;border:1px solid #fed7aa;",
+      adjust: "background:#e0f2fe;color:#075985;border:1px solid #bae6fd;",
+      reserve: "background:#f3e8ff;color:#6b21a8;border:1px solid #e9d5ff;",
+      release: "background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;",
+      other: "background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;",
+    };
+    const st = styles[kind] || styles.other;
+    return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;${st}">${esc(label)}</span>`;
+  }
+
   class AnalyticsPage {
     constructor(options = {}) {
       this.container = options.container;
@@ -113,6 +157,13 @@
         customerRegion: "all",
         customerSearch: "",
         customerTrendMetric: "revenue",
+        inventorySubView: "attention",
+        inventoryCategory: "all",
+        inventoryStatusFilter: "all",
+        inventorySearch: "",
+        inventoryChartMode: "value",
+        archiveSectionFilter: "all",
+        archiveSearch: "",
         loading: true,
         exportingType: "",
         notice: null,
@@ -122,6 +173,8 @@
         salesPayload: null,
         productsPayload: null,
         customersPayload: null,
+        inventoryPayload: null,
+        archivePayload: null,
       };
     }
 
@@ -136,6 +189,61 @@
         params.dateTo = this.state.dateTo;
       }
       return params;
+    }
+
+    async _fallbackApiCall(method, queryParams = {}, body = null) {
+      const qs = new URLSearchParams();
+      Object.entries(queryParams).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && String(v) !== "") {
+          qs.set(k, String(v));
+        }
+      });
+      const url = qs.toString()
+        ? `/api/admin/_analytics?${qs.toString()}`
+        : "/api/admin/_analytics";
+
+      let authHeaders = {};
+      if (global.BogbonAdmin.auth && typeof global.BogbonAdmin.auth.getAuthHeaders === "function") {
+        authHeaders = (await global.BogbonAdmin.auth.getAuthHeaders()) || {};
+      } else {
+        const token =
+          localStorage.getItem("bogbon_admin_token") ||
+          sessionStorage.getItem("bogbon_admin_token") ||
+          "";
+        if (token) {
+          authHeaders.Authorization = `Bearer ${token}`;
+        }
+      }
+
+      const fetchOpts = {
+        method,
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders,
+        },
+      };
+      if (body && method !== "GET") {
+        fetchOpts.body = JSON.stringify(body);
+      }
+
+      const resp = await fetch(url, fetchOpts);
+      const data = await resp.json().catch(() => ({
+        ok: false,
+        error: `Server xatosi (${resp.status})`,
+      }));
+      return data;
+    }
+
+    async _recordExportAudit(details) {
+      const svc = global.BogbonAdmin.analyticsService;
+      if (svc && typeof svc.logExport === "function") {
+        return svc.logExport(details).catch(() => null);
+      }
+      return this._fallbackApiCall("POST", {}, {
+        action: "log_export",
+        ...details,
+      }).catch(() => null);
     }
 
     async loadActiveSection() {
@@ -168,6 +276,19 @@
         } else if (this.state.activeTab === "customers") {
           params.granularity = this.state.granularity;
           res = await svc.getCustomers(params);
+        } else if (this.state.activeTab === "inventory") {
+          params.granularity = this.state.granularity;
+          if (svc && typeof svc.getInventory === "function") {
+            res = await svc.getInventory(params);
+          } else {
+            res = await this._fallbackApiCall("GET", { section: "inventory", ...params });
+          }
+        } else if (this.state.activeTab === "archive") {
+          if (svc && typeof svc.getArchive === "function") {
+            res = await svc.getArchive(params);
+          } else {
+            res = await this._fallbackApiCall("GET", { section: "archive", ...params });
+          }
         } else {
           res = await svc.getOverview(params);
         }
@@ -208,6 +329,13 @@
         if (this.state.customersPayload?.granularity) {
           this.state.granularity = this.state.customersPayload.granularity;
         }
+      } else if (this.state.activeTab === "inventory") {
+        this.state.inventoryPayload = res.data?.payload || null;
+        if (this.state.inventoryPayload?.granularity) {
+          this.state.granularity = this.state.inventoryPayload.granularity;
+        }
+      } else if (this.state.activeTab === "archive") {
+        this.state.archivePayload = res.data?.payload || null;
       } else {
         this.state.overviewPayload = res.data?.payload || null;
       }
@@ -223,7 +351,10 @@
         salesPayload,
         productsPayload,
         customersPayload,
+        inventoryPayload,
+        archivePayload,
       } = this.state;
+
       const payload =
         activeTab === "sales"
           ? salesPayload
@@ -231,6 +362,10 @@
           ? productsPayload
           : activeTab === "customers"
           ? customersPayload
+          : activeTab === "inventory"
+          ? inventoryPayload
+          : activeTab === "archive"
+          ? archivePayload
           : overviewPayload;
 
       if (!payload) {
@@ -244,14 +379,45 @@
       this.render();
 
       try {
-        const filename = await global.BogbonAdmin.analyticsService.exportSectionExcel({
+        const svc = global.BogbonAdmin.analyticsService;
+        const filename = await svc.exportSectionExcel({
           section: activeTab,
           meta,
           payload,
         });
+
+        if (!svc || !svc._autoLogsExports) {
+          const rowsCount = Array.isArray(payload.allInventoryItems)
+            ? payload.allInventoryItems.length
+            : Array.isArray(payload.allProducts)
+            ? payload.allProducts.length
+            : Array.isArray(payload.allCustomers)
+            ? payload.allCustomers.length
+            : Array.isArray(payload.series)
+            ? payload.series.length
+            : Array.isArray(payload.entries)
+            ? payload.entries.length
+            : 0;
+
+          await this._recordExportAudit({
+            section: activeTab,
+            format: "XLSX",
+            preset: this.state.preset,
+            granularity: this.state.granularity,
+            dateFrom: this.state.dateFrom,
+            dateTo: this.state.dateTo,
+            fileName: filename,
+            rowsCount,
+          });
+        }
+
         this.state.exportingType = "";
         this.state.notice = `Excel hisobot yuklab olindi: ${filename}`;
-        this.render();
+        if (this.state.activeTab === "archive") {
+          await this.loadActiveSection();
+        } else {
+          this.render();
+        }
       } catch (err) {
         this.state.exportingType = "";
         this.state.error = err?.message || "Excel fayl yaratishda xatolik yuz berdi.";
@@ -266,19 +432,121 @@
       this.render();
 
       try {
+        const svc = global.BogbonAdmin.analyticsService;
         const params = this._getFilterParams();
         params.granularity = this.state.granularity;
-        const res = await global.BogbonAdmin.analyticsService.exportFullConsolidatedExcel(params);
+        const res = await svc.exportFullConsolidatedExcel(params);
         this.state.exportingType = "";
+
         if (!res.ok) {
           this.state.error = res.error || "Yig‘ma Excel hisobotni yaratishda xatolik yuz berdi.";
-        } else {
-          this.state.notice = `Barcha bo‘limlar yig‘ilgan Excel fayl yuklab olindi: ${res.filename}`;
+          this.render();
+          return;
         }
-        this.render();
+
+        if (!svc || !svc._autoLogsExports) {
+          await this._recordExportAudit({
+            section: "full_report",
+            format: "XLSX",
+            preset: this.state.preset,
+            granularity: this.state.granularity,
+            dateFrom: this.state.dateFrom,
+            dateTo: this.state.dateTo,
+            fileName: res.filename,
+            rowsCount: Number(res.rowsCount || 0),
+          });
+        }
+
+        this.state.notice = `Barcha bo‘limlar yig‘ilgan Excel fayl yuklab olindi: ${res.filename}`;
+        if (this.state.activeTab === "archive") {
+          await this.loadActiveSection();
+        } else {
+          this.render();
+        }
       } catch (err) {
         this.state.exportingType = "";
         this.state.error = err?.message || "Yig‘ma Excel fayl yaratishda xatolik yuz berdi.";
+        this.render();
+      }
+    }
+
+    async handleReexportFromArchive(entry) {
+      if (!entry) return;
+      this.state.exportingType = "section";
+      this.state.notice = null;
+      this.state.error = null;
+      this.render();
+
+      try {
+        const svc = global.BogbonAdmin.analyticsService;
+        const params = {
+          preset: entry.preset || "30d",
+          granularity: entry.granularity || "daily",
+        };
+        if (entry.dateFrom && entry.dateTo) {
+          params.preset = "custom";
+          params.dateFrom = entry.dateFrom;
+          params.dateTo = entry.dateTo;
+        }
+
+        if (entry.section === "full_report") {
+          const fullRes = await svc.exportFullConsolidatedExcel(params);
+          this.state.exportingType = "";
+          if (!fullRes.ok) {
+            this.state.error = fullRes.error || "Yig‘ma hisobotni qayta yuklab bo‘lmadi.";
+            this.render();
+            return;
+          }
+          await this._recordExportAudit({
+            section: "full_report",
+            format: "XLSX",
+            preset: params.preset,
+            granularity: params.granularity,
+            dateFrom: entry.dateFrom || "",
+            dateTo: entry.dateTo || "",
+            fileName: fullRes.filename,
+            rowsCount: Number(fullRes.rowsCount || 0),
+          });
+          this.state.notice = `Arxivdan qayta yuklab olindi: ${fullRes.filename}`;
+          await this.loadActiveSection();
+          return;
+        }
+
+        const sectionRes = await this._fallbackApiCall("GET", {
+          section: entry.section || "overview",
+          ...params,
+        });
+        if (!sectionRes || !sectionRes.ok) {
+          this.state.exportingType = "";
+          this.state.error =
+            sectionRes?.error || "Arxivdagi hisobot ma'lumotlarini qayta o‘qishda xatolik.";
+          this.render();
+          return;
+        }
+
+        const filename = await svc.exportSectionExcel({
+          section: entry.section || "overview",
+          meta: sectionRes.data?.meta,
+          payload: sectionRes.data?.payload,
+        });
+
+        await this._recordExportAudit({
+          section: entry.section || "overview",
+          format: "XLSX",
+          preset: params.preset,
+          granularity: params.granularity,
+          dateFrom: entry.dateFrom || "",
+          dateTo: entry.dateTo || "",
+          fileName: filename,
+          rowsCount: Number(entry.rowsCount || 0),
+        });
+
+        this.state.exportingType = "";
+        this.state.notice = `Arxivdan yangilangan holda qayta yuklab olindi: ${filename}`;
+        await this.loadActiveSection();
+      } catch (err) {
+        this.state.exportingType = "";
+        this.state.error = err?.message || "Qayta yuklashda xatolik yuz berdi.";
         this.render();
       }
     }
@@ -1543,13 +1811,739 @@
       `;
     }
 
+    // =========================================================================
+    // 7-BOSQICH: OMBOR HISOBOTLARI (INVENTORY)
+    // =========================================================================
+
+    _renderInventory() {
+      const payload = this.state.inventoryPayload;
+      const meta = this.state.meta;
+      const {
+        granularity,
+        inventorySubView,
+        inventoryCategory,
+        inventoryStatusFilter,
+        inventorySearch,
+        inventoryChartMode,
+      } = this.state;
+
+      if (!payload) {
+        return `
+          <div class="prd-card" style="padding:36px;text-align:center;color:#64748b;">
+            <strong style="display:block;color:#0f172a;margin-bottom:6px;">Ombor hisoboti ma'lumotlari topilmadi</strong>
+            Mahsulotlar yoki ombor harakatlari jurnali yuklanmadi.
+          </div>
+        `;
+      }
+
+      const {
+        kpis,
+        healthSummary = {},
+        series = [],
+        categoryBreakdown = [],
+        lowStockItems = [],
+        deadStockItems = [],
+        recentMovements = [],
+        allInventoryItems = [],
+      } = payload;
+
+      const prevLabel = meta?.previousPeriod
+        ? `${meta.previousPeriod.from} — ${meta.previousPeriod.to}`
+        : "Oldingi davr";
+
+      const cards = [
+        {
+          title: "Ombor qiymati (Sotuv narxida)",
+          value: formatMoney(kpis.retailStockValue?.value),
+          sub: `Jami: ${Number(kpis.retailStockValue?.totalProductsCount || 0)} xil tovar (${formatQty(kpis.retailStockValue?.totalStockUnits || 0)} birlik)`,
+          growth: null,
+          accent: "#15803d",
+        },
+        {
+          title: "Ombor qiymati (Tannarx bo‘yicha)",
+          value: formatMoney(kpis.costStockValue?.value),
+          sub: `Kutilayotgan yalpi foyda: ${formatMoney(kpis.costStockValue?.potentialGrossProfit)} (${Number(kpis.costStockValue?.coveredProductsCount || 0)}/${Number(kpis.costStockValue?.totalProductsCount || 0)} tovarda tannarx bor)`,
+          growth: null,
+          accent: "#0369a1",
+        },
+        {
+          title: "Diqqat talab tovarlar (Kam / Tugagan)",
+          value: `${Number(kpis.attentionItemsCount?.value || 0)} xil`,
+          sub: `Tugagan: ${Number(kpis.attentionItemsCount?.outOfStockCount || 0)} • Kam qoldiq: ${Number(kpis.attentionItemsCount?.lowStockCount || 0)} • Harakatsiz: ${Number(kpis.attentionItemsCount?.deadStockCount || 0)}`,
+          growth: null,
+          accent: Number(kpis.attentionItemsCount?.value || 0) > 0 ? "#b91c1c" : "#15803d",
+        },
+        {
+          title: "Davr ichidagi chiqim qiymati",
+          value: formatMoney(kpis.periodOutflowValue?.value),
+          sub: `Oldingi davr (${prevLabel}): ${formatMoney(kpis.periodOutflowValue?.previousValue)} • Kirim: ${formatMoney(kpis.periodOutflowValue?.inflowValue)}`,
+          growth: kpis.periodOutflowValue?.growth,
+          accent: "#c2410c",
+        },
+      ];
+
+      const healthCards = [
+        {
+          id: "healthy",
+          label: "Yetarli qoldiq",
+          count: Number(healthSummary.healthyCount || 0),
+          desc: "Minimal chegaradan yuqori faol tovarlar",
+          accent: "#15803d",
+        },
+        {
+          id: "low_stock",
+          label: "Kam qoldiq (Re-order)",
+          count: Number(healthSummary.lowStockCount || 0),
+          desc: "Mavjud qoldiq min_stock ga yetgan",
+          accent: "#b45309",
+        },
+        {
+          id: "out_of_stock",
+          label: "Tugagan (0 qoldiq)",
+          count: Number(healthSummary.outOfStockCount || 0),
+          desc: "Omborda umuman qolmagan mahsulotlar",
+          accent: "#b91c1c",
+        },
+        {
+          id: "dead_stock",
+          label: "Harakatsiz zaxira (60+ kun)",
+          count: Number(healthSummary.deadStockCount || 0),
+          desc: "Oxirgi 60 kunda sotilmagan qoldiqlar",
+          accent: "#475569",
+        },
+      ];
+
+      const granTitleMap = {
+        daily: "Kunlik",
+        weekly: "Haftalik",
+        monthly: "Oylik",
+        yearly: "Yillik",
+      };
+
+      const categoryNamesSet = new Set();
+      categoryBreakdown.forEach((c) => {
+        if (c.category) categoryNamesSet.add(c.category);
+      });
+      allInventoryItems.forEach((i) => {
+        if (i.category) categoryNamesSet.add(i.category);
+      });
+      const allCategoryOptions = Array.from(categoryNamesSet);
+
+      const qNorm = inventorySearch.trim().toLowerCase();
+      const isMovementsView = inventorySubView === "movements";
+
+      let filteredItems = [];
+      let filteredMovements = [];
+
+      if (isMovementsView) {
+        filteredMovements = recentMovements.filter((m) => {
+          if (qNorm) {
+            const hay = `${m.productName} ${m.sku} ${m.typeLabel} ${m.reason}`.toLowerCase();
+            if (!hay.includes(qNorm)) return false;
+          }
+          return true;
+        });
+      } else {
+        let baseItems = lowStockItems;
+        if (inventorySubView === "all") baseItems = allInventoryItems;
+        else if (inventorySubView === "dead_stock") baseItems = deadStockItems;
+
+        filteredItems = baseItems.filter((item) => {
+          if (inventoryCategory !== "all" && item.category !== inventoryCategory) return false;
+          if (inventoryStatusFilter !== "all" && item.stockStatus !== inventoryStatusFilter) {
+            return false;
+          }
+          if (qNorm) {
+            const hay = `${item.name} ${item.sku} ${item.category}`.toLowerCase();
+            if (!hay.includes(qNorm)) return false;
+          }
+          return true;
+        });
+      }
+
+      return `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px;margin-bottom:14px;">
+          ${cards
+            .map(
+              (c) => `
+              <div class="prd-card" style="padding:16px 18px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                  <span style="font-size:12.5px;font-weight:600;color:#64748b;">${esc(c.title)}</span>
+                  ${renderGrowthBadge(c.growth)}
+                </div>
+                <div style="font-size:21px;font-weight:800;color:${c.accent};line-height:1.2;margin-bottom:8px;">
+                  ${esc(c.value)}
+                </div>
+                <div style="font-size:11.5px;color:#64748b;">
+                  ${esc(c.sub)}
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+
+        <section class="prd-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">Ombor zaxirasi holati va band qilingan tovarlar</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">Holat kartochkasini bosing — pastdagi ombor jadvali avtomatik filtrlanadi</p>
+            </div>
+            <span class="prd-count-pill">Band qilingan zaxira: ${formatQty(healthSummary.totalReservedUnits || 0)} birlik</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;">
+            ${healthCards
+              .map((hc) => {
+                const isSelected = inventoryStatusFilter === hc.id;
+                return `
+                  <button
+                    type="button"
+                    data-an-inv-status-card="${esc(hc.id)}"
+                    style="text-align:left;padding:12px 14px;border-radius:12px;cursor:pointer;background:${
+                      isSelected ? "#f0fdf4" : "#f8fafc"
+                    };border:1.5px solid ${isSelected ? "#16a34a" : "#e2e8f0"};transition:all 0.15s;"
+                  >
+                    <div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:4px;">${esc(hc.label)}</div>
+                    <div style="font-size:20px;font-weight:800;color:${hc.accent};margin-bottom:3px;">${hc.count} xil</div>
+                    <div style="font-size:11px;color:#64748b;">${esc(hc.desc)}</div>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+
+        <section class="prd-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">
+                ${esc(granTitleMap[granularity] || "Kunlik")} ombor kirim va chiqim dinamikasi
+              </h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">
+                Yashil ustun — omborga kirim, to‘q sariq ustun — sotuv va hisobdan chiqarish chiqimi
+              </p>
+            </div>
+
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${GRANULARITIES.map(
+                (g) => `
+                <button
+                  type="button"
+                  data-an-gran="${g.id}"
+                  class="prd-btn ${granularity === g.id ? "prd-btn-primary" : ""}"
+                >
+                  ${esc(g.label)}
+                </button>
+              `
+              ).join("")}
+
+              <button
+                type="button"
+                data-an-inv-mode="value"
+                class="prd-btn ${inventoryChartMode === "value" ? "prd-btn-primary" : ""}"
+              >
+                Qiymat (so‘m)
+              </button>
+              <button
+                type="button"
+                data-an-inv-mode="qty"
+                class="prd-btn ${inventoryChartMode === "qty" ? "prd-btn-primary" : ""}"
+              >
+                Miqdor (birlik)
+              </button>
+            </div>
+          </div>
+
+          <div id="anInventoryChartHost"></div>
+        </section>
+
+        <section class="prd-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">Kategoriyalar bo‘yicha ombor qoldig‘i va qiymati</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">Har bir kategoriyadagi mavjud tovarlar, band zaxira va ombor kapitali</p>
+            </div>
+            <span class="prd-count-pill">${categoryBreakdown.length} ta kategoriya</span>
+          </div>
+
+          ${
+            categoryBreakdown.length === 0
+              ? `<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">Kategoriyalar bo‘yicha ombor ma'lumoti topilmadi.</div>`
+              : `
+            <div class="prd-table-wrap">
+              <table class="prd-table">
+                <thead>
+                  <tr>
+                    <th>Kategoriya</th>
+                    <th>Mavjud / Jami tovar</th>
+                    <th>Jami qoldiq (Band)</th>
+                    <th>Kam / Tugagan</th>
+                    <th>Sotuv qiymati</th>
+                    <th>Tannarx qiymati</th>
+                    <th>Ulush</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${categoryBreakdown
+                    .map(
+                      (c) => `
+                      <tr>
+                        <td><strong>${esc(c.category)}</strong></td>
+                        <td>${c.inStockCount} / ${c.productsCount} xil</td>
+                        <td>
+                          <strong>${formatQty(c.totalStockQty)}</strong>
+                          ${
+                            c.reservedQty > 0
+                              ? `<span style="font-size:11.5px;color:#6d28d9;"> (Band: ${formatQty(c.reservedQty)})</span>`
+                              : ""
+                          }
+                        </td>
+                        <td>
+                          <span style="color:#b45309;font-weight:700;">${c.lowStockCount}</span> /
+                          <span style="color:#b91c1c;font-weight:700;">${c.outOfStockCount}</span>
+                        </td>
+                        <td><strong style="color:#15803d;">${esc(formatMoney(c.retailValue))}</strong></td>
+                        <td style="color:#334155;">${esc(formatMoney(c.costValue))}</td>
+                        <td style="min-width:120px;">
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <div style="flex:1;height:7px;background:#f1f5f9;border-radius:999px;overflow:hidden;">
+                              <div style="height:100%;width:${Math.min(c.sharePercent, 100)}%;background:#16a34a;"></div>
+                            </div>
+                            <span style="font-size:12px;font-weight:700;color:#334155;">${c.sharePercent}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          `
+          }
+        </section>
+
+        <section class="prd-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${INVENTORY_SUBVIEWS.map(
+                (sv) => `
+                <button
+                  type="button"
+                  data-an-inv-sub="${sv.id}"
+                  class="prd-btn ${inventorySubView === sv.id ? "prd-btn-primary" : ""}"
+                >
+                  ${esc(sv.label)}
+                </button>
+              `
+              ).join("")}
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${
+                !isMovementsView
+                  ? `
+                <select id="anInvCatFilter" class="prd-select" style="min-width:185px;">
+                  <option value="all" ${inventoryCategory === "all" ? "selected" : ""}>Barcha kategoriyalar (${allCategoryOptions.length})</option>
+                  ${allCategoryOptions
+                    .map(
+                      (catName) => `
+                      <option value="${esc(catName)}" ${
+                        inventoryCategory === catName ? "selected" : ""
+                      }>
+                        ${esc(catName)}
+                      </option>
+                    `
+                    )
+                    .join("")}
+                </select>
+
+                <select id="anInvStatusFilter" class="prd-select" style="min-width:165px;">
+                  <option value="all" ${inventoryStatusFilter === "all" ? "selected" : ""}>Barcha holatlar</option>
+                  <option value="out_of_stock" ${inventoryStatusFilter === "out_of_stock" ? "selected" : ""}>Tugagan (0)</option>
+                  <option value="low_stock" ${inventoryStatusFilter === "low_stock" ? "selected" : ""}>Kam qoldiq</option>
+                  <option value="dead_stock" ${inventoryStatusFilter === "dead_stock" ? "selected" : ""}>Harakatsiz zaxira</option>
+                  <option value="healthy" ${inventoryStatusFilter === "healthy" ? "selected" : ""}>Yetarli qoldiq</option>
+                </select>
+              `
+                  : ""
+              }
+
+              <input
+                id="anInvSearchInput"
+                type="search"
+                value="${esc(inventorySearch)}"
+                placeholder="${isMovementsView ? "Mahsulot, SKU yoki izoh..." : "Mahsulot nomi yoki SKU..."}"
+                class="prd-input"
+                style="width:215px;"
+              />
+            </div>
+          </div>
+
+          ${
+            isMovementsView
+              ? filteredMovements.length === 0
+                ? `<div style="padding:32px;text-align:center;color:#64748b;font-size:13px;">
+                     Tanlangan davr va filtr bo‘yicha ombor harakatlari topilmadi.
+                   </div>`
+                : `
+                <div class="prd-table-wrap">
+                  <table class="prd-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Sana va vaqt</th>
+                        <th>Mahsulot va SKU</th>
+                        <th>Harakat turi</th>
+                        <th>Miqdor</th>
+                        <th>Qoldiq o‘zgarishi</th>
+                        <th>Taxminiy qiymat</th>
+                        <th>Sabab / Izoh</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${filteredMovements
+                        .map(
+                          (m, idx) => `
+                          <tr>
+                            <td style="color:#64748b;font-weight:700;">${idx + 1}</td>
+                            <td style="white-space:nowrap;font-size:12.5px;color:#334155;">${esc(m.createdAtFormatted)}</td>
+                            <td>
+                              <div class="prd-name-title">${esc(m.productName)}</div>
+                              <div class="prd-name-sub">${esc(m.sku)}</div>
+                            </td>
+                            <td>${renderMovementKindBadge(m.kind, m.typeLabel)}</td>
+                            <td>
+                              <strong style="color:${
+                                m.kind === "inflow"
+                                  ? "#15803d"
+                                  : m.kind === "outflow"
+                                  ? "#c2410c"
+                                  : "#0f172a"
+                              };">
+                                ${m.kind === "inflow" ? "+" : m.kind === "outflow" ? "-" : ""}${formatQty(m.absQuantity, m.unit)}
+                              </strong>
+                            </td>
+                            <td style="font-size:12.5px;color:#475569;">
+                              ${
+                                m.previousStock !== null && m.newStock !== null
+                                  ? `${formatQty(m.previousStock)} → <strong>${formatQty(m.newStock)}</strong>`
+                                  : "—"
+                              }
+                            </td>
+                            <td><strong>${esc(formatMoney(m.estimatedValue))}</strong></td>
+                            <td style="font-size:12.5px;color:#475569;max-width:220px;">${esc(m.reason)}</td>
+                          </tr>
+                        `
+                        )
+                        .join("")}
+                    </tbody>
+                  </table>
+                </div>
+              `
+              : filteredItems.length === 0
+              ? `<div style="padding:32px;text-align:center;color:#64748b;font-size:13px;">
+                   Tanlangan filtr bo‘yicha ombor mahsulotlari topilmadi.
+                 </div>`
+              : `
+              <div class="prd-table-wrap">
+                <table class="prd-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Mahsulot va SKU</th>
+                      <th>Kategoriya</th>
+                      <th>Jami / Band / Mavjud</th>
+                      <th>Min. chegara</th>
+                      <th>Sotuv tezligi / Yetarlilik</th>
+                      <th>Sotuv / Tannarx qiymati</th>
+                      <th>Holat</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${filteredItems
+                      .map(
+                        (item, idx) => `
+                        <tr>
+                          <td style="color:#64748b;font-weight:700;">${idx + 1}</td>
+                          <td>
+                            <div class="prd-name-title">${esc(item.name)}</div>
+                            <div class="prd-name-sub">
+                              ${esc(item.sku)} • Oxirgi sotuv: ${esc(item.lastSoldDate)}
+                            </div>
+                          </td>
+                          <td>${esc(item.category)}</td>
+                          <td>
+                            <strong>${formatQty(item.stockQuantity, item.unit)}</strong>
+                            <div class="prd-name-sub">
+                              Band: ${formatQty(item.reservedQuantity)} • Mavjud: <strong style="color:#0f172a;">${formatQty(item.availableQuantity)}</strong>
+                            </div>
+                          </td>
+                          <td>${item.minStock > 0 ? formatQty(item.minStock, item.unit) : "—"}</td>
+                          <td>
+                            <div style="font-size:12.5px;color:#0f172a;">
+                              ${item.dailyVelocity > 0 ? `${item.dailyVelocity} ${esc(item.unit)}/kun` : "0 / kun"}
+                            </div>
+                            <div class="prd-name-sub">
+                              ${
+                                item.daysOfSupply !== null
+                                  ? `Taxminan <strong>${item.daysOfSupply} kun</strong>ga yetadi`
+                                  : "Tezlik aniqlanmagan"
+                              }
+                            </div>
+                          </td>
+                          <td>
+                            <strong style="color:#15803d;">${esc(formatMoney(item.retailValue))}</strong>
+                            <div class="prd-name-sub">
+                              Tannarx: ${item.costValue !== null ? esc(formatMoney(item.costValue)) : "Yo‘q"}
+                            </div>
+                          </td>
+                          <td>${renderStockStatusBadge(item.stockStatus, item.stockStatusLabel)}</td>
+                        </tr>
+                      `
+                      )
+                      .join("")}
+                  </tbody>
+                </table>
+              </div>
+            `
+          }
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // 8-BOSQICH: HISOBOTLAR ARXIVI (ARCHIVE)
+    // =========================================================================
+
+    _renderArchive() {
+      const payload = this.state.archivePayload;
+      const { archiveSectionFilter, archiveSearch } = this.state;
+
+      if (!payload) {
+        return `
+          <div class="prd-card" style="padding:36px;text-align:center;color:#64748b;">
+            <strong style="display:block;color:#0f172a;margin-bottom:6px;">Hisobotlar arxivi ma'lumotlari yuklanmadi</strong>
+            Audit jurnali bilan bog‘lanishda xatolik yuz berdi.
+          </div>
+        `;
+      }
+
+      const { kpis = {}, sectionBreakdown = [], entries = [] } = payload;
+
+      const cards = [
+        {
+          title: "Jami eksport qilingan hisobotlar",
+          value: `${Number(kpis.totalExports || 0)} ta`,
+          sub: `Tanlangan davrda yuklangan: ${Number(kpis.periodExports || 0)} ta`,
+          accent: "#0f172a",
+        },
+        {
+          title: "Oxirgi yuklab olingan hisobot",
+          value: kpis.latestReport ? kpis.latestReport.sectionLabel : "Hali eksport yo‘q",
+          sub: kpis.latestReport
+            ? `${kpis.latestReport.createdAtFormatted} (${kpis.latestReport.format})`
+            : "Yuqoridagi Excel tugmasi orqali hisobot yarating",
+          accent: "#15803d",
+        },
+        {
+          title: "Eng ko‘p yuklangan bo‘lim",
+          value: kpis.mostPopularSection ? kpis.mostPopularSection.sectionLabel : "—",
+          sub: kpis.mostPopularSection
+            ? `${kpis.mostPopularSection.count} marta (${kpis.mostPopularSection.sharePercent}%)`
+            : "Statistika shakllanmoqda",
+          accent: "#0369a1",
+        },
+        {
+          title: "Faol administratorlar",
+          value: `${Number(kpis.activeAdminsCount || 0)} nafar`,
+          sub: "Barcha eksportlar audit jurnalida qayd etiladi",
+          accent: "#6d28d9",
+        },
+      ];
+
+      const qNorm = archiveSearch.trim().toLowerCase();
+      const filteredEntries = entries.filter((item) => {
+        if (archiveSectionFilter !== "all" && item.section !== archiveSectionFilter) {
+          return false;
+        }
+        if (qNorm) {
+          const hay = `${item.sectionLabel} ${item.fileName} ${item.actorName} ${item.actorEmail} ${item.periodLabel}`.toLowerCase();
+          if (!hay.includes(qNorm)) return false;
+        }
+        return true;
+      });
+
+      return `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px;margin-bottom:14px;">
+          ${cards
+            .map(
+              (c) => `
+              <div class="prd-card" style="padding:16px 18px;">
+                <div style="font-size:12.5px;font-weight:600;color:#64748b;margin-bottom:8px;">${esc(c.title)}</div>
+                <div style="font-size:19px;font-weight:800;color:${c.accent};line-height:1.25;margin-bottom:8px;">
+                  ${esc(c.value)}
+                </div>
+                <div style="font-size:11.5px;color:#64748b;">
+                  ${esc(c.sub)}
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px;">
+          <section class="prd-card">
+            <h3 style="margin:0 0 4px;font-size:15px;font-weight:800;color:#0f172a;">Bo‘limlar bo‘yicha yuklab olishlar grafigi</h3>
+            <p style="margin:0 0 12px;font-size:12px;color:#64748b;">Qaysi hisobot turlari eng ko‘p eksport qilinayotganini ko‘rsatadi</p>
+            <div id="anArchiveChartHost"></div>
+          </section>
+
+          <section class="prd-card">
+            <h3 style="margin:0 0 10px;font-size:15px;font-weight:800;color:#0f172a;">Bo‘limlar kesimida eksport ulushi</h3>
+            ${
+              sectionBreakdown.length === 0
+                ? `<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">Hali birorta ham hisobot eksport qilinmagan.</div>`
+                : `
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                ${sectionBreakdown
+                  .map(
+                    (s) => `
+                    <div>
+                      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                        <strong style="color:#0f172a;">${esc(s.sectionLabel)}</strong>
+                        <span style="color:#475569;">${s.count} ta (<strong>${s.sharePercent}%</strong>) • Oxirgi: ${esc(s.lastExportedAt)}</span>
+                      </div>
+                      <div style="height:8px;border-radius:999px;background:#f1f5f9;overflow:hidden;">
+                        <div style="height:100%;width:${Math.min(s.sharePercent, 100)}%;background:#0284c7;border-radius:999px;"></div>
+                      </div>
+                    </div>
+                  `
+                  )
+                  .join("")}
+              </div>
+            `
+            }
+          </section>
+        </div>
+
+        <section class="prd-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;color:#0f172a;">Eksport qilingan hisobotlar jurnali (Audit tarixi)</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:#64748b;">
+                Istalgan avvalgi hisobotni «Qayta yuklash» tugmasi orqali o‘sha davr parametrlari bilan qayta yuklab olishingiz mumkin
+              </p>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="anArchiveSecFilter" class="prd-select" style="min-width:190px;">
+                <option value="all" ${archiveSectionFilter === "all" ? "selected" : ""}>Barcha bo‘limlar (${entries.length})</option>
+                ${Object.entries(SECTION_LABELS_UZ)
+                  .filter(([k]) => k !== "archive")
+                  .map(
+                    ([k, lbl]) => `
+                    <option value="${esc(k)}" ${archiveSectionFilter === k ? "selected" : ""}>
+                      ${esc(lbl)}
+                    </option>
+                  `
+                  )
+                  .join("")}
+              </select>
+
+              <input
+                id="anArchiveSearchInput"
+                type="search"
+                value="${esc(archiveSearch)}"
+                placeholder="Fayl nomi, admin yoki davr..."
+                class="prd-input"
+                style="width:220px;"
+              />
+            </div>
+          </div>
+
+          ${
+            filteredEntries.length === 0
+              ? `<div style="padding:36px;text-align:center;color:#64748b;font-size:13px;">
+                   <strong style="display:block;color:#0f172a;margin-bottom:4px;">Arxiv yozuvlari topilmadi</strong>
+                   Yuqoridagi «Excel (Joriy bo‘lim)» yoki «Yig‘ma Excel (Barchasi)» tugmasini bosganingizda har bir yuklab olish shu yerda saqlanadi.
+                 </div>`
+              : `
+            <div class="prd-table-wrap">
+              <table class="prd-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Eksport vaqti</th>
+                    <th>Bo‘lim</th>
+                    <th>Tanlangan davr</th>
+                    <th>Fayl nomi va format</th>
+                    <th>Administrator</th>
+                    <th>Amal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filteredEntries
+                    .map(
+                      (item, idx) => `
+                      <tr>
+                        <td style="color:#64748b;font-weight:700;">${idx + 1}</td>
+                        <td style="white-space:nowrap;font-size:12.5px;color:#334155;">
+                          <strong>${esc(item.createdAtFormatted)}</strong>
+                        </td>
+                        <td>
+                          <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:#e0f2fe;color:#075985;">
+                            ${esc(item.sectionLabel)}
+                          </span>
+                        </td>
+                        <td>
+                          <div style="font-size:12.5px;font-weight:600;color:#0f172a;">${esc(item.periodLabel)}</div>
+                          <div class="prd-name-sub">${esc(item.presetLabel)}</div>
+                        </td>
+                        <td>
+                          <div class="prd-name-title">${esc(item.fileName)}</div>
+                          <div class="prd-name-sub">
+                            Format: <strong>${esc(item.format)}</strong>
+                            ${item.rowsCount > 0 ? ` • ${item.rowsCount} ta qator` : ""}
+                          </div>
+                        </td>
+                        <td>
+                          <div style="font-size:12.5px;font-weight:600;color:#0f172a;">${esc(item.actorName)}</div>
+                          ${item.actorEmail ? `<div class="prd-name-sub">${esc(item.actorEmail)}</div>` : ""}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            data-an-reexport-id="${esc(item.id)}"
+                            class="prd-btn"
+                            style="border-color:#16a34a;color:#15803d;font-weight:700;padding:5px 10px;font-size:12px;"
+                            ${this.state.exportingType ? "disabled" : ""}
+                          >
+                            Qayta yuklash
+                          </button>
+                        </td>
+                      </tr>
+                    `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          `
+          }
+        </section>
+      `;
+    }
+
     _renderPendingStageNotice(tabObj) {
       return `
         <section class="prd-card" style="padding:36px;text-align:center;">
-          <span class="prd-count-pill" style="margin-bottom:10px;">${esc(tabObj.stage)} rejada</span>
+          <span class="prd-count-pill" style="margin-bottom:10px;">${esc(tabObj.stage || "Rejada")}</span>
           <h3 style="margin:6px 0;font-size:17px;font-weight:800;color:#0f172a;">«${esc(tabObj.label)}» bo‘limi</h3>
           <p style="margin:0 auto;max-width:520px;font-size:13px;color:#64748b;">
-            Hozir <strong>6-bosqich: Mijozlar tahlili</strong> yakunlandi. Ushbu bo‘lim tasdiqlangan ishlab chiqish ketma-ketligi bo‘yicha ${esc(tabObj.stage)}da ishga tushiriladi.
+            Ushbu bo‘lim tez orada faollashtiriladi.
           </p>
         </section>
       `;
@@ -1567,9 +2561,9 @@
               <div>
                 <div class="prd-title-row">
                   <h2 class="prd-title">Tahlil va hisobotlar</h2>
-                  <span class="prd-count-pill">6-bosqich: Mijozlar tahlili</span>
+                  <span class="prd-count-pill">1–8-bosqichlar: To‘liq tahlil markazi</span>
                 </div>
-                <p class="prd-subtitle">Bogbon Agromarket savdo, mahsulotlar, mijozlar va ombor ko‘rsatkichlari markazi</p>
+                <p class="prd-subtitle">Bogbon Agromarket savdo, mahsulotlar, mijozlar, ombor va hisobotlar arxivi markazi</p>
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1673,6 +2667,10 @@
               ? this._renderProducts()
               : activeTab === "customers"
               ? this._renderCustomers()
+              : activeTab === "inventory"
+              ? this._renderInventory()
+              : activeTab === "archive"
+              ? this._renderArchive()
               : this._renderOverview()
           }
         </div>
@@ -1681,16 +2679,17 @@
       this._bindEvents();
 
       if (!loading) {
+        const charts = global.BogbonAdmin.analyticsCharts;
         if (activeTab === "overview" && this.state.overviewPayload) {
           const chartHost = this.container.querySelector("#anOverviewChartHost");
-          global.BogbonAdmin.analyticsCharts?.renderTrendChart(
+          charts?.renderTrendChart(
             chartHost,
             this.state.overviewPayload.trendSeries || [],
             { metric: "revenue" }
           );
         } else if (activeTab === "sales" && this.state.salesPayload) {
           const salesHost = this.container.querySelector("#anSalesChartHost");
-          global.BogbonAdmin.analyticsCharts?.renderTrendChart(
+          charts?.renderTrendChart(
             salesHost,
             this.state.salesPayload.series || [],
             { metric: this.state.salesMetric }
@@ -1698,7 +2697,7 @@
         } else if (activeTab === "products" && this.state.productsPayload) {
           const prodHost = this.container.querySelector("#anProductTrendChartHost");
           const selProd = this.state.productsPayload.selectedProduct;
-          global.BogbonAdmin.analyticsCharts?.renderTrendChart(
+          charts?.renderTrendChart(
             prodHost,
             this.state.productsPayload.series || [],
             {
@@ -1708,11 +2707,29 @@
           );
         } else if (activeTab === "customers" && this.state.customersPayload) {
           const custHost = this.container.querySelector("#anCustomerTrendChartHost");
-          global.BogbonAdmin.analyticsCharts?.renderTrendChart(
+          charts?.renderTrendChart(
             custHost,
             this.state.customersPayload.series || [],
             { metric: this.state.customerTrendMetric }
           );
+        } else if (activeTab === "inventory" && this.state.inventoryPayload) {
+          const invHost = this.container.querySelector("#anInventoryChartHost");
+          const invSeries = this.state.inventoryPayload.series || [];
+          if (typeof charts?.renderInventoryMovementChart === "function") {
+            charts.renderInventoryMovementChart(invHost, invSeries, {
+              mode: this.state.inventoryChartMode,
+            });
+          } else {
+            charts?.renderTrendChart(invHost, invSeries, { metric: "outflow" });
+          }
+        } else if (activeTab === "archive" && this.state.archivePayload) {
+          const archHost = this.container.querySelector("#anArchiveChartHost");
+          const breakdown = (this.state.archivePayload.sectionBreakdown || []).map((b) => ({
+            ...b,
+            label: b.sectionLabel,
+            date: b.sectionLabel,
+          }));
+          charts?.renderTrendChart(archHost, breakdown, { metric: "exports" });
         }
       }
 
@@ -1830,6 +2847,77 @@
         this.render();
       });
 
+      // 7-bosqich: Ombor hisobotlari eventlari
+      root.querySelectorAll("[data-an-inv-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-an-inv-mode");
+          if (!mode || mode === this.state.inventoryChartMode) return;
+          this.state.inventoryChartMode = mode;
+          this.render();
+        });
+      });
+
+      root.querySelectorAll("[data-an-inv-sub]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sv = btn.getAttribute("data-an-inv-sub");
+          if (!sv || sv === this.state.inventorySubView) return;
+          this.state.inventorySubView = sv;
+          this.render();
+        });
+      });
+
+      root.querySelectorAll("[data-an-inv-status-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const stId = btn.getAttribute("data-an-inv-status-card");
+          if (!stId) return;
+          this.state.inventoryStatusFilter =
+            this.state.inventoryStatusFilter === stId ? "all" : stId;
+          this.state.inventorySubView = "all";
+          this.render();
+        });
+      });
+
+      root.querySelector("#anInvCatFilter")?.addEventListener("change", (e) => {
+        this.state.inventoryCategory = e.target.value;
+        this.render();
+      });
+
+      root.querySelector("#anInvStatusFilter")?.addEventListener("change", (e) => {
+        this.state.inventoryStatusFilter = e.target.value;
+        if (e.target.value !== "all" && this.state.inventorySubView === "movements") {
+          this.state.inventorySubView = "all";
+        }
+        this.render();
+      });
+
+      root.querySelector("#anInvSearchInput")?.addEventListener("input", (e) => {
+        this.state.inventorySearch = e.target.value;
+        this.render();
+      });
+
+      // 8-bosqich: Hisobotlar arxivi eventlari
+      root.querySelector("#anArchiveSecFilter")?.addEventListener("change", (e) => {
+        this.state.archiveSectionFilter = e.target.value;
+        this.render();
+      });
+
+      root.querySelector("#anArchiveSearchInput")?.addEventListener("input", (e) => {
+        this.state.archiveSearch = e.target.value;
+        this.render();
+      });
+
+      root.querySelectorAll("[data-an-reexport-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const entryId = btn.getAttribute("data-an-reexport-id");
+          const entries = this.state.archivePayload?.entries || [];
+          const found = entries.find((x) => String(x.id) === String(entryId));
+          if (found) {
+            this.handleReexportFromArchive(found);
+          }
+        });
+      });
+
+      // Umumiy sana va eksport tugmalari
       root.querySelector("#anPresetSelect")?.addEventListener("change", (e) => {
         this.state.preset = e.target.value;
         if (this.state.preset !== "custom") {
