@@ -7,15 +7,9 @@
   const MAX_RAW_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
   function getAccessToken() {
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
-          const parsed = JSON.parse(localStorage.getItem(key) || "null");
-          if (parsed && parsed.access_token) return parsed.access_token;
-        }
-      }
-    } catch (_) {}
+    if (global.BogbonAdmin.auth && typeof global.BogbonAdmin.auth.getAccessToken === "function") {
+      return global.BogbonAdmin.auth.getAccessToken();
+    }
     return "";
   }
 
@@ -43,7 +37,12 @@
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, status: res.status, error: data.error || "Yuklashda xatolik." };
+      return {
+        ok: false,
+        status: res.status,
+        code: data.code || "",
+        error: data.error || "Yuklashda xatolik.",
+      };
     }
     return { ok: true, data };
   }
@@ -56,20 +55,20 @@
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, error: data.error || "Mahsulot qo‘shilmadi." };
+      return { ok: false, status: res.status, error: data.error || "Mahsulot qo‘shilmadi." };
     }
     return { ok: true, item: data.item };
   }
 
-  async function updateProduct(id, changedFields, meta = {}) {
+  async function updateProduct(id, changedFields) {
     const res = await fetch("/api/admin/products", {
       method: "PATCH",
       headers: authHeaders(true),
-      body: JSON.stringify({ id, ...changedFields, ...meta }),
+      body: JSON.stringify({ id, ...changedFields }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, error: data.error || "Mahsulot yangilanmadi." };
+      return { ok: false, status: res.status, error: data.error || "Mahsulot yangilanmadi." };
     }
     return { ok: true, item: data.item };
   }
@@ -81,12 +80,11 @@
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return { ok: false, error: data.error || "O‘chirishda xatolik." };
+      return { ok: false, status: res.status, error: data.error || "O‘chirishda xatolik." };
     }
     return { ok: true, data };
   }
 
-  // Katta rasmlarni yuklashdan oldin brauzerda optimallashtirish (max 1200px, WebP/JPEG)
   function optimizeImageFile(file) {
     return new Promise((resolve, reject) => {
       if (!file) {
@@ -154,6 +152,14 @@
     return { ok: true, url: data.url };
   }
 
+  function parseStrictNumber(v) {
+    if (v === null || v === undefined || typeof v === "boolean") return NaN;
+    const s = String(v).trim();
+    if (!s) return NaN;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
   function validateProductForm(values) {
     const errors = [];
     if (!String(values.name || "").trim()) {
@@ -162,32 +168,38 @@
     if (!String(values.category || "").trim()) {
       errors.push("Kategoriya tanlanishi shart.");
     }
-    const price = Number(values.price);
-    if (values.price === "" || Number.isNaN(price) || price < 0) {
-      errors.push("Asosiy narx 0 dan kichik bo‘lishi mumkin emas.");
+
+    const price = parseStrictNumber(values.price);
+    if (Number.isNaN(price) || price < 0) {
+      errors.push("Asosiy narx 0 dan kichik yoki bo‘sh bo‘lishi mumkin emas.");
     }
+
     if (values.discount_price !== "" && values.discount_price !== null) {
-      const discount = Number(values.discount_price);
+      const discount = parseStrictNumber(values.discount_price);
       if (Number.isNaN(discount) || discount < 0) {
         errors.push("Chegirmali narx manfiy bo‘lishi mumkin emas.");
       } else if (!Number.isNaN(price) && discount > price) {
         errors.push("Chegirmali narx asosiy narxdan katta bo‘lmasligi kerak.");
       }
     }
+
     if (values.purchase_price !== "" && values.purchase_price !== null) {
-      const purchase = Number(values.purchase_price);
+      const purchase = parseStrictNumber(values.purchase_price);
       if (Number.isNaN(purchase) || purchase < 0) {
         errors.push("Xarid narxi manfiy bo‘lishi mumkin emas.");
       }
     }
-    const stock = Number(values.stock_quantity);
+
+    const stock = parseStrictNumber(values.stock_quantity);
     if (!Number.isInteger(stock) || stock < 0) {
       errors.push("Mavjud ombor miqdori 0 yoki undan katta butun son bo‘lishi kerak.");
     }
-    const minStock = Number(values.min_stock);
+
+    const minStock = parseStrictNumber(values.min_stock);
     if (!Number.isInteger(minStock) || minStock < 0) {
       errors.push("Minimal zaxira 0 yoki undan katta butun son bo‘lishi kerak.");
     }
+
     return errors;
   }
 
