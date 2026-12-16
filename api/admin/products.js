@@ -1,253 +1,125 @@
-// api/admin/products.js
-// Bogbon Agromarket — Mahsulotlarni boshqarish server API (Tuzatilgan va himoyalangan)
+const { createClient } = require("@supabase/supabase-js");
+const authModule = require("./_auth");
 
-import { verifyAdminRequest, writeAuditLog } from "./_auth.js";
-
-const SAFE_ID_REGEX = /^[a-zA-Z0-9-]{1,64}$/;
-
-function sanitizeText(value, maxLen = 500) {
-  if (value === null || value === undefined) return null;
-  const cleaned = String(value)
-    .replace(/<[^>]*>/g, "")
-    .trim();
-  return cleaned ? cleaned.slice(0, maxLen) : null;
+function getAdminSupabase(auth) {
+  if (auth && auth.supabase) return auth.supabase;
+  if (typeof authModule.getServiceClient === "function") {
+    return authModule.getServiceClient();
+  }
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
-function normalizeSku(value) {
-  const cleaned = sanitizeText(value, 80);
-  return cleaned ? cleaned.toUpperCase() : null;
+function normalizeText(val) {
+  return String(val ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/['‘’`ʻʼ]/g, "'")
+    .replace(/\s+/g, " ");
 }
 
-function parseStrictNumber(value) {
-  if (value === null || value === undefined || typeof value === "boolean") return NaN;
-  const str = String(value).trim();
-  if (!str) return NaN;
-  const num = Number(str);
-  return Number.isFinite(num) ? num : NaN;
+function computeProductState(p) {
+  const status = String(p.status || "active").toLowerCase();
+  if (status === "archived") return "archived";
+  if (status === "inactive") return "inactive";
+
+  const hasQty = typeof p.stock_quantity === "number" && !Number.isNaN(p.stock_quantity);
+  if ((hasQty && p.stock_quantity <= 0) || p.in_stock === false || status === "out_of_stock") {
+    return "out_of_stock";
+  }
+  return "active";
 }
 
-function parseStrictInt(value) {
-  const num = parseStrictNumber(value);
-  return Number.isInteger(num) ? num : NaN;
+async function fetchAllProducts(supabase) {
+  const pageSize = 1000;
+  let from = 0;
+  let all = [];
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .range(from, from + pageSize - 1);
+
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+
+    all = all.concat(data);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  return all;
 }
 
-function sanitizeImageArray(list) {
-  if (!Array.isArray(list)) return [];
-  return list
-    .map((url) => sanitizeText(url, 1000))
-    .filter((url) => url && (url.startsWith("https://") || url.startsWith("/")));
+async function writeAuditLog(supabase, auth, action, entityId, details) {
+  try {
+    await supabase.from("audit_logs").insert({
+      admin_user_id: auth?.admin?.id || auth?.user?.id || null,
+      admin_email: auth?.user?.email || null,
+      action,
+      entity_type: "product",
+      entity_id: String(entityId || ""),
+      details: details || {},
+    });
+  } catch (_) {
+    // Audit jadvali hali yaratilmagan bo'lsa ham asosiy amal to'xtab qolmaydi
+  }
 }
 
-function validateAndBuildProductPayload(body, existingProduct = null) {
-  const isPartial = Boolean(existingProduct);
+function validatePayload(body, isPatch = false) {
   const errors = [];
-  const payload = {};
 
-  if (!isPartial || Object.prototype.hasOwnProperty.call(body, "name")) {
-    const name = sanitizeText(body.name, 200);
-    if (!name) errors.push("Mahsulot nomi majburiy.");
-    else payload.name = name;
-  }
-
-  if (!isPartial || Object.prototype.hasOwnProperty.call(body, "category")) {
-    const category = sanitizeText(body.category, 140);
-    if (!category) errors.push("Kategoriya tanlanishi shart.");
-    else payload.category = category;
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "sku")) {
-    payload.sku = normalizeSku(body.sku);
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "brand")) {
-    payload.brand = sanitizeText(body.brand, 120);
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "short_description")) {
-    const shortDesc = sanitizeText(body.short_description, 400);
-    payload.short_description = shortDesc;
-    payload.active_ingredient = shortDesc;
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "description")) {
-    payload.description = sanitizeText(body.description, 4000);
-  }
-
-  if (!isPartial || Object.prototype.hasOwnProperty.call(body, "price")) {
-    const price = parseStrictNumber(body.price);
-    if (Number.isNaN(price) || price < 0 || price > 10000000000) {
-      errors.push("Asosiy narx 0 dan kichik yoki noto‘g‘ri formatda bo‘lishi mumkin emas.");
-    } else {
-      payload.price = price;
+  if (!isPatch || body.name !== undefined) {
+    if (!String(body.name || "").trim()) {
+      errors.push("Mahsulot nomi majburiy.");
     }
   }
 
-  if (Object.prototype.hasOwnProperty.call(body, "discount_price")) {
-    if (body.discount_price === "" || body.discount_price === null) {
-      payload.discount_price = null;
-    } else {
-      const discount = parseStrictNumber(body.discount_price);
-      if (Number.isNaN(discount) || discount < 0) {
-        errors.push("Chegirmali narx manfiy yoki noto‘g‘ri bo‘lishi mumkin emas.");
-      } else {
-        payload.discount_price = discount;
-      }
+  if (!isPatch || body.category !== undefined) {
+    if (!String(body.category || "").trim()) {
+      errors.push("Kategoriya majburiy.");
     }
   }
 
-  // Bazadagi haqiqiy narx bilan chegirmali narxni solishtirish
-  const effectivePrice =
-    payload.price !== undefined ? payload.price : Number(existingProduct?.price ?? 0);
-  const effectiveDiscount = Object.prototype.hasOwnProperty.call(payload, "discount_price")
-    ? payload.discount_price
-    : existingProduct?.discount_price ?? null;
-
-  if (effectiveDiscount !== null && Number(effectiveDiscount) > effectivePrice) {
-    errors.push("Chegirmali narx asosiy narxdan katta bo‘lmasligi kerak.");
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "purchase_price")) {
-    if (body.purchase_price === "" || body.purchase_price === null) {
-      payload.purchase_price = null;
-    } else {
-      const purchase = parseStrictNumber(body.purchase_price);
-      if (Number.isNaN(purchase) || purchase < 0) {
-        errors.push("Xarid narxi manfiy yoki noto‘g‘ri bo‘lishi mumkin emas.");
-      } else {
-        payload.purchase_price = purchase;
-      }
+  if (!isPatch || body.price !== undefined) {
+    const price = Number(body.price);
+    if (body.price === "" || body.price === null || Number.isNaN(price) || price < 0) {
+      errors.push("Asosiy narx 0 dan kichik bo‘lmasligi kerak.");
     }
   }
 
-  if (Object.prototype.hasOwnProperty.call(body, "image_url")) {
-    const img = sanitizeText(body.image_url, 1000);
-    if (img && !img.startsWith("https://") && !img.startsWith("/")) {
-      errors.push("Rasm havolasi https:// yoki / bilan boshlanishi kerak.");
-    } else {
-      payload.image_url = img;
+  if (body.discount_price !== undefined && body.discount_price !== null && body.discount_price !== "") {
+    const discount = Number(body.discount_price);
+    const basePrice = body.price !== undefined ? Number(body.price) : null;
+    if (Number.isNaN(discount) || discount < 0) {
+      errors.push("Chegirmali narx noto‘g‘ri.");
+    } else if (basePrice !== null && !Number.isNaN(basePrice) && discount > basePrice) {
+      errors.push("Chegirmali narx asosiy narxdan katta bo‘lmasligi kerak.");
     }
   }
 
-  if (Object.prototype.hasOwnProperty.call(body, "gallery_images")) {
-    payload.gallery_images = sanitizeImageArray(body.gallery_images);
-  }
-
-  if (!isPartial || Object.prototype.hasOwnProperty.call(body, "stock_quantity")) {
-    const stock = parseStrictInt(body.stock_quantity);
-    if (Number.isNaN(stock) || stock < 0 || stock > 100000000) {
-      errors.push("Ombordagi miqdor 0 yoki undan katta butun son bo‘lishi kerak.");
-    } else {
-      payload.stock_quantity = stock;
+  if (body.stock_quantity !== undefined && body.stock_quantity !== null) {
+    const qty = Number(body.stock_quantity);
+    if (Number.isNaN(qty) || qty < 0) {
+      errors.push("Ombor miqdori manfiy bo‘lmasligi kerak.");
     }
   }
 
-  if (!isPartial || Object.prototype.hasOwnProperty.call(body, "min_stock")) {
-    const minStock = parseStrictInt(body.min_stock ?? 5);
-    if (Number.isNaN(minStock) || minStock < 0 || minStock > 100000000) {
-      errors.push("Minimal zaxira 0 yoki undan katta butun son bo‘lishi kerak.");
-    } else {
-      payload.min_stock = minStock;
-    }
-  }
-
-  if (!isPartial || Object.prototype.hasOwnProperty.call(body, "unit")) {
-    payload.unit = sanitizeText(body.unit, 40) || "dona";
-  }
-
-  if (!isPartial || Object.prototype.hasOwnProperty.call(body, "status")) {
-    const allowedStatuses = ["active", "inactive", "archived"];
-    const status = String(body.status || "active");
-    if (!allowedStatuses.includes(status)) {
-      errors.push("Mahsulot holati noto‘g‘ri.");
-    } else {
-      payload.status = status;
-    }
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "is_featured")) {
-    payload.is_featured = Boolean(body.is_featured);
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "is_new")) {
-    payload.is_new = Boolean(body.is_new);
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "seo_title")) {
-    payload.seo_title = sanitizeText(body.seo_title, 180);
-  }
-
-  if (Object.prototype.hasOwnProperty.call(body, "seo_description")) {
-    payload.seo_description = sanitizeText(body.seo_description, 320);
-  }
-
-  // Asosiy do'kon katalogi (in_stock) bilan sinxronlash
-  if (payload.status !== undefined || payload.stock_quantity !== undefined) {
-    const finalStatus = payload.status || existingProduct?.status || "active";
-    const finalStock =
-      payload.stock_quantity !== undefined
-        ? payload.stock_quantity
-        : Number(existingProduct?.stock_quantity ?? 1);
-    payload.in_stock = finalStatus === "active" && finalStock > 0;
-  }
-
-  return { errors, payload };
+  return errors;
 }
 
-async function checkDuplicateSku(auth, sku, excludeId = null) {
-  if (!sku) return false;
-  const query = `${auth.supabaseUrl}/rest/v1/products?sku=ilike.${encodeURIComponent(
-    sku
-  )}&select=id,sku&limit=5`;
-  const res = await fetch(query, { headers: auth.headers });
-  if (!res.ok) return false;
-  const rows = await res.json();
-  if (!Array.isArray(rows)) return false;
-  return rows.some(
-    (r) =>
-      String(r.sku || "").trim().toUpperCase() === sku &&
-      (excludeId === null || String(r.id) !== String(excludeId))
-  );
-}
+module.exports = async function handler(req, res) {
+  const auth = await authModule.requireAdmin(req, res);
+  if (!auth) return;
 
-function normalizeProductRow(row) {
-  const stockQty =
-    typeof row.stock_quantity === "number"
-      ? row.stock_quantity
-      : row.in_stock === false
-      ? 0
-      : null;
-
-  const rawStatus = row.status || (row.in_stock === false ? "inactive" : "active");
-  let computedState = "active";
-  if (rawStatus === "archived") {
-    computedState = "archived";
-  } else if (rawStatus === "inactive" || row.in_stock === false) {
-    computedState = "inactive";
-  } else if (stockQty !== null && stockQty <= 0) {
-    computedState = "out_of_stock";
-  }
-
-  return {
-    ...row,
-    status: rawStatus,
-    computed_state: computedState,
-    stock_quantity: stockQty,
-    min_stock: typeof row.min_stock === "number" ? row.min_stock : 5,
-    gallery_images: Array.isArray(row.gallery_images) ? row.gallery_images : [],
-  };
-}
-
-export default async function handler(req, res) {
-  const isWriteMethod = ["POST", "PATCH", "DELETE"].includes(req.method);
-  const auth = await verifyAdminRequest(req, { requireWrite: isWriteMethod });
-  if (!auth.ok) {
-    return res.status(auth.status).json({ error: auth.error, code: auth.code });
-  }
-
-  const baseEndpoint = `${auth.supabaseUrl}/rest/v1/products`;
+  const supabase = getAdminSupabase(auth);
 
   try {
-    // 1. GET — Bazadagi haqiqiy mahsulotlar ro'yxati
+    // 1. RO'YXAT VA FILTRLASH (GET)
     if (req.method === "GET") {
       const {
         q = "",
@@ -261,273 +133,290 @@ export default async function handler(req, res) {
         pageSize = "12",
       } = req.query || {};
 
-      const response = await fetch(`${baseEndpoint}?select=*&limit=2000`, {
-        headers: auth.headers,
-      });
+      const allRaw = await fetchAllProducts(supabase);
 
-      if (!response.ok) {
-        return res.status(502).json({
-          error: "Supabase products jadvalidan ma'lumot o‘qib bo‘lmadi.",
-          code: "PRODUCTS_FETCH_FAILED",
-        });
+      // Barcha eski va yangi mahsulotlardan unikal kategoriyalarni yig'ish
+      const categoryMap = new Map();
+      for (const item of allRaw) {
+        const rawCat = String(item.category || "").trim();
+        if (!rawCat) continue;
+        const norm = normalizeText(rawCat);
+        if (!categoryMap.has(norm)) {
+          categoryMap.set(norm, rawCat);
+        }
       }
+      const categories = Array.from(categoryMap.values()).sort((a, b) =>
+        a.localeCompare(b, "uz")
+      );
 
-      const rawRows = await response.json();
-      const allNormalized = (Array.isArray(rawRows) ? rawRows : []).map(normalizeProductRow);
+      // Holatlarni hisoblash
+      const enriched = allRaw.map((p) => ({
+        ...p,
+        computed_state: computeProductState(p),
+      }));
 
-      const categories = Array.from(
-        new Set(allNormalized.map((p) => p.category).filter(Boolean))
-      ).sort((a, b) => a.localeCompare(b));
+      // Filtrlash
+      const normQuery = normalizeText(q);
+      const normCategory = normalizeText(category);
+      const hasMinPrice = minPrice !== "" && !Number.isNaN(Number(minPrice));
+      const hasMaxPrice = maxPrice !== "" && !Number.isNaN(Number(maxPrice));
+      const minPriceNum = Number(minPrice);
+      const maxPriceNum = Number(maxPrice);
 
-      const queryLower = String(q).toLowerCase().trim();
-      const minP = minPrice !== "" ? Number(minPrice) : null;
-      const maxP = maxPrice !== "" ? Number(maxPrice) : null;
-
-      const filtered = allNormalized.filter((item) => {
-        if (queryLower) {
-          const matchName = String(item.name || "").toLowerCase().includes(queryLower);
-          const matchSku = String(item.sku || "").toLowerCase().includes(queryLower);
-          const matchBrand = String(item.brand || "").toLowerCase().includes(queryLower);
-          if (!matchName && !matchSku && !matchBrand) return false;
+      const filtered = enriched.filter((p) => {
+        if (normQuery) {
+          const haystack = normalizeText(
+            `${p.name || ""} ${p.sku || ""} ${p.brand || ""} ${p.category || ""} ${p.short_description || ""}`
+          );
+          if (!haystack.includes(normQuery)) return false;
         }
 
-        if (category !== "all" && item.category !== category) return false;
-
-        const effectivePrice = Number(item.discount_price ?? item.price ?? 0);
-        if (minP !== null && !Number.isNaN(minP) && effectivePrice < minP) return false;
-        if (maxP !== null && !Number.isNaN(maxP) && effectivePrice > maxP) return false;
-
-        if (status !== "all" && item.computed_state !== status) return false;
-
-        if (stockState === "in_stock") {
-          if (item.stock_quantity !== null && item.stock_quantity <= 0) return false;
-          if (item.stock_quantity === null && item.in_stock === false) return false;
-        } else if (stockState === "low_stock") {
-          if (
-            item.stock_quantity === null ||
-            item.stock_quantity <= 0 ||
-            item.stock_quantity > item.min_stock
-          ) {
+        if (category && category !== "all") {
+          const itemCat = normalizeText(p.category);
+          if (itemCat !== normCategory && !itemCat.includes(normCategory)) {
             return false;
           }
-        } else if (stockState === "out_of_stock") {
-          if (item.stock_quantity !== null && item.stock_quantity > 0) return false;
-          if (item.stock_quantity === null && item.in_stock !== false) return false;
+        }
+
+        const effectivePrice =
+          p.discount_price !== null && p.discount_price !== undefined && p.discount_price !== ""
+            ? Number(p.discount_price)
+            : Number(p.price || 0);
+
+        if (hasMinPrice && effectivePrice < minPriceNum) return false;
+        if (hasMaxPrice && effectivePrice > maxPriceNum) return false;
+
+        if (stockState && stockState !== "all") {
+          const qty = typeof p.stock_quantity === "number" ? p.stock_quantity : null;
+          const minQty = typeof p.min_stock === "number" ? p.min_stock : 5;
+          if (stockState === "out_of_stock") {
+            if (p.computed_state !== "out_of_stock") return false;
+          } else if (stockState === "low_stock") {
+            if (qty === null || qty <= 0 || qty > minQty) return false;
+          } else if (stockState === "in_stock") {
+            if (p.computed_state === "out_of_stock") return false;
+          }
+        }
+
+        if (status && status !== "all") {
+          if (p.computed_state !== status) return false;
         }
 
         return true;
       });
 
+      // Saralash
       filtered.sort((a, b) => {
-        if (sort === "created_asc") return new Date(a.created_at || 0) - new Date(b.created_at || 0);
         if (sort === "price_asc") return Number(a.price || 0) - Number(b.price || 0);
         if (sort === "price_desc") return Number(b.price || 0) - Number(a.price || 0);
-        if (sort === "name_asc") return String(a.name || "").localeCompare(String(b.name || ""));
-        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+        if (sort === "name_asc") return String(a.name || "").localeCompare(String(b.name || ""), "uz");
+        if (sort === "created_asc") {
+          return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+        }
+        // created_desc (default)
+        const timeDiff = new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        if (timeDiff !== 0) return timeDiff;
+        return String(b.id || "").localeCompare(String(a.id || ""));
       });
 
-      const safePageSize = Math.min(50, Math.max(5, parseInt(pageSize, 10) || 12));
-      const totalFiltered = filtered.length;
-      const totalPages = Math.max(1, Math.ceil(totalFiltered / safePageSize));
-      const safePage = Math.min(totalPages, Math.max(1, parseInt(page, 10) || 1));
-      const startIndex = (safePage - 1) * safePageSize;
+      // Sahifalash
+      const safePageSize = Math.min(Math.max(parseInt(pageSize, 10) || 12, 1), 100);
+      const totalItems = filtered.length;
+      const totalPages = Math.max(Math.ceil(totalItems / safePageSize), 1);
+      const safePage = Math.min(Math.max(parseInt(page, 10) || 1, 1), totalPages);
+      const startIdx = (safePage - 1) * safePageSize;
+      const items = filtered.slice(startIdx, startIdx + safePageSize);
 
       return res.status(200).json({
-        items: filtered.slice(startIndex, startIndex + safePageSize),
-        categories,
-        summary: {
-          totalAll: allNormalized.length,
-          totalFiltered,
-          activeCount: allNormalized.filter((p) => p.computed_state === "active").length,
-          inactiveCount: allNormalized.filter((p) => p.computed_state === "inactive").length,
-          outOfStockCount: allNormalized.filter((p) => p.computed_state === "out_of_stock").length,
-          archivedCount: allNormalized.filter((p) => p.computed_state === "archived").length,
-        },
-        pagination: {
-          page: safePage,
-          pageSize: safePageSize,
-          totalItems: totalFiltered,
-          totalPages,
+        ok: true,
+        data: {
+          items,
+          categories,
+          summary: {
+            totalAll: enriched.length,
+            totalFiltered: totalItems,
+          },
+          pagination: {
+            page: safePage,
+            pageSize: safePageSize,
+            totalItems,
+            totalPages,
+          },
         },
       });
     }
 
-    // 2. POST — Yangi mahsulot qo'shish
+    // 2. YANGI MAHSULOT QO'SHISH (POST)
     if (req.method === "POST") {
-      const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-      const { errors, payload } = validateAndBuildProductPayload(body, null);
-
+      const body = req.body || {};
+      const errors = validatePayload(body, false);
       if (errors.length > 0) {
-        return res.status(400).json({ error: errors.join(" "), code: "VALIDATION_ERROR" });
+        return res.status(400).json({ ok: false, error: errors.join(" ") });
       }
 
-      if (payload.sku && (await checkDuplicateSku(auth, payload.sku, null))) {
-        return res.status(409).json({
-          error: `Ushbu SKU kodi (${payload.sku}) bazadagi boshqa mahsulotda allaqachon mavjud.`,
-          code: "DUPLICATE_SKU",
-        });
-      }
-
-      const createRes = await fetch(baseEndpoint, {
-        method: "POST",
-        headers: { ...auth.headers, Prefer: "return=representation" },
-        body: JSON.stringify(payload),
-      });
-
-      const createdData = await createRes.json().catch(() => ({}));
-      if (!createRes.ok) {
-        if (createdData.code === "23505") {
-          return res.status(409).json({
-            error: `Ushbu SKU kodi (${payload.sku}) takrorlangan.`,
-            code: "DUPLICATE_SKU",
-          });
+      const sku = String(body.sku || "").trim() || null;
+      if (sku) {
+        const { data: dupSku } = await supabase
+          .from("products")
+          .select("id")
+          .ilike("sku", sku)
+          .limit(1);
+        if (dupSku && dupSku.length > 0) {
+          return res.status(400).json({ ok: false, error: "Bu SKU kodi boshqa mahsulotda band." });
         }
-        return res.status(400).json({
-          error: createdData.message || "Mahsulotni bazaga saqlashda xatolik yuz berdi.",
-          code: createdData.code || "CREATE_FAILED",
-        });
       }
 
-      const createdItem = Array.isArray(createdData) ? createdData[0] : createdData;
-      await writeAuditLog(auth, {
-        action: "product.create",
-        entityType: "products",
-        entityId: createdItem?.id,
-        details: { name: payload.name, sku: payload.sku, price: payload.price },
-      });
+      const stockQty = body.stock_quantity !== undefined ? Number(body.stock_quantity) : 10;
+      const insertRow = {
+        name: String(body.name).trim(),
+        category: String(body.category).trim(),
+        short_description: String(body.short_description || "").trim() || null,
+        description: String(body.description || "").trim() || null,
+        brand: String(body.brand || "").trim() || null,
+        sku,
+        price: Number(body.price),
+        discount_price:
+          body.discount_price === "" || body.discount_price === null || body.discount_price === undefined
+            ? null
+            : Number(body.discount_price),
+        purchase_price:
+          body.purchase_price === "" || body.purchase_price === null || body.purchase_price === undefined
+            ? null
+            : Number(body.purchase_price),
+        image_url: String(body.image_url || "").trim() || null,
+        gallery_images: Array.isArray(body.gallery_images) ? body.gallery_images : [],
+        stock_quantity: stockQty,
+        min_stock: body.min_stock !== undefined ? Number(body.min_stock) : 5,
+        unit: String(body.unit || "dona").trim(),
+        status: body.status || "active",
+        in_stock: stockQty > 0 && (body.status || "active") === "active",
+        is_featured: Boolean(body.is_featured),
+        is_new: Boolean(body.is_new),
+        seo_title: String(body.seo_title || "").trim() || null,
+        seo_description: String(body.seo_description || "").trim() || null,
+      };
 
-      return res.status(201).json({ item: normalizeProductRow(createdItem) });
+      const { data: created, error } = await supabase
+        .from("products")
+        .insert(insertRow)
+        .select("*")
+        .single();
+
+      if (error) {
+        return res.status(400).json({ ok: false, error: error.message });
+      }
+
+      await writeAuditLog(supabase, auth, "create_product", created.id, { name: created.name });
+      return res.status(201).json({ ok: true, data: created });
     }
 
-    // 3. PATCH — Mahsulotni tahrirlash (avval bazadagi joriy satr tekshiriladi)
-    if (req.method === "PATCH") {
-      const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-      const id = String(body.id || "").trim();
-      if (!id || !SAFE_ID_REGEX.test(id)) {
-        return res.status(400).json({ error: "Mahsulot ID noto‘g‘ri.", code: "INVALID_ID" });
+    // 3. MAHSULOTNI TAHRIRLASH (PATCH / PUT)
+    if (req.method === "PATCH" || req.method === "PUT") {
+      const body = req.body || {};
+      const id = (req.query && req.query.id) || body.id;
+      if (!id) {
+        return res.status(400).json({ ok: false, error: "Mahsulot ID ko‘rsatilmagan." });
       }
 
-      const existingRes = await fetch(
-        `${baseEndpoint}?id=eq.${encodeURIComponent(id)}&select=*&limit=1`,
-        { headers: auth.headers }
-      );
-      const existingRows = existingRes.ok ? await existingRes.json() : [];
-      if (!Array.isArray(existingRows) || existingRows.length === 0) {
-        return res.status(404).json({ error: "Tahrirlanayotgan mahsulot bazada topilmadi." });
-      }
+      const patchData = { ...body };
+      delete patchData.id;
+      delete patchData._meta;
 
-      const existingProduct = existingRows[0];
-      const { errors, payload } = validateAndBuildProductPayload(body, existingProduct);
+      const errors = validatePayload(patchData, true);
       if (errors.length > 0) {
-        return res.status(400).json({ error: errors.join(" "), code: "VALIDATION_ERROR" });
+        return res.status(400).json({ ok: false, error: errors.join(" ") });
       }
 
-      if (payload.sku && (await checkDuplicateSku(auth, payload.sku, id))) {
-        return res.status(409).json({
-          error: `Ushbu SKU kodi (${payload.sku}) boshqa mahsulotda allaqachon ishlatilgan.`,
-          code: "DUPLICATE_SKU",
-        });
-      }
-
-      if (Object.keys(payload).length === 0) {
-        return res.status(400).json({ error: "O‘zgartirilgan maydonlar topilmadi." });
-      }
-
-      payload.updated_at = new Date().toISOString();
-
-      const updateRes = await fetch(`${baseEndpoint}?id=eq.${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: { ...auth.headers, Prefer: "return=representation" },
-        body: JSON.stringify(payload),
-      });
-
-      const updatedData = await updateRes.json().catch(() => ({}));
-      if (!updateRes.ok) {
-        if (updatedData.code === "23505") {
-          return res.status(409).json({
-            error: `Ushbu SKU kodi (${payload.sku}) takrorlangan.`,
-            code: "DUPLICATE_SKU",
-          });
+      if (patchData.sku !== undefined) {
+        const cleanSku = String(patchData.sku || "").trim() || null;
+        patchData.sku = cleanSku;
+        if (cleanSku) {
+          const { data: dupSku } = await supabase
+            .from("products")
+            .select("id")
+            .ilike("sku", cleanSku)
+            .neq("id", id)
+            .limit(1);
+          if (dupSku && dupSku.length > 0) {
+            return res.status(400).json({ ok: false, error: "Bu SKU kodi boshqa mahsulotda band." });
+          }
         }
-        return res.status(400).json({
-          error: updatedData.message || "Mahsulotni yangilashda xatolik yuz berdi.",
-        });
       }
 
-      const updatedItem = Array.isArray(updatedData) ? updatedData[0] : updatedData;
-      await writeAuditLog(auth, {
-        action: "product.update",
-        entityType: "products",
-        entityId: id,
-        details: { changedFields: Object.keys(payload) },
-      });
+      if (patchData.stock_quantity !== undefined || patchData.status !== undefined) {
+        const { data: existing } = await supabase
+          .from("products")
+          .select("stock_quantity, status")
+          .eq("id", id)
+          .single();
 
-      return res.status(200).json({ item: normalizeProductRow(updatedItem) });
+        const nextQty =
+          patchData.stock_quantity !== undefined
+            ? Number(patchData.stock_quantity)
+            : existing?.stock_quantity ?? 10;
+        const nextStatus = patchData.status !== undefined ? patchData.status : existing?.status || "active";
+        patchData.in_stock = nextQty > 0 && nextStatus === "active";
+      }
+
+      patchData.updated_at = new Date().toISOString();
+
+      const { data: updated, error } = await supabase
+        .from("products")
+        .update(patchData)
+        .eq("id", id)
+        .select("*")
+        .single();
+
+      if (error) {
+        return res.status(400).json({ ok: false, error: error.message });
+      }
+
+      await writeAuditLog(supabase, auth, "update_product", id, patchData);
+      return res.status(200).json({ ok: true, data: updated });
     }
 
-    // 4. DELETE — Xavfsiz o'chirish (buyurtmalarda bo'lsa arxivga o'tkaziladi)
+    // 4. MAHSULOTNI O'CHIRISH YOKI ARXIVLASH (DELETE)
     if (req.method === "DELETE") {
-      const id = String(req.query?.id || "").trim();
-      if (!id || !SAFE_ID_REGEX.test(id)) {
-        return res.status(400).json({ error: "Mahsulot ID noto‘g‘ri." });
+      const id = (req.query && req.query.id) || (req.body && req.body.id);
+      if (!id) {
+        return res.status(400).json({ ok: false, error: "Mahsulot ID ko‘rsatilmagan." });
       }
 
-      const orderRefCheck = await fetch(
-        `${auth.supabaseUrl}/rest/v1/order_items?product_id=eq.${encodeURIComponent(
-          id
-        )}&select=id&limit=1`,
-        { headers: auth.headers }
-      );
+      const { error: delError } = await supabase.from("products").delete().eq("id", id);
 
-      if (orderRefCheck.ok) {
-        const refs = await orderRefCheck.json();
-        if (Array.isArray(refs) && refs.length > 0) {
-          await fetch(`${baseEndpoint}?id=eq.${encodeURIComponent(id)}`, {
-            method: "PATCH",
-            headers: auth.headers,
-            body: JSON.stringify({
-              status: "archived",
-              in_stock: false,
-              updated_at: new Date().toISOString(),
-            }),
-          });
+      if (delError) {
+        // Agar buyurtmalarga bog'langan bo'lsa, xavfsiz arxivlaymiz
+        const { error: archError } = await supabase
+          .from("products")
+          .update({ status: "archived", in_stock: false, updated_at: new Date().toISOString() })
+          .eq("id", id);
 
-          await writeAuditLog(auth, {
-            action: "product.auto_archive",
-            entityType: "products",
-            entityId: id,
-            details: { reason: "Referenced in order_items" },
-          });
-
-          return res.status(200).json({
-            archivedInstead: true,
-            message:
-              "Mahsulot avvalgi buyurtmalarda qatnashgani uchun o‘chirilmadi va xavfsiz arxivlandi.",
-          });
+        if (archError) {
+          return res.status(400).json({ ok: false, error: delError.message });
         }
+
+        await writeAuditLog(supabase, auth, "archive_product", id, { reason: "referenced_in_orders" });
+        return res.status(200).json({
+          ok: true,
+          data: {
+            archived: true,
+            message: "Mahsulot avvalgi buyurtmalarda qatnashgani uchun xavfsiz arxivga o‘tkazildi.",
+          },
+        });
       }
 
-      const delRes = await fetch(`${baseEndpoint}?id=eq.${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        headers: auth.headers,
+      await writeAuditLog(supabase, auth, "delete_product", id, {});
+      return res.status(200).json({
+        ok: true,
+        data: { deleted: true, message: "Mahsulot o‘chirildi." },
       });
-
-      if (!delRes.ok) {
-        return res.status(400).json({ error: "Mahsulotni o‘chirishda xatolik yuz berdi." });
-      }
-
-      await writeAuditLog(auth, {
-        action: "product.delete",
-        entityType: "products",
-        entityId: id,
-        details: {},
-      });
-
-      return res.status(200).json({ deleted: true, message: "Mahsulot o‘chirildi." });
     }
 
-    return res.status(405).json({ error: "Qo‘llab-quvvatlanmaydigan HTTP metod." });
-  } catch (_) {
-    return res.status(500).json({ error: "Mahsulotlar API serverida xatolik yuz berdi." });
+    return res.status(405).json({ ok: false, error: "Ruxsat etilmagan metod." });
+  } catch (err) {
+    return res.status(500).json({
+      ok: false,
+      error: err.message || "Serverda ichki xatolik yuz berdi.",
+    });
   }
-}
+};
