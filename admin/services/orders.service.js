@@ -3,6 +3,8 @@
 
   global.BogbonAdmin = global.BogbonAdmin || {};
 
+  const ORDERS_ENDPOINT = "/api/admin/dashboard";
+
   async function requestJson(url, options = {}) {
     try {
       const headers = { ...(options.headers || {}) };
@@ -45,6 +47,7 @@
   const ordersService = {
     async listOrders(filters = {}) {
       const params = new URLSearchParams();
+      params.set("resource", "orders");
       if (filters.q) params.set("q", String(filters.q));
       if (filters.status) params.set("status", String(filters.status));
       if (filters.paymentStatus) params.set("paymentStatus", String(filters.paymentStatus));
@@ -53,17 +56,22 @@
       params.set("page", String(filters.page || 1));
       params.set("pageSize", String(filters.pageSize || 12));
 
-      return requestJson(`/api/admin/orders?${params.toString()}`, { method: "GET" });
+      return requestJson(`${ORDERS_ENDPOINT}?${params.toString()}`, { method: "GET" });
     },
 
     async getOrderDetails(id) {
-      return requestJson(`/api/admin/orders?id=${encodeURIComponent(id)}`, { method: "GET" });
+      const params = new URLSearchParams({
+        resource: "orders",
+        id: String(id),
+      });
+      return requestJson(`${ORDERS_ENDPOINT}?${params.toString()}`, { method: "GET" });
     },
 
     async transitionStatus(orderId, newStatus, { note = "", cancellationReason = "" } = {}) {
-      return requestJson("/api/admin/orders", {
+      return requestJson(`${ORDERS_ENDPOINT}?resource=orders`, {
         method: "POST",
         body: JSON.stringify({
+          resource: "orders",
           action: "transition_status",
           order_id: orderId,
           new_status: newStatus,
@@ -74,9 +82,10 @@
     },
 
     async updatePayment(orderId, { paymentStatus, paymentMethod, transactionRef = "", notes = "" }) {
-      return requestJson("/api/admin/orders", {
+      return requestJson(`${ORDERS_ENDPOINT}?resource=orders`, {
         method: "POST",
         body: JSON.stringify({
+          resource: "orders",
           action: "update_payment",
           order_id: orderId,
           payment_status: paymentStatus,
@@ -88,9 +97,10 @@
     },
 
     async updateNote(orderId, { adminNote, shippingAddress }) {
-      return requestJson("/api/admin/orders", {
+      return requestJson(`${ORDERS_ENDPOINT}?resource=orders`, {
         method: "POST",
         body: JSON.stringify({
+          resource: "orders",
           action: "update_note",
           order_id: orderId,
           admin_note: adminNote,
@@ -100,9 +110,10 @@
     },
 
     async createManualOrder(payload) {
-      return requestJson("/api/admin/orders", {
+      return requestJson(`${ORDERS_ENDPOINT}?resource=orders`, {
         method: "POST",
         body: JSON.stringify({
+          resource: "orders",
           action: "create_order",
           ...payload,
         }),
