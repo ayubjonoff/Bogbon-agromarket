@@ -3,43 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bog‘bon Agromarket — Admin Panel</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Bogbon Admin — Boshqaruv markazi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/admin/styles/admin.css" />
   <link rel="stylesheet" href="/admin/styles/dashboard.css" />
   <link rel="stylesheet" href="/admin/styles/products.css" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-  <div class="bogbon-admin-layout">
-    <div id="bogbonSidebarMount"></div>
+  <div id="bogbonAdminApp" class="bogbon-admin-layout">
+    <div id="sidebarOverlay" class="bogbon-sidebar-overlay" aria-hidden="true"></div>
+
+    <aside id="bogbonSidebar" class="bogbon-sidebar" aria-label="Admin navigatsiya">
+      <!-- Sidebar JS orqali dinamik chiziladi -->
+    </aside>
 
     <div class="bogbon-main-shell">
       <header class="bogbon-topbar">
         <div class="bogbon-topbar-left">
-          <button
-            id="adminMobileMenuBtn"
-            type="button"
-            aria-label="Menyuni ochish"
-            class="bogbon-icon-btn bogbon-mobile-menu-btn"
-          >
+          <button id="mobileMenuBtn" class="bogbon-icon-btn bogbon-mobile-only" type="button" aria-label="Menyuni ochish">
             <i data-lucide="menu"></i>
           </button>
-          <div>
-            <h1 id="adminPageTitle" class="bogbon-page-title">Dashboard</h1>
-            <p id="adminPageRoute" class="bogbon-page-subtitle">/admin</p>
+          <div class="bogbon-breadcrumb">
+            <span id="pageHeading" class="bogbon-page-title">Dashboard</span>
+            <span id="pageRouteBadge" class="bogbon-route-badge">/admin</span>
           </div>
         </div>
 
-        <a href="/" class="bogbon-store-link">
-          <i data-lucide="external-link"></i>
-          <span>Do‘konga o‘tish</span>
-        </a>
+        <div class="bogbon-topbar-right">
+          <a href="/" class="bogbon-store-link" title="Asosiy do'kon saytiga qaytish">
+            <i data-lucide="external-link"></i>
+            <span>Do‘konga o‘tish</span>
+          </a>
+        </div>
       </header>
 
-      <main id="adminViewContainer" class="bogbon-content-area"></main>
+      <main id="adminViewContainer" class="bogbon-content-area" role="main">
+        <!-- Tanlangan bo'lim sahifasi shu yerga yuklanadi -->
+      </main>
     </div>
   </div>
 
@@ -50,6 +54,8 @@
   <script src="/admin/pages/dashboard.page.js"></script>
   <script src="/admin/services/products.service.js"></script>
   <script src="/admin/pages/products.page.js"></script>
+  <script src="/admin/services/categories.service.js"></script>
+  <script src="/admin/pages/categories.page.js"></script>
   <script src="/admin/core/app-shell.js"></script>
 </body>
 </html>
