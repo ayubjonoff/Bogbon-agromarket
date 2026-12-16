@@ -70,6 +70,21 @@
       }
     }
 
+    if (!normalized.some((s) => s.id === "customers" || s.route === "/admin/customers")) {
+      const ordIdx = normalized.findIndex((s) => s.id === "orders");
+      const custItem = {
+        id: "customers",
+        label: "Mijozlar",
+        route: "/admin/customers",
+        icon: "users",
+      };
+      if (ordIdx >= 0) {
+        normalized.splice(ordIdx + 1, 0, custItem);
+      } else {
+        normalized.push(custItem);
+      }
+    }
+
     return normalized;
   }
 
@@ -185,6 +200,7 @@
       const ProductsPage = pages.ProductsPage || global.BogbonAdmin.ProductsPage;
       const CategoriesPage = pages.CategoriesPage || global.BogbonAdmin.CategoriesPage;
       const OrdersPage = pages.OrdersPage || global.BogbonAdmin.OrdersPage;
+      const CustomersPage = pages.CustomersPage || global.BogbonAdmin.CustomersPage;
 
       if (section.id === "dashboard" && DashboardPage) {
         const dashboardPage = new DashboardPage({
@@ -214,6 +230,12 @@
           navigate: navigateTo,
         });
         ordersPage.mount();
+      } else if (section.id === "customers" && CustomersPage) {
+        const customersPage = new CustomersPage({
+          container: viewContainer,
+          navigate: navigateTo,
+        });
+        customersPage.mount();
       } else {
         renderComingSoon(viewContainer, section);
         if (global.lucide && typeof global.lucide.createIcons === "function") {
