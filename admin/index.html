@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bog‘bon Agromarket — Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin/styles/admin.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div class="bogbon-admin-layout">
+    <!-- Chap Sidebar konteyneri -->
+    <div id="bogbonSidebarMount"></div>
+
+    <!-- Asosiy ish maydoni -->
+    <div class="bogbon-main-shell">
+      <header class="bogbon-topbar">
+        <div class="bogbon-topbar-left">
+          <button
+            id="adminMobileMenuBtn"
+            type="button"
+            aria-label="Menyuni ochish"
+            class="bogbon-icon-btn bogbon-mobile-menu-btn"
+          >
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 id="adminPageTitle" class="bogbon-page-title">Dashboard</h1>
+            <p id="adminPageRoute" class="bogbon-page-subtitle">/admin</p>
+          </div>
+        </div>
+
+        <a href="/" class="bogbon-store-link">
+          <i data-lucide="external-link"></i>
+          <span>Do‘konga o‘tish</span>
+        </a>
+      </header>
+
+      <main id="adminViewContainer" class="bogbon-content-area">
+        <div class="bogbon-placeholder-card">
+          <strong>1-bosqich yakunlandi:</strong> Chap Sidebar menyusi va <code>/admin</code> modulli karkasi tayyor.
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/admin/config/navigation.config.js"></script>
+  <script src="/admin/components/sidebar.js"></script>
+  <script src="/admin/core/app-shell.js"></script>
+</body>
+</html>
