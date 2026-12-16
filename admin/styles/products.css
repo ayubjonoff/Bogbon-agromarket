@@ -1,0 +1,498 @@
+/* Bogbon Admin — Mahsulotlarni boshqarish moduli stillari */
+
+.prd-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.prd-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.prd-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.prd-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.prd-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.prd-count-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #16834a;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.prd-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* Tugmalar */
+.prd-btn {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.prd-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.prd-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.prd-btn-primary {
+  background: #16834a;
+  border-color: #16834a;
+  color: #ffffff;
+}
+
+.prd-btn-primary:hover {
+  background: #126b3c;
+  border-color: #126b3c;
+}
+
+.prd-btn-danger {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #e11d48;
+}
+
+.prd-btn-danger:hover {
+  background: #ffe4e6;
+}
+
+/* Filterlar paneli */
+.prd-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+@media (min-width: 640px) {
+  .prd-filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .prd-filters-grid {
+    grid-template-columns: 2fr 1.2fr 1fr 1fr 1.1fr 1.1fr 1.2fr auto;
+  }
+}
+
+.prd-input,
+.prd-select,
+.prd-textarea {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.prd-input,
+.prd-select {
+  height: 38px;
+  padding: 0 12px;
+}
+
+.prd-textarea {
+  padding: 10px 12px;
+  resize: vertical;
+  min-height: 84px;
+}
+
+.prd-input:focus,
+.prd-select:focus,
+.prd-textarea:focus {
+  border-color: #16834a;
+  background: #ffffff;
+}
+
+/* Jadval */
+.prd-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.prd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.prd-table th {
+  text-align: left;
+  padding: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.prd-table td {
+  padding: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.prd-table tr:hover td {
+  background: #fafdfb;
+}
+
+.prd-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: block;
+}
+
+.prd-thumb-placeholder {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prd-name-cell {
+  max-width: 240px;
+}
+
+.prd-name-title {
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.prd-name-sub {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.prd-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.prd-badge-active {
+  background: #f0fdf4;
+  color: #16834a;
+  border: 1px solid #bbf7d0;
+}
+
+.prd-badge-inactive {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.prd-badge-out {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.prd-badge-archived {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.prd-actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prd-icon-action {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.prd-icon-action:hover {
+  border-color: #16834a;
+  background: #f0fdf4;
+  color: #16834a;
+}
+
+.prd-icon-action.is-danger:hover {
+  border-color: #fecdd3;
+  background: #fff1f2;
+  color: #e11d48;
+}
+
+/* Sahifalash */
+.prd-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 8px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.prd-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Forma bo'limlari (Yangi / Tahrirlash) */
+.prd-form-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.prd-section-title {
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prd-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.prd-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .prd-form-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .prd-form-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.prd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prd-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.prd-req {
+  color: #e11d48;
+}
+
+.prd-hint {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+/* Rasm yuklash va oldindan ko'rish */
+.prd-image-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.prd-main-preview {
+  width: 110px;
+  height: 110px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.prd-gallery-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.prd-gallery-item {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+.prd-gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.prd-gallery-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 23, 42, 0.75);
+  color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Checkbox qatorlari */
+.prd-checks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.prd-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+/* Alert va Modal */
+.prd-alert {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.prd-alert-error {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+}
+
+.prd-alert-success {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #16834a;
+}
+
+.prd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.prd-modal {
+  width: 100%;
+  max-width: 520px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+}
