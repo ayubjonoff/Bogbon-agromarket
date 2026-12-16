@@ -101,6 +101,65 @@
       await this.loadActiveSection();
     }
 
+    async _fallbackFetch(params = {}) {
+      let token = "";
+      try {
+        const auth = global.BogbonAdmin.auth;
+        if (auth?.getAccessToken) token = await auth.getAccessToken();
+        else if (auth?.getSession) {
+          const s = await auth.getSession();
+          token = s?.access_token || s?.data?.session?.access_token || s?.session?.access_token || "";
+        }
+        if (!token) {
+          for (const store of [global.sessionStorage, global.localStorage]) {
+            if (!store) continue;
+            for (let i = 0; i < store.length; i += 1) {
+              const k = store.key(i) || "";
+              if (k.includes("auth-token") || k.includes("bogbon_admin_token") || k.includes("supabase")) {
+                const raw = store.getItem(k);
+                if (!raw) continue;
+                if (raw.startsWith("eyJ")) {
+                  token = raw.trim();
+                  break;
+                }
+                try {
+                  const obj = JSON.parse(raw);
+                  const t = obj?.access_token || obj?.currentSession?.access_token || obj?.session?.access_token;
+                  if (t) {
+                    token = String(t).trim();
+                    break;
+                  }
+                } catch (_) {}
+              }
+            }
+            if (token) break;
+          }
+        }
+      } catch (_) {}
+
+      if (!token) {
+        return { ok: false, error: "Administrator sessiyasi topilmadi. Tizimga qayta kiring." };
+      }
+
+      const qs = new URLSearchParams({ resource: "analytics" });
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+      });
+
+      const res = await fetch(`/api/admin/dashboard?${qs.toString()}`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        return { ok: false, error: json.error || `Server xatoligi (${res.status})` };
+      }
+      return { ok: true, data: json.data };
+    }
+
     async loadActiveSection() {
       const tabObj = TABS.find((t) => t.id === this.state.activeTab) || TABS[0];
       if (!tabObj.ready) {
@@ -121,24 +180,41 @@
       }
 
       let res;
-      if (this.state.activeTab === "sales") {
-        params.granularity = this.state.granularity;
-        res = await global.BogbonAdmin.analyticsService.getSales(params);
-      } else if (this.state.activeTab === "products") {
-        params.granularity = this.state.granularity;
-        if (this.state.selectedProductId) {
-          params.productId = this.state.selectedProductId;
+      const svc = global.BogbonAdmin.analyticsService;
+      try {
+        if (this.state.activeTab === "sales") {
+          params.granularity = this.state.granularity;
+          res =
+            typeof svc?.getSales === "function"
+              ? await svc.getSales(params)
+              : await this._fallbackFetch({ section: "sales", ...params });
+        } else if (this.state.activeTab === "products") {
+          params.granularity = this.state.granularity;
+          if (this.state.selectedProductId) {
+            params.productId = this.state.selectedProductId;
+          }
+          res =
+            typeof svc?.getProducts === "function"
+              ? await svc.getProducts(params)
+              : await this._fallbackFetch({ section: "products", ...params });
+        } else {
+          res =
+            typeof svc?.getOverview === "function"
+              ? await svc.getOverview(params)
+              : await this._fallbackFetch({ section: "overview", ...params });
         }
-        res = await global.BogbonAdmin.analyticsService.getProducts(params);
-      } else {
-        res = await global.BogbonAdmin.analyticsService.getOverview(params);
+      } catch (err) {
+        this.state.loading = false;
+        this.state.error = err?.message || "Tahlil ma'lumotlarini yuklashda xatolik yuz berdi.";
+        this.render();
+        return;
       }
 
-      if (res.aborted) return;
+      if (res?.aborted) return;
 
       this.state.loading = false;
-      if (!res.ok) {
-        this.state.error = res.error;
+      if (!res || !res.ok) {
+        this.state.error = res?.error || "Ma'lumotlarni yuklab bo‘lmadi.";
         this.render();
         return;
       }
@@ -743,7 +819,6 @@
         },
       ];
 
-      // Tanlangan sub-tab ro'yxatini olish va kategoriya + qidiruv bo'yicha filtrlash
       let baseRows = topByRevenue;
       if (productSubView === "top_qty") baseRows = topByQuantity;
       else if (productSubView === "low_selling") baseRows = lowSelling;
@@ -768,7 +843,6 @@
       };
 
       return `
-        <!-- 4 TA MAHSULOT KPI KARTASI -->
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px;margin-bottom:14px;">
           ${cards
             .map(
@@ -790,7 +864,6 @@
             .join("")}
         </div>
 
-        <!-- MAHSULOTLAR SOTUV DINAMIKASI GRAFIGI -->
         <section class="prd-card" style="margin-bottom:14px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
             <div>
@@ -852,7 +925,6 @@
           <div id="anProductTrendChartHost"></div>
         </section>
 
-        <!-- KATEGORIYALAR BO'YICHA SOTUV TAHLILI -->
         <section class="prd-card" style="margin-bottom:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <div>
@@ -909,7 +981,6 @@
           }
         </section>
 
-        <!-- ENG KO'P, ENG KAM VA UMUMA SOTILMAGAN MAHSULOTLAR JADVALI -->
         <section class="prd-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
