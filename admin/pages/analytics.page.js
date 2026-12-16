@@ -89,6 +89,8 @@
         selectedProductId: "",
         productTrendMetric: "revenue",
         loading: true,
+        exportingType: "",
+        notice: null,
         error: null,
         meta: null,
         overviewPayload: null,
@@ -101,63 +103,13 @@
       await this.loadActiveSection();
     }
 
-    async _fallbackFetch(params = {}) {
-      let token = "";
-      try {
-        const auth = global.BogbonAdmin.auth;
-        if (auth?.getAccessToken) token = await auth.getAccessToken();
-        else if (auth?.getSession) {
-          const s = await auth.getSession();
-          token = s?.access_token || s?.data?.session?.access_token || s?.session?.access_token || "";
-        }
-        if (!token) {
-          for (const store of [global.sessionStorage, global.localStorage]) {
-            if (!store) continue;
-            for (let i = 0; i < store.length; i += 1) {
-              const k = store.key(i) || "";
-              if (k.includes("auth-token") || k.includes("bogbon_admin_token") || k.includes("supabase")) {
-                const raw = store.getItem(k);
-                if (!raw) continue;
-                if (raw.startsWith("eyJ")) {
-                  token = raw.trim();
-                  break;
-                }
-                try {
-                  const obj = JSON.parse(raw);
-                  const t = obj?.access_token || obj?.currentSession?.access_token || obj?.session?.access_token;
-                  if (t) {
-                    token = String(t).trim();
-                    break;
-                  }
-                } catch (_) {}
-              }
-            }
-            if (token) break;
-          }
-        }
-      } catch (_) {}
-
-      if (!token) {
-        return { ok: false, error: "Administrator sessiyasi topilmadi. Tizimga qayta kiring." };
+    _getFilterParams() {
+      const params = { preset: this.state.preset };
+      if (this.state.preset === "custom") {
+        params.dateFrom = this.state.dateFrom;
+        params.dateTo = this.state.dateTo;
       }
-
-      const qs = new URLSearchParams({ resource: "analytics" });
-      Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
-      });
-
-      const res = await fetch(`/api/admin/dashboard?${qs.toString()}`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.ok) {
-        return { ok: false, error: json.error || `Server xatoligi (${res.status})` };
-      }
-      return { ok: true, data: json.data };
+      return params;
     }
 
     async loadActiveSection() {
@@ -173,35 +125,22 @@
       this.state.error = null;
       this.render();
 
-      const params = { preset: this.state.preset };
-      if (this.state.preset === "custom") {
-        params.dateFrom = this.state.dateFrom;
-        params.dateTo = this.state.dateTo;
-      }
-
+      const params = this._getFilterParams();
       let res;
       const svc = global.BogbonAdmin.analyticsService;
+
       try {
         if (this.state.activeTab === "sales") {
           params.granularity = this.state.granularity;
-          res =
-            typeof svc?.getSales === "function"
-              ? await svc.getSales(params)
-              : await this._fallbackFetch({ section: "sales", ...params });
+          res = await svc.getSales(params);
         } else if (this.state.activeTab === "products") {
           params.granularity = this.state.granularity;
           if (this.state.selectedProductId) {
             params.productId = this.state.selectedProductId;
           }
-          res =
-            typeof svc?.getProducts === "function"
-              ? await svc.getProducts(params)
-              : await this._fallbackFetch({ section: "products", ...params });
+          res = await svc.getProducts(params);
         } else {
-          res =
-            typeof svc?.getOverview === "function"
-              ? await svc.getOverview(params)
-              : await this._fallbackFetch({ section: "overview", ...params });
+          res = await svc.getOverview(params);
         }
       } catch (err) {
         this.state.loading = false;
@@ -240,6 +179,65 @@
       }
 
       this.render();
+    }
+
+    async handleExportCurrentSection() {
+      const { activeTab, meta, overviewPayload, salesPayload, productsPayload } = this.state;
+      const payload =
+        activeTab === "sales"
+          ? salesPayload
+          : activeTab === "products"
+          ? productsPayload
+          : overviewPayload;
+
+      if (!payload) {
+        this.state.error = "Avval hisobot ma'lumotlari yuklanishini kuting.";
+        this.render();
+        return;
+      }
+
+      this.state.exportingType = "section";
+      this.state.notice = null;
+      this.render();
+
+      try {
+        const filename = await global.BogbonAdmin.analyticsService.exportSectionExcel({
+          section: activeTab,
+          meta,
+          payload,
+        });
+        this.state.exportingType = "";
+        this.state.notice = `Excel hisobot yuklab olindi: ${filename}`;
+        this.render();
+      } catch (err) {
+        this.state.exportingType = "";
+        this.state.error = err?.message || "Excel fayl yaratishda xatolik yuz berdi.";
+        this.render();
+      }
+    }
+
+    async handleExportAllConsolidated() {
+      this.state.exportingType = "full";
+      this.state.notice = null;
+      this.state.error = null;
+      this.render();
+
+      try {
+        const params = this._getFilterParams();
+        params.granularity = this.state.granularity;
+        const res = await global.BogbonAdmin.analyticsService.exportFullConsolidatedExcel(params);
+        this.state.exportingType = "";
+        if (!res.ok) {
+          this.state.error = res.error || "Yig‘ma Excel hisobotni yaratishda xatolik yuz berdi.";
+        } else {
+          this.state.notice = `Barcha bo‘limlar yig‘ilgan Excel fayl yuklab olindi: ${res.filename}`;
+        }
+        this.render();
+      } catch (err) {
+        this.state.exportingType = "";
+        this.state.error = err?.message || "Yig‘ma Excel fayl yaratishda xatolik yuz berdi.";
+        this.render();
+      }
     }
 
     _renderSkeleton() {
@@ -819,6 +817,16 @@
         },
       ];
 
+      // Barcha kategoriyalarni birlashtirish (categoriesSummary + allProducts ichidagi kategoriyalar)
+      const categoryNamesSet = new Set();
+      categoriesSummary.forEach((c) => {
+        if (c.category) categoryNamesSet.add(c.category);
+      });
+      allProducts.forEach((p) => {
+        if (p.category) categoryNamesSet.add(p.category);
+      });
+      const allCategoryOptions = Array.from(categoryNamesSet);
+
       let baseRows = topByRevenue;
       if (productSubView === "top_qty") baseRows = topByQuantity;
       else if (productSubView === "low_selling") baseRows = lowSelling;
@@ -998,15 +1006,15 @@
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <select id="anProductCatFilter" class="prd-select" style="min-width:170px;">
-                <option value="all" ${productCategory === "all" ? "selected" : ""}>Barcha kategoriyalar</option>
-                ${categoriesSummary
+              <select id="anProductCatFilter" class="prd-select" style="min-width:190px;">
+                <option value="all" ${productCategory === "all" ? "selected" : ""}>Barcha kategoriyalar (${allCategoryOptions.length})</option>
+                ${allCategoryOptions
                   .map(
-                    (c) => `
-                    <option value="${esc(c.category)}" ${
-                      productCategory === c.category ? "selected" : ""
+                    (catName) => `
+                    <option value="${esc(catName)}" ${
+                      productCategory === catName ? "selected" : ""
                     }>
-                      ${esc(c.category)}
+                      ${esc(catName)}
                     </option>
                   `
                   )
@@ -1124,7 +1132,7 @@
 
     render() {
       if (!this.container) return;
-      const { activeTab, preset, dateFrom, dateTo, loading, error } = this.state;
+      const { activeTab, preset, dateFrom, dateTo, loading, exportingType, notice, error } = this.state;
       const activeTabObj = TABS.find((t) => t.id === activeTab) || TABS[0];
 
       this.container.innerHTML = `
@@ -1140,7 +1148,7 @@
               </div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <select id="anPresetSelect" class="prd-select" style="min-width:160px;">
+                <select id="anPresetSelect" class="prd-select" style="min-width:155px;">
                   ${PRESETS.map(
                     (p) =>
                       `<option value="${p.id}" ${preset === p.id ? "selected" : ""}>${esc(p.label)}</option>`
@@ -1166,6 +1174,30 @@
                 <button id="anApplyRangeBtn" type="button" class="prd-btn prd-btn-primary">
                   Qo‘llash
                 </button>
+
+                <button
+                  id="anExportSectionBtn"
+                  type="button"
+                  class="prd-btn"
+                  style="border-color:#16a34a;color:#15803d;font-weight:700;"
+                  ${!activeTabObj.ready || loading || exportingType ? "disabled" : ""}
+                  title="Joriy ochiq bo‘limni alohida Excel faylga yuklash"
+                >
+                  <i data-lucide="file-spreadsheet" style="width:15px;height:15px;"></i>
+                  ${exportingType === "section" ? "Tayyorlanmoqda..." : "Excel (Joriy bo‘lim)"}
+                </button>
+
+                <button
+                  id="anExportFullBtn"
+                  type="button"
+                  class="prd-btn"
+                  style="background:#0f172a;color:#ffffff;border-color:#0f172a;font-weight:700;"
+                  ${loading || exportingType ? "disabled" : ""}
+                  title="Barcha bo‘limlarni bitta yig‘ma jadval va Excel faylga yuklash"
+                >
+                  <i data-lucide="download" style="width:15px;height:15px;"></i>
+                  ${exportingType === "full" ? "Yig‘ilmoqda..." : "Yig‘ma Excel (Barchasi)"}
+                </button>
               </div>
             </div>
 
@@ -1183,6 +1215,15 @@
               ).join("")}
             </div>
           </section>
+
+          ${
+            notice
+              ? `<div style="margin-bottom:12px;padding:11px 14px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                   <span>${esc(notice)}</span>
+                   <button id="anCloseNoticeBtn" type="button" class="prd-btn" style="padding:3px 9px;font-size:12px;">Yopish</button>
+                 </div>`
+              : ""
+          }
 
           ${
             error
@@ -1254,6 +1295,7 @@
           const nextTab = btn.getAttribute("data-an-tab");
           if (nextTab === this.state.activeTab) return;
           this.state.activeTab = nextTab;
+          this.state.notice = null;
           this.loadActiveSection();
         });
       });
@@ -1325,6 +1367,19 @@
         this.state.dateFrom = fromVal;
         this.state.dateTo = toVal;
         this.loadActiveSection();
+      });
+
+      root.querySelector("#anExportSectionBtn")?.addEventListener("click", () => {
+        this.handleExportCurrentSection();
+      });
+
+      root.querySelector("#anExportFullBtn")?.addEventListener("click", () => {
+        this.handleExportAllConsolidated();
+      });
+
+      root.querySelector("#anCloseNoticeBtn")?.addEventListener("click", () => {
+        this.state.notice = null;
+        this.render();
       });
 
       root.querySelector("#anRetryBtn")?.addEventListener("click", () => this.loadActiveSection());
