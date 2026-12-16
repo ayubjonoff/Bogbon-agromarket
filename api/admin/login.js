@@ -1,98 +1,108 @@
 // api/admin/login.js
-// Bogbon Agromarket — Faqat tasdiqlangan administratorlar uchun kirish API
+// Bogbon Admin — Administrator kirishi va sessiyani yangilash API (ESM)
 
 import { getSupabaseServerConfig, getAdminHeaders } from "./_auth.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Faqat POST so‘roviga ruxsat etiladi." });
+    return res.status(405).json({ ok: false, error: "Faqat POST so‘rovi qabul qilinadi." });
   }
 
   const { supabaseUrl, serviceRoleKey, anonKey } = getSupabaseServerConfig();
   if (!supabaseUrl || !serviceRoleKey) {
     return res.status(503).json({
+      ok: false,
       error: "Serverda Supabase muhit o‘zgaruvchilari sozlanmagan.",
     });
   }
 
+  let body = {};
   try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-    const action = body.action || "login";
+    body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+  } catch (_) {
+    return res.status(400).json({ ok: false, error: "So‘rov ma'lumotlari noto‘g‘ri formatda." });
+  }
 
-    // Refresh token orqali sessiyani yangilash
-    if (action === "refresh") {
-      const refreshToken = String(body.refresh_token || "").trim();
-      if (!refreshToken) {
-        return res.status(400).json({ error: "Refresh token topilmadi." });
-      }
+  const refreshToken = String(body.refresh_token || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
 
-      const refreshRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
-        method: "POST",
-        headers: {
-          apikey: anonKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      });
+  try {
+    let tokenUrl = `${supabaseUrl}/auth/v1/token?grant_type=password`;
+    let authPayload = { email, password };
 
-      const refreshData = await refreshRes.json().catch(() => ({}));
-      if (!refreshRes.ok || !refreshData.access_token) {
-        return res.status(401).json({ error: "Sessiyani yangilab bo‘lmadi. Qayta kiring." });
-      }
-
-      return res.status(200).json({
-        access_token: refreshData.access_token,
-        refresh_token: refreshData.refresh_token,
-        expires_at: refreshData.expires_at,
-      });
+    if (refreshToken && !password) {
+      tokenUrl = `${supabaseUrl}/auth/v1/token?grant_type=refresh_token`;
+      authPayload = { refresh_token: refreshToken };
+    } else if (!email || !password) {
+      return res.status(400).json({ ok: false, error: "Email va parolni kiriting." });
     }
 
-    // Email va parol bilan kirish
-    const email = String(body.email || "").trim().toLowerCase();
-    const password = String(body.password || "");
-
-    if (!email || !password) {
-      return res.status(400).json({ error: "Email va parolni kiriting." });
-    }
-
-    const authRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+    const authRes = await fetch(tokenUrl, {
       method: "POST",
       headers: {
-        apikey: anonKey,
+        apikey: anonKey || serviceRoleKey,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(authPayload),
     });
 
     const authData = await authRes.json().catch(() => ({}));
+
     if (!authRes.ok || !authData.access_token || !authData.user) {
-      return res.status(401).json({
-        error: "Email yoki parol noto‘g‘ri.",
-      });
+      const rawMsg = String(
+        authData?.error_description || authData?.msg || authData?.message || ""
+      ).toLowerCase();
+
+      let uzError = "Email yoki parol noto‘g‘ri. Qayta tekshirib kiriting.";
+      if (rawMsg.includes("email not confirmed")) {
+        uzError = "Email tasdiqlanmagan. Supabase Users bo‘limida Auto Confirm yoqing.";
+      } else if (rawMsg.includes("refresh")) {
+        uzError = "Sessiya muddati tugagan. Qayta tizimga kiring.";
+      } else if (rawMsg.includes("too many")) {
+        uzError = "Juda ko‘p urinish bo‘ldi. 1 daqiqa kutib qayta urinib ko‘ring.";
+      }
+
+      return res.status(401).json({ ok: false, error: uzError });
     }
 
-    // Oddiy foydalanuvchini admin panelga kiritmaslik
-    const adminCheck = await fetch(
+    // Administratorlar jadvalidan tekshirish
+    const adminCheckRes = await fetch(
       `${supabaseUrl}/rest/v1/admin_users?user_id=eq.${encodeURIComponent(
         authData.user.id
-      )}&is_active=eq.true&select=id,role,full_name,email`,
+      )}&is_active=eq.true&select=id,user_id,role,full_name,email`,
       { headers: getAdminHeaders(serviceRoleKey) }
     );
 
-    const adminRows = adminCheck.ok ? await adminCheck.json() : [];
+    const adminRows = adminCheckRes.ok ? await adminCheckRes.json() : [];
     if (!Array.isArray(adminRows) || adminRows.length === 0) {
       return res.status(403).json({
+        ok: false,
         error: "Kirish rad etildi: ushbu foydalanuvchi administratorlar ro‘yxatida mavjud emas.",
       });
     }
 
-    return res.status(200).json({
+    const sessionPayload = {
       access_token: authData.access_token,
-      refresh_token: authData.refresh_token,
-      expires_at: authData.expires_at,
+      refresh_token: authData.refresh_token || refreshToken || "",
+      expires_in: authData.expires_in || 3600,
+      expires_at: Date.now() + (Number(authData.expires_in || 3600) - 60) * 1000,
+      user: {
+        id: authData.user.id,
+        email: authData.user.email,
+      },
       admin: adminRows[0],
+    };
+
+    return res.status(200).json({
+      ok: true,
+      ...sessionPayload,
+      data: sessionPayload,
     });
-  } catch (_) {
-    return res.status(500).json({ error: "Kirish serverida xatolik yuz berdi." });
+  } catch (err) {
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || "Kirish vaqtida server xatoligi yuz berdi.",
+    });
   }
 }
