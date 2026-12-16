@@ -1,7 +1,9 @@
 // api/admin/products.js
-// Bogbon Agromarket — Mahsulotlarni boshqarish server API
+// Bogbon Agromarket — Mahsulotlarni boshqarish server API (Tuzatilgan va himoyalangan)
 
 import { verifyAdminRequest, writeAuditLog } from "./_auth.js";
+
+const SAFE_ID_REGEX = /^[a-zA-Z0-9-]{1,64}$/;
 
 function sanitizeText(value, maxLen = 500) {
   if (value === null || value === undefined) return null;
@@ -11,6 +13,24 @@ function sanitizeText(value, maxLen = 500) {
   return cleaned ? cleaned.slice(0, maxLen) : null;
 }
 
+function normalizeSku(value) {
+  const cleaned = sanitizeText(value, 80);
+  return cleaned ? cleaned.toUpperCase() : null;
+}
+
+function parseStrictNumber(value) {
+  if (value === null || value === undefined || typeof value === "boolean") return NaN;
+  const str = String(value).trim();
+  if (!str) return NaN;
+  const num = Number(str);
+  return Number.isFinite(num) ? num : NaN;
+}
+
+function parseStrictInt(value) {
+  const num = parseStrictNumber(value);
+  return Number.isInteger(num) ? num : NaN;
+}
+
 function sanitizeImageArray(list) {
   if (!Array.isArray(list)) return [];
   return list
@@ -18,7 +38,8 @@ function sanitizeImageArray(list) {
     .filter((url) => url && (url.startsWith("https://") || url.startsWith("/")));
 }
 
-function validateAndBuildProductPayload(body, isPartial = false) {
+function validateAndBuildProductPayload(body, existingProduct = null) {
+  const isPartial = Boolean(existingProduct);
   const errors = [];
   const payload = {};
 
@@ -35,7 +56,7 @@ function validateAndBuildProductPayload(body, isPartial = false) {
   }
 
   if (Object.prototype.hasOwnProperty.call(body, "sku")) {
-    payload.sku = sanitizeText(body.sku, 80);
+    payload.sku = normalizeSku(body.sku);
   }
 
   if (Object.prototype.hasOwnProperty.call(body, "brand")) {
@@ -53,9 +74,9 @@ function validateAndBuildProductPayload(body, isPartial = false) {
   }
 
   if (!isPartial || Object.prototype.hasOwnProperty.call(body, "price")) {
-    const price = Number(body.price);
-    if (Number.isNaN(price) || price < 0) {
-      errors.push("Asosiy narx 0 dan kichik bo‘lishi mumkin emas.");
+    const price = parseStrictNumber(body.price);
+    if (Number.isNaN(price) || price < 0 || price > 10000000000) {
+      errors.push("Asosiy narx 0 dan kichik yoki noto‘g‘ri formatda bo‘lishi mumkin emas.");
     } else {
       payload.price = price;
     }
@@ -65,22 +86,23 @@ function validateAndBuildProductPayload(body, isPartial = false) {
     if (body.discount_price === "" || body.discount_price === null) {
       payload.discount_price = null;
     } else {
-      const discount = Number(body.discount_price);
+      const discount = parseStrictNumber(body.discount_price);
       if (Number.isNaN(discount) || discount < 0) {
-        errors.push("Chegirmali narx manfiy bo‘lishi mumkin emas.");
+        errors.push("Chegirmali narx manfiy yoki noto‘g‘ri bo‘lishi mumkin emas.");
       } else {
         payload.discount_price = discount;
       }
     }
   }
 
+  // Bazadagi haqiqiy narx bilan chegirmali narxni solishtirish
   const effectivePrice =
-    payload.price !== undefined ? payload.price : Number(body._current_price ?? 0);
-  if (
-    payload.discount_price !== undefined &&
-    payload.discount_price !== null &&
-    payload.discount_price > effectivePrice
-  ) {
+    payload.price !== undefined ? payload.price : Number(existingProduct?.price ?? 0);
+  const effectiveDiscount = Object.prototype.hasOwnProperty.call(payload, "discount_price")
+    ? payload.discount_price
+    : existingProduct?.discount_price ?? null;
+
+  if (effectiveDiscount !== null && Number(effectiveDiscount) > effectivePrice) {
     errors.push("Chegirmali narx asosiy narxdan katta bo‘lmasligi kerak.");
   }
 
@@ -88,9 +110,9 @@ function validateAndBuildProductPayload(body, isPartial = false) {
     if (body.purchase_price === "" || body.purchase_price === null) {
       payload.purchase_price = null;
     } else {
-      const purchase = Number(body.purchase_price);
+      const purchase = parseStrictNumber(body.purchase_price);
       if (Number.isNaN(purchase) || purchase < 0) {
-        errors.push("Xarid narxi manfiy bo‘lishi mumkin emas.");
+        errors.push("Xarid narxi manfiy yoki noto‘g‘ri bo‘lishi mumkin emas.");
       } else {
         payload.purchase_price = purchase;
       }
@@ -100,7 +122,7 @@ function validateAndBuildProductPayload(body, isPartial = false) {
   if (Object.prototype.hasOwnProperty.call(body, "image_url")) {
     const img = sanitizeText(body.image_url, 1000);
     if (img && !img.startsWith("https://") && !img.startsWith("/")) {
-      errors.push("Rasm havolasi noto‘g‘ri formatda.");
+      errors.push("Rasm havolasi https:// yoki / bilan boshlanishi kerak.");
     } else {
       payload.image_url = img;
     }
@@ -111,18 +133,18 @@ function validateAndBuildProductPayload(body, isPartial = false) {
   }
 
   if (!isPartial || Object.prototype.hasOwnProperty.call(body, "stock_quantity")) {
-    const stock = Number(body.stock_quantity ?? 0);
-    if (!Number.isInteger(stock) || stock < 0) {
-      errors.push("Ombordagi miqdor butun va 0 dan kam bo‘lmasligi kerak.");
+    const stock = parseStrictInt(body.stock_quantity);
+    if (Number.isNaN(stock) || stock < 0 || stock > 100000000) {
+      errors.push("Ombordagi miqdor 0 yoki undan katta butun son bo‘lishi kerak.");
     } else {
       payload.stock_quantity = stock;
     }
   }
 
   if (!isPartial || Object.prototype.hasOwnProperty.call(body, "min_stock")) {
-    const minStock = Number(body.min_stock ?? 5);
-    if (!Number.isInteger(minStock) || minStock < 0) {
-      errors.push("Minimal zaxira 0 dan kam bo‘lmasligi kerak.");
+    const minStock = parseStrictInt(body.min_stock ?? 5);
+    if (Number.isNaN(minStock) || minStock < 0 || minStock > 100000000) {
+      errors.push("Minimal zaxira 0 yoki undan katta butun son bo‘lishi kerak.");
     } else {
       payload.min_stock = minStock;
     }
@@ -158,17 +180,33 @@ function validateAndBuildProductPayload(body, isPartial = false) {
     payload.seo_description = sanitizeText(body.seo_description, 320);
   }
 
-  // Mavjud do'kon katalogi (in_stock) bilan avtomatik sinxronlash
+  // Asosiy do'kon katalogi (in_stock) bilan sinxronlash
   if (payload.status !== undefined || payload.stock_quantity !== undefined) {
-    const finalStatus = payload.status || body._current_status || "active";
+    const finalStatus = payload.status || existingProduct?.status || "active";
     const finalStock =
       payload.stock_quantity !== undefined
         ? payload.stock_quantity
-        : Number(body._current_stock ?? 1);
+        : Number(existingProduct?.stock_quantity ?? 1);
     payload.in_stock = finalStatus === "active" && finalStock > 0;
   }
 
   return { errors, payload };
+}
+
+async function checkDuplicateSku(auth, sku, excludeId = null) {
+  if (!sku) return false;
+  const query = `${auth.supabaseUrl}/rest/v1/products?sku=ilike.${encodeURIComponent(
+    sku
+  )}&select=id,sku&limit=5`;
+  const res = await fetch(query, { headers: auth.headers });
+  if (!res.ok) return false;
+  const rows = await res.json();
+  if (!Array.isArray(rows)) return false;
+  return rows.some(
+    (r) =>
+      String(r.sku || "").trim().toUpperCase() === sku &&
+      (excludeId === null || String(r.id) !== String(excludeId))
+  );
 }
 
 function normalizeProductRow(row) {
@@ -200,7 +238,8 @@ function normalizeProductRow(row) {
 }
 
 export default async function handler(req, res) {
-  const auth = await verifyAdminRequest(req);
+  const isWriteMethod = ["POST", "PATCH", "DELETE"].includes(req.method);
+  const auth = await verifyAdminRequest(req, { requireWrite: isWriteMethod });
   if (!auth.ok) {
     return res.status(auth.status).json({ error: auth.error, code: auth.code });
   }
@@ -208,7 +247,7 @@ export default async function handler(req, res) {
   const baseEndpoint = `${auth.supabaseUrl}/rest/v1/products`;
 
   try {
-    // 1. GET — Mahsulotlar ro'yxati (qidiruv, filter, saralash, sahifalash)
+    // 1. GET — Bazadagi haqiqiy mahsulotlar ro'yxati
     if (req.method === "GET") {
       const {
         q = "",
@@ -236,17 +275,15 @@ export default async function handler(req, res) {
       const rawRows = await response.json();
       const allNormalized = (Array.isArray(rawRows) ? rawRows : []).map(normalizeProductRow);
 
-      // Kategoriyalar ro'yxati (filter uchun)
       const categories = Array.from(
         new Set(allNormalized.map((p) => p.category).filter(Boolean))
       ).sort((a, b) => a.localeCompare(b));
 
-      // Filterlash
       const queryLower = String(q).toLowerCase().trim();
       const minP = minPrice !== "" ? Number(minPrice) : null;
       const maxP = maxPrice !== "" ? Number(maxPrice) : null;
 
-      let filtered = allNormalized.filter((item) => {
+      const filtered = allNormalized.filter((item) => {
         if (queryLower) {
           const matchName = String(item.name || "").toLowerCase().includes(queryLower);
           const matchSku = String(item.sku || "").toLowerCase().includes(queryLower);
@@ -254,17 +291,13 @@ export default async function handler(req, res) {
           if (!matchName && !matchSku && !matchBrand) return false;
         }
 
-        if (category !== "all" && item.category !== category) {
-          return false;
-        }
+        if (category !== "all" && item.category !== category) return false;
 
         const effectivePrice = Number(item.discount_price ?? item.price ?? 0);
         if (minP !== null && !Number.isNaN(minP) && effectivePrice < minP) return false;
         if (maxP !== null && !Number.isNaN(maxP) && effectivePrice > maxP) return false;
 
-        if (status !== "all" && item.computed_state !== status) {
-          return false;
-        }
+        if (status !== "all" && item.computed_state !== status) return false;
 
         if (stockState === "in_stock") {
           if (item.stock_quantity !== null && item.stock_quantity <= 0) return false;
@@ -285,33 +318,22 @@ export default async function handler(req, res) {
         return true;
       });
 
-      // Saralash
       filtered.sort((a, b) => {
-        if (sort === "created_asc") {
-          return new Date(a.created_at || 0) - new Date(b.created_at || 0);
-        }
-        if (sort === "price_asc") {
-          return Number(a.price || 0) - Number(b.price || 0);
-        }
-        if (sort === "price_desc") {
-          return Number(b.price || 0) - Number(a.price || 0);
-        }
-        if (sort === "name_asc") {
-          return String(a.name || "").localeCompare(String(b.name || ""));
-        }
+        if (sort === "created_asc") return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+        if (sort === "price_asc") return Number(a.price || 0) - Number(b.price || 0);
+        if (sort === "price_desc") return Number(b.price || 0) - Number(a.price || 0);
+        if (sort === "name_asc") return String(a.name || "").localeCompare(String(b.name || ""));
         return new Date(b.created_at || 0) - new Date(a.created_at || 0);
       });
 
-      // Sahifalash (Pagination)
       const safePageSize = Math.min(50, Math.max(5, parseInt(pageSize, 10) || 12));
       const totalFiltered = filtered.length;
       const totalPages = Math.max(1, Math.ceil(totalFiltered / safePageSize));
       const safePage = Math.min(totalPages, Math.max(1, parseInt(page, 10) || 1));
       const startIndex = (safePage - 1) * safePageSize;
-      const items = filtered.slice(startIndex, startIndex + safePageSize);
 
       return res.status(200).json({
-        items,
+        items: filtered.slice(startIndex, startIndex + safePageSize),
         categories,
         summary: {
           totalAll: allNormalized.length,
@@ -333,27 +355,35 @@ export default async function handler(req, res) {
     // 2. POST — Yangi mahsulot qo'shish
     if (req.method === "POST") {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-      const { errors, payload } = validateAndBuildProductPayload(body, false);
+      const { errors, payload } = validateAndBuildProductPayload(body, null);
 
       if (errors.length > 0) {
         return res.status(400).json({ error: errors.join(" "), code: "VALIDATION_ERROR" });
       }
 
+      if (payload.sku && (await checkDuplicateSku(auth, payload.sku, null))) {
+        return res.status(409).json({
+          error: `Ushbu SKU kodi (${payload.sku}) bazadagi boshqa mahsulotda allaqachon mavjud.`,
+          code: "DUPLICATE_SKU",
+        });
+      }
+
       const createRes = await fetch(baseEndpoint, {
         method: "POST",
-        headers: {
-          ...auth.headers,
-          Prefer: "return=representation",
-        },
+        headers: { ...auth.headers, Prefer: "return=representation" },
         body: JSON.stringify(payload),
       });
 
       const createdData = await createRes.json().catch(() => ({}));
       if (!createRes.ok) {
+        if (createdData.code === "23505") {
+          return res.status(409).json({
+            error: `Ushbu SKU kodi (${payload.sku}) takrorlangan.`,
+            code: "DUPLICATE_SKU",
+          });
+        }
         return res.status(400).json({
-          error:
-            createdData.message ||
-            "Mahsulotni saqlashda xatolik. SQL migratsiya bajarilganini tekshiring.",
+          error: createdData.message || "Mahsulotni bazaga saqlashda xatolik yuz berdi.",
           code: createdData.code || "CREATE_FAILED",
         });
       }
@@ -363,23 +393,40 @@ export default async function handler(req, res) {
         action: "product.create",
         entityType: "products",
         entityId: createdItem?.id,
-        details: { name: payload.name, category: payload.category, price: payload.price },
+        details: { name: payload.name, sku: payload.sku, price: payload.price },
       });
 
       return res.status(201).json({ item: normalizeProductRow(createdItem) });
     }
 
-    // 3. PATCH — Mahsulotni tahrirlash (faqat o'zgargan maydonlar)
+    // 3. PATCH — Mahsulotni tahrirlash (avval bazadagi joriy satr tekshiriladi)
     if (req.method === "PATCH") {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-      const id = body.id;
-      if (!id) {
-        return res.status(400).json({ error: "Mahsulot ID ko‘rsatilmagan.", code: "ID_REQUIRED" });
+      const id = String(body.id || "").trim();
+      if (!id || !SAFE_ID_REGEX.test(id)) {
+        return res.status(400).json({ error: "Mahsulot ID noto‘g‘ri.", code: "INVALID_ID" });
       }
 
-      const { errors, payload } = validateAndBuildProductPayload(body, true);
+      const existingRes = await fetch(
+        `${baseEndpoint}?id=eq.${encodeURIComponent(id)}&select=*&limit=1`,
+        { headers: auth.headers }
+      );
+      const existingRows = existingRes.ok ? await existingRes.json() : [];
+      if (!Array.isArray(existingRows) || existingRows.length === 0) {
+        return res.status(404).json({ error: "Tahrirlanayotgan mahsulot bazada topilmadi." });
+      }
+
+      const existingProduct = existingRows[0];
+      const { errors, payload } = validateAndBuildProductPayload(body, existingProduct);
       if (errors.length > 0) {
         return res.status(400).json({ error: errors.join(" "), code: "VALIDATION_ERROR" });
+      }
+
+      if (payload.sku && (await checkDuplicateSku(auth, payload.sku, id))) {
+        return res.status(409).json({
+          error: `Ushbu SKU kodi (${payload.sku}) boshqa mahsulotda allaqachon ishlatilgan.`,
+          code: "DUPLICATE_SKU",
+        });
       }
 
       if (Object.keys(payload).length === 0) {
@@ -388,23 +435,22 @@ export default async function handler(req, res) {
 
       payload.updated_at = new Date().toISOString();
 
-      const updateRes = await fetch(
-        `${baseEndpoint}?id=eq.${encodeURIComponent(id)}`,
-        {
-          method: "PATCH",
-          headers: {
-            ...auth.headers,
-            Prefer: "return=representation",
-          },
-          body: JSON.stringify(payload),
-        }
-      );
+      const updateRes = await fetch(`${baseEndpoint}?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { ...auth.headers, Prefer: "return=representation" },
+        body: JSON.stringify(payload),
+      });
 
       const updatedData = await updateRes.json().catch(() => ({}));
       if (!updateRes.ok) {
+        if (updatedData.code === "23505") {
+          return res.status(409).json({
+            error: `Ushbu SKU kodi (${payload.sku}) takrorlangan.`,
+            code: "DUPLICATE_SKU",
+          });
+        }
         return res.status(400).json({
           error: updatedData.message || "Mahsulotni yangilashda xatolik yuz berdi.",
-          code: updatedData.code || "UPDATE_FAILED",
         });
       }
 
@@ -419,14 +465,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ item: normalizeProductRow(updatedItem) });
     }
 
-    // 4. DELETE — Xavfsiz o'chirish (buyurtmalarda qatnashgan bo'lsa arxivga o'tkaziladi)
+    // 4. DELETE — Xavfsiz o'chirish (buyurtmalarda bo'lsa arxivga o'tkaziladi)
     if (req.method === "DELETE") {
-      const id = req.query?.id;
-      if (!id) {
-        return res.status(400).json({ error: "Mahsulot ID ko‘rsatilmagan." });
+      const id = String(req.query?.id || "").trim();
+      if (!id || !SAFE_ID_REGEX.test(id)) {
+        return res.status(400).json({ error: "Mahsulot ID noto‘g‘ri." });
       }
 
-      // Buyurtmalar tarixida bor-yo'qligini tekshirish
       const orderRefCheck = await fetch(
         `${auth.supabaseUrl}/rest/v1/order_items?product_id=eq.${encodeURIComponent(
           id
@@ -457,7 +502,7 @@ export default async function handler(req, res) {
           return res.status(200).json({
             archivedInstead: true,
             message:
-              "Mahsulot avvalgi buyurtmalarda qatnashgani uchun butunlay o‘chirilmadi va xavfsiz arxivlandi.",
+              "Mahsulot avvalgi buyurtmalarda qatnashgani uchun o‘chirilmadi va xavfsiz arxivlandi.",
           });
         }
       }
@@ -483,9 +528,6 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ error: "Qo‘llab-quvvatlanmaydigan HTTP metod." });
   } catch (_) {
-    return res.status(500).json({
-      error: "Mahsulotlar API serverida kutilmagan xatolik yuz berdi.",
-      code: "SERVER_ERROR",
-    });
+    return res.status(500).json({ error: "Mahsulotlar API serverida xatolik yuz berdi." });
   }
 }
