@@ -11,10 +11,57 @@
       .replace(/"/g, "&quot;");
   }
 
-  function findSectionByRoute(routeOrId) {
-    const sections = global.BogbonAdmin.navigation?.sections || [];
+  const DEFAULT_SECTIONS = [
+    { id: "dashboard", label: "Dashboard", route: "/admin", icon: "layout-dashboard" },
+    { id: "products", label: "Mahsulotlar", route: "/admin/products", icon: "package" },
+    { id: "categories", label: "Katalog va kategoriyalar", route: "/admin/categories", icon: "folder-tree" },
+    { id: "orders", label: "Buyurtmalar", route: "/admin/orders", icon: "shopping-bag" },
+    { id: "customers", label: "Mijozlar", route: "/admin/customers", icon: "users" },
+    { id: "inventory", label: "Ombor nazorati", route: "/admin/inventory", icon: "warehouse" },
+    { id: "analytics", label: "Tahlil va hisobotlar", route: "/admin/analytics", icon: "bar-chart-3" },
+    { id: "settings", label: "Sozlamalar", route: "/admin/settings", icon: "settings" },
+  ];
+
+  function resolveSections() {
+    const nav = global.BogbonAdmin.navigation || global.BogbonAdmin.navConfig || {};
+    const rawList = Array.isArray(nav)
+      ? nav
+      : Array.isArray(nav.sections)
+      ? nav.sections
+      : Array.isArray(nav.items)
+      ? nav.items
+      : DEFAULT_SECTIONS;
+
+    const normalized = rawList.map((item) => ({
+      id: item.id || item.key || "dashboard",
+      label: item.label || item.title || item.name || "Bo‘lim",
+      route: item.route || item.path || (item.id === "dashboard" ? "/admin" : `/admin/${item.id}`),
+      icon: item.icon || "circle",
+      description: item.description || "",
+    }));
+
+    // Kategoriyalar bo'limi navigation.config.js da bo'lmasa ham menyuga qo'shamiz
+    if (!normalized.some((s) => s.id === "categories" || s.route === "/admin/categories")) {
+      const prodIdx = normalized.findIndex((s) => s.id === "products");
+      const catItem = {
+        id: "categories",
+        label: "Katalog va kategoriyalar",
+        route: "/admin/categories",
+        icon: "folder-tree",
+      };
+      if (prodIdx >= 0) {
+        normalized.splice(prodIdx + 1, 0, catItem);
+      } else {
+        normalized.push(catItem);
+      }
+    }
+
+    return normalized;
+  }
+
+  function findSectionByRoute(sections, routeOrId) {
     if (!routeOrId || routeOrId === "/admin" || routeOrId === "/admin/") {
-      return sections[0] || null;
+      return sections.find((s) => s.id === "dashboard") || sections[0] || null;
     }
     const clean = String(routeOrId).replace(/\/+$/, "");
     return (
@@ -49,8 +96,8 @@
     const pageRouteBadge = document.getElementById("pageRouteBadge");
     const viewContainer = document.getElementById("adminViewContainer");
 
-    const sections = global.BogbonAdmin.navigation?.sections || [];
-    let activeSection = findSectionByRoute(window.location.pathname);
+    const sections = resolveSections();
+    let activeSection = findSectionByRoute(sections, window.location.pathname);
 
     function closeMobileSidebar() {
       sidebarEl?.classList.remove("is-open");
@@ -64,49 +111,49 @@
 
     function renderSidebar() {
       if (!sidebarEl) return;
-      if (typeof global.BogbonAdmin.renderSidebar === "function") {
-        global.BogbonAdmin.renderSidebar(sidebarEl, {
-          sections,
-          activeId: activeSection?.id,
-          onSelect: (section) => {
-            navigateTo(section.route || section.id);
-            closeMobileSidebar();
-          },
-        });
-      } else {
-        sidebarEl.innerHTML = `
-          <div style="padding:18px 16px;border-bottom:1px solid #e2e8f0;font-weight:800;color:#0f172a;">
-            Bogbon Admin
+
+      sidebarEl.innerHTML = `
+        <div class="bogbon-sidebar-header" style="padding:18px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;border-radius:10px;background:#15803d;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;">
+            B
           </div>
-          <nav style="padding:10px;display:flex;flex-direction:column;gap:4px;">
-            ${sections
-              .map((s) => {
-                const isAct = s.id === activeSection?.id;
-                return `
-                  <button
-                    type="button"
-                    data-nav-route="${escapeHtml(s.route)}"
-                    style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:none;border-radius:12px;text-align:left;font-size:13.5px;font-weight:${
-                      isAct ? "700" : "600"
-                    };background:${isAct ? "#ecfdf5" : "transparent"};color:${
-                  isAct ? "#15803d" : "#334155"
-                };cursor:pointer;"
-                  >
-                    <i data-lucide="${escapeHtml(s.icon || "circle")}" style="width:17px;height:17px;"></i>
-                    <span>${escapeHtml(s.label)}</span>
-                  </button>
-                `;
-              })
-              .join("")}
-          </nav>
-        `;
-        sidebarEl.querySelectorAll("[data-nav-route]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            navigateTo(btn.getAttribute("data-nav-route"));
-            closeMobileSidebar();
-          });
+          <div>
+            <div style="font-weight:800;font-size:15px;color:#0f172a;line-height:1.2;">Bogbon Admin</div>
+            <div style="font-size:11.5px;color:#64748b;">Agromarket CRM</div>
+          </div>
+        </div>
+
+        <nav class="bogbon-sidebar-nav" style="padding:12px 10px;display:flex;flex-direction:column;gap:4px;">
+          ${sections
+            .map((s) => {
+              const isAct = s.id === activeSection?.id;
+              return `
+                <button
+                  type="button"
+                  data-nav-id="${escapeHtml(s.id)}"
+                  data-nav-route="${escapeHtml(s.route)}"
+                  class="bogbon-nav-item ${isAct ? "is-active" : ""}"
+                  style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:none;border-radius:12px;text-align:left;font-size:13.5px;font-weight:${
+                    isAct ? "700" : "600"
+                  };background:${isAct ? "#ecfdf5" : "transparent"};color:${
+                isAct ? "#15803d" : "#334155"
+              };cursor:pointer;transition:all 0.15s ease;"
+                >
+                  <i data-lucide="${escapeHtml(s.icon || "circle")}" style="width:17px;height:17px;flex-shrink:0;"></i>
+                  <span>${escapeHtml(s.label)}</span>
+                </button>
+              `;
+            })
+            .join("")}
+        </nav>
+      `;
+
+      sidebarEl.querySelectorAll("[data-nav-route]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          navigateTo(btn.getAttribute("data-nav-route"));
+          closeMobileSidebar();
         });
-      }
+      });
 
       if (global.lucide && typeof global.lucide.createIcons === "function") {
         global.lucide.createIcons({ root: sidebarEl });
@@ -120,16 +167,20 @@
       if (pageRouteBadge) pageRouteBadge.textContent = section.route;
 
       const pages = global.BogbonAdmin.pages || {};
-      const DashboardPage = pages.DashboardPage;
-      const ProductsPage = pages.ProductsPage;
-      const CategoriesPage = pages.CategoriesPage;
+      const DashboardPage = pages.DashboardPage || global.BogbonAdmin.DashboardPage;
+      const ProductsPage = pages.ProductsPage || global.BogbonAdmin.ProductsPage;
+      const CategoriesPage = pages.CategoriesPage || global.BogbonAdmin.CategoriesPage;
 
       if (section.id === "dashboard" && DashboardPage) {
         const dashboardPage = new DashboardPage({
           container: viewContainer,
           navigate: navigateTo,
         });
-        dashboardPage.mount();
+        if (typeof dashboardPage.mount === "function") {
+          dashboardPage.mount();
+        } else if (typeof dashboardPage.render === "function") {
+          dashboardPage.render();
+        }
       } else if (section.id === "products" && ProductsPage) {
         const productsPage = new ProductsPage({
           container: viewContainer,
@@ -151,7 +202,7 @@
     }
 
     function navigateTo(routeOrId, push = true) {
-      const target = findSectionByRoute(routeOrId);
+      const target = findSectionByRoute(sections, routeOrId);
       if (!target) return;
 
       activeSection = target;
