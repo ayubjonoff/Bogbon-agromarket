@@ -3,10 +3,72 @@
 
   global.BogbonAdmin = global.BogbonAdmin || {};
 
+  async function resolveAdminToken() {
+    const auth = global.BogbonAdmin.auth;
+
+    if (auth) {
+      for (const fnName of ["getAccessToken", "getToken", "getSessionToken"]) {
+        if (typeof auth[fnName] === "function") {
+          const val = await auth[fnName]();
+          if (typeof val === "string" && val.trim()) return val.trim();
+          if (val && typeof val === "object") {
+            const t = val.access_token || val.token || val.session?.access_token;
+            if (t) return String(t).trim();
+          }
+        }
+      }
+
+      if (typeof auth.getSession === "function") {
+        const sess = await auth.getSession();
+        const t = sess?.access_token || sess?.data?.session?.access_token || sess?.session?.access_token;
+        if (t) return String(t).trim();
+      }
+
+      if (auth.session?.access_token) return String(auth.session.access_token).trim();
+      if (auth.token) return String(auth.token).trim();
+    }
+
+    // Supabase client (agar global obyektda bo'lsa)
+    const sb = global.supabaseClient || global.sb || global.BogbonAdmin.supabase;
+    if (sb?.auth?.getSession) {
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.access_token) return String(data.session.access_token).trim();
+      } catch (_) {}
+    }
+
+    // Storage fallback
+    for (const store of [global.sessionStorage, global.localStorage]) {
+      if (!store) continue;
+      for (let i = 0; i < store.length; i += 1) {
+        const k = store.key(i) || "";
+        if (k.includes("auth-token") || k.includes("bogbon_admin_token") || k.includes("supabase")) {
+          const raw = store.getItem(k);
+          if (!raw) continue;
+          if (raw.startsWith("eyJ")) return raw.trim();
+          try {
+            const parsed = JSON.parse(raw);
+            const t =
+              parsed?.access_token ||
+              parsed?.currentSession?.access_token ||
+              parsed?.session?.access_token;
+            if (t) return String(t).trim();
+          } catch (_) {}
+        }
+      }
+    }
+
+    return "";
+  }
+
   async function requestInventory(method, queryParams = {}, body = null) {
-    const token = await global.BogbonAdmin.auth?.getAccessToken();
+    const token = await resolveAdminToken();
     if (!token) {
-      return { ok: false, error: "Administrator sessiyasi topilmadi. Qayta kiring." };
+      return {
+        ok: false,
+        code: "AUTH_REQUIRED",
+        error: "Administrator sessiyasi topilmadi. Iltimos, administrator hisobi bilan kiring.",
+      };
     }
 
     const params = new URLSearchParams({ resource: "inventory" });
@@ -33,11 +95,12 @@
       if (!res.ok || !json.ok) {
         return {
           ok: false,
+          code: json.code || null,
           error: json.error || `Server xatoligi (${res.status})`,
         };
       }
       return { ok: true, data: json.data };
-    } catch (err) {
+    } catch (_) {
       return {
         ok: false,
         error: "Server bilan bog‘lanishda tarmoq xatoligi yuz berdi.",
