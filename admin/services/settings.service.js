@@ -3,46 +3,110 @@
 
   global.BogbonAdmin = global.BogbonAdmin || {};
 
+  /**
+   * @typedef {Object} AuthContext
+   * @property {any|null} client
+   * @property {string|null} userId
+   * @property {string|null} email
+   * @property {string|null} role
+   * @property {boolean} isSuperAdmin
+   * @property {boolean} connected
+   * @property {boolean} authenticated
+   * @property {string|null} warning
+   */
+
+  /**
+   * @typedef {Object} AuditEntry
+   * @property {string} [action]
+   * @property {string} [entity_type]
+   * @property {string|number|null} [entity_id]
+   * @property {Record<string, any>} [details]
+   * @property {any} [old_values]
+   * @property {any} [new_values]
+   */
+
+  /**
+   * @param {any} obj
+   * @returns {boolean}
+   */
   function isSupabaseInstance(obj) {
-    return (
+    return Boolean(
       obj &&
-      typeof obj.from === "function" &&
-      obj.auth &&
-      typeof obj.auth.getSession === "function"
+        typeof obj === "object" &&
+        typeof obj.from === "function" &&
+        obj.auth &&
+        typeof obj.auth.getSession === "function"
     );
   }
 
+  /**
+   * Mavjud global yoki auth obyektlaridan faol Supabase klientini topadi.
+   * @param {any} [explicitClient]
+   * @returns {any|null}
+   */
   function resolveSupabaseClient(explicitClient) {
+    const adminNs = global.BogbonAdmin || {};
+    const authObj = adminNs.auth && typeof adminNs.auth === "object" ? adminNs.auth : null;
+
+    let authGetterClient = null;
+    if (authObj && typeof authObj.getClient === "function") {
+      try {
+        authGetterClient = authObj.getClient();
+      } catch (_) {
+        authGetterClient = null;
+      }
+    }
+
     const candidates = [
       explicitClient,
-      global.BogbonAdmin.supabase,
-      global.BogbonAdmin.supabaseClient,
-      global.BogbonAdmin.db,
-      global.BogbonAdmin.auth && global.BogbonAdmin.auth.supabase,
-      global.BogbonAdmin.auth && global.BogbonAdmin.auth.client,
+      adminNs.supabase,
+      adminNs.supabaseClient,
+      adminNs.client,
+      adminNs.db,
+      authObj && authObj.supabase,
+      authObj && authObj.supabaseClient,
+      authObj && authObj.client,
+      authObj && authObj.sb,
+      authGetterClient,
       global.supabaseClient,
       global.sbClient,
+      global.sb,
+      isSupabaseInstance(global.supabase) ? global.supabase : null,
     ];
 
-    for (const c of candidates) {
-      if (isSupabaseInstance(c)) return c;
+    for (const candidate of candidates) {
+      if (isSupabaseInstance(candidate)) {
+        return candidate;
+      }
     }
     return null;
   }
 
+  /**
+   * @param {string|null|undefined} role
+   * @returns {boolean}
+   */
   function isSuperAdmin(role) {
     return String(role || "").trim().toLowerCase() === "super_admin";
   }
 
+  /**
+   * Baza, RLS, Storage va Auth xatolarini tushunarli xabarga o‘tkazadi.
+   * @param {any} err
+   * @returns {string}
+   */
   function formatError(err) {
     if (!err) return "Noma’lum xatolik yuz berdi.";
     const code = String(err.code || "");
     const msg = String(err.message || err);
 
-    if (code === "42P01" || code === "PGRST205" || /does not exist|not found/i.test(msg)) {
-      if (/user_preferences|company_settings|system_settings|notification_settings|backup_logs/i.test(msg)) {
-        return "Kerakli jadval bazada topilmadi. SQL migratsiya bajarilganini tekshiring.";
-      }
+    if (
+      code === "42P01" ||
+      code === "PGRST205" ||
+      (/does not exist|not found/i.test(msg) &&
+        /user_preferences|company_settings|system_settings|notification_settings|backup_logs/i.test(msg))
+    ) {
+      return "Kerakli jadval bazada topilmadi. SQL migratsiya bajarilganini tekshiring.";
     }
     if (code === "42501" || /row-level security|permission denied|unauthorized/i.test(msg)) {
       return "Ruxsat berilmadi (RLS). Faqat vakolatli administrator ushbu amalni bajara oladi.";
@@ -59,6 +123,11 @@
     return msg;
   }
 
+  /**
+   * Joriy sessiya va administrator rolini qaytaradi.
+   * @param {{ supabase?: any }} [options]
+   * @returns {Promise<AuthContext>}
+   */
   async function getContext(options = {}) {
     const client = resolveSupabaseClient(options.supabase);
     if (!client) {
@@ -115,7 +184,9 @@
       if (adminRow && adminRow.is_active) {
         role = adminRow.role || null;
       }
-    } catch (_) {}
+    } catch (_) {
+      role = null;
+    }
 
     return {
       client,
@@ -129,6 +200,12 @@
     };
   }
 
+  /**
+   * Muhim o‘zgarishlarni audit_logs jadvaliga yozadi.
+   * @param {AuthContext} ctx
+   * @param {AuditEntry} entry
+   * @returns {Promise<boolean>}
+   */
   async function writeAuditLog(ctx, entry) {
     if (!ctx || !ctx.client || !ctx.authenticated) return false;
     try {
@@ -156,7 +233,7 @@
   /* --- A. Shaxsiy UI preferences --- */
   async function loadPreferences(options = {}) {
     const tm = global.BogbonAdmin.themeManager;
-    const localPrefs = tm.readLocal();
+    const localPrefs = tm ? tm.readLocal() : {};
     const ctx = await getContext(options);
 
     if (!ctx.client || !ctx.authenticated || !ctx.userId) {
@@ -236,7 +313,7 @@
   /* --- B. Bogbon brend sozlamalari --- */
   async function loadCompanySettings(options = {}) {
     const bm = global.BogbonAdmin.brandManager;
-    const fallback = bm.readLocal();
+    const fallback = bm ? bm.readLocal() : {};
     const ctx = await getContext(options);
 
     if (!ctx.client || !ctx.authenticated) {
@@ -274,7 +351,7 @@
     }
 
     const folder = slotKey === "favicon" ? "favicons" : "logos";
-    const safeSlug = slotKey.replace(/[^a-z0-9-]/gi, "").toLowerCase();
+    const safeSlug = String(slotKey || "asset").replace(/[^a-z0-9-]/gi, "").toLowerCase();
     const rand = Math.random().toString(36).slice(2, 8);
     const path = `${folder}/${safeSlug}-${Date.now()}-${rand}.${ext}`;
 
@@ -372,7 +449,7 @@
         logo_dark_url: next.logo_dark_url,
         favicon_path: next.favicon_path,
         favicon_url: next.favicon_url,
-        brand_colors: bm.sanitizeColors(next.brand_colors),
+        brand_colors: bm ? bm.sanitizeColors(next.brand_colors) : next.brand_colors,
         updated_by: ctx.userId,
       };
 
@@ -386,13 +463,19 @@
 
       if (error) throw error;
 
-      // DB saqlangandan keyin eski Storage fayllarini tozalash
       if (oldPathsToDelete.length) {
         await deleteBrandAssets(ctx, oldPathsToDelete);
       }
 
       const changedFields = [];
-      ["company_name", "site_name", "short_description", "logo_light_url", "logo_dark_url", "favicon_url"].forEach((k) => {
+      [
+        "company_name",
+        "site_name",
+        "short_description",
+        "logo_light_url",
+        "logo_dark_url",
+        "favicon_url",
+      ].forEach((k) => {
         if ((oldSettings[k] || null) !== (data[k] || null)) changedFields.push(k);
       });
       if (JSON.stringify(oldSettings.brand_colors) !== JSON.stringify(data.brand_colors)) {
@@ -424,8 +507,8 @@
         },
       });
 
-      const saved = bm.writeLocal(data);
-      bm.apply(saved);
+      const saved = bm ? bm.writeLocal(data) : data;
+      if (bm) bm.apply(saved);
 
       return {
         data: saved,
