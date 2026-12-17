@@ -23,8 +23,13 @@
     return /^https?:\/\//i.test(t) || (t.startsWith("/") && !t.startsWith("//"));
   }
 
-  function formatDateTime(iso) {
+ function formatDateTime(iso) {
     if (!iso) return "Ma’lumot yo‘q";
+    const lm = global.BogbonAdmin && global.BogbonAdmin.localeManager;
+    if (lm && typeof lm.formatDateTime === "function") {
+      const formatted = lm.formatDateTime(iso);
+      if (formatted) return formatted;
+    }
     try {
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return "Ma’lumot yo‘q";
