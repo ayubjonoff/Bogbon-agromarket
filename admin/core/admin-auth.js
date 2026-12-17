@@ -76,10 +76,13 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ refresh_token: current.refresh_token }),
         });
-        const payload = await res.json().catch(() => ({}));
-        if (!res.ok || payload.ok === false || !payload.access_token) {
+       const payload = await res.json().catch(() => ({}));
+        const session = payload.data || payload;
+        if (!res.ok || payload.ok === false || !session.access_token) {
           return false;
         }
+        saveSession(session);
+        return true;
         saveSession(payload.data || payload);
         return true;
       } catch (_) {
