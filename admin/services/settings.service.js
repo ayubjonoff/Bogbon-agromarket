@@ -118,6 +118,18 @@
     return payload;
   }
 
+  function syncLocalSessionAdmin(patch) {
+    const auth = global.BogbonAdmin && global.BogbonAdmin.auth;
+    if (!auth || typeof auth.getSession !== "function" || typeof auth.setSession !== "function") return;
+    const current = auth.getSession();
+    if (!current || !current.access_token) return;
+    auth.setSession(
+      Object.assign({}, current, {
+        admin: Object.assign({}, current.admin || {}, patch),
+      })
+    );
+  }
+
   async function getContext() {
     const boot = await fetchBootstrap();
     if (!boot.ok) {
@@ -146,6 +158,7 @@
     };
   }
 
+  /* --- A. Tashqi ko'rinish --- */
   async function loadPreferences() {
     const tm = global.BogbonAdmin.themeManager;
     const localPrefs = tm ? tm.readLocal() : {};
@@ -227,6 +240,7 @@
     };
   }
 
+  /* --- B. Bogbon brend --- */
   async function loadCompanySettings() {
     const bm = global.BogbonAdmin.brandManager;
     const fallback = bm ? bm.readLocal() : {};
@@ -338,6 +352,129 @@
     }
   }
 
+  /* --- C. Administrator profili --- */
+  async function loadProfile() {
+    const boot = await fetchBootstrap();
+    if (!boot.ok) {
+      return {
+        data: null,
+        source: "local",
+        canEdit: false,
+        warning: boot.error,
+      };
+    }
+
+    const d = boot.data;
+    return {
+      data: d.profile || null,
+      source: "supabase",
+      canEdit: Boolean(d.user?.id),
+      warning: d.profile_warning || null,
+    };
+  }
+
+  async function saveProfile(payload, oldProfile, pendingAvatar = null, onStep = null) {
+    if (!hasToken()) {
+      throw new Error("Profilni saqlash uchun tizimga kiring.");
+    }
+
+    let nextAvatarPath = oldProfile ? oldProfile.avatar_path || null : null;
+    const uploadedPaths = [];
+
+    try {
+      if (pendingAvatar) {
+        if (pendingAvatar.removed && !pendingAvatar.blob) {
+          nextAvatarPath = null;
+        } else if (pendingAvatar.blob) {
+          if (typeof onStep === "function") onStep("Profil rasmi yuklanmoqda...");
+          const contentBase64 = await blobToBase64(pendingAvatar.blob);
+          const upRes = await postAction({
+            action: "upload_avatar",
+            ext: pendingAvatar.ext,
+            content_base64: contentBase64,
+          });
+          uploadedPaths.push(upRes.data.path);
+          nextAvatarPath = upRes.data.path;
+        }
+      }
+
+      if (typeof onStep === "function") onStep("Profil yangilanmoqda...");
+
+      const saveRes = await postAction({
+        action: "save_profile",
+        full_name: payload.full_name,
+        phone: payload.phone,
+        job_title: payload.job_title,
+        bio: payload.bio,
+        avatar_path: nextAvatarPath,
+      });
+
+      invalidateCache();
+      if (saveRes.data && saveRes.data.full_name) {
+        syncLocalSessionAdmin({ full_name: saveRes.data.full_name });
+      }
+
+      return {
+        data: saveRes.data,
+        auditLogged: Boolean(saveRes.auditLogged),
+        warning: saveRes.warning || null,
+        message: saveRes.warning
+          ? `Profil saqlandi (eslatma: ${saveRes.warning}).`
+          : "Administrator profili muvaffaqiyatli saqlandi.",
+      };
+    } catch (err) {
+      if (uploadedPaths.length) {
+        await postAction({ action: "delete_avatar_files", paths: uploadedPaths }).catch(() => {});
+      }
+      throw new Error(formatError(err));
+    }
+  }
+
+  async function changePassword(currentPassword, newPassword, confirmPassword) {
+    if (!hasToken()) {
+      throw new Error("Parolni o‘zgartirish uchun tizimga kiring.");
+    }
+
+    const res = await postAction({
+      action: "change_password",
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_password: confirmPassword,
+    });
+
+    if (res.session && res.session.access_token) {
+      const auth = global.BogbonAdmin && global.BogbonAdmin.auth;
+      if (auth && typeof auth.setSession === "function") {
+        auth.setSession(res.session);
+      }
+    }
+    invalidateCache();
+
+    return {
+      message: res.message || "Parol muvaffaqiyatli yangilandi.",
+      auditLogged: Boolean(res.auditLogged),
+    };
+  }
+
+  async function changeEmail(currentPassword, newEmail) {
+    if (!hasToken()) {
+      throw new Error("Emailni o‘zgartirish uchun tizimga kiring.");
+    }
+
+    const res = await postAction({
+      action: "change_email",
+      current_password: currentPassword,
+      new_email: newEmail,
+    });
+
+    invalidateCache();
+    return {
+      pending_email: res.pending_email || newEmail,
+      message: res.message || "Tasdiqlash havolasi yuborildi.",
+      auditLogged: Boolean(res.auditLogged),
+    };
+  }
+
   global.BogbonAdmin.services = global.BogbonAdmin.services || {};
   global.BogbonAdmin.services.settings = {
     isSuperAdmin,
@@ -348,5 +485,9 @@
     savePreferences,
     loadCompanySettings,
     saveCompanySettings,
+    loadProfile,
+    saveProfile,
+    changePassword,
+    changeEmail,
   };
 })(window);
