@@ -1,9 +1,22 @@
 // api/admin/login.js
-// Bogbon Admin — Administrator kirishi va sessiyani yangilash API (ESM)
+// Bogbon Admin — Administrator kirishi, sessiyani yangilash va Settings router (ESM)
 
 import { getSupabaseServerConfig, getAdminHeaders } from "./_auth.js";
+import handleSettings from "../../lib/admin/settings.js";
 
 export default async function handler(req, res) {
+  // Vercel API limitini oshirmaslik uchun /api/admin/settings -> lib/admin/settings.js
+  const reqUrl = String(req.url || "");
+  const queryIndex = reqUrl.indexOf("?");
+  const pathname = queryIndex >= 0 ? reqUrl.slice(0, queryIndex) : reqUrl;
+  const routeParam =
+    req.query?.__route ||
+    (queryIndex >= 0 ? new URLSearchParams(reqUrl.slice(queryIndex + 1)).get("__route") : "");
+
+  if (routeParam === "settings" || pathname === "/api/admin/settings") {
+    return handleSettings(req, res, { getSupabaseServerConfig, getAdminHeaders });
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "Faqat POST so‘rovi qabul qilinadi." });
   }
@@ -74,7 +87,7 @@ export default async function handler(req, res) {
       { headers: getAdminHeaders(serviceRoleKey) }
     );
 
-    const adminRows = adminCheckRes.ok ? await adminCheckRes.json() : [];
+    const adminRows = adminCheckRes.ok ? await adminResJsonSafe(adminCheckRes) : [];
     if (!Array.isArray(adminRows) || adminRows.length === 0) {
       return res.status(403).json({
         ok: false,
@@ -104,5 +117,13 @@ export default async function handler(req, res) {
       ok: false,
       error: err?.message || "Kirish vaqtida server xatoligi yuz berdi.",
     });
+  }
+}
+
+async function adminResJsonSafe(res) {
+  try {
+    return await res.json();
+  } catch (_) {
+    return [];
   }
 }
