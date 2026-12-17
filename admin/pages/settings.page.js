@@ -53,9 +53,7 @@
           id: "brand",
           label: "Bogbon brend",
           icon: "sprout",
-          ready: false,
-          stage: "4-bosqich",
-          resources: ["company_settings", "brand-assets", "SVG sanitizatsiya"],
+          ready: true,
           desc: "Light/Dark logotiplar, favicon, kompaniya nomi, tavsifi va brend ranglari.",
         },
         {
@@ -155,6 +153,7 @@
         source: "local",
         role: null,
         email: null,
+        isSuperAdmin: false,
         warning: null,
       };
 
@@ -168,16 +167,38 @@
       this.pendingTab = null;
       this.toastContainer = null;
 
+      const BrandCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.BrandSettingsComponent;
+      this.brandComp = BrandCtor
+        ? new BrandCtor({
+            onDirtyChange: () => this._syncSaveBar(),
+            onNotify: (msg, type) => this.showToast(msg, type),
+            onRenderRequest: () => this.render(),
+          })
+        : null;
+
       this._onBeforeUnload = this._onBeforeUnload.bind(this);
       this._onSystemChange = this._onSystemChange.bind(this);
     }
 
-    get isDirty() {
+    get isAppearanceDirty() {
       return (
         this.draftPrefs.theme_mode !== this.savedPrefs.theme_mode ||
         this.draftPrefs.ui_density !== this.savedPrefs.ui_density ||
         this.draftPrefs.sidebar_state !== this.savedPrefs.sidebar_state
       );
+    }
+
+    get isDirty() {
+      if (this.activeTab === "appearance") return this.isAppearanceDirty;
+      if (this.activeTab === "brand" && this.brandComp) return this.brandComp.isDirty;
+      return false;
+    }
+
+    _syncSaveBar() {
+      const bar = this.container && this.container.querySelector("[data-stg-save-bar]");
+      if (bar) {
+        bar.classList.toggle("is-clean", !this.isDirty);
+      }
     }
 
     _onBeforeUnload(event) {
@@ -209,10 +230,13 @@
       this.render();
 
       if (this.service) {
-        const result = await this.service.loadPreferences();
-        this.savedPrefs = Object.assign({}, result.prefs);
-        this.draftPrefs = Object.assign({}, result.prefs);
-        this.status = result.status;
+        const [prefRes] = await Promise.all([
+          this.service.loadPreferences(),
+          this.brandComp ? this.brandComp.load() : Promise.resolve(),
+        ]);
+        this.savedPrefs = Object.assign({}, prefRes.prefs);
+        this.draftPrefs = Object.assign({}, prefRes.prefs);
+        this.status = prefRes.status;
       }
 
       this.isLoading = false;
@@ -223,10 +247,10 @@
       window.removeEventListener("beforeunload", this._onBeforeUnload);
       document.removeEventListener("bogbon:preferences-changed", this._onSystemChange);
 
-      // Saqlanmagan preview bo'lsa, asl saqlangan mavzuga qaytarish
-      if (this.isDirty && this.themeManager) {
+      if (this.isAppearanceDirty && this.themeManager) {
         this.themeManager.apply(this.savedPrefs);
       }
+      if (this.brandComp) this.brandComp.destroy();
 
       if (this.toastContainer && this.toastContainer.parentNode) {
         this.toastContainer.parentNode.removeChild(this.toastContainer);
@@ -248,7 +272,7 @@
       }
       setTimeout(() => {
         el.remove();
-      }, 4000);
+      }, 4200);
     }
 
     _updateTabUrl(tabId) {
@@ -271,20 +295,20 @@
       this.render();
     }
 
-    _setDraft(patch) {
+    _setAppearanceDraft(patch) {
       this.draftPrefs = Object.assign({}, this.draftPrefs, patch);
-      if (this.themeManager) {
-        this.themeManager.apply(this.draftPrefs);
-      }
+      if (this.themeManager) this.themeManager.apply(this.draftPrefs);
       this.render();
     }
 
     _discardChanges() {
-      this.draftPrefs = Object.assign({}, this.savedPrefs);
-      if (this.themeManager) {
-        this.themeManager.apply(this.savedPrefs);
+      if (this.activeTab === "appearance") {
+        this.draftPrefs = Object.assign({}, this.savedPrefs);
+        if (this.themeManager) this.themeManager.apply(this.savedPrefs);
+        this.render();
+      } else if (this.activeTab === "brand" && this.brandComp) {
+        this.brandComp.discard();
       }
-      this.render();
     }
 
     async _saveChanges(nextTabAfterSave = null) {
@@ -293,18 +317,21 @@
       this.render();
 
       try {
-        const res = await this.service.savePreferences({
-          theme_mode: this.draftPrefs.theme_mode,
-          ui_density: this.draftPrefs.ui_density,
-          sidebar_state: this.draftPrefs.sidebar_state,
-        });
-        this.savedPrefs = Object.assign({}, res.prefs);
-        this.draftPrefs = Object.assign({}, res.prefs);
-        this.status.source = res.persistedTo;
-        if (res.persistedTo === "supabase") {
-          this.status.warning = null;
+        if (this.activeTab === "appearance") {
+          const res = await this.service.savePreferences({
+            theme_mode: this.draftPrefs.theme_mode,
+            ui_density: this.draftPrefs.ui_density,
+            sidebar_state: this.draftPrefs.sidebar_state,
+          });
+          this.savedPrefs = Object.assign({}, res.prefs);
+          this.draftPrefs = Object.assign({}, res.prefs);
+          this.status.source = res.persistedTo;
+          if (res.persistedTo === "supabase") this.status.warning = null;
+          this.showToast(res.message, "success");
+        } else if (this.activeTab === "brand" && this.brandComp) {
+          const message = await this.brandComp.save();
+          this.showToast(message, "success");
         }
-        this.showToast(res.message, "success");
 
         if (nextTabAfterSave) {
           this.activeTab = nextTabAfterSave;
@@ -385,41 +412,22 @@
       const resolvedLabel = resolved === "dark" ? "Dark (qorong‘u)" : "Light (yorug‘)";
 
       const noticeHtml = this.status.warning
-        ? `
-          <div class="stg-notice">
-            <i data-lucide="info"></i>
-            <span>${escapeHtml(this.status.warning)}</span>
-          </div>
-        `
-        : `
-          <div class="stg-notice is-info">
-            <i data-lucide="check-circle-2"></i>
-            <span>
-              <strong>${escapeHtml(this.status.email || "Administrator")}</strong> hisobiga ulangan.
-              Tanlangan mavzu <code>user_preferences</code> jadvaliga saqlanadi va barcha sahifalarda ishlaydi.
-            </span>
-          </div>
-        `;
+        ? `<div class="stg-notice">
+             <i data-lucide="info"></i>
+             <span>${escapeHtml(this.status.warning)}</span>
+           </div>`
+        : `<div class="stg-notice is-info">
+             <i data-lucide="check-circle-2"></i>
+             <span>
+               <strong>${escapeHtml(this.status.email || "Administrator")}</strong> hisobiga ulangan.
+               Tanlangan mavzu <code>user_preferences</code> jadvaliga saqlanadi.
+             </span>
+           </div>`;
 
       const themes = [
-        {
-          id: "light",
-          label: "Light",
-          icon: "sun",
-          desc: "Yorug‘ Forest Mint oyna dizayni — kunduzgi ish uchun tiniq kontrast.",
-        },
-        {
-          id: "dark",
-          label: "Dark",
-          icon: "moon",
-          desc: "Chuqur Emerald Forest oyna dizayni — kechki ishda ko‘zni charchatmaydi.",
-        },
-        {
-          id: "system",
-          label: "System",
-          icon: "monitor",
-          desc: "Qurilmangiz (Windows/macOS/Android) mavzusiga avtomatik moslashadi.",
-        },
+        { id: "light", label: "Light", icon: "sun", desc: "Yorug‘ Forest Mint oyna dizayni." },
+        { id: "dark", label: "Dark", icon: "moon", desc: "Chuqur Emerald Forest oyna dizayni." },
+        { id: "system", label: "System", icon: "monitor", desc: "Qurilma mavzusiga avtomatik moslashadi." },
       ];
 
       return `
@@ -427,7 +435,7 @@
           <div>
             <h2 class="stg-panel-title">Tashqi ko‘rinish</h2>
             <p class="stg-panel-desc">
-              Mavzu, interfeys zichligi va yon menyu holatini tanlang. Tanlov darhol jonli ko‘rsatiladi; doimiy saqlash uchun <strong>Saqlash</strong> tugmasini bosing.
+              Mavzu, interfeys zichligi va yon menyu holatini tanlang. Doimiy saqlash uchun <strong>Saqlash</strong> tugmasini bosing.
             </p>
           </div>
           <span class="stg-meta-pill">
@@ -439,7 +447,7 @@
 
         <section class="stg-section">
           <h3 class="stg-section-title">Rang mavzusi</h3>
-          <p class="stg-section-hint">Tanlangan Forest Glassmorphism rejimi Dashboard, Mahsulotlar, Buyurtmalar, Mijozlar va Sozlamalarda bir xil qo‘llanadi.</p>
+          <p class="stg-section-hint">Tanlov barcha admin sahifalarida bir xil qo‘llanadi.</p>
           <div class="stg-theme-grid" role="radiogroup" aria-label="Rang mavzusi">
             ${themes
               .map((t) => {
@@ -482,30 +490,17 @@
           <h3 class="stg-section-title">Interfeys zichligi</h3>
           <p class="stg-section-hint">Jadval va kartalar orasidagi bo‘shliq miqdori.</p>
           <div class="stg-option-grid" role="radiogroup" aria-label="Interfeys zichligi">
-            <button
-              type="button"
-              role="radio"
-              aria-checked="${this.draftPrefs.ui_density === "comfortable" ? "true" : "false"}"
-              data-stg-density="comfortable"
-              class="stg-option-card ${this.draftPrefs.ui_density === "comfortable" ? "is-selected" : ""}"
-            >
+            <button type="button" role="radio" aria-checked="${this.draftPrefs.ui_density === "comfortable" ? "true" : "false"}" data-stg-density="comfortable" class="stg-option-card ${this.draftPrefs.ui_density === "comfortable" ? "is-selected" : ""}">
               <div>
                 <div class="stg-option-title"><i data-lucide="layout-grid" style="width:15px;height:15px;"></i> Comfortable</div>
-                <div class="stg-option-desc">Keng va erkin joylashuv — asosiy kundalik boshqaruv uchun qulay.</div>
+                <div class="stg-option-desc">Keng va erkin joylashuv.</div>
               </div>
               <span class="stg-radio-dot"></span>
             </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked="${this.draftPrefs.ui_density === "compact" ? "true" : "false"}"
-              data-stg-density="compact"
-              class="stg-option-card ${this.draftPrefs.ui_density === "compact" ? "is-selected" : ""}"
-            >
+            <button type="button" role="radio" aria-checked="${this.draftPrefs.ui_density === "compact" ? "true" : "false"}" data-stg-density="compact" class="stg-option-card ${this.draftPrefs.ui_density === "compact" ? "is-selected" : ""}">
               <div>
                 <div class="stg-option-title"><i data-lucide="rows-3" style="width:15px;height:15px;"></i> Compact</div>
-                <div class="stg-option-desc">Zich jadvallar va kartalar — bir ekranda ko‘proq qator ko‘rish uchun.</div>
+                <div class="stg-option-desc">Bir ekranda ko‘proq qator ko‘rish uchun.</div>
               </div>
               <span class="stg-radio-dot"></span>
             </button>
@@ -514,32 +509,19 @@
 
         <section class="stg-section">
           <h3 class="stg-section-title">Chap menyu (Sidebar) holati</h3>
-          <p class="stg-section-hint">Katta (desktop) ekranlarda chap menyuning standart kengligi.</p>
+          <p class="stg-section-hint">Desktop ekranlarda chap menyuning standart kengligi.</p>
           <div class="stg-option-grid" role="radiogroup" aria-label="Sidebar holati">
-            <button
-              type="button"
-              role="radio"
-              aria-checked="${this.draftPrefs.sidebar_state === "expanded" ? "true" : "false"}"
-              data-stg-sidebar="expanded"
-              class="stg-option-card ${this.draftPrefs.sidebar_state === "expanded" ? "is-selected" : ""}"
-            >
+            <button type="button" role="radio" aria-checked="${this.draftPrefs.sidebar_state === "expanded" ? "true" : "false"}" data-stg-sidebar="expanded" class="stg-option-card ${this.draftPrefs.sidebar_state === "expanded" ? "is-selected" : ""}">
               <div>
                 <div class="stg-option-title"><i data-lucide="panel-left" style="width:15px;height:15px;"></i> Expanded</div>
-                <div class="stg-option-desc">To‘liq kenglikda (280px) ikonka va bo‘lim nomlari bilan ko‘rsatiladi.</div>
+                <div class="stg-option-desc">To‘liq kenglikda (280px).</div>
               </div>
               <span class="stg-radio-dot"></span>
             </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked="${this.draftPrefs.sidebar_state === "collapsed" ? "true" : "false"}"
-              data-stg-sidebar="collapsed"
-              class="stg-option-card ${this.draftPrefs.sidebar_state === "collapsed" ? "is-selected" : ""}"
-            >
+            <button type="button" role="radio" aria-checked="${this.draftPrefs.sidebar_state === "collapsed" ? "true" : "false"}" data-stg-sidebar="collapsed" class="stg-option-card ${this.draftPrefs.sidebar_state === "collapsed" ? "is-selected" : ""}">
               <div>
                 <div class="stg-option-title"><i data-lucide="panel-left-close" style="width:15px;height:15px;"></i> Collapsed</div>
-                <div class="stg-option-desc">Ixcham (80px) ikonka rejimi — jadval va grafiklar uchun kengroq maydon.</div>
+                <div class="stg-option-desc">Ixcham (80px) ikonka rejimi.</div>
               </div>
               <span class="stg-radio-dot"></span>
             </button>
@@ -580,7 +562,7 @@
           <div class="stg-modal">
             <h3 id="stgUnsavedTitle" class="stg-modal-title">Saqlanmagan o‘zgarishlar bor</h3>
             <p class="stg-modal-text">
-              Boshqa bo‘limga o‘tishdan oldin tashqi ko‘rinishdagi o‘zgarishlarni saqlaysizmi yoki bekor qilasizmi?
+              Boshqa bo‘limga o‘tishdan oldin o‘zgarishlarni saqlaysizmi yoki bekor qilasizmi?
             </p>
             <div class="stg-modal-actions">
               <button type="button" class="stg-btn" data-stg-modal="stay">Qolish</button>
@@ -599,10 +581,16 @@
 
       const activeItem = ALL_ITEMS.find((i) => i.id === this.activeTab) || ALL_ITEMS[0];
       const syncClass = this.status.source === "supabase" ? "is-online" : "is-local";
-      const syncLabel =
-        this.status.source === "supabase"
-          ? "Supabase ulangan"
-          : "Brauzer keshida";
+      const syncLabel = this.status.source === "supabase" ? "Supabase ulangan" : "Brauzer keshida";
+
+      let panelHtml = "";
+      if (activeItem.id === "appearance") {
+        panelHtml = this._renderAppearancePanel();
+      } else if (activeItem.id === "brand" && this.brandComp) {
+        panelHtml = this.brandComp.render();
+      } else {
+        panelHtml = this._renderPlannedPanel(activeItem);
+      }
 
       this.container.innerHTML = `
         <div class="stg-wrap">
@@ -619,13 +607,10 @@
 
           <div class="stg-layout">
             ${this._renderSidebar()}
-
-            <main class="stg-panel-card">
-              ${activeItem.ready ? this._renderAppearancePanel() : this._renderPlannedPanel(activeItem)}
-            </main>
+            <main class="stg-panel-card" data-stg-panel>${panelHtml}</main>
           </div>
 
-          <div class="stg-save-bar ${this.isDirty ? "" : "is-clean"}" role="region" aria-label="Saqlash paneli">
+          <div class="stg-save-bar ${this.isDirty ? "" : "is-clean"}" data-stg-save-bar role="region" aria-label="Saqlash paneli">
             <span class="stg-save-status">
               <i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>
               Saqlanmagan o‘zgarishlar mavjud
@@ -669,38 +654,30 @@
       }
 
       this.container.querySelectorAll("[data-stg-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          this._requestTabChange(btn.getAttribute("data-stg-tab"));
-        });
+        btn.addEventListener("click", () => this._requestTabChange(btn.getAttribute("data-stg-tab")));
       });
 
       this.container.querySelectorAll("[data-stg-theme]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          this._setDraft({ theme_mode: btn.getAttribute("data-stg-theme") });
-        });
+        btn.addEventListener("click", () => this._setAppearanceDraft({ theme_mode: btn.getAttribute("data-stg-theme") }));
       });
 
       this.container.querySelectorAll("[data-stg-density]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          this._setDraft({ ui_density: btn.getAttribute("data-stg-density") });
-        });
+        btn.addEventListener("click", () => this._setAppearanceDraft({ ui_density: btn.getAttribute("data-stg-density") }));
       });
 
       this.container.querySelectorAll("[data-stg-sidebar]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          this._setDraft({ sidebar_state: btn.getAttribute("data-stg-sidebar") });
-        });
+        btn.addEventListener("click", () => this._setAppearanceDraft({ sidebar_state: btn.getAttribute("data-stg-sidebar") }));
       });
 
-      const discardBtn = this.container.querySelector('[data-stg-action="discard"]');
-      if (discardBtn) {
-        discardBtn.addEventListener("click", () => this._discardChanges());
+      if (this.activeTab === "brand" && this.brandComp) {
+        this.brandComp.bindEvents(this.container.querySelector("[data-stg-panel]"));
       }
 
+      const discardBtn = this.container.querySelector('[data-stg-action="discard"]');
+      if (discardBtn) discardBtn.addEventListener("click", () => this._discardChanges());
+
       const saveBtn = this.container.querySelector('[data-stg-action="save"]');
-      if (saveBtn) {
-        saveBtn.addEventListener("click", () => this._saveChanges());
-      }
+      if (saveBtn) saveBtn.addEventListener("click", () => this._saveChanges());
 
       this.container.querySelectorAll("[data-stg-modal]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -710,8 +687,7 @@
             this.pendingTab = null;
             this.render();
           } else if (action === "discard") {
-            this.draftPrefs = Object.assign({}, this.savedPrefs);
-            if (this.themeManager) this.themeManager.apply(this.savedPrefs);
+            this._discardChanges();
             this.activeTab = targetTab;
             this.pendingTab = null;
             this._updateTabUrl(targetTab);
