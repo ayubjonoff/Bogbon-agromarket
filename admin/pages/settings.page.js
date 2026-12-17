@@ -80,9 +80,7 @@
           id: "security",
           labelKey: "tab_security",
           icon: "shield-check",
-          ready: false,
-          stage: "7-bosqich",
-          resources: ["Supabase Auth MFA", "Faol sessiyalar API"],
+          ready: true,
           desc: "Parol, ikki bosqichli autentifikatsiya (2FA), sessiyalar va kirish tarixi.",
         },
         {
@@ -198,6 +196,14 @@
           })
         : null;
 
+      const SecurityCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.SecuritySettingsComponent;
+      this.securityComp = SecurityCtor
+        ? new SecurityCtor({
+            onNotify: (msg, type) => this.showToast(msg, type),
+            onRenderRequest: () => this.render(),
+          })
+        : null;
+
       this._onBeforeUnload = this._onBeforeUnload.bind(this);
       this._onSystemChange = this._onSystemChange.bind(this);
     }
@@ -213,6 +219,21 @@
       return this.localeManager ? this.localeManager.t(key, this._activeLocale()) : key;
     }
 
+    _activateTabAndRender(tabId) {
+      this.activeTab = tabId;
+      this._updateTabUrl(tabId);
+      if (
+        tabId === "security" &&
+        this.securityComp &&
+        !this.securityComp.isLoaded &&
+        !this.securityComp.isLoading
+      ) {
+        this.securityComp.ensureLoaded();
+      } else {
+        this.render();
+      }
+    }
+
     get isAppearanceDirty() {
       return (
         this.draftPrefs.theme_mode !== this.savedPrefs.theme_mode ||
@@ -226,6 +247,7 @@
       if (this.activeTab === "brand" && this.brandComp) return this.brandComp.isDirty;
       if (this.activeTab === "profile" && this.profileComp) return this.profileComp.isDirty;
       if (this.activeTab === "locale" && this.localeComp) return this.localeComp.isDirty;
+      if (this.activeTab === "security") return false;
       return false;
     }
 
@@ -275,7 +297,16 @@
       }
 
       this.isLoading = false;
-      this.render();
+      if (
+        this.activeTab === "security" &&
+        this.securityComp &&
+        !this.securityComp.isLoaded &&
+        !this.securityComp.isLoading
+      ) {
+        this.securityComp.ensureLoaded();
+      } else {
+        this.render();
+      }
     }
 
     destroy() {
@@ -291,6 +322,7 @@
       if (this.brandComp) this.brandComp.destroy();
       if (this.profileComp) this.profileComp.destroy();
       if (this.localeComp) this.localeComp.destroy();
+      if (this.securityComp) this.securityComp.destroy();
 
       if (this.toastContainer && this.toastContainer.parentNode) {
         this.toastContainer.parentNode.removeChild(this.toastContainer);
@@ -331,9 +363,7 @@
       if (this.activeTab === "locale" && this.localeComp) {
         this.localeComp.stopClock();
       }
-      this.activeTab = tabId;
-      this._updateTabUrl(tabId);
-      this.render();
+      this._activateTabAndRender(tabId);
     }
 
     _setAppearanceDraft(patch) {
@@ -398,7 +428,16 @@
         this.showToast(err && err.message ? err.message : "Saqlashda xatolik yuz berdi.", "error");
       } finally {
         this.isSaving = false;
-        this.render();
+        if (
+          this.activeTab === "security" &&
+          this.securityComp &&
+          !this.securityComp.isLoaded &&
+          !this.securityComp.isLoading
+        ) {
+          this.securityComp.ensureLoaded();
+        } else {
+          this.render();
+        }
       }
     }
 
@@ -429,7 +468,7 @@
                   <span class="stg-tab-text">${escapeHtml(label)}</span>
                 </span>
                 <span class="stg-tab-chip ${item.ready ? "" : "is-planned"}">
-                  ${item.ready ? escapeHtml(activeBadge) : escapeHtml(item.stage)}
+                  ${item.ready ? escapeHtml(activeBadge) : escapeHtml(item.stage || "Rejada")}
                 </span>
               </button>
             `;
@@ -588,13 +627,15 @@
     }
 
     _renderPlannedPanel(item) {
+      const stageLabel = item.stage || "Keyingi bosqich";
+      const resources = Array.isArray(item.resources) ? item.resources : [];
       return `
         <div class="stg-panel-head">
           <div>
             <h2 class="stg-panel-title">${escapeHtml(this._t(item.labelKey))}</h2>
             <p class="stg-panel-desc">${escapeHtml(item.desc)}</p>
           </div>
-          <span class="stg-meta-pill">${escapeHtml(item.stage)}da ulanadi</span>
+          <span class="stg-meta-pill">${escapeHtml(stageLabel)}da ulanadi</span>
         </div>
 
         <div class="stg-roadmap-box">
@@ -603,10 +644,10 @@
           </div>
           <h3 class="stg-roadmap-title">Real Supabase va backend integratsiyasi kutilmoqda</h3>
           <p class="stg-roadmap-text">
-            Soxta tugma va demo formalar qo‘ymaslik maqsadida bu bo‘lim <strong>${escapeHtml(item.stage)}</strong>da to‘liq ishlaydigan backend va RLS siyosatlari bilan qo‘shiladi.
+            Soxta tugma va demo formalar qo‘ymaslik maqsadida bu bo‘lim <strong>${escapeHtml(stageLabel)}</strong>da to‘liq ishlaydigan backend va RLS siyosatlari bilan qo‘shiladi.
           </p>
           <div class="stg-roadmap-meta">
-            ${item.resources.map((r) => `<span class="stg-meta-pill">${escapeHtml(r)}</span>`).join("")}
+            ${resources.map((r) => `<span class="stg-meta-pill">${escapeHtml(r)}</span>`).join("")}
           </div>
         </div>
       `;
@@ -647,6 +688,8 @@
         panelHtml = this.profileComp.render();
       } else if (activeItem.id === "locale" && this.localeComp) {
         panelHtml = this.localeComp.render();
+      } else if (activeItem.id === "security" && this.securityComp) {
+        panelHtml = this.securityComp.render();
       } else {
         panelHtml = this._renderPlannedPanel(activeItem);
       }
@@ -726,6 +769,10 @@
         btn.addEventListener("click", () => this._setAppearanceDraft({ sidebar_state: btn.getAttribute("data-stg-sidebar") }));
       });
 
+      if (this.activeTab !== "locale" && this.localeComp) {
+        this.localeComp.stopClock();
+      }
+
       const panelRoot = this.container.querySelector("[data-stg-panel]");
       if (this.activeTab === "brand" && this.brandComp) {
         this.brandComp.bindEvents(panelRoot);
@@ -733,8 +780,8 @@
         this.profileComp.bindEvents(panelRoot);
       } else if (this.activeTab === "locale" && this.localeComp) {
         this.localeComp.bindEvents(panelRoot);
-      } else if (this.localeComp) {
-        this.localeComp.stopClock();
+      } else if (this.activeTab === "security" && this.securityComp) {
+        this.securityComp.bindEvents(panelRoot);
       }
 
       const discardBtn = this.container.querySelector('[data-stg-action="discard"]');
@@ -753,10 +800,8 @@
           } else if (action === "discard") {
             this._discardChanges();
             if (this.activeTab === "locale" && this.localeComp) this.localeComp.stopClock();
-            this.activeTab = targetTab;
             this.pendingTab = null;
-            this._updateTabUrl(targetTab);
-            this.render();
+            this._activateTabAndRender(targetTab);
           } else if (action === "save") {
             this._saveChanges(targetTab);
           }
