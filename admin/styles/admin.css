@@ -1,478 +1,499 @@
+/* ==========================================================================
+   BOGBON ADMIN — FOREST GLASSMORPHISM DESIGN SYSTEM (v3)
+   admin/styles/admin.css dagi real klasslarga 100% moslangan.
+   Routing, Auth, Supabase va biznes mantiqqa tegmaydi.
+   ========================================================================== */
+
 :root {
-  --bogbon-sidebar-width: 280px;
-  --bogbon-sidebar-collapsed: 80px;
-  --bogbon-bg: #f8fafc;
-  --bogbon-surface: #ffffff;
-  --bogbon-border: #e2e8f0;
-  --bogbon-green: #16834a;
-  --bogbon-green-dark: #126b3c;
-  --bogbon-green-soft: #f0fdf4;
-  --bogbon-green-border: #bbf7d0;
-  --bogbon-text: #0f172a;
-  --bogbon-muted: #64748b;
+  /* Rang tokenlari */
+  --fg-green-primary: #16A34A;
+  --fg-green-bright: #22C55E;
+  --fg-green-soft-text: #86EFAC;
+  --fg-green-dark: #14532D;
+  --fg-green-deep: #051B0F;
+
+  /* Shisha va chegara */
+  --fg-glass-bg: rgba(255, 255, 255, 0.12);
+  --fg-glass-bg-strong: rgba(255, 255, 255, 0.16);
+  --fg-glass-bg-hover: rgba(255, 255, 255, 0.20);
+  --fg-sidebar-bg: rgba(8, 32, 18, 0.56);
+  --fg-topbar-bg: rgba(8, 32, 18, 0.44);
+  --fg-glass-border: rgba(255, 255, 255, 0.22);
+  --fg-glass-border-subtle: rgba(255, 255, 255, 0.14);
+  --fg-glass-border-hover: rgba(34, 197, 94, 0.55);
+
+  /* Matn kontrastlari */
+  --fg-text-primary: #FFFFFF;
+  --fg-text-secondary: rgba(255, 255, 255, 0.78);
+  --fg-text-muted: rgba(255, 255, 255, 0.58);
+
+  /* Effekt va o'lchamlar */
+  --fg-blur: blur(18px);
+  --fg-radius-sm: 10px;
+  --fg-radius-md: 12px;
+  --fg-radius-card: 20px;
+  --fg-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --fg-shadow-glow: 0 6px 20px rgba(22, 163, 74, 0.38);
+  --fg-transition: 0.2s ease;
 }
 
-* {
+/* admin.css dagi "- { box-sizing }" xatosini xavfsiz tuzatish */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+/* 1. ORQA FON — Sinharaja o'rmon rasmi + yengil dark-green overlay */
+html,
+body {
+  font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100%;
 }
 
 body {
   margin: 0;
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--bogbon-bg);
-  color: var(--bogbon-text);
+  background-color: var(--fg-green-deep);
+  background-image:
+    linear-gradient(135deg, rgba(10, 42, 24, 0.34), rgba(5, 22, 13, 0.44)),
+    url("/images/forest-bg.webp");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Asosiy layout */
-.bogbon-admin-layout {
-  display: flex;
-  min-height: 100vh;
-}
-
-/* Mobil fon pardasi */
-.bogbon-sidebar-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgba(15, 23, 42, 0.35);
-  backdrop-filter: blur(2px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-
-.bogbon-sidebar-backdrop.is-open {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-/* Chap Sidebar */
-.bogbon-sidebar {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 50;
-  width: var(--bogbon-sidebar-width);
-  background: var(--bogbon-surface);
-  border-right: 1px solid var(--bogbon-border);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transform: translateX(-100%);
-  transition: width 0.22s ease, transform 0.22s ease;
-}
-
-.bogbon-sidebar.is-mobile-open {
-  transform: translateX(0);
-}
-
-@media (min-width: 1024px) {
-  .bogbon-sidebar {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    transform: translateX(0);
-    flex-shrink: 0;
-  }
-
-  .bogbon-sidebar.is-collapsed {
-    width: var(--bogbon-sidebar-collapsed);
-  }
-
-  .bogbon-sidebar-backdrop {
-    display: none;
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  body {
+    background-attachment: fixed;
   }
 }
 
-/* Yuqori qism: Logotip va ADMIN PANEL */
-.bogbon-sidebar-header {
-  height: 68px;
-  padding: 0 16px;
-  border-bottom: 1px solid #f1f5f9;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+@media (max-width: 767px) {
+  :root {
+    --fg-blur: blur(12px);
+  }
+
+  body {
+    background-image:
+      linear-gradient(180deg, rgba(10, 42, 24, 0.46), rgba(5, 22, 13, 0.56)),
+      url("/images/forest-bg.webp");
+    background-attachment: scroll;
+  }
 }
 
-.bogbon-sidebar.is-collapsed .bogbon-sidebar-header {
-  justify-content: center;
-  padding: 0 12px;
+/* 2. ASOSIY SHELL */
+#bogbonAdminApp.bogbon-admin-layout,
+.bogbon-main-shell,
+#adminViewContainer.bogbon-content-area {
+  background: transparent;
 }
 
-.bogbon-brand-link {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  text-decoration: none;
+.bogbon-main-shell,
+#adminViewContainer.bogbon-content-area {
   min-width: 0;
 }
 
-.bogbon-brand-logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);
-  flex-shrink: 0;
+/* Ikkala overlay klassini ham qamrab oladi */
+.bogbon-sidebar-backdrop,
+.bogbon-sidebar-overlay {
+  background: rgba(5, 22, 13, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
-.bogbon-brand-meta {
-  min-width: 0;
-  line-height: 1.2;
+/* 3. CHAP SIDEBAR — admin.css dagi barcha aniq klasslar */
+#bogbonSidebar.bogbon-sidebar {
+  background: var(--fg-sidebar-bg);
+  backdrop-filter: var(--fg-blur);
+  -webkit-backdrop-filter: var(--fg-blur);
+  border-right: 1px solid var(--fg-glass-border);
+  box-shadow: 6px 0 28px rgba(0, 0, 0, 0.28);
+  color: var(--fg-text-primary);
 }
 
-.bogbon-brand-title {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--bogbon-text);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
+#bogbonSidebar .bogbon-sidebar-header {
+  border-bottom: 1px solid var(--fg-glass-border-subtle);
 }
 
-.bogbon-brand-title span {
-  color: var(--bogbon-green);
+#bogbonSidebar .bogbon-brand-logo {
+  background: linear-gradient(135deg, var(--fg-green-primary), var(--fg-green-bright));
+  color: var(--fg-text-primary);
+  box-shadow: var(--fg-shadow-glow);
 }
 
-.bogbon-admin-badge {
-  display: inline-block;
-  margin-top: 3px;
-  padding: 2px 6px;
-  border-radius: 5px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--bogbon-green-dark);
-  background: var(--bogbon-green-soft);
-  border: 1px solid var(--bogbon-green-border);
+#bogbonSidebar .bogbon-brand-meta {
+  color: var(--fg-text-secondary);
 }
 
-.bogbon-sidebar.is-collapsed .bogbon-brand-meta {
-  display: none;
+#bogbonSidebar .bogbon-brand-title {
+  color: var(--fg-text-primary);
 }
 
-.bogbon-icon-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  border: 1px solid var(--bogbon-border);
-  background: #ffffff;
-  color: var(--bogbon-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
+#bogbonSidebar .bogbon-brand-title span {
+  color: #4ADE80;
 }
 
-.bogbon-icon-btn:hover {
-  background: var(--bogbon-green-soft);
-  color: var(--bogbon-green-dark);
-  border-color: var(--bogbon-green-border);
+#bogbonSidebar .bogbon-admin-badge {
+  color: #BBF7D0;
+  background: rgba(34, 197, 94, 0.22);
+  border: 1px solid rgba(74, 222, 128, 0.42);
 }
 
-.bogbon-desktop-collapse-btn {
-  display: none;
+#bogbonSidebar .bogbon-sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
 }
 
-.bogbon-mobile-close-btn {
-  display: inline-flex;
+#bogbonSidebar .bogbon-nav-group-title {
+  color: var(--fg-text-muted);
 }
 
-@media (min-width: 1024px) {
-  .bogbon-desktop-collapse-btn {
-    display: inline-flex;
-  }
-  .bogbon-mobile-close-btn {
-    display: none;
-  }
-}
-
-/* O'rta menyu ro'yxati */
-.bogbon-sidebar-nav {
-  flex: 1;
-  overflow-y: auto;
-  padding: 12px;
-}
-
-.bogbon-sidebar-nav::-webkit-scrollbar {
-  width: 4px;
-}
-
-.bogbon-sidebar-nav::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 999px;
-}
-
-.bogbon-nav-group + .bogbon-nav-group {
-  margin-top: 14px;
-}
-
-.bogbon-nav-group-title {
-  padding: 4px 12px 6px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #94a3b8;
-  user-select: none;
-}
-
-.bogbon-sidebar.is-collapsed .bogbon-nav-group-title {
-  height: 1px;
-  padding: 0;
-  margin: 10px auto;
-  width: 24px;
-  background: #e2e8f0;
-  overflow: hidden;
+#bogbonSidebar.is-collapsed .bogbon-nav-group-title {
+  background: rgba(255, 255, 255, 0.22);
   color: transparent;
 }
 
-.bogbon-nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.bogbon-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #475569;
-  text-decoration: none;
-  transition: all 0.15s ease;
-}
-
-.bogbon-nav-item:hover {
-  background: #f8fafc;
-  color: var(--bogbon-text);
-}
-
-.bogbon-nav-item:hover .bogbon-nav-icon {
-  color: var(--bogbon-green);
-}
-
-/* Faol menyu: och yashil fon va yashil ikonka */
-.bogbon-nav-item.is-active {
-  background: var(--bogbon-green-soft);
-  color: var(--bogbon-green-dark);
-  font-weight: 700;
-  border-color: var(--bogbon-green-border);
-}
-
-.bogbon-nav-item.is-active .bogbon-nav-icon {
-  color: var(--bogbon-green);
-}
-
-.bogbon-nav-icon {
-  width: 18px;
-  height: 18px;
-  color: #64748b;
-  flex-shrink: 0;
-  transition: color 0.15s ease;
-}
-
-.bogbon-nav-label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bogbon-sidebar.is-collapsed .bogbon-nav-item {
-  justify-content: center;
-  padding: 11px;
-}
-
-.bogbon-sidebar.is-collapsed .bogbon-nav-label {
-  display: none;
-}
-
-/* Pastki qism: Administrator profili va Chiqish */
-.bogbon-sidebar-footer {
-  padding: 12px;
-  border-top: 1px solid #f1f5f9;
-  background: #f8fafc;
-}
-
-.bogbon-admin-profile-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 10px;
-  background: #ffffff;
-  border: 1px solid var(--bogbon-border);
-  border-radius: 14px;
-}
-
-.bogbon-sidebar.is-collapsed .bogbon-admin-profile-card {
-  flex-direction: column;
-  padding: 8px 6px;
-}
-
-.bogbon-admin-user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.bogbon-admin-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--bogbon-green-soft);
-  color: var(--bogbon-green-dark);
-  border: 1px solid var(--bogbon-green-border);
-  font-size: 12px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.bogbon-admin-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.bogbon-admin-info {
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.bogbon-admin-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--bogbon-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bogbon-admin-role {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--bogbon-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bogbon-sidebar.is-collapsed .bogbon-admin-info {
-  display: none;
-}
-
-.bogbon-logout-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  border: 1px solid transparent;
+#bogbonSidebar .bogbon-nav-item {
+  color: rgba(255, 255, 255, 0.84);
   background: transparent;
-  color: var(--bogbon-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: var(--fg-radius-md);
+  transition: background-color var(--fg-transition),
+              border-color var(--fg-transition),
+              color var(--fg-transition),
+              box-shadow var(--fg-transition);
 }
 
-.bogbon-logout-btn:hover {
-  background: #fff1f2;
-  color: #e11d48;
-  border-color: #fecdd3;
+#bogbonSidebar .bogbon-nav-icon {
+  color: rgba(255, 255, 255, 0.72);
+  transition: color var(--fg-transition);
 }
 
-/* O'ng asosiy maydon va yuqori bar */
-.bogbon-main-shell {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+#bogbonSidebar .bogbon-nav-label {
+  color: inherit;
 }
 
+#bogbonSidebar .bogbon-nav-item:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.20);
+  color: var(--fg-text-primary);
+}
+
+#bogbonSidebar .bogbon-nav-item:hover .bogbon-nav-icon {
+  color: #4ADE80;
+}
+
+#bogbonSidebar .bogbon-nav-item.is-active,
+#bogbonSidebar .bogbon-nav-item.active,
+#bogbonSidebar .bogbon-nav-item[aria-current="page"] {
+  background: linear-gradient(135deg, var(--fg-green-primary), var(--fg-green-bright));
+  border-color: rgba(255, 255, 255, 0.30);
+  color: var(--fg-text-primary);
+  box-shadow: var(--fg-shadow-glow);
+}
+
+#bogbonSidebar .bogbon-nav-item.is-active .bogbon-nav-icon,
+#bogbonSidebar .bogbon-nav-item.active .bogbon-nav-icon,
+#bogbonSidebar .bogbon-nav-item[aria-current="page"] .bogbon-nav-icon {
+  color: var(--fg-text-primary);
+}
+
+/* Pastki profil qismi */
+#bogbonSidebar .bogbon-sidebar-footer {
+  background: rgba(6, 24, 14, 0.34);
+  border-top: 1px solid var(--fg-glass-border-subtle);
+}
+
+#bogbonSidebar .bogbon-admin-profile-card {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid var(--fg-glass-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+#bogbonSidebar .bogbon-admin-avatar {
+  background: rgba(34, 197, 94, 0.24);
+  color: #DCFCE7;
+  border: 1px solid rgba(74, 222, 128, 0.48);
+}
+
+#bogbonSidebar .bogbon-admin-name {
+  color: var(--fg-text-primary);
+}
+
+#bogbonSidebar .bogbon-admin-role {
+  color: var(--fg-text-secondary);
+}
+
+#bogbonSidebar .bogbon-logout-btn {
+  color: var(--fg-text-secondary);
+}
+
+#bogbonSidebar .bogbon-logout-btn:hover {
+  background: rgba(244, 63, 94, 0.22);
+  color: #FECDD3;
+  border-color: rgba(244, 63, 94, 0.48);
+}
+
+/* 4. TOPBAR VA TUGMALAR */
 .bogbon-topbar {
-  height: 68px;
-  background: #ffffff;
-  border-bottom: 1px solid var(--bogbon-border);
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  background: var(--fg-topbar-bg);
+  backdrop-filter: var(--fg-blur);
+  -webkit-backdrop-filter: var(--fg-blur);
+  border-bottom: 1px solid var(--fg-glass-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 .bogbon-topbar-left {
-  display: flex;
-  align-items: center;
   gap: 12px;
 }
 
-.bogbon-mobile-menu-btn {
-  display: inline-flex;
+.bogbon-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
+#pageHeading.bogbon-page-title {
+  color: var(--fg-text-primary);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.bogbon-page-subtitle {
+  color: var(--fg-text-secondary);
+}
+
+#pageRouteBadge.bogbon-route-badge {
+  background: var(--fg-glass-bg);
+  border: 1px solid var(--fg-glass-border);
+  color: var(--fg-text-secondary);
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bogbon-icon-btn {
+  background: var(--fg-glass-bg);
+  border: 1px solid var(--fg-glass-border);
+  color: var(--fg-text-primary);
+  border-radius: var(--fg-radius-sm);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color var(--fg-transition),
+              border-color var(--fg-transition),
+              color var(--fg-transition);
+}
+
+.bogbon-icon-btn:hover {
+  background: var(--fg-glass-bg-hover);
+  border-color: var(--fg-glass-border-hover);
+  color: var(--fg-text-primary);
+}
+
+/* Desktopda hamburger tugmasini yashirish (admin.css da .bogbon-mobile-only qolib ketgan) */
 @media (min-width: 1024px) {
-  .bogbon-mobile-menu-btn {
+  #mobileMenuBtn.bogbon-mobile-only,
+  .bogbon-mobile-only {
     display: none;
   }
 }
 
-.bogbon-page-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--bogbon-text);
-}
-
-.bogbon-page-subtitle {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--bogbon-muted);
-}
-
 .bogbon-store-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: var(--bogbon-green-soft);
-  color: var(--bogbon-green-dark);
-  border: 1px solid var(--bogbon-green-border);
-  font-size: 12.5px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background 0.15s ease;
+  background: var(--fg-glass-bg);
+  border: 1px solid var(--fg-glass-border);
+  color: var(--fg-text-primary);
+  border-radius: 999px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background-color var(--fg-transition),
+              border-color var(--fg-transition),
+              box-shadow var(--fg-transition);
 }
 
 .bogbon-store-link:hover {
-  background: #d1fae5;
-}
-
-.bogbon-content-area {
-  flex: 1;
-  padding: 24px 20px;
+  background: rgba(22, 163, 74, 0.35);
+  border-color: var(--fg-green-bright);
+  box-shadow: var(--fg-shadow-glow);
+  color: var(--fg-text-primary);
 }
 
 .bogbon-placeholder-card {
-  background: #ffffff;
-  border: 1px solid var(--bogbon-border);
-  border-radius: 18px;
-  padding: 24px;
+  background: var(--fg-glass-bg);
+  backdrop-filter: var(--fg-blur);
+  -webkit-backdrop-filter: var(--fg-blur);
+  border: 1px solid var(--fg-glass-border);
+  border-radius: var(--fg-radius-card);
+  box-shadow: var(--fg-shadow);
+  color: var(--fg-text-primary);
+}
+
+/* 5. QAYTA ISHLATILADIGAN FOREST GLASS KOMPONENTLARI */
+.fg-glass-card {
+  background: var(--fg-glass-bg);
+  backdrop-filter: var(--fg-blur);
+  -webkit-backdrop-filter: var(--fg-blur);
+  border: 1px solid var(--fg-glass-border);
+  border-radius: var(--fg-radius-card);
+  box-shadow: var(--fg-shadow);
+  color: var(--fg-text-primary);
+  transition: background-color var(--fg-transition),
+              border-color var(--fg-transition),
+              transform var(--fg-transition);
+}
+
+.fg-glass-card:hover {
+  background: var(--fg-glass-bg-strong);
+  border-color: var(--fg-glass-border-hover);
+}
+
+.fg-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fg-charts-grid {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 16px;
+}
+
+.fg-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+}
+
+.fg-btn-primary {
+  background: var(--fg-green-primary);
+  color: var(--fg-text-primary);
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  border-radius: var(--fg-radius-sm);
+  font-weight: 600;
+  transition: background-color var(--fg-transition), box-shadow var(--fg-transition);
+}
+
+.fg-btn-primary:hover {
+  background: var(--fg-green-bright);
+  color: #052e16;
+  box-shadow: var(--fg-shadow-glow);
+}
+
+.fg-input,
+.fg-select,
+.fg-textarea {
+  background: var(--fg-glass-bg);
+  border: 1px solid var(--fg-glass-border);
+  color: var(--fg-text-primary);
+  border-radius: 12px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color var(--fg-transition), background-color var(--fg-transition);
+}
+
+.fg-input::placeholder,
+.fg-textarea::placeholder {
+  color: var(--fg-text-secondary);
+}
+
+.fg-input:focus,
+.fg-select:focus,
+.fg-textarea:focus {
+  border-color: var(--fg-green-bright);
+  background: var(--fg-glass-bg-strong);
+}
+
+.fg-select option {
+  background-color: var(--fg-green-dark);
+  color: var(--fg-text-primary);
+}
+
+.fg-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.fg-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fg-green-primary), var(--fg-green-bright));
+  transition: width 0.25s ease;
+}
+
+.fg-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--fg-radius-md);
+  border: 1px solid var(--fg-glass-border);
+}
+
+.fg-modal-backdrop {
+  background: rgba(5, 22, 13, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.fg-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 6. SCROLLBAR */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(6, 26, 15, 0.32);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 197, 94, 0.65);
+}
+
+/* 7. RESPONSIVE */
+@media (max-width: 1199px) {
+  .fg-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fg-charts-grid,
+  .fg-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 639px) {
+  .fg-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 8. ESKI BRAUZER VA REDUCED MOTION */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #bogbonSidebar.bogbon-sidebar,
+  .bogbon-topbar,
+  .bogbon-placeholder-card,
+  .fg-glass-card {
+    background: rgba(12, 46, 27, 0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
