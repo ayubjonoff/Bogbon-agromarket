@@ -1568,3 +1568,207 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* ==========================================================================
+   8. ADMINISTRATOR PROFILI, AVATAR, PAROL VA EMAIL KARTALARI
+   ========================================================================== */
+
+.stg-profile-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  border-radius: 15px;
+  border: 1px solid var(--fg-border);
+  background: var(--fg-subsurface-bg);
+}
+
+.stg-avatar-box {
+  width: 82px;
+  height: 82px;
+  border-radius: 20px;
+  border: 2px solid var(--fg-brand-border);
+  background: var(--fg-brand-gradient);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: var(--fg-glow);
+}
+
+.stg-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.stg-avatar-initials {
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.stg-profile-hero-info {
+  flex: 1;
+  min-width: 220px;
+}
+
+.stg-profile-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stg-profile-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--fg-text);
+}
+
+.stg-profile-sub {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.stg-dot-sep {
+  opacity: 0.55;
+}
+
+.stg-field-hint {
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  align-self: center;
+}
+
+.stg-subcard {
+  border: 1px solid var(--fg-border);
+  border-radius: 15px;
+  background: var(--fg-subsurface-bg);
+  padding: 18px;
+}
+
+.stg-subcard-head {
+  margin-bottom: 14px;
+}
+
+.stg-subcard-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.stg-pwd-wrap {
+  position: relative;
+}
+
+.stg-pwd-wrap .stg-input {
+  padding-right: 42px;
+}
+
+.stg-pwd-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--fg-muted);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.stg-pwd-toggle:hover {
+  color: var(--fg-text);
+  background: var(--fg-brand-soft);
+}
+
+.stg-strength-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 16px;
+}
+
+.stg-strength-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--fg-border-strong);
+  overflow: hidden;
+}
+
+.stg-strength-bar span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.18s ease, background-color 0.18s ease;
+}
+
+.stg-strength-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  min-width: 52px;
+  text-align: right;
+}
+
+.stg-strength-row.is-weak .stg-strength-bar span { background: #e11d48; }
+.stg-strength-row.is-weak .stg-strength-label { color: var(--fg-danger-text); }
+.stg-strength-row.is-medium .stg-strength-bar span { background: #f59e0b; }
+.stg-strength-row.is-medium .stg-strength-label { color: var(--fg-badge-amber-text); }
+.stg-strength-row.is-strong .stg-strength-bar span { background: var(--fg-brand); }
+.stg-strength-row.is-strong .stg-strength-label { color: var(--fg-badge-green-text); }
+
+.stg-inline-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  border: 1px solid var(--fg-border);
+}
+
+.stg-inline-msg.is-success {
+  background: var(--fg-badge-green-bg);
+  border-color: var(--fg-badge-green-border);
+  color: var(--fg-badge-green-text);
+}
+
+.stg-inline-msg.is-error {
+  background: var(--fg-danger-bg);
+  border-color: var(--fg-danger-border);
+  color: var(--fg-danger-text);
+}
+
+@media (max-width: 680px) {
+  .stg-profile-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stg-subcard-actions {
+    justify-content: stretch;
+  }
+
+  .stg-subcard-actions .stg-btn {
+    width: 100%;
+  }
+}
