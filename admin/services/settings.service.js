@@ -595,7 +595,29 @@
       enabled: Boolean(enabled),
     });
   }
+/* --- F. Bildirishnomalar va tizim sozlamalari (9-bosqich) --- */
+  async function loadNotificationsSettings() {
+    const payload = await postAction({ action: "notifications_load" });
+    return payload.data || payload;
+  }
 
+  async function saveNotificationsSettings(settings) {
+    return postAction(Object.assign({ action: "notifications_save" }, settings));
+  }
+
+  async function loadSystemSettings() {
+    const payload = await postAction({ action: "system_load" });
+    return payload.data || payload;
+  }
+
+  async function saveSystemSettings(settings) {
+    return postAction(Object.assign({ action: "system_save" }, settings));
+  }
+
+  async function checkSystemHealth() {
+    const payload = await postAction({ action: "system_health_check" });
+    return payload.data || payload;
+  }
   global.BogbonAdmin.services = global.BogbonAdmin.services || {};
   global.BogbonAdmin.services.settings = {
     isSuperAdmin,
