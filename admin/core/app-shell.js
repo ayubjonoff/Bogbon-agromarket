@@ -8,7 +8,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   const DEFAULT_SECTIONS = [
@@ -118,12 +119,12 @@
   function renderComingSoon(container, section) {
     container.innerHTML = `
       <div class="prd-wrap">
-        <section class="prd-card" style="padding:36px 24px;text-align:center;">
-          <div style="width:48px;height:48px;margin:0 auto 12px;border-radius:14px;background:#ecfdf5;color:#15803d;display:flex;align-items:center;justify-content:center;">
-            <i data-lucide="${escapeHtml(section.icon || "layers")}" style="width:22px;height:22px;"></i>
+        <section class="prd-card bogbon-coming-soon">
+          <div class="bogbon-coming-soon-icon">
+            <i data-lucide="${escapeHtml(section.icon || "layers")}"></i>
           </div>
-          <h2 class="prd-title" style="margin-bottom:6px;">${escapeHtml(section.label)}</h2>
-          <p class="prd-subtitle" style="max-width:460px;margin:0 auto 16px;">
+          <h2 class="prd-title bogbon-coming-soon-title">${escapeHtml(section.label)}</h2>
+          <p class="prd-subtitle bogbon-coming-soon-text">
             ${escapeHtml(section.description || "Ushbu modul keyingi bosqichda bazaga ulanadi.")}
           </p>
           <span class="prd-count-pill">Bosqichma-bosqich ulanmoqda</span>
@@ -142,32 +143,34 @@
 
     const sections = resolveSections();
     let activeSection = findSectionByRoute(sections, window.location.pathname);
+    let activePageInstance = null;
+    let renderSeq = 0;
 
     function closeMobileSidebar() {
-      sidebarEl?.classList.remove("is-open");
-      overlayEl?.classList.remove("is-visible");
+      sidebarEl?.classList.remove("is-mobile-open", "is-open");
+      overlayEl?.classList.remove("is-open", "is-visible");
+      document.body.style.overflow = "";
     }
 
     function openMobileSidebar() {
-      sidebarEl?.classList.add("is-open");
-      overlayEl?.classList.add("is-visible");
+      sidebarEl?.classList.add("is-mobile-open", "is-open");
+      overlayEl?.classList.add("is-open", "is-visible");
+      document.body.style.overflow = "hidden";
     }
 
     function renderSidebar() {
       if (!sidebarEl) return;
 
       sidebarEl.innerHTML = `
-        <div class="bogbon-sidebar-header" style="padding:18px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;">
-          <div style="width:34px;height:34px;border-radius:10px;background:#15803d;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;">
-            B
-          </div>
-          <div>
-            <div style="font-weight:800;font-size:15px;color:#0f172a;line-height:1.2;">Bogbon Admin</div>
-            <div style="font-size:11.5px;color:#64748b;">Agromarket CRM</div>
+        <div class="bogbon-sidebar-header bogbon-shell-brand-header">
+          <div class="bogbon-shell-brand-mark">B</div>
+          <div class="bogbon-shell-brand-meta">
+            <div class="bogbon-shell-brand-title">Bogbon Admin</div>
+            <div class="bogbon-shell-brand-sub">Agromarket CRM</div>
           </div>
         </div>
 
-        <nav class="bogbon-sidebar-nav" style="padding:12px 10px;display:flex;flex-direction:column;gap:4px;">
+        <nav class="bogbon-sidebar-nav bogbon-shell-nav" aria-label="Bo‘limlar">
           ${sections
             .map((s) => {
               const isAct = s.id === activeSection?.id;
@@ -176,15 +179,11 @@
                   type="button"
                   data-nav-id="${escapeHtml(s.id)}"
                   data-nav-route="${escapeHtml(s.route)}"
+                  aria-current="${isAct ? "page" : "false"}"
                   class="bogbon-nav-item ${isAct ? "is-active" : ""}"
-                  style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:none;border-radius:12px;text-align:left;font-size:13.5px;font-weight:${
-                    isAct ? "700" : "600"
-                  };background:${isAct ? "#ecfdf5" : "transparent"};color:${
-                isAct ? "#15803d" : "#334155"
-              };cursor:pointer;transition:all 0.15s ease;"
                 >
-                  <i data-lucide="${escapeHtml(s.icon || "circle")}" style="width:17px;height:17px;flex-shrink:0;"></i>
-                  <span>${escapeHtml(s.label)}</span>
+                  <i data-lucide="${escapeHtml(s.icon || "circle")}" class="bogbon-nav-icon"></i>
+                  <span class="bogbon-nav-label">${escapeHtml(s.label)}</span>
                 </button>
               `;
             })
@@ -207,68 +206,55 @@
     function renderActiveSection(section) {
       if (!section || !viewContainer) return;
 
+      if (activePageInstance) {
+        try {
+          if (typeof activePageInstance.destroy === "function") {
+            activePageInstance.destroy();
+          } else if (typeof activePageInstance.unmount === "function") {
+            activePageInstance.unmount();
+          }
+        } catch (_) {}
+        activePageInstance = null;
+      }
+
       if (pageHeading) pageHeading.textContent = section.label;
       if (pageRouteBadge) pageRouteBadge.textContent = section.route;
 
-      const pages = global.BogbonAdmin.pages || {};
-      const DashboardPage = pages.DashboardPage || global.BogbonAdmin.DashboardPage;
-      const ProductsPage = pages.ProductsPage || global.BogbonAdmin.ProductsPage;
-      const CategoriesPage = pages.CategoriesPage || global.BogbonAdmin.CategoriesPage;
-      const OrdersPage = pages.OrdersPage || global.BogbonAdmin.OrdersPage;
-      const CustomersPage = pages.CustomersPage || global.BogbonAdmin.CustomersPage;
-      const InventoryPage = pages.InventoryPage || global.BogbonAdmin.InventoryPage;
-      const AnalyticsPage = pages.AnalyticsPage || global.BogbonAdmin.AnalyticsPage;
+      renderSeq += 1;
+      const pageRoot = document.createElement("div");
+      pageRoot.className = "bogbon-page-root";
+      pageRoot.dataset.route = section.route;
+      pageRoot.dataset.renderSeq = String(renderSeq);
+      viewContainer.replaceChildren(pageRoot);
 
-      if (section.id === "dashboard" && DashboardPage) {
-        const dashboardPage = new DashboardPage({
-          container: viewContainer,
+      const pages = global.BogbonAdmin.pages || {};
+      const pageMap = {
+        dashboard: pages.DashboardPage || global.BogbonAdmin.DashboardPage,
+        products: pages.ProductsPage || global.BogbonAdmin.ProductsPage,
+        categories: pages.CategoriesPage || global.BogbonAdmin.CategoriesPage,
+        orders: pages.OrdersPage || global.BogbonAdmin.OrdersPage,
+        customers: pages.CustomersPage || global.BogbonAdmin.CustomersPage,
+        inventory: pages.InventoryPage || global.BogbonAdmin.InventoryPage,
+        analytics: pages.AnalyticsPage || global.BogbonAdmin.AnalyticsPage,
+      };
+
+      const PageCtor = pageMap[section.id];
+
+      if (PageCtor) {
+        const pageInstance = new PageCtor({
+          container: pageRoot,
           navigate: navigateTo,
         });
-        if (typeof dashboardPage.mount === "function") {
-          dashboardPage.mount();
-        } else if (typeof dashboardPage.render === "function") {
-          dashboardPage.render();
+        activePageInstance = pageInstance;
+        if (typeof pageInstance.mount === "function") {
+          pageInstance.mount();
+        } else if (typeof pageInstance.render === "function") {
+          pageInstance.render();
         }
-      } else if (section.id === "products" && ProductsPage) {
-        const productsPage = new ProductsPage({
-          container: viewContainer,
-          navigate: navigateTo,
-        });
-        productsPage.mount();
-      } else if (section.id === "categories" && CategoriesPage) {
-        const categoriesPage = new CategoriesPage({
-          container: viewContainer,
-          navigate: navigateTo,
-        });
-        categoriesPage.mount();
-      } else if (section.id === "orders" && OrdersPage) {
-        const ordersPage = new OrdersPage({
-          container: viewContainer,
-          navigate: navigateTo,
-        });
-        ordersPage.mount();
-      } else if (section.id === "customers" && CustomersPage) {
-        const customersPage = new CustomersPage({
-          container: viewContainer,
-          navigate: navigateTo,
-        });
-        customersPage.mount();
-      } else if (section.id === "inventory" && InventoryPage) {
-        const inventoryPage = new InventoryPage({
-          container: viewContainer,
-          navigate: navigateTo,
-        });
-        inventoryPage.mount();
-      } else if (section.id === "analytics" && AnalyticsPage) {
-        const analyticsPage = new AnalyticsPage({
-          container: viewContainer,
-          navigate: navigateTo,
-        });
-        analyticsPage.mount();
       } else {
-        renderComingSoon(viewContainer, section);
+        renderComingSoon(pageRoot, section);
         if (global.lucide && typeof global.lucide.createIcons === "function") {
-          global.lucide.createIcons({ root: viewContainer });
+          global.lucide.createIcons({ root: pageRoot });
         }
       }
     }
@@ -291,6 +277,18 @@
 
     mobileMenuBtn?.addEventListener("click", openMobileSidebar);
     overlayEl?.addEventListener("click", closeMobileSidebar);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMobileSidebar();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 1024) {
+        closeMobileSidebar();
+      }
+    });
 
     window.addEventListener("popstate", () => {
       navigateTo(window.location.pathname, false);
