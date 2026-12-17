@@ -29,9 +29,7 @@
           id: "profile",
           label: "Administrator profili",
           icon: "user-circle",
-          ready: false,
-          stage: "5-bosqich",
-          resources: ["profiles", "admin_users", "admin-avatars", "Supabase Auth"],
+          ready: true,
           desc: "Profil rasmi, ism-familiya, telefon, lavozim, bio va parol/email o‘zgartirish.",
         },
         {
@@ -176,6 +174,15 @@
           })
         : null;
 
+      const ProfileCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.ProfileSettingsComponent;
+      this.profileComp = ProfileCtor
+        ? new ProfileCtor({
+            onDirtyChange: () => this._syncSaveBar(),
+            onNotify: (msg, type) => this.showToast(msg, type),
+            onRenderRequest: () => this.render(),
+          })
+        : null;
+
       this._onBeforeUnload = this._onBeforeUnload.bind(this);
       this._onSystemChange = this._onSystemChange.bind(this);
     }
@@ -191,14 +198,13 @@
     get isDirty() {
       if (this.activeTab === "appearance") return this.isAppearanceDirty;
       if (this.activeTab === "brand" && this.brandComp) return this.brandComp.isDirty;
+      if (this.activeTab === "profile" && this.profileComp) return this.profileComp.isDirty;
       return false;
     }
 
     _syncSaveBar() {
       const bar = this.container && this.container.querySelector("[data-stg-save-bar]");
-      if (bar) {
-        bar.classList.toggle("is-clean", !this.isDirty);
-      }
+      if (bar) bar.classList.toggle("is-clean", !this.isDirty);
     }
 
     _onBeforeUnload(event) {
@@ -233,6 +239,7 @@
         const [prefRes] = await Promise.all([
           this.service.loadPreferences(),
           this.brandComp ? this.brandComp.load() : Promise.resolve(),
+          this.profileComp ? this.profileComp.load() : Promise.resolve(),
         ]);
         this.savedPrefs = Object.assign({}, prefRes.prefs);
         this.draftPrefs = Object.assign({}, prefRes.prefs);
@@ -251,6 +258,7 @@
         this.themeManager.apply(this.savedPrefs);
       }
       if (this.brandComp) this.brandComp.destroy();
+      if (this.profileComp) this.profileComp.destroy();
 
       if (this.toastContainer && this.toastContainer.parentNode) {
         this.toastContainer.parentNode.removeChild(this.toastContainer);
@@ -270,9 +278,7 @@
       if (global.lucide && typeof global.lucide.createIcons === "function") {
         global.lucide.createIcons({ root: el });
       }
-      setTimeout(() => {
-        el.remove();
-      }, 4200);
+      setTimeout(() => el.remove(), 4200);
     }
 
     _updateTabUrl(tabId) {
@@ -308,6 +314,8 @@
         this.render();
       } else if (this.activeTab === "brand" && this.brandComp) {
         this.brandComp.discard();
+      } else if (this.activeTab === "profile" && this.profileComp) {
+        this.profileComp.discard();
       }
     }
 
@@ -330,6 +338,9 @@
           this.showToast(res.message, "success");
         } else if (this.activeTab === "brand" && this.brandComp) {
           const message = await this.brandComp.save();
+          this.showToast(message, "success");
+        } else if (this.activeTab === "profile" && this.profileComp) {
+          const message = await this.profileComp.save();
           this.showToast(message, "success");
         }
 
@@ -588,6 +599,8 @@
         panelHtml = this._renderAppearancePanel();
       } else if (activeItem.id === "brand" && this.brandComp) {
         panelHtml = this.brandComp.render();
+      } else if (activeItem.id === "profile" && this.profileComp) {
+        panelHtml = this.profileComp.render();
       } else {
         panelHtml = this._renderPlannedPanel(activeItem);
       }
@@ -646,9 +659,7 @@
           const next = this.container.querySelector("[data-stg-search]");
           if (next) {
             next.focus();
-            try {
-              next.setSelectionRange(pos, pos);
-            } catch (_) {}
+            try { next.setSelectionRange(pos, pos); } catch (_) {}
           }
         });
       }
@@ -669,8 +680,11 @@
         btn.addEventListener("click", () => this._setAppearanceDraft({ sidebar_state: btn.getAttribute("data-stg-sidebar") }));
       });
 
+      const panelRoot = this.container.querySelector("[data-stg-panel]");
       if (this.activeTab === "brand" && this.brandComp) {
-        this.brandComp.bindEvents(this.container.querySelector("[data-stg-panel]"));
+        this.brandComp.bindEvents(panelRoot);
+      } else if (this.activeTab === "profile" && this.profileComp) {
+        this.profileComp.bindEvents(panelRoot);
       }
 
       const discardBtn = this.container.querySelector('[data-stg-action="discard"]');
