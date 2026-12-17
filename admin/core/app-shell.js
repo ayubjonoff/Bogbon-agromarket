@@ -218,6 +218,7 @@
       const CustomersPage = pages.CustomersPage || global.BogbonAdmin.CustomersPage;
       const InventoryPage = pages.InventoryPage || global.BogbonAdmin.InventoryPage;
       const AnalyticsPage = pages.AnalyticsPage || global.BogbonAdmin.AnalyticsPage;
+      const SettingsPage = pages.SettingsPage || global.BogbonAdmin.SettingsPage;
 
       if (section.id === "dashboard" && DashboardPage) {
         const dashboardPage = new DashboardPage({
@@ -265,6 +266,12 @@
           navigate: navigateTo,
         });
         analyticsPage.mount();
+        } else if (section.id === "settings" && SettingsPage) {
+  const settingsPage = new SettingsPage({
+    container: viewContainer,
+    navigate: navigateTo,
+  });
+  settingsPage.mount();
       } else {
         renderComingSoon(viewContainer, section);
         if (global.lucide && typeof global.lucide.createIcons === "function") {
