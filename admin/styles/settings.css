@@ -1541,3 +1541,30 @@ body {
     grid-column: span 1;
   }
 }
+/* ==========================================================================
+   7. SIDEBAR CHETI VA SCROLL HIMOYASI
+   ========================================================================== */
+
+#bogbonSidebar.bogbon-sidebar {
+  overflow-x: hidden;
+  padding-left: 2px;
+}
+
+#bogbonSidebar .bogbon-shell-nav,
+#bogbonSidebar .bogbon-sidebar-nav {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  overflow-x: hidden;
+}
+
+#bogbonSidebar .bogbon-nav-item {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#bogbonSidebar .bogbon-nav-item > span,
+#bogbonSidebar .bogbon-nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
