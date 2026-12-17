@@ -161,7 +161,12 @@
   /* --- A. Tashqi ko'rinish --- */
   async function loadPreferences() {
     const tm = global.BogbonAdmin.themeManager;
-    const localPrefs = tm ? tm.readLocal() : {};
+    const lm = global.BogbonAdmin.localeManager;
+    const localPrefs = Object.assign(
+      {},
+      tm ? tm.readLocal() : {},
+      lm ? lm.readLocal() : {}
+    );
     const boot = await fetchBootstrap();
 
     if (!boot.ok) {
@@ -197,8 +202,22 @@
       };
     }
 
-    const merged = tm ? tm.writeLocal(d.preferences) : d.preferences;
-    if (tm) tm.apply(merged);
+    const mergedTheme = tm ? tm.writeLocal(d.preferences) : {};
+    if (tm && mergedTheme) tm.apply(mergedTheme);
+
+    const mergedLocale = lm ? lm.writeLocal(d.preferences) : {};
+    if (lm && mergedLocale) lm.apply(mergedLocale);
+
+    const merged = Object.assign(
+      {},
+      d.preferences,
+      {
+        theme_mode: (mergedTheme && mergedTheme.theme_mode) || d.preferences.theme_mode,
+        ui_density: (mergedTheme && mergedTheme.ui_density) || d.preferences.ui_density,
+        sidebar_state: (mergedTheme && mergedTheme.sidebar_state) || d.preferences.sidebar_state,
+      },
+      mergedLocale
+    );
 
     return {
       prefs: merged,
@@ -217,12 +236,20 @@
 
   async function savePreferences(patch) {
     const tm = global.BogbonAdmin.themeManager;
+    const lm = global.BogbonAdmin.localeManager;
+    const hasAppearanceKeys =
+      patch && ("theme_mode" in patch || "ui_density" in patch || "sidebar_state" in patch);
+    const hasLocaleKeys =
+      patch && ("timezone" in patch || "time_format" in patch || "date_format" in patch || "locale" in patch);
 
     if (!hasToken()) {
-      const savedLocal = tm.writeLocal(patch);
-      tm.apply(savedLocal);
+      const savedTheme = hasAppearanceKeys && tm ? tm.writeLocal(patch) : (tm ? tm.readLocal() : {});
+      if (hasAppearanceKeys && tm) tm.apply(savedTheme);
+      const savedLocale = hasLocaleKeys && lm ? lm.writeLocal(patch) : (lm ? lm.readLocal() : {});
+      if (hasLocaleKeys && lm) lm.apply(savedLocale);
+
       return {
-        prefs: savedLocal,
+        prefs: Object.assign({}, savedTheme, savedLocale),
         persistedTo: "local",
         message: "Sozlamalar brauzerda saqlandi (baza bilan sinxronlash uchun tizimga kiring).",
       };
@@ -230,11 +257,15 @@
 
     const payload = await postAction({ action: "save_preferences", patch });
     invalidateCache();
-    const saved = tm ? tm.writeLocal(payload.data || patch) : (payload.data || patch);
-    if (tm) tm.apply(saved);
+    const serverData = payload.data || patch;
+
+    const savedTheme = tm ? tm.writeLocal(serverData) : {};
+    if (hasAppearanceKeys && tm) tm.apply(savedTheme);
+    const savedLocale = lm ? lm.writeLocal(serverData) : {};
+    if (hasLocaleKeys && lm) lm.apply(savedLocale);
 
     return {
-      prefs: saved,
+      prefs: Object.assign({}, serverData, savedLocale),
       persistedTo: "supabase",
       message: "Sozlamalar profilingizga (Supabase) muvaffaqiyatli saqlandi.",
     };
