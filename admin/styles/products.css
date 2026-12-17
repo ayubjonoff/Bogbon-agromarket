@@ -1,284 +1,498 @@
-/* ==========================================================================
-   10. MAHSULOTLAR VA UMUMIY CRUD SAHIFALARI (products.css — .prd-* klasslari)
-   Faqat vizual qatlam; CRUD, filtr, rasm yuklash va modal mantiqiga tegmaydi.
-   ========================================================================== */
+/* Bogbon Admin — Mahsulotlarni boshqarish moduli stillari */
 
-/* Asosiy glass kartalar */
+.prd-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 .prd-card {
-  background: var(--fg-glass-bg);
-  backdrop-filter: var(--fg-blur);
-  -webkit-backdrop-filter: var(--fg-blur);
-  border: 1px solid var(--fg-glass-border);
-  border-radius: var(--fg-radius-card);
-  box-shadow: var(--fg-shadow);
-  color: var(--fg-text-primary);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
 }
 
-/* Sarlavha va matnlar */
-.prd-title,
-.prd-section-title,
-.prd-name-title,
-.prd-check-label {
-  color: var(--fg-text-primary);
+.prd-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
 }
 
-.prd-section-title {
-  border-bottom: 1px solid var(--fg-glass-border-subtle);
+.prd-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.prd-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
 }
 
 .prd-count-pill {
-  background: rgba(34, 197, 94, 0.22);
-  border: 1px solid rgba(74, 222, 128, 0.42);
-  color: #BBF7D0;
-  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #16834a;
+  font-size: 12px;
+  font-weight: 800;
 }
 
-.prd-subtitle,
-.prd-name-sub,
-.prd-pagination,
-.prd-hint {
-  color: var(--fg-text-secondary);
-}
-
-.prd-label {
-  color: rgba(255, 255, 255, 0.90);
-}
-
-.prd-req {
-  color: #FDA4AF;
+.prd-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748b;
 }
 
 /* Tugmalar */
 .prd-btn {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid var(--fg-glass-border);
-  color: var(--fg-text-primary);
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .prd-btn:hover {
-  background: var(--fg-glass-bg-hover);
-  border-color: var(--fg-glass-border-hover);
-  color: var(--fg-text-primary);
+  border-color: #cbd5e1;
+  background: #f8fafc;
 }
 
-.prd-btn:disabled:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--fg-glass-border);
+.prd-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .prd-btn-primary {
-  background: linear-gradient(135deg, var(--fg-green-primary), var(--fg-green-bright));
-  border-color: rgba(74, 222, 128, 0.50);
-  color: var(--fg-text-primary);
-  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.32);
+  background: #16834a;
+  border-color: #16834a;
+  color: #ffffff;
 }
 
 .prd-btn-primary:hover {
-  background: var(--fg-green-bright);
-  border-color: var(--fg-green-bright);
-  color: #052E16;
-  box-shadow: var(--fg-shadow-glow);
+  background: #126b3c;
+  border-color: #126b3c;
 }
 
 .prd-btn-danger {
-  background: rgba(244, 63, 94, 0.20);
-  border-color: rgba(251, 113, 133, 0.45);
-  color: #FECDD3;
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #e11d48;
 }
 
 .prd-btn-danger:hover {
-  background: rgba(244, 63, 94, 0.32);
-  border-color: rgba(251, 113, 133, 0.68);
-  color: #FFFFFF;
+  background: #ffe4e6;
 }
 
-/* Filtrlar paneli va formalar */
+/* Filterlar paneli */
 .prd-filters-grid {
-  border-top: 1px solid var(--fg-glass-border-subtle);
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+@media (min-width: 640px) {
+  .prd-filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .prd-filters-grid {
+    grid-template-columns: 2fr 1.2fr 1fr 1fr 1.1fr 1.1fr 1.2fr auto;
+  }
 }
 
 .prd-input,
 .prd-select,
 .prd-textarea {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid var(--fg-glass-border);
-  color: var(--fg-text-primary);
-  color-scheme: dark;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.prd-input::placeholder,
-.prd-textarea::placeholder {
-  color: rgba(255, 255, 255, 0.62);
+.prd-input,
+.prd-select {
+  height: 38px;
+  padding: 0 12px;
+}
+
+.prd-textarea {
+  padding: 10px 12px;
+  resize: vertical;
+  min-height: 84px;
 }
 
 .prd-input:focus,
 .prd-select:focus,
 .prd-textarea:focus {
-  border-color: var(--fg-green-bright);
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.prd-select option {
-  background-color: var(--fg-green-dark);
-  color: var(--fg-text-primary);
-}
-
-.prd-check-label input[type="checkbox"] {
-  accent-color: var(--fg-green-bright);
+  border-color: #16834a;
+  background: #ffffff;
 }
 
 /* Jadval */
 .prd-table-wrap {
-  border-radius: 12px;
-  border: 1px solid var(--fg-glass-border-subtle);
+  width: 100%;
+  overflow-x: auto;
+}
+
+.prd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
 }
 
 .prd-table th {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--fg-text-secondary);
-  border-bottom: 1px solid var(--fg-glass-border-subtle);
+  text-align: left;
+  padding: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
 }
 
 .prd-table td {
-  color: var(--fg-text-primary);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-  font-variant-numeric: tabular-nums;
+  padding: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
 }
 
 .prd-table tr:hover td {
-  background: rgba(255, 255, 255, 0.06);
+  background: #fafdfb;
 }
 
-.prd-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-/* Mahsulot rasmlari */
 .prd-thumb {
-  border-color: var(--fg-glass-border);
-  background: rgba(255, 255, 255, 0.10);
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: block;
 }
 
 .prd-thumb-placeholder {
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--fg-text-secondary);
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* Holat badjlari */
+.prd-name-cell {
+  max-width: 240px;
+}
+
+.prd-name-title {
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.prd-name-sub {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
 .prd-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .prd-badge-active {
-  background: rgba(34, 197, 94, 0.22);
-  color: #BBF7D0;
-  border: 1px solid rgba(74, 222, 128, 0.42);
+  background: #f0fdf4;
+  color: #16834a;
+  border: 1px solid #bbf7d0;
 }
 
 .prd-badge-inactive {
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
 }
 
 .prd-badge-out {
-  background: rgba(245, 158, 11, 0.22);
-  color: #FDE68A;
-  border: 1px solid rgba(251, 191, 36, 0.42);
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
 }
 
 .prd-badge-archived {
-  background: rgba(244, 63, 94, 0.22);
-  color: #FECDD3;
-  border: 1px solid rgba(251, 113, 133, 0.42);
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
 }
 
-/* Jadval ichidagi amal tugmalari */
+.prd-actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .prd-icon-action {
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid var(--fg-glass-border);
-  color: var(--fg-text-secondary);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .prd-icon-action:hover {
-  border-color: rgba(74, 222, 128, 0.55);
-  background: rgba(34, 197, 94, 0.22);
-  color: #DCFCE7;
+  border-color: #16834a;
+  background: #f0fdf4;
+  color: #16834a;
 }
 
 .prd-icon-action.is-danger:hover {
-  border-color: rgba(251, 113, 133, 0.55);
-  background: rgba(244, 63, 94, 0.22);
-  color: #FECDD3;
+  border-color: #fecdd3;
+  background: #fff1f2;
+  color: #e11d48;
 }
 
 /* Sahifalash */
 .prd-pagination {
-  border-top: 1px solid var(--fg-glass-border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 8px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 13px;
+  color: #64748b;
 }
 
-/* Rasm yuklash va galereya */
+.prd-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Forma bo'limlari (Yangi / Tahrirlash) */
+.prd-form-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.prd-section-title {
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prd-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.prd-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .prd-form-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .prd-form-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.prd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prd-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.prd-req {
+  color: #e11d48;
+}
+
+.prd-hint {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+/* Rasm yuklash va oldindan ko'rish */
 .prd-image-box {
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
 }
 
-.prd-main-preview,
+.prd-main-preview {
+  width: 110px;
+  height: 110px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.prd-gallery-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
 .prd-gallery-item {
-  border-color: var(--fg-glass-border);
-  background: rgba(255, 255, 255, 0.08);
+  position: relative;
+  width: 82px;
+  height: 82px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+.prd-gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .prd-gallery-remove {
-  background: rgba(5, 22, 13, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #FFFFFF;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 23, 42, 0.75);
+  color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.prd-gallery-remove:hover {
-  background: rgba(225, 29, 72, 0.88);
+/* Checkbox qatorlari */
+.prd-checks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
 }
 
-/* Alert xabarlar */
+.prd-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+/* Alert va Modal */
+.prd-alert {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .prd-alert-error {
-  background: rgba(244, 63, 94, 0.18);
-  border-color: rgba(251, 113, 133, 0.45);
-  color: #FFE4E6;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
 }
 
 .prd-alert-success {
-  background: rgba(34, 197, 94, 0.20);
-  border-color: rgba(74, 222, 128, 0.45);
-  color: #DCFCE7;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #16834a;
 }
 
-/* Modal oyna (forma o'qilishi tiniq bo'lishi uchun quyuq shisha) */
 .prd-modal-backdrop {
-  background: rgba(5, 22, 13, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
 }
 
 .prd-modal {
-  background: rgba(8, 34, 20, 0.90);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--fg-glass-border);
-  color: var(--fg-text-primary);
-  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.48);
-}
-
-@media (max-width: 639px) {
-  .prd-card,
-  .prd-modal {
-    padding: 14px;
-  }
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .prd-card,
-  .prd-modal {
-    background: rgba(10, 40, 23, 0.94);
-  }
+  width: 100%;
+  max-width: 520px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
 }
