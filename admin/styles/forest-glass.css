@@ -367,3 +367,285 @@ body {
     animation-duration: 0.01ms !important;
   }
 }
+/* ==========================================================================
+   9. DASHBOARD SAHIFASI (admin/styles/dashboard.css — .db-* klasslari)
+   Faqat vizual qatlam; ma'lumot, grafik va klik mantiqiga tegmaydi.
+   ========================================================================== */
+
+/* Asosiy glass kartalar (ichma-ich blur yo'q — unumdorlik saqlanadi) */
+.db-header-card,
+.db-kpi-card,
+.db-card {
+  background: var(--fg-glass-bg);
+  backdrop-filter: var(--fg-blur);
+  -webkit-backdrop-filter: var(--fg-blur);
+  border: 1px solid var(--fg-glass-border);
+  border-radius: var(--fg-radius-card);
+  box-shadow: var(--fg-shadow);
+  color: var(--fg-text-primary);
+  transition: background-color var(--fg-transition),
+              border-color var(--fg-transition),
+              transform var(--fg-transition);
+}
+
+.db-kpi-card:hover {
+  background: var(--fg-glass-bg-strong);
+  border-color: var(--fg-glass-border-hover);
+}
+
+/* Sarlavha va izohlar */
+.db-title,
+.db-card-title,
+.db-empty-title,
+.db-inquiry-name {
+  color: var(--fg-text-primary);
+}
+
+.db-subtitle,
+.db-card-desc,
+.db-kpi-label,
+.db-kpi-compare,
+.db-empty-text,
+.db-inquiry-sub {
+  color: var(--fg-text-secondary);
+}
+
+.db-inquiry-subject {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Filtrlar, select va date/text inputlar */
+.db-select,
+.db-input {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--fg-glass-border);
+  color: var(--fg-text-primary);
+  color-scheme: dark;
+}
+
+.db-select::placeholder,
+.db-input::placeholder {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.db-select:focus,
+.db-input:focus {
+  border-color: var(--fg-green-bright);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.db-select option {
+  background-color: var(--fg-green-dark);
+  color: var(--fg-text-primary);
+}
+
+/* Yuqori tugmalar va profil pill */
+.db-action-icon-btn,
+.db-profile-pill {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--fg-glass-border);
+  color: var(--fg-text-primary);
+}
+
+.db-action-icon-btn:hover,
+.db-profile-pill:hover {
+  background: rgba(34, 197, 94, 0.24);
+  border-color: rgba(74, 222, 128, 0.55);
+  color: var(--fg-text-primary);
+}
+
+.db-notif-dot {
+  background: var(--fg-green-bright);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+}
+
+/* Bildirishnomalar oynachasi va grafik tooltip (o'qilishi tiniq bo'lishi uchun to'q shisha) */
+.db-notif-popover,
+.db-chart-tooltip {
+  background: rgba(8, 34, 20, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--fg-glass-border);
+  color: var(--fg-text-primary);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+}
+
+.db-notif-item {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--fg-glass-border-subtle);
+  color: var(--fg-text-primary);
+}
+
+/* Xavfsizlik / ulanish banneri */
+.db-security-notice {
+  background: rgba(245, 158, 11, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #FEF3C7;
+}
+
+/* KPI kartalari */
+.db-kpi-icon {
+  background: rgba(34, 197, 94, 0.20);
+  color: #4ADE80;
+  border: 1px solid rgba(74, 222, 128, 0.38);
+}
+
+.db-kpi-value {
+  color: var(--fg-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.db-kpi-value.is-unconnected {
+  color: var(--fg-text-secondary);
+}
+
+.db-kpi-footer {
+  border-top: 1px solid var(--fg-glass-border-subtle);
+}
+
+.db-link-btn {
+  color: #4ADE80;
+}
+
+.db-link-btn:hover {
+  color: #86EFAC;
+}
+
+/* Grafik davr tugmalari (7 / 30 / 90 kun) */
+.db-period-tabs {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--fg-glass-border-subtle);
+}
+
+.db-period-tab {
+  color: var(--fg-text-secondary);
+}
+
+.db-period-tab:hover {
+  color: var(--fg-text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.db-period-tab.is-active {
+  background: linear-gradient(135deg, var(--fg-green-primary), var(--fg-green-bright));
+  color: var(--fg-text-primary);
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.38);
+}
+
+/* Bo'sh holat (Empty state) */
+.db-empty-state {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+}
+
+.db-empty-icon {
+  background: rgba(34, 197, 94, 0.18);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  color: #4ADE80;
+}
+
+/* Jadvallar */
+.db-table-wrap {
+  border-radius: 12px;
+  border: 1px solid var(--fg-glass-border-subtle);
+}
+
+.db-table th {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fg-text-secondary);
+  border-bottom: 1px solid var(--fg-glass-border-subtle);
+}
+
+.db-table td {
+  color: var(--fg-text-primary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  font-variant-numeric: tabular-nums;
+}
+
+.db-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.db-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Holat badjlari */
+.db-badge {
+  white-space: nowrap;
+}
+
+.db-badge-green {
+  background: rgba(34, 197, 94, 0.22);
+  color: #BBF7D0;
+  border: 1px solid rgba(74, 222, 128, 0.42);
+}
+
+.db-badge-amber {
+  background: rgba(245, 158, 11, 0.22);
+  color: #FDE68A;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+}
+
+.db-badge-slate {
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+/* Murojaatlar va tezkor amallar (karta ichida bo'lgani uchun og'ir blur qo'shilmadi) */
+.db-inquiry-item,
+.db-quick-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--fg-glass-border-subtle);
+  color: var(--fg-text-primary);
+}
+
+.db-inquiry-item:hover,
+.db-quick-btn:hover {
+  background: rgba(34, 197, 94, 0.20);
+  border-color: rgba(74, 222, 128, 0.50);
+  color: var(--fg-text-primary);
+}
+
+.db-quick-btn i,
+.db-quick-btn svg {
+  color: #4ADE80;
+}
+
+.db-primary-btn {
+  background: var(--fg-green-primary);
+  border-color: rgba(74, 222, 128, 0.48);
+  color: var(--fg-text-primary);
+}
+
+.db-primary-btn:hover {
+  background: var(--fg-green-bright);
+  border-color: var(--fg-green-bright);
+  color: #052E16;
+}
+
+.db-product-thumb {
+  border-color: var(--fg-glass-border);
+  background: rgba(255, 255, 255, 0.10);
+}
+
+@media (max-width: 639px) {
+  .db-header-card,
+  .db-kpi-card,
+  .db-card {
+    padding: 14px;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .db-header-card,
+  .db-kpi-card,
+  .db-card,
+  .db-notif-popover,
+  .db-chart-tooltip {
+    background: rgba(10, 40, 23, 0.94);
+  }
+}
