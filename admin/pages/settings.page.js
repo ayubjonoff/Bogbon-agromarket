@@ -92,7 +92,7 @@
         {
           id: "roles",
           label: "Foydalanuvchilar va ruxsatlar",
-          icon: "users-cog",
+          icon: "user-cog",
           ready: false,
           stage: "8-bosqich",
           resources: ["admin_users", "user_roles", "role_permissions", "api/admin/*"],
