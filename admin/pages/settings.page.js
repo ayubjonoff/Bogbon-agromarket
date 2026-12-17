@@ -87,10 +87,8 @@
           id: "roles",
           labelKey: "tab_roles",
           icon: "user-cog",
-          ready: false,
-          stage: "8-bosqich",
-          resources: ["admin_users", "user_roles", "role_permissions", "api/admin/*"],
-          desc: "Administratorlar, rollar (Super Admin → Ombor xodimi) va modul ruxsatlari.",
+          ready: true,
+          desc: "Administratorlar, rollar (Super Admin → Ombor xodimi), parollar va modul ruxsatlari.",
         },
       ],
     },
@@ -204,6 +202,14 @@
           })
         : null;
 
+      const RolesCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.RolesSettingsComponent;
+      this.rolesComp = RolesCtor
+        ? new RolesCtor({
+            onNotify: (msg, type) => this.showToast(msg, type),
+            onRenderRequest: () => this.render(),
+          })
+        : null;
+
       this._onBeforeUnload = this._onBeforeUnload.bind(this);
       this._onSystemChange = this._onSystemChange.bind(this);
     }
@@ -219,17 +225,32 @@
       return this.localeManager ? this.localeManager.t(key, this._activeLocale()) : key;
     }
 
-    _activateTabAndRender(tabId) {
-      this.activeTab = tabId;
-      this._updateTabUrl(tabId);
+    _ensureActiveTabLoaded() {
       if (
-        tabId === "security" &&
+        this.activeTab === "security" &&
         this.securityComp &&
         !this.securityComp.isLoaded &&
         !this.securityComp.isLoading
       ) {
         this.securityComp.ensureLoaded();
-      } else {
+        return true;
+      }
+      if (
+        this.activeTab === "roles" &&
+        this.rolesComp &&
+        !this.rolesComp.isLoaded &&
+        !this.rolesComp.isLoading
+      ) {
+        this.rolesComp.ensureLoaded();
+        return true;
+      }
+      return false;
+    }
+
+    _activateTabAndRender(tabId) {
+      this.activeTab = tabId;
+      this._updateTabUrl(tabId);
+      if (!this._ensureActiveTabLoaded()) {
         this.render();
       }
     }
@@ -247,7 +268,7 @@
       if (this.activeTab === "brand" && this.brandComp) return this.brandComp.isDirty;
       if (this.activeTab === "profile" && this.profileComp) return this.profileComp.isDirty;
       if (this.activeTab === "locale" && this.localeComp) return this.localeComp.isDirty;
-      if (this.activeTab === "security") return false;
+      if (this.activeTab === "security" || this.activeTab === "roles") return false;
       return false;
     }
 
@@ -297,14 +318,7 @@
       }
 
       this.isLoading = false;
-      if (
-        this.activeTab === "security" &&
-        this.securityComp &&
-        !this.securityComp.isLoaded &&
-        !this.securityComp.isLoading
-      ) {
-        this.securityComp.ensureLoaded();
-      } else {
+      if (!this._ensureActiveTabLoaded()) {
         this.render();
       }
     }
@@ -323,6 +337,7 @@
       if (this.profileComp) this.profileComp.destroy();
       if (this.localeComp) this.localeComp.destroy();
       if (this.securityComp) this.securityComp.destroy();
+      if (this.rolesComp) this.rolesComp.destroy();
 
       if (this.toastContainer && this.toastContainer.parentNode) {
         this.toastContainer.parentNode.removeChild(this.toastContainer);
@@ -428,14 +443,7 @@
         this.showToast(err && err.message ? err.message : "Saqlashda xatolik yuz berdi.", "error");
       } finally {
         this.isSaving = false;
-        if (
-          this.activeTab === "security" &&
-          this.securityComp &&
-          !this.securityComp.isLoaded &&
-          !this.securityComp.isLoading
-        ) {
-          this.securityComp.ensureLoaded();
-        } else {
+        if (!this._ensureActiveTabLoaded()) {
           this.render();
         }
       }
@@ -690,6 +698,8 @@
         panelHtml = this.localeComp.render();
       } else if (activeItem.id === "security" && this.securityComp) {
         panelHtml = this.securityComp.render();
+      } else if (activeItem.id === "roles" && this.rolesComp) {
+        panelHtml = this.rolesComp.render();
       } else {
         panelHtml = this._renderPlannedPanel(activeItem);
       }
@@ -782,6 +792,8 @@
         this.localeComp.bindEvents(panelRoot);
       } else if (this.activeTab === "security" && this.securityComp) {
         this.securityComp.bindEvents(panelRoot);
+      } else if (this.activeTab === "roles" && this.rolesComp) {
+        this.rolesComp.bindEvents(panelRoot);
       }
 
       const discardBtn = this.container.querySelector('[data-stg-action="discard"]');
