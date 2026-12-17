@@ -506,6 +506,96 @@
     };
   }
 
+  /* --- D. Xavfsizlik (7-bosqich: 2FA, sessiyalar, kirish tarixi) --- */
+  async function loadSecurityOverview() {
+    const payload = await postAction({ action: "security_overview" });
+    return payload.data || payload;
+  }
+
+  async function enrollMfa(friendlyName) {
+    const payload = await postAction({
+      action: "security_mfa_enroll",
+      friendly_name: friendlyName || "Bogbon Authenticator",
+    });
+    return payload.data || payload;
+  }
+
+  async function verifyMfa(factorId, code) {
+    const payload = await postAction({
+      action: "security_mfa_verify",
+      factor_id: factorId,
+      code: String(code || "").trim(),
+    });
+    return payload;
+  }
+
+  async function removeMfa(factorId) {
+    const payload = await postAction({
+      action: "security_mfa_remove",
+      factor_id: factorId,
+    });
+    return payload;
+  }
+
+  async function revokeSession(sessionId) {
+    const payload = await postAction({
+      action: "security_revoke_session",
+      session_id: sessionId,
+    });
+    return payload;
+  }
+
+  async function signOutAllSessions() {
+    const payload = await postAction({ action: "security_signout_all" });
+    return payload;
+  }
+
+  /* --- E. Foydalanuvchilar va ruxsatlar / RBAC (8-bosqich) --- */
+  async function loadRolesOverview() {
+    const payload = await postAction({ action: "roles_overview" });
+    return payload.data || payload;
+  }
+
+  async function createRoleUser({ mode, email, full_name, role, password }) {
+    return postAction({
+      action: "roles_create_user",
+      mode,
+      email,
+      full_name,
+      role,
+      password: password || "",
+    });
+  }
+
+  async function updateRoleUser({ user_id, role, is_active, full_name }) {
+    return postAction({
+      action: "roles_update_user",
+      user_id,
+      role,
+      is_active,
+      full_name,
+    });
+  }
+
+  async function setRoleUserPassword({ user_id, new_password, send_recovery, revoke_sessions }) {
+    return postAction({
+      action: "roles_set_password",
+      user_id,
+      new_password: new_password || "",
+      send_recovery: Boolean(send_recovery),
+      revoke_sessions: Boolean(revoke_sessions),
+    });
+  }
+
+  async function toggleRolePermission({ role, permission_key, enabled }) {
+    return postAction({
+      action: "roles_toggle_permission",
+      role,
+      permission_key,
+      enabled: Boolean(enabled),
+    });
+  }
+
   global.BogbonAdmin.services = global.BogbonAdmin.services || {};
   global.BogbonAdmin.services.settings = {
     isSuperAdmin,
@@ -520,5 +610,18 @@
     saveProfile,
     changePassword,
     changeEmail,
+    // 7-bosqich
+    loadSecurityOverview,
+    enrollMfa,
+    verifyMfa,
+    removeMfa,
+    revokeSession,
+    signOutAllSessions,
+    // 8-bosqich
+    loadRolesOverview,
+    createRoleUser,
+    updateRoleUser,
+    setRoleUserPassword,
+    toggleRolePermission,
   };
 })(window);
