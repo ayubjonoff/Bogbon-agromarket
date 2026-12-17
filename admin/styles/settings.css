@@ -1772,3 +1772,183 @@ body {
     width: 100%;
   }
 }
+/* ==========================================================================
+   9. SANA, VAQT VA TIL (LOCALE)
+   ========================================================================== */
+
+.stg-locale-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--fg-brand-border);
+  background: var(--fg-subsurface-bg);
+}
+
+.stg-locale-preview-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg-brand);
+}
+
+.stg-locale-clock {
+  margin-top: 6px;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--fg-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.stg-locale-long {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg-text);
+}
+
+.stg-locale-preview-sub {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.stg-locale-preview-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.stg-locale-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--fg-border);
+  background: var(--fg-card-bg);
+}
+
+.stg-locale-stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stg-locale-stat strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg-text);
+}
+
+.stg-tz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stg-tz-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--fg-border);
+  background: var(--fg-subsurface-bg);
+  color: var(--fg-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.stg-tz-chip:hover {
+  border-color: var(--fg-brand-border);
+  background: var(--fg-brand-soft);
+}
+
+.stg-tz-chip.is-active {
+  background: var(--fg-brand-gradient);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.stg-tz-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.stg-select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--fg-border-strong);
+  background: var(--fg-input-bg, var(--fg-card-bg));
+  color: var(--fg-text);
+  font-size: 13.5px;
+  font-family: inherit;
+  outline: none;
+}
+
+.stg-select:focus {
+  border-color: var(--fg-brand);
+  box-shadow: 0 0 0 3px var(--fg-brand-soft);
+}
+
+.stg-locale-device-row {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px dashed var(--fg-border-strong);
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.stg-locale-date-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stg-lang-code {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--fg-brand-soft);
+  border: 1px solid var(--fg-brand-border);
+  color: var(--fg-brand);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 820px) {
+  .stg-locale-preview,
+  .stg-tz-controls,
+  .stg-locale-date-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stg-locale-clock {
+    font-size: 28px;
+  }
+}
