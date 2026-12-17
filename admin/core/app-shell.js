@@ -202,6 +202,9 @@
       if (global.lucide && typeof global.lucide.createIcons === "function") {
         global.lucide.createIcons({ root: sidebarEl });
       }
+      if (global.BogbonAdmin.brandManager) {
+    global.BogbonAdmin.brandManager.applySidebar();
+  }
     }
 
     function renderActiveSection(section) {
