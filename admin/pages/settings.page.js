@@ -16,47 +16,45 @@
   const GROUPS = [
     {
       id: "personal",
-      label: "Shaxsiy sozlamalar",
+      labelKey: "group_personal",
       items: [
         {
           id: "appearance",
-          label: "Tashqi ko‘rinish",
+          labelKey: "tab_appearance",
           icon: "palette",
           ready: true,
           desc: "Light, Dark yoki System rejimi, interfeys zichligi va sidebar holati.",
         },
         {
           id: "profile",
-          label: "Administrator profili",
+          labelKey: "tab_profile",
           icon: "user-circle",
           ready: true,
           desc: "Profil rasmi, ism-familiya, telefon, lavozim, bio va parol/email o‘zgartirish.",
         },
         {
           id: "locale",
-          label: "Sana, vaqt va til",
+          labelKey: "tab_locale",
           icon: "globe",
-          ready: false,
-          stage: "6-bosqich",
-          resources: ["user_preferences", "Asia/Tashkent", "Intl.DateTimeFormat"],
+          ready: true,
           desc: "Timezone (default: Asia/Tashkent), 12/24 soat, sana formati va O‘z/Rus/Ing tillari.",
         },
       ],
     },
     {
       id: "brand-system",
-      label: "Brend va tizim",
+      labelKey: "group_brand_system",
       items: [
         {
           id: "brand",
-          label: "Bogbon brend",
+          labelKey: "tab_brand",
           icon: "sprout",
           ready: true,
           desc: "Light/Dark logotiplar, favicon, kompaniya nomi, tavsifi va brend ranglari.",
         },
         {
           id: "notifications",
-          label: "Bildirishnomalar",
+          labelKey: "tab_notifications",
           icon: "bell",
           ready: false,
           stage: "9-bosqich",
@@ -65,7 +63,7 @@
         },
         {
           id: "system",
-          label: "Tizim sozlamalari",
+          labelKey: "tab_system",
           icon: "sliders-horizontal",
           ready: false,
           stage: "9-bosqich",
@@ -76,11 +74,11 @@
     },
     {
       id: "security-team",
-      label: "Xavfsizlik va jamoa",
+      labelKey: "group_security_team",
       items: [
         {
           id: "security",
-          label: "Xavfsizlik",
+          labelKey: "tab_security",
           icon: "shield-check",
           ready: false,
           stage: "7-bosqich",
@@ -89,7 +87,7 @@
         },
         {
           id: "roles",
-          label: "Foydalanuvchilar va ruxsatlar",
+          labelKey: "tab_roles",
           icon: "user-cog",
           ready: false,
           stage: "8-bosqich",
@@ -100,11 +98,11 @@
     },
     {
       id: "data-audit",
-      label: "Ma’lumotlar va nazorat",
+      labelKey: "group_data_audit",
       items: [
         {
           id: "backups",
-          label: "Zaxira va tiklash",
+          labelKey: "tab_backups",
           icon: "database-backup",
           ready: false,
           stage: "10-bosqich",
@@ -113,7 +111,7 @@
         },
         {
           id: "audit",
-          label: "Tizim jurnali",
+          labelKey: "tab_audit",
           icon: "scroll-text",
           ready: false,
           stage: "10-bosqich",
@@ -140,6 +138,7 @@
       this.navigate = typeof options.navigate === "function" ? options.navigate : null;
       this.service = global.BogbonAdmin.services && global.BogbonAdmin.services.settings;
       this.themeManager = global.BogbonAdmin.themeManager;
+      this.localeManager = global.BogbonAdmin.localeManager;
 
       this.activeTab = getInitialTab();
       this.searchQuery = "";
@@ -155,11 +154,18 @@
         warning: null,
       };
 
-      const initial = this.themeManager ? this.themeManager.readLocal() : {
+      const initialTheme = this.themeManager ? this.themeManager.readLocal() : {
         theme_mode: "system",
         ui_density: "comfortable",
         sidebar_state: "expanded",
       };
+      const initialLocale = this.localeManager ? this.localeManager.readLocal() : {
+        timezone: "Asia/Tashkent",
+        time_format: "24h",
+        date_format: "DD.MM.YYYY",
+        locale: "uz",
+      };
+      const initial = Object.assign({}, initialTheme, initialLocale);
       this.savedPrefs = Object.assign({}, initial);
       this.draftPrefs = Object.assign({}, initial);
       this.pendingTab = null;
@@ -183,8 +189,28 @@
           })
         : null;
 
+      const LocaleCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.LocaleSettingsComponent;
+      this.localeComp = LocaleCtor
+        ? new LocaleCtor({
+            onDirtyChange: () => this._syncSaveBar(),
+            onNotify: (msg, type) => this.showToast(msg, type),
+            onRenderRequest: () => this.render(),
+          })
+        : null;
+
       this._onBeforeUnload = this._onBeforeUnload.bind(this);
       this._onSystemChange = this._onSystemChange.bind(this);
+    }
+
+    _activeLocale() {
+      if (this.activeTab === "locale" && this.localeComp) {
+        return this.localeComp.draft.locale || this.savedPrefs.locale || "uz";
+      }
+      return this.savedPrefs.locale || "uz";
+    }
+
+    _t(key) {
+      return this.localeManager ? this.localeManager.t(key, this._activeLocale()) : key;
     }
 
     get isAppearanceDirty() {
@@ -199,6 +225,7 @@
       if (this.activeTab === "appearance") return this.isAppearanceDirty;
       if (this.activeTab === "brand" && this.brandComp) return this.brandComp.isDirty;
       if (this.activeTab === "profile" && this.profileComp) return this.profileComp.isDirty;
+      if (this.activeTab === "locale" && this.localeComp) return this.localeComp.isDirty;
       return false;
     }
 
@@ -241,9 +268,10 @@
           this.brandComp ? this.brandComp.load() : Promise.resolve(),
           this.profileComp ? this.profileComp.load() : Promise.resolve(),
         ]);
-        this.savedPrefs = Object.assign({}, prefRes.prefs);
-        this.draftPrefs = Object.assign({}, prefRes.prefs);
+        this.savedPrefs = Object.assign({}, this.savedPrefs, prefRes.prefs);
+        this.draftPrefs = Object.assign({}, this.savedPrefs);
         this.status = prefRes.status;
+        if (this.localeComp) this.localeComp.syncFromPrefs(this.savedPrefs, this.status);
       }
 
       this.isLoading = false;
@@ -257,8 +285,12 @@
       if (this.isAppearanceDirty && this.themeManager) {
         this.themeManager.apply(this.savedPrefs);
       }
+      if (this.localeComp && this.localeComp.isDirty && this.localeManager) {
+        this.localeManager.apply(this.savedPrefs);
+      }
       if (this.brandComp) this.brandComp.destroy();
       if (this.profileComp) this.profileComp.destroy();
+      if (this.localeComp) this.localeComp.destroy();
 
       if (this.toastContainer && this.toastContainer.parentNode) {
         this.toastContainer.parentNode.removeChild(this.toastContainer);
@@ -296,6 +328,9 @@
         this.render();
         return;
       }
+      if (this.activeTab === "locale" && this.localeComp) {
+        this.localeComp.stopClock();
+      }
       this.activeTab = tabId;
       this._updateTabUrl(tabId);
       this.render();
@@ -316,6 +351,8 @@
         this.brandComp.discard();
       } else if (this.activeTab === "profile" && this.profileComp) {
         this.profileComp.discard();
+      } else if (this.activeTab === "locale" && this.localeComp) {
+        this.localeComp.discard();
       }
     }
 
@@ -331,8 +368,8 @@
             ui_density: this.draftPrefs.ui_density,
             sidebar_state: this.draftPrefs.sidebar_state,
           });
-          this.savedPrefs = Object.assign({}, res.prefs);
-          this.draftPrefs = Object.assign({}, res.prefs);
+          this.savedPrefs = Object.assign({}, this.savedPrefs, res.prefs);
+          this.draftPrefs = Object.assign({}, this.savedPrefs);
           this.status.source = res.persistedTo;
           if (res.persistedTo === "supabase") this.status.warning = null;
           this.showToast(res.message, "success");
@@ -342,9 +379,17 @@
         } else if (this.activeTab === "profile" && this.profileComp) {
           const message = await this.profileComp.save();
           this.showToast(message, "success");
+        } else if (this.activeTab === "locale" && this.localeComp) {
+          const res = await this.localeComp.save();
+          this.savedPrefs = Object.assign({}, this.savedPrefs, res.prefs);
+          this.draftPrefs = Object.assign({}, this.savedPrefs);
+          this.status.source = res.persistedTo;
+          if (res.persistedTo === "supabase") this.status.warning = null;
+          this.showToast(res.message, "success");
         }
 
         if (nextTabAfterSave) {
+          if (this.activeTab === "locale" && this.localeComp) this.localeComp.stopClock();
           this.activeTab = nextTabAfterSave;
           this.pendingTab = null;
           this._updateTabUrl(nextTabAfterSave);
@@ -359,18 +404,19 @@
 
     _renderSidebar() {
       const q = this.searchQuery.trim().toLowerCase();
+      const activeBadge = this._t("badge_active");
+
       const groupsHtml = GROUPS.map((group) => {
-        const filtered = group.items.filter(
-          (item) =>
-            !q ||
-            item.label.toLowerCase().includes(q) ||
-            item.desc.toLowerCase().includes(q)
-        );
+        const filtered = group.items.filter((item) => {
+          const label = this._t(item.labelKey).toLowerCase();
+          return !q || label.includes(q) || item.desc.toLowerCase().includes(q);
+        });
         if (!filtered.length) return "";
 
         const itemsHtml = filtered
           .map((item) => {
             const active = item.id === this.activeTab;
+            const label = this._t(item.labelKey);
             return `
               <button
                 type="button"
@@ -380,10 +426,10 @@
               >
                 <span class="stg-tab-left">
                   <i data-lucide="${escapeHtml(item.icon)}"></i>
-                  <span class="stg-tab-text">${escapeHtml(item.label)}</span>
+                  <span class="stg-tab-text">${escapeHtml(label)}</span>
                 </span>
                 <span class="stg-tab-chip ${item.ready ? "" : "is-planned"}">
-                  ${item.ready ? "Faol" : escapeHtml(item.stage)}
+                  ${item.ready ? escapeHtml(activeBadge) : escapeHtml(item.stage)}
                 </span>
               </button>
             `;
@@ -392,7 +438,7 @@
 
         return `
           <div class="stg-nav-group">
-            <div class="stg-nav-group-label">${escapeHtml(group.label)}</div>
+            <div class="stg-nav-group-label">${escapeHtml(this._t(group.labelKey))}</div>
             <div class="stg-nav-list">${itemsHtml}</div>
           </div>
         `;
@@ -406,12 +452,12 @@
               type="search"
               data-stg-search
               value="${escapeHtml(this.searchQuery)}"
-              placeholder="Sozlama qidirish..."
+              placeholder="${escapeHtml(this._t("search_placeholder"))}"
               class="stg-search-input"
-              aria-label="Sozlama kategoriyasini qidirish"
+              aria-label="${escapeHtml(this._t("search_placeholder"))}"
             />
           </div>
-          ${groupsHtml || `<p class="stg-section-hint" style="text-align:center;margin:12px 0 4px;">Mos kategoriya topilmadi.</p>`}
+          ${groupsHtml || `<p class="stg-section-hint" style="text-align:center;margin:12px 0 4px;">${escapeHtml(this._t("search_empty"))}</p>`}
         </aside>
       `;
     }
@@ -545,7 +591,7 @@
       return `
         <div class="stg-panel-head">
           <div>
-            <h2 class="stg-panel-title">${escapeHtml(item.label)}</h2>
+            <h2 class="stg-panel-title">${escapeHtml(this._t(item.labelKey))}</h2>
             <p class="stg-panel-desc">${escapeHtml(item.desc)}</p>
           </div>
           <span class="stg-meta-pill">${escapeHtml(item.stage)}da ulanadi</span>
@@ -571,15 +617,13 @@
       return `
         <div class="stg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stgUnsavedTitle">
           <div class="stg-modal">
-            <h3 id="stgUnsavedTitle" class="stg-modal-title">Saqlanmagan o‘zgarishlar bor</h3>
-            <p class="stg-modal-text">
-              Boshqa bo‘limga o‘tishdan oldin o‘zgarishlarni saqlaysizmi yoki bekor qilasizmi?
-            </p>
+            <h3 id="stgUnsavedTitle" class="stg-modal-title">${escapeHtml(this._t("modal_title"))}</h3>
+            <p class="stg-modal-text">${escapeHtml(this._t("modal_text"))}</p>
             <div class="stg-modal-actions">
-              <button type="button" class="stg-btn" data-stg-modal="stay">Qolish</button>
-              <button type="button" class="stg-btn stg-btn-danger" data-stg-modal="discard">Bekor qilib o‘tish</button>
+              <button type="button" class="stg-btn" data-stg-modal="stay">${escapeHtml(this._t("modal_stay"))}</button>
+              <button type="button" class="stg-btn stg-btn-danger" data-stg-modal="discard">${escapeHtml(this._t("modal_discard"))}</button>
               <button type="button" class="stg-btn stg-btn-primary" data-stg-modal="save" ${this.isSaving ? "disabled" : ""}>
-                ${this.isSaving ? "Saqlanmoqda..." : "Saqlash va o‘tish"}
+                ${escapeHtml(this.isSaving ? this._t("btn_saving") : this._t("modal_save"))}
               </button>
             </div>
           </div>
@@ -592,7 +636,7 @@
 
       const activeItem = ALL_ITEMS.find((i) => i.id === this.activeTab) || ALL_ITEMS[0];
       const syncClass = this.status.source === "supabase" ? "is-online" : "is-local";
-      const syncLabel = this.status.source === "supabase" ? "Supabase ulangan" : "Brauzer keshida";
+      const syncLabel = this._t(this.status.source === "supabase" ? "sync_online" : "sync_local");
 
       let panelHtml = "";
       if (activeItem.id === "appearance") {
@@ -601,6 +645,8 @@
         panelHtml = this.brandComp.render();
       } else if (activeItem.id === "profile" && this.profileComp) {
         panelHtml = this.profileComp.render();
+      } else if (activeItem.id === "locale" && this.localeComp) {
+        panelHtml = this.localeComp.render();
       } else {
         panelHtml = this._renderPlannedPanel(activeItem);
       }
@@ -609,8 +655,8 @@
         <div class="stg-wrap">
           <header class="stg-hero-card">
             <div>
-              <h1 class="stg-hero-title">Sozlamalar</h1>
-              <p class="stg-hero-sub">Bog‘bon Agromarket boshqaruv paneli, brend, xavfsizlik va tizim parametrlari.</p>
+              <h1 class="stg-hero-title">${escapeHtml(this._t("page_title"))}</h1>
+              <p class="stg-hero-sub">${escapeHtml(this._t("page_sub"))}</p>
             </div>
             <span class="stg-sync-pill ${syncClass}">
               <span class="stg-sync-dot"></span>
@@ -626,15 +672,15 @@
           <div class="stg-save-bar ${this.isDirty ? "" : "is-clean"}" data-stg-save-bar role="region" aria-label="Saqlash paneli">
             <span class="stg-save-status">
               <i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>
-              Saqlanmagan o‘zgarishlar mavjud
+              ${escapeHtml(this._t("save_unsaved"))}
             </span>
             <div class="stg-save-actions">
               <button type="button" class="stg-btn" data-stg-action="discard" ${this.isSaving ? "disabled" : ""}>
-                Bekor qilish
+                ${escapeHtml(this._t("btn_discard"))}
               </button>
               <button type="button" class="stg-btn stg-btn-primary" data-stg-action="save" ${this.isSaving ? "disabled" : ""}>
                 <i data-lucide="${this.isSaving ? "loader-2" : "save"}" class="${this.isSaving ? "stg-spin" : ""}" style="width:15px;height:15px;"></i>
-                ${this.isSaving ? "Saqlanmoqda..." : "Saqlash"}
+                ${escapeHtml(this.isSaving ? this._t("btn_saving") : this._t("btn_save"))}
               </button>
             </div>
           </div>
@@ -685,6 +731,10 @@
         this.brandComp.bindEvents(panelRoot);
       } else if (this.activeTab === "profile" && this.profileComp) {
         this.profileComp.bindEvents(panelRoot);
+      } else if (this.activeTab === "locale" && this.localeComp) {
+        this.localeComp.bindEvents(panelRoot);
+      } else if (this.localeComp) {
+        this.localeComp.stopClock();
       }
 
       const discardBtn = this.container.querySelector('[data-stg-action="discard"]');
@@ -702,6 +752,7 @@
             this.render();
           } else if (action === "discard") {
             this._discardChanges();
+            if (this.activeTab === "locale" && this.localeComp) this.localeComp.stopClock();
             this.activeTab = targetTab;
             this.pendingTab = null;
             this._updateTabUrl(targetTab);
