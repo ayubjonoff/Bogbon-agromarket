@@ -1,7 +1,7 @@
 /**
- * BOG'BON AGROMARKET - ILMIY AGROKIMYOVIY O'G'IT KALKULYATORI (js/fertilizer-calc.js)
- * Kitobdagi 58 xil o'g'it bazasi (N, P, K, Kompleks, Mikro) + Sof va Fizik o'g'it nisbatlari
- * + 5 darajali tuproq ta'minlanganlik koeffitsiyentlari (N, P, K alohida) + O'g'itlash jadvali
+- BOG'BON AGROMARKET - ILMIY AGROKIMYOVIY O'G'IT KALKULYATORI (js/fertilizer-calc.js)
+- Kitobdagi 58 xil o'g'it bazasi (N, P, K, Kompleks, Mikro) + Sof va Fizik o'g'it nisbatlari
+- + 5 darajali tuproq ta'minlanganlik koeffitsiyentlari (N, P, K alohida) + O'g'itlash jadvali
  */
 (function () {
   function injectModalAndHeroStyles() {
@@ -78,7 +78,7 @@
         position: relative;
         background-image:
           linear-gradient(90deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.93) 47%, rgba(255,255,255,0.35) 73%, rgba(255,255,255,0.05) 100%),
-          url('images/fertilizer-hero.webp'),
+          url('/images/fertilizer-hero.webp'),
           linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%);
         background-size: cover;
         background-position: right center;
@@ -88,7 +88,7 @@
         .fc-hero-stage {
           background-image:
             linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.92) 100%),
-            url('images/fertilizer-hero.webp');
+            url('/images/fertilizer-hero.webp');
         }
       }
 
@@ -1062,12 +1062,21 @@
     });
 
     localStorage.setItem(CART_KEY, JSON.stringify(currentCart));
+    try {
+      localStorage.setItem("bogbon_cart", JSON.stringify(currentCart));
+      localStorage.setItem("cart", JSON.stringify(currentCart));
+    } catch (_) {}
 
     if (typeof cart !== "undefined" && Array.isArray(cart)) {
       cart.length = 0;
       currentCart.forEach(x => cart.push(x));
     }
+    if (Array.isArray(window.cart) && (typeof cart === "undefined" || window.cart !== cart)) {
+      window.cart.length = 0;
+      currentCart.forEach(x => window.cart.push(x));
+    }
     if (typeof syncCartBadges === "function") syncCartBadges();
+    if (typeof window.updateCartBadge === "function") window.updateCartBadge();
     if (typeof renderCartDrawer === "function") renderCartDrawer();
 
     window.closeCalculatorSection();
@@ -1076,6 +1085,8 @@
     }
     if (typeof showToast === "function") {
       showToast(`${addedCount} xil o‘g‘it Buyurtmalar Savatiga qo‘shildi!`);
+    } else if (typeof openCartModal !== "function") {
+      alert(`${addedCount} xil o‘g‘it savatchaga qo‘shildi!`);
     }
   }
 
