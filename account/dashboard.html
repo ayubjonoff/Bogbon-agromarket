@@ -238,16 +238,6 @@
         }
         .sf-sidebar-help-icon svg { width: 18px; height: 18px; }
 
-        /* Collapsed Sidebar */
-        .sf-app.is-collapsed .sf-sidebar { width: var(--sf-sidebar-mini); padding: 20px 12px; }
-        .sf-app.is-collapsed .sf-brand-row { flex-direction: column; padding: 2px 0 14px; }
-        .sf-app.is-collapsed .sf-brand-text,
-        .sf-app.is-collapsed .sf-nav-label,
-        .sf-app.is-collapsed .sf-nav-text,
-        .sf-app.is-collapsed .sf-nav-pill,
-        .sf-app.is-collapsed .sf-sidebar-help { display: none; }
-        .sf-app.is-collapsed .sf-nav-item { justify-content: center; padding: 11px; }
-
         /* Backdrop */
         .sf-backdrop {
             position: fixed;
@@ -270,7 +260,19 @@
             flex-direction: column;
             transition: margin-left 0.28s var(--sf-ease);
         }
-        .sf-app.is-collapsed .sf-main { margin-left: var(--sf-sidebar-mini); }
+
+        /* Collapsed Sidebar faqat desktopda ishlaydi (mobil .hidden klassini buzmaslik uchun) */
+        @media (min-width: 1025px) {
+            .sf-app.is-collapsed .sf-sidebar { width: var(--sf-sidebar-mini); padding: 20px 12px; }
+            .sf-app.is-collapsed .sf-brand-row { flex-direction: column; padding: 2px 0 14px; }
+            .sf-app.is-collapsed .sf-brand-text,
+            .sf-app.is-collapsed .sf-nav-label,
+            .sf-app.is-collapsed .sf-nav-text,
+            .sf-app.is-collapsed .sf-nav-pill,
+            .sf-app.is-collapsed .sf-sidebar-help { display: none; }
+            .sf-app.is-collapsed .sf-nav-item { justify-content: center; padding: 11px; }
+            .sf-app.is-collapsed .sf-main { margin-left: var(--sf-sidebar-mini); }
+        }
 
         /* Sticky Header (#mainHeader kept for agro-calendar.js compatibility) */
         #mainHeader.sf-header {
@@ -768,7 +770,7 @@
         .sf-cal-stat-num { display: block; font-size: 20px; font-weight: 800; color: var(--sf-primary); line-height: 1.1; }
         .sf-cal-stat-lbl { font-size: 11px; font-weight: 700; color: var(--sf-muted); }
 
-        /* Section headers & Quick Services & Products */
+        /* Section headers & Quick Services */
         .sf-section-head {
             display: flex;
             align-items: center;
@@ -817,17 +819,9 @@
         @media (max-width: 1024px) {
             .sf-sidebar { transform: translateX(-100%); width: var(--sf-sidebar-w); }
             .sf-app.is-drawer-open .sf-sidebar { transform: translateX(0); }
-            .sf-app.is-collapsed .sf-sidebar { width: var(--sf-sidebar-w); }
-            .sf-app.is-collapsed .sf-brand-text,
-            .sf-app.is-collapsed .sf-nav-label,
-            .sf-app.is-collapsed .sf-nav-text,
-            .sf-app.is-collapsed .sf-nav-pill { display: initial; }
-            .sf-app.is-collapsed .sf-sidebar-help { display: flex; }
-            .sf-app.is-collapsed .sf-brand-row { flex-direction: row; padding: 2px 6px 18px; }
-            .sf-app.is-collapsed .sf-nav-item { justify-content: flex-start; padding: 9.5px 12px; }
             .sf-collapse-btn { display: none; }
             .sf-drawer-close, .sf-mobile-menu-btn { display: grid; }
-            .sf-main, .sf-app.is-collapsed .sf-main { margin-left: 0; }
+            .sf-main { margin-left: 0; }
             .sf-main-grid { grid-template-columns: 1fr; }
             #mainHeader.sf-header { padding: 12px 16px; }
             .sf-content { padding: 18px 16px 40px; }
@@ -1014,7 +1008,7 @@
 
         <main class="sf-content">
             <!-- ========================================================= -->
-            <!-- TAB 1: BOSH SAHIFA (1-BO'LIM — TO'LIQ YANGILANGAN)        -->
+            <!-- TAB 1: BOSH SAHIFA                                        -->
             <!-- ========================================================= -->
             <div id="tabPanel_home" class="space-y-6">
 
@@ -1038,7 +1032,7 @@
                         </div>
                     </div>
 
-                    <div id="sfHeroWeatherCard" class="sf-hero-weather" onclick="openDashboardAgroCalendar('dashboard')" role="button" tabindex="0" title="10 kunlik ob-havoni ochish">
+                    <div id="sfHeroWeatherCard" class="sf-hero-weather" onclick="openDashboardAgroCalendar('dashboard')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDashboardAgroCalendar('dashboard');}" role="button" tabindex="0" title="10 kunlik ob-havoni ochish">
                         <div id="sfHeroWeatherIcon" class="sf-hero-w-icon"><i class="fa-solid fa-cloud-sun"></i></div>
                         <div class="min-w-0">
                             <div id="sfHeroWeatherTemp" class="sf-hero-w-temp">--°C</div>
@@ -1048,7 +1042,7 @@
                     </div>
                 </section>
 
-                <!-- 2. 4 STATISTIK KARTA (real localStorage ma'lumotlaridan) -->
+                <!-- 2. 4 STATISTIK KARTA -->
                 <section class="sf-kpi-grid" aria-label="Asosiy ko‘rsatkichlar">
                     <button type="button" class="sf-kpi-card" onclick="switchDashboardTab('fields')">
                         <div class="sf-kpi-top">
@@ -1204,7 +1198,7 @@
                     </div>
                 </section>
 
-                <!-- 5. TAVSIYA ETILGAN MAHSULOTLAR (katalog API ulanishi kutilmoqda) -->
+                <!-- 5. TAVSIYA ETILGAN MAHSULOTLAR -->
                 <section aria-label="Tavsiya etilgan mahsulotlar">
                     <div class="sf-section-head">
                         <h3 class="sf-section-title">Tavsiya etilgan mahsulotlar</h3>
@@ -1213,9 +1207,9 @@
                     <div id="dashRecommendedProducts">
                         <div class="sf-empty">
                             <span class="sf-empty-icon"><i data-lucide="package"></i></span>
-                            <div style="font-size:14.5px;font-weight:800;color:#174C35;">Katalog ulanishi keyingi bosqichda</div>
-                            <div style="font-size:12.5px;color:#586C61;max-width:460px;">
-                                Hozirgi <code>account/dashboard.html</code> da mahsulotlar ro‘yxati (<code>syncProductsFromSupabase</code>) hali ulanmagan. Demo ma’lumot ko‘rsatmaslik uchun barcha real mahsulotlarni asosiy katalogdan ko‘rishingiz mumkin.
+                            <div style="font-size:14.5px;font-weight:800;color:#174C35;">Tavsiya etilgan mahsulotlar tez orada qo‘shiladi</div>
+                            <div style="font-size:12.5px;color:#586C61;max-width:440px;">
+                                Barcha mineral o‘g‘itlar, urug‘lar va himoya vositalarini asosiy katalogdan ko‘rishingiz mumkin.
                             </div>
                             <a href="/" class="sf-btn sf-btn-primary" style="margin-top:4px;">Katalogni ochish</a>
                         </div>
@@ -1224,10 +1218,8 @@
             </div>
 
             <!-- ========================================================= -->
-            <!-- MAVJUD TABLAR (O'ZGARTIRILMASDAN SAQLANGAN)               -->
+            <!-- TAB 2: BUYURTMALARIM                                      -->
             <!-- ========================================================= -->
-
-            <!-- TAB 2: BUYURTMALARIM -->
             <div id="tabPanel_orders" class="hidden space-y-5">
                 <div class="dash-card p-5 sm:p-6">
                     <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
@@ -1246,7 +1238,9 @@
                 </div>
             </div>
 
-            <!-- TAB 3: SEVIMLILAR -->
+            <!-- ========================================================= -->
+            <!-- TAB 3: SEVIMLILAR                                         -->
+            <!-- ========================================================= -->
             <div id="tabPanel_favorites" class="hidden space-y-5">
                 <div class="dash-card p-5 sm:p-6">
                     <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
@@ -1265,7 +1259,9 @@
                 </div>
             </div>
 
-            <!-- TAB 4: MANZIL VA DALALARIM -->
+            <!-- ========================================================= -->
+            <!-- TAB 4: MANZIL VA DALALARIM                                -->
+            <!-- ========================================================= -->
             <div id="tabPanel_fields" class="hidden space-y-5">
                 <div class="dash-card p-5 sm:p-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
@@ -1291,7 +1287,9 @@
                 </div>
             </div>
 
-            <!-- TAB 5: TO'LOV USULLARI (TEZ KUNDA) -->
+            <!-- ========================================================= -->
+            <!-- TAB 5: TO'LOV USULLARI (TEZ KUNDA)                        -->
+            <!-- ========================================================= -->
             <div id="tabPanel_payments" class="hidden space-y-5">
                 <div class="dash-card p-6 sm:p-8 text-center">
                     <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-500 border border-amber-200 flex items-center justify-center text-2xl mx-auto mb-3">
@@ -1316,7 +1314,9 @@
                 </div>
             </div>
 
-            <!-- TAB 6: SOZLAMALAR -->
+            <!-- ========================================================= -->
+            <!-- TAB 6: SOZLAMALAR                                         -->
+            <!-- ========================================================= -->
             <div id="tabPanel_settings" class="hidden space-y-5">
                 <div class="dash-card p-5 sm:p-6">
                     <div class="flex items-center gap-2.5 pb-3 mb-5 border-b border-slate-100">
@@ -1335,7 +1335,7 @@
                         </div>
                         <div class="flex-1">
                             <div class="text-sm font-black text-[#0F172A]">Profil rasmi</div>
-                            <p class="text-xs font-semibold text-slate-500 mt-0.5 mb-3">JPG, PNG yoki WebP formatdagi rasm yuklang (maks. 2 MB)</p>
+                            <p class="text-xs font-semibold text-slate-500 mt-0.5 mb-3">JPG, PNG yoki WebP formatdagi rasm yuklang (maks. 2 MB, hozircha ushbu qurilmada saqlanadi)</p>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <label for="profileAvatarFileInput" class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#174C35] hover:bg-[#113A28] text-white text-xs font-extrabold transition shadow-sm">
                                     <i class="fa-solid fa-upload"></i> Rasmni o‘zgartirish
@@ -1351,34 +1351,39 @@
                     <form onsubmit="saveDashboardProfile(event)" class="space-y-4 text-xs sm:text-sm">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">To‘liq ism-familiya (F.I.Sh)</label>
-                                <input id="inpProfName" type="text" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#174C35] font-bold outline-none transition">
+                                <label for="inpProfName" class="block text-xs font-extrabold text-slate-700 mb-1.5">To‘liq ism-familiya (F.I.Sh)</label>
+                                <input id="inpProfName" type="text" required autocomplete="name" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#174C35] font-bold outline-none transition">
                             </div>
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Telefon raqam</label>
-                                <input id="inpProfPhone" type="text" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#174C35] font-bold outline-none transition">
+                                <label for="inpProfPhone" class="block text-xs font-extrabold text-slate-700 mb-1.5">Telefon raqam</label>
+                                <input id="inpProfPhone" type="tel" required autocomplete="tel" placeholder="+998 90 123 45 67" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#174C35] font-bold outline-none transition">
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Xo‘jalik yo‘nalishi</label>
+                                <label for="inpProfFarmType" class="block text-xs font-extrabold text-slate-700 mb-1.5">Xo‘jalik yo‘nalishi</label>
                                 <input id="inpProfFarmType" type="text" placeholder="Masalan: Bog‘dorchilik, Issiqxona..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#174C35] font-bold outline-none transition">
                             </div>
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Qo‘shimcha manzil / mo‘ljal</label>
+                                <label for="inpProfAddress" class="block text-xs font-extrabold text-slate-700 mb-1.5">Qo‘shimcha manzil / mo‘ljal</label>
                                 <input id="inpProfAddress" type="text" placeholder="Tuman, qishloq yoki ko‘cha..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#174C35] font-bold outline-none transition">
                             </div>
                         </div>
-                        <div class="pt-2 flex items-center justify-end">
-                            <button type="submit" class="px-6 py-3 rounded-xl bg-[#174C35] hover:bg-[#113A28] text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-2">
-                                <i class="fa-solid fa-check"></i> O‘zgarishlarni saqlash
+                        <p class="text-[11px] font-semibold text-slate-500">
+                            Ism-familiya va telefon raqamingiz akkaunt bazasida saqlanadi (kirish uchun ishlatiladigan telefon raqamini o‘zgartirmaydi).
+                        </p>
+                        <div class="pt-1 flex items-center justify-end">
+                            <button id="btnSaveProfile" type="submit" class="px-6 py-3 rounded-xl bg-[#174C35] hover:bg-[#113A28] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-2">
+                                <i class="fa-solid fa-check"></i> <span>O‘zgarishlarni saqlash</span>
                             </button>
                         </div>
                     </form>
                 </div>
             </div>
 
-            <!-- TAB 7: YORDAM -->
+            <!-- ========================================================= -->
+            <!-- TAB 7: YORDAM                                             -->
+            <!-- ========================================================= -->
             <div id="tabPanel_help" class="hidden space-y-5">
                 <div class="dash-card p-5 sm:p-6 space-y-4">
                     <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
@@ -1444,7 +1449,7 @@
 </div>
 
 <!-- ===================================================================== -->
-<!-- 4. SCRIPTS: app.js MOSLIK QATLAMI + agro-calendar.js + app.js         -->
+<!-- 4. SCRIPTS: app.js MOSLIK + Supabase + auth.js + agro-calendar + app  -->
 <!-- ===================================================================== -->
 <script>
     var currentLang = localStorage.getItem('bogbon_lang') || 'uz';
@@ -1454,6 +1459,15 @@
     var FERTILIZERS_DATA = [];
     var CHEMICALS_DATA = [];
     var SEEDS_DATA = [];
+
+    function safeParseArray(key) {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    }
 
     window.showToast = function (msg) {
         const box = document.getElementById('dashToast');
@@ -1470,16 +1484,14 @@
     };
 
     function syncCartBadges() {
-        try {
-            const cart = JSON.parse(localStorage.getItem('bogbon_cart') || '[]') || [];
-            const totalQty = cart.reduce((acc, item) => acc + (Number(item.qty) || 1), 0);
-            const badge = document.getElementById('dashCartBadge');
-            if (badge) {
-                badge.textContent = totalQty;
-                badge.classList.toggle('hidden', totalQty === 0);
-                badge.classList.toggle('inline-flex', totalQty > 0);
-            }
-        } catch (_) {}
+        const cart = safeParseArray('bogbon_cart');
+        const totalQty = cart.reduce((acc, item) => acc + (Number(item?.qty) || 1), 0);
+        const badge = document.getElementById('dashCartBadge');
+        if (badge) {
+            badge.textContent = totalQty;
+            badge.classList.toggle('hidden', totalQty === 0);
+            badge.classList.toggle('inline-flex', totalQty > 0);
+        }
     }
 
     function syncProductsFromSupabase() {}
@@ -1502,6 +1514,9 @@
     };
 </script>
 
+<!-- Agar account/login.html da boshqa Supabase SDK versiyasi bo'lsa, o'sha URL ni qo'ying -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/account/auth.js"></script>
 <script src="/js/agro-calendar.js"></script>
 <script src="/js/app.js"></script>
 
@@ -1556,6 +1571,9 @@
     };
 
     let sfSearchQuery = '';
+    let activeAuthUser = null;
+    let activeDbProfile = null;
+    let _weatherRetryCount = 0;
 
     // XSS himoya
     function esc(val) {
@@ -1581,7 +1599,24 @@
 
     function safeCssColor(color) {
         const s = String(color || '').trim();
-        return /^#[0-9a-f]{3,8}$|^rgb\([0-9,\s]+\)$|^[a-z]+$/i.test(s) ? s : '#2E7650';
+        return /^#[0-9a-f]{3,8}$|^rgba?\([0-9.,\s]+\)$|^[a-z]+$/i.test(s) ? s : '#2E7650';
+    }
+
+    function formatOrderTotal(ord) {
+        if (!ord || typeof ord !== 'object') return '—';
+        if (ord.totalText) return String(ord.totalText);
+        if (ord.total !== undefined && ord.total !== null && ord.total !== '' && !isNaN(Number(ord.total))) {
+            return Number(ord.total).toLocaleString('uz-UZ') + ' so‘m';
+        }
+        return '—';
+    }
+
+    function getDisplayLocation() {
+        const loc = window.BogbonWeatherService?.state || {};
+        const fromWeather = [loc.region, loc.district].filter(Boolean).join(', ');
+        if (fromWeather) return fromWeather;
+        const fromDb = activeDbProfile?.region || activeAuthUser?.user_metadata?.region || '';
+        return String(fromDb).trim() || 'Hudud aniqlanmoqda...';
     }
 
     function refreshLucide() {
@@ -1653,8 +1688,10 @@
             }
             if (panel) panel.classList.toggle('hidden', t !== tabName);
         });
+        const pageTitle = TAB_TITLES[tabName] || 'Bosh sahifa';
         const titleEl = document.getElementById('sfHeaderPageTitle');
-        if (titleEl) titleEl.textContent = TAB_TITLES[tabName] || 'Bosh sahifa';
+        if (titleEl) titleEl.textContent = pageTitle;
+        document.title = `Bogbon Smart Farmer — ${pageTitle}`;
         toggleSfDrawer(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1712,10 +1749,33 @@
     function renderCompactDashboardWeather() {
         const card = document.getElementById('compactAgroWeatherCard');
         const svc = window.BogbonWeatherService;
-        if (!card || !svc || !svc.state) return;
+        if (!card) return;
 
+        if (!svc || !svc.state || typeof svc.getActiveDisplayWeather !== 'function') {
+            if (_weatherRetryCount < 10) {
+                _weatherRetryCount++;
+                setTimeout(renderCompactDashboardWeather, 500);
+            } else {
+                const loc = getDisplayLocation();
+                const heroCond = document.getElementById('sfHeroWeatherCond');
+                const heroLoc = document.getElementById('sfHeroWeatherLoc');
+                if (heroCond) heroCond.textContent = 'Ob-havo servisi ulanmagan';
+                if (heroLoc) heroLoc.textContent = loc;
+                card.innerHTML = `
+                    <div class="text-center py-6 space-y-2">
+                        <i class="fa-solid fa-cloud text-2xl text-[#788C81]"></i>
+                        <div class="text-sm font-extrabold text-[#174C35]">Ob-havo ma’lumotlarini yuklab bo‘lmadi</div>
+                        <div class="text-xs font-semibold text-[#586C61]">Internet yoki <code>agro-calendar.js</code> yuklanishini tekshiring.</div>
+                        <button type="button" onclick="_weatherRetryCount=0;renderCompactDashboardWeather();" class="sf-btn" style="margin-top:6px;">Qayta urinish</button>
+                    </div>
+                `;
+            }
+            return;
+        }
+
+        _weatherRetryCount = 0;
         const w = svc.state;
-        const disp = svc.getActiveDisplayWeather();
+        const disp = svc.getActiveDisplayWeather() || {};
         const isNight = !!disp.isNight;
         card.classList.toggle('is-night', isNight);
 
@@ -1729,17 +1789,16 @@
         const dispIcon = safeFaIcon(disp.icon);
         const dispColor = safeCssColor(disp.color);
 
-        // Hero ichidagi mini ob-havo kartasini yangilash
         const heroTemp = document.getElementById('sfHeroWeatherTemp');
         const heroCond = document.getElementById('sfHeroWeatherCond');
         const heroLoc = document.getElementById('sfHeroWeatherLoc');
         const heroIcon = document.getElementById('sfHeroWeatherIcon');
         if (heroTemp) heroTemp.textContent = tempStr;
         if (heroCond) heroCond.textContent = disp.condText || 'Ob-havo holati';
-        if (heroLoc) heroLoc.textContent = `${w.district || ''}${w.region ? ', ' + w.region : ''}`.trim() || '10 kunlik prognoz';
+        if (heroLoc) heroLoc.textContent = [w.district, w.region].filter(Boolean).join(', ') || getDisplayLocation();
         if (heroIcon) heroIcon.innerHTML = `<i class="fa-solid ${esc(dispIcon)}" style="color:#E6F0E8;"></i>`;
 
-        const previewDays = (w.days10 || []).slice(0, 6);
+        const previewDays = (Array.isArray(w.days10) ? w.days10 : []).slice(0, 6);
         const miniDaysHtml = previewDays.map(d => `
             <button type="button" onclick="openDashboardAgroCalendar('dashboard')" class="flex-1 min-w-[66px] p-2 rounded-xl border ${isNight ? 'bg-white/10 border-white/15 hover:border-emerald-300' : 'bg-white/95 border-[#174C35]/10 hover:border-[#2E7650]'} text-center transition">
                 <div class="text-[10px] font-extrabold ${textMain}">${esc(d.label)}</div>
@@ -1773,7 +1832,7 @@
                         <div>
                             <div class="text-sm font-black ${textMain}">Ob-havo</div>
                             <div class="text-[11px] font-bold ${textSub}">
-                                <i class="fa-solid fa-location-dot text-[#2E7650]"></i> ${esc(w.district)}, ${esc(w.region)}
+                                <i class="fa-solid fa-location-dot text-[#2E7650]"></i> ${esc([w.district, w.region].filter(Boolean).join(', ') || 'Hudud')}
                             </div>
                         </div>
                     </div>
@@ -1796,20 +1855,20 @@
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="text-2xl sm:text-3xl font-black ${textMain}">${esc(tempStr)}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isNight ? 'bg-white/15 text-emerald-200' : 'bg-[#E6F0E8] text-[#174C35]'}">${esc(disp.dateBadge)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isNight ? 'bg-white/15 text-emerald-200' : 'bg-[#E6F0E8] text-[#174C35]'}">${esc(disp.dateBadge || '')}</span>
                             </div>
-                            <div class="text-xs font-bold ${textSub} mt-0.5">${esc(disp.condText)} &bull; Yuqori: <strong>${esc(tMaxStr)}</strong> / Past: <strong>${esc(tMinStr)}</strong></div>
+                            <div class="text-xs font-bold ${textSub} mt-0.5">${esc(disp.condText || '')} &bull; Yuqori: <strong>${esc(tMaxStr)}</strong> / Past: <strong>${esc(tMinStr)}</strong></div>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-3 gap-2 text-center">
                         <div class="px-2.5 py-1.5 rounded-xl border ${chipBg}">
                             <div class="text-[9.5px] font-bold ${textSub}">Namlik</div>
-                            <div class="text-xs font-black text-sky-600">${esc(disp.humidity)}%</div>
+                            <div class="text-xs font-black text-sky-600">${esc(disp.humidity ?? 0)}%</div>
                         </div>
                         <div class="px-2.5 py-1.5 rounded-xl border ${chipBg}">
                             <div class="text-[9.5px] font-bold ${textSub}">Shamol</div>
-                            <div class="text-xs font-black text-[#2E7650]">${esc(disp.windSpeed)} km/s</div>
+                            <div class="text-xs font-black text-[#2E7650]">${esc(disp.windSpeed ?? 0)} km/s</div>
                         </div>
                         <div class="px-2.5 py-1.5 rounded-xl border ${chipBg}">
                             <div class="text-[9.5px] font-bold ${textSub}">Yog‘in</div>
@@ -1831,10 +1890,11 @@
     }
 
     function hookWeatherServiceToDashboard() {
-        if (window.BogbonWeatherService && !window.BogbonWeatherService._dashHooked) {
-            window.BogbonWeatherService._dashHooked = true;
-            const origArrange = window.BogbonWeatherService.arrangeHeaderLogoFirstThenWeather.bind(window.BogbonWeatherService);
-            window.BogbonWeatherService.arrangeHeaderLogoFirstThenWeather = function () {
+        const svc = window.BogbonWeatherService;
+        if (svc && !svc._dashHooked && typeof svc.arrangeHeaderLogoFirstThenWeather === 'function') {
+            svc._dashHooked = true;
+            const origArrange = svc.arrangeHeaderLogoFirstThenWeather.bind(svc);
+            svc.arrangeHeaderLogoFirstThenWeather = function () {
                 origArrange();
                 renderCompactDashboardWeather();
                 syncRegionInProfile();
@@ -1848,18 +1908,13 @@
         const homeBox = document.getElementById('dashHomeFieldsPreview');
         const fullBox = document.getElementById('dashFullFieldsContainer');
 
-        let allFields = [];
-        let doneIds = [];
-        try {
-            allFields = JSON.parse(localStorage.getItem('bogbon_farmer_fields_v11') || '[]') || [];
-            doneIds = JSON.parse(localStorage.getItem('bogbon_done_tasks_v11') || '[]') || [];
-        } catch (_) {}
+        const allFields = safeParseArray('bogbon_farmer_fields_v11');
+        const doneIds = safeParseArray('bogbon_done_tasks_v11');
 
-        // KPI va Sidebar badge (filtrsiz haqiqiy jami sonlar)
-        const totalArea = allFields.reduce((acc, f) => acc + (parseFloat(f.area) || 0), 0);
+        const totalArea = allFields.reduce((acc, f) => acc + (parseFloat(f?.area) || 0), 0);
         const totalStages = allFields.length * 7;
         const doneTotal = allFields.reduce((acc, f) => {
-            const c = doneIds.filter(id => String(id).startsWith(String(f.id) + '_p_')).length;
+            const c = doneIds.filter(id => String(id).startsWith(String(f?.id) + '_p_')).length;
             return acc + Math.min(7, c);
         }, 0);
         const pendingTotal = Math.max(0, totalStages - doneTotal);
@@ -1887,7 +1942,6 @@
                 : 'Dala qo‘shilgach hisoblanadi';
         }
 
-        // Agro Calendar Mini Widget
         const calFieldsEl = document.getElementById('sfCalFieldsCount');
         const calPlannedEl = document.getElementById('sfCalPlannedCount');
         const calDoneEl = document.getElementById('sfCalDoneCount');
@@ -1912,7 +1966,6 @@
             }
         }
 
-        // Qidiruv filtri
         const visibleFields = sfSearchQuery
             ? allFields.filter(f => {
                 const label = (CROP_LABELS[f.cropId] || f.cropId || '').toLowerCase();
@@ -1981,9 +2034,10 @@
         refreshLucide();
     }
 
-    // Profil va rasm (xavfsiz neutral default; localStorage dan o'qiladi)
+    // Profil va rasm
     function getSavedProfile() {
         let prof = {
+            userId: '',
             name: '',
             phone: '',
             farmType: '',
@@ -2000,7 +2054,7 @@
     function applyAvatarToBoxes(prof) {
         const displayName = (prof.name || '').trim();
         const initials = displayName
-            ? displayName.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
+            ? displayName.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase()
             : 'BG';
         const safeSrc = safeAvatarSrc(prof.avatarDataUrl);
 
@@ -2010,16 +2064,15 @@
             if (safeSrc) {
                 box.innerHTML = `<img src="${esc(safeSrc)}" alt="${esc(displayName || 'Profil')}" class="w-full h-full object-cover">`;
             } else {
-                box.textContent = initials;
+                box.textContent = initials || 'BG';
             }
         });
     }
 
     function loadDashboardProfile() {
-        const loc = window.BogbonWeatherService?.state || {};
         const prof = getSavedProfile();
         const displayName = (prof.name || '').trim() || 'Foydalanuvchi';
-        const locText = [loc.region, loc.district].filter(Boolean).join(', ') || 'Hudud aniqlanmoqda...';
+        const locText = getDisplayLocation();
 
         applyAvatarToBoxes(prof);
         const welcomeEl = document.getElementById('dashWelcomeName');
@@ -2032,17 +2085,19 @@
         if (metaEl) metaEl.textContent = prof.phone ? `${locText} • ${prof.phone}` : locText;
         if (subEl) subEl.textContent = `${locText}${prof.address ? ' • ' + prof.address : ''}`;
 
-        document.getElementById('inpProfName').value = prof.name || '';
-        document.getElementById('inpProfPhone').value = prof.phone || '';
-        document.getElementById('inpProfFarmType').value = prof.farmType || '';
-        document.getElementById('inpProfAddress').value = prof.address || '';
+        const inpName = document.getElementById('inpProfName');
+        const inpPhone = document.getElementById('inpProfPhone');
+        const inpFarm = document.getElementById('inpProfFarmType');
+        const inpAddr = document.getElementById('inpProfAddress');
+        if (inpName) inpName.value = prof.name || '';
+        if (inpPhone) inpPhone.value = prof.phone || '';
+        if (inpFarm) inpFarm.value = prof.farmType || '';
+        if (inpAddr) inpAddr.value = prof.address || '';
     }
 
     function syncRegionInProfile() {
-        const loc = window.BogbonWeatherService?.state;
-        if (!loc) return;
         const prof = getSavedProfile();
-        const locText = [loc.region, loc.district].filter(Boolean).join(', ') || 'Hudud aniqlanmoqda...';
+        const locText = getDisplayLocation();
         const metaEl = document.getElementById('dashUserMetaLine');
         const subEl = document.getElementById('fieldsLocationSub');
         if (metaEl) metaEl.textContent = prof.phone ? `${locText} • ${prof.phone}` : locText;
@@ -2050,14 +2105,17 @@
     }
 
     function handleAvatarUpload(e) {
-        const file = e.target.files?.[0];
+        const input = e.target;
+        const file = input?.files?.[0];
         if (!file) return;
         if (!file.type || !file.type.startsWith('image/')) {
             window.showToast('Faqat rasm faylini tanlang (JPG, PNG, WebP).');
+            input.value = '';
             return;
         }
         if (file.size > 2 * 1024 * 1024) {
             window.showToast('Rasm hajmi 2 MB dan kichik bo‘lishi kerak!');
+            input.value = '';
             return;
         }
         const reader = new FileReader();
@@ -2071,6 +2129,11 @@
             } catch (_) {
                 window.showToast('Brauzer xotirasi to‘lib qolgan. Kichikroq rasm yuklang.');
             }
+            input.value = '';
+        };
+        reader.onerror = function () {
+            window.showToast('Rasmni o‘qishda xatolik yuz berdi.');
+            input.value = '';
         };
         reader.readAsDataURL(file);
     }
@@ -2083,22 +2146,80 @@
         window.showToast('Profil rasmi o‘chirildi');
     }
 
-    function saveDashboardProfile(e) {
+    async function saveProfileToSupabase(userId, fullName, phone) {
+        if (window.BogbonAuth && typeof window.BogbonAuth.updateProfile === 'function') {
+            return await window.BogbonAuth.updateProfile(userId, {
+                full_name: fullName,
+                phone: phone
+            });
+        }
+        // Agar auth.js hali yangilanmagan bo'lsa, faqat tasdiqlangan ustunlarga xavfsiz fallback
+        const sb = window.BogbonAuth ? window.BogbonAuth.getClient() : null;
+        if (!sb) throw new Error('Supabase ulanishi topilmadi.');
+        const normPhone = window.BogbonAuth.normalizePhone
+            ? window.BogbonAuth.normalizePhone(phone)
+            : phone;
+        const payload = { full_name: fullName.trim(), phone: normPhone };
+        const { data, error } = await sb
+            .from('user_profiles')
+            .update(payload)
+            .eq('id', userId)
+            .select()
+            .maybeSingle();
+        if (error) throw error;
+        if (data) return data;
+        const { data: inserted, error: upErr } = await sb
+            .from('user_profiles')
+            .upsert([{ id: userId, ...payload }])
+            .select()
+            .maybeSingle();
+        if (upErr) throw upErr;
+        return inserted;
+    }
+
+    async function saveDashboardProfile(e) {
         e.preventDefault();
+        const saveBtn = document.getElementById('btnSaveProfile');
+        const saveBtnText = saveBtn ? saveBtn.querySelector('span') : null;
         const current = getSavedProfile();
+
         const updated = {
             ...current,
-            name: document.getElementById('inpProfName').value.trim(),
-            phone: document.getElementById('inpProfPhone').value.trim(),
-            farmType: document.getElementById('inpProfFarmType').value.trim(),
-            address: document.getElementById('inpProfAddress').value.trim()
+            userId: activeAuthUser?.id || current.userId || '',
+            name: (document.getElementById('inpProfName')?.value || '').trim(),
+            phone: (document.getElementById('inpProfPhone')?.value || '').trim(),
+            farmType: (document.getElementById('inpProfFarmType')?.value || '').trim(),
+            address: (document.getElementById('inpProfAddress')?.value || '').trim()
         };
+
+        if (!updated.name || !updated.phone) {
+            window.showToast('Ism-familiya va telefon raqamini kiriting.');
+            return;
+        }
+
+        if (saveBtn) saveBtn.disabled = true;
+        if (saveBtnText) saveBtnText.textContent = 'Saqlanmoqda...';
+
         try {
+            if (activeAuthUser) {
+                const row = await saveProfileToSupabase(activeAuthUser.id, updated.name, updated.phone);
+                if (row) {
+                    activeDbProfile = row;
+                    updated.name = row.full_name || updated.name;
+                    updated.phone = row.phone || updated.phone;
+                }
+            }
+
             localStorage.setItem(DASH_PROFILE_KEY, JSON.stringify(updated));
             loadDashboardProfile();
-            window.showToast('Shaxsiy ma’lumotlar saqlandi!');
-        } catch (_) {
-            window.showToast('Saqlashda xatolik: brauzer xotirasi to‘lgan.');
+            window.showToast(activeAuthUser
+                ? 'Ism va telefon bazaga saqlandi!'
+                : 'Shaxsiy ma’lumotlar saqlandi!');
+        } catch (err) {
+            window.showToast('Bazaga saqlashda xatolik: ' + (err?.message || 'noma’lum xato'));
+        } finally {
+            if (saveBtn) saveBtn.disabled = false;
+            if (saveBtnText) saveBtnText.textContent = 'O‘zgarishlarni saqlash';
         }
     }
 
@@ -2109,15 +2230,15 @@
         const favBox = document.getElementById('dashFavoritesList');
         const countBadge = document.getElementById('navOrdersCountBadge');
 
-        let orders = [];
-        let favorites = [];
-        try {
-            orders = JSON.parse(localStorage.getItem('bogbon_orders') || '[]') || [];
-            favorites = JSON.parse(localStorage.getItem('bogbon_favorites') || '[]') || [];
-        } catch (_) {}
+        const orders = safeParseArray('bogbon_orders');
+        const localFavorites = safeParseArray('bogbon_favorites');
+        const rawFavorites = (activeAuthUser && Array.isArray(activeDbProfile?.favorites))
+            ? activeDbProfile.favorites
+            : localFavorites;
+        const favorites = rawFavorites.filter(item => item !== null && item !== undefined && item !== '');
 
         const activeOrders = orders.filter(ord => {
-            const st = String(ord.status || '').toLowerCase();
+            const st = String(ord?.status || '').toLowerCase();
             return !/bekor|cancel|yetkazil|deliver|yakunlan|done/.test(st);
         });
 
@@ -2137,7 +2258,7 @@
 
         const visibleOrders = sfSearchQuery
             ? orders.filter((ord, idx) => {
-                const hay = `#${ord.id || (1001 + idx)} ${ord.productName || ord.name || ''} ${ord.status || ''}`.toLowerCase();
+                const hay = `#${ord?.id || (1001 + idx)} ${ord?.productName || ord?.name || ''} ${ord?.status || ''}`.toLowerCase();
                 return hay.includes(sfSearchQuery);
             })
             : orders;
@@ -2162,16 +2283,16 @@
                             </thead>
                             <tbody>
                                 ${visibleOrders.slice(0, 5).map((ord, idx) => {
-                                    const label = ord.productName || ord.name || `${ord.itemsCount || 1} xil mahsulot`;
-                                    const st = String(ord.status || 'Qabul qilingan');
+                                    const label = ord?.productName || ord?.name || `${ord?.itemsCount || 1} xil mahsulot`;
+                                    const st = String(ord?.status || 'Qabul qilingan');
                                     const isCancel = /bekor|cancel/i.test(st);
                                     const badgeCls = isCancel ? 'bg-rose-100 text-rose-800' : 'bg-[#E6F0E8] text-[#174C35]';
                                     return `
                                         <tr>
-                                            <td><strong>#${esc(ord.id || (1001 + idx))}</strong></td>
+                                            <td><strong>#${esc(ord?.id || (1001 + idx))}</strong></td>
                                             <td>${esc(label)}</td>
-                                            <td style="font-weight:800;color:#174C35;white-space:nowrap;">${esc(ord.totalText || '—')}</td>
-                                            <td style="color:#586C61;white-space:nowrap;">${esc(ord.date || '—')}</td>
+                                            <td style="font-weight:800;color:#174C35;white-space:nowrap;">${esc(formatOrderTotal(ord))}</td>
+                                            <td style="color:#586C61;white-space:nowrap;">${esc(ord?.date || '—')}</td>
                                             <td><span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${badgeCls}">${esc(st)}</span></td>
                                         </tr>
                                     `;
@@ -2191,19 +2312,31 @@
                         <p class="text-[11px] text-slate-500 mt-1">Katalogdan kerakli o‘g‘it yoki urug‘larni tanlab buyurtma berishingiz mumkin.</p>
                     </div>
                 `;
-            } else {
-                ordersBox.innerHTML = `<div class="space-y-2.5">` + visibleOrders.map((ord, idx) => `
-                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
-                        <div>
-                            <div class="text-xs font-black text-[#0F172A]">Buyurtma #${esc(ord.id || (1001 + idx))}</div>
-                            <div class="text-[11px] font-semibold text-slate-500">${esc(ord.date || 'Yaqinda')} &bull; ${esc(ord.itemsCount || 1)} xil mahsulot</div>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-xs font-black text-[#174C35]">${esc(ord.totalText || '')}</div>
-                            <span class="inline-block px-2 py-0.5 rounded-full bg-[#E6F0E8] text-[#174C35] text-[10px] font-extrabold">${esc(ord.status || 'Qabul qilingan')}</span>
-                        </div>
+            } else if (visibleOrders.length === 0) {
+                ordersBox.innerHTML = `
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-6 text-center">
+                        <p class="text-xs sm:text-sm font-bold text-slate-600">Qidiruv bo‘yicha buyurtma topilmadi.</p>
                     </div>
-                `).join('') + `</div>`;
+                `;
+            } else {
+                ordersBox.innerHTML = `<div class="space-y-2.5">` + visibleOrders.map((ord, idx) => {
+                    const label = ord?.productName || ord?.name || `${ord?.itemsCount || 1} xil mahsulot`;
+                    const st = String(ord?.status || 'Qabul qilingan');
+                    const isCancel = /bekor|cancel/i.test(st);
+                    const badgeCls = isCancel ? 'bg-rose-100 text-rose-800' : 'bg-[#E6F0E8] text-[#174C35]';
+                    return `
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-xs font-black text-[#0F172A]">Buyurtma #${esc(ord?.id || (1001 + idx))}</div>
+                                <div class="text-[11px] font-semibold text-slate-500 truncate">${esc(ord?.date || 'Yaqinda')} &bull; ${esc(label)}</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-black text-[#174C35]">${esc(formatOrderTotal(ord))}</div>
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeCls}">${esc(st)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('') + `</div>`;
             }
         }
 
@@ -2216,15 +2349,21 @@
                     </div>
                 `;
             } else {
-                favBox.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">` + favorites.map(item => `
-                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="text-xs font-black text-[#0F172A] truncate">${esc(item.name || item.title || 'Agro mahsulot')}</div>
-                            <div class="text-[11px] font-bold text-[#174C35]">${esc(item.priceText || '')}</div>
+                favBox.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">` + favorites.map(item => {
+                    const favTitle = (item && typeof item === 'object')
+                        ? (item.name || item.title || ('Mahsulot #' + (item.id ?? '')))
+                        : ('Mahsulot #' + item);
+                    const favPrice = (item && typeof item === 'object') ? (item.priceText || '') : '';
+                    return `
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-xs font-black text-[#0F172A] truncate">${esc(favTitle)}</div>
+                                ${favPrice ? `<div class="text-[11px] font-bold text-[#174C35]">${esc(favPrice)}</div>` : ''}
+                            </div>
+                            <a href="/" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-extrabold text-slate-700 hover:border-[#174C35] shrink-0">Ko‘rish</a>
                         </div>
-                        <a href="/" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-extrabold text-slate-700 hover:border-[#174C35] shrink-0">Ko‘rish</a>
-                    </div>
-                `).join('') + `</div>`;
+                    `;
+                }).join('') + `</div>`;
             }
         }
         refreshLucide();
@@ -2235,12 +2374,54 @@
     }
 
     function logoutDashboardUser() {
-        localStorage.removeItem('bogbon_auth_session');
-        if (window.BogbonAuth && typeof window.BogbonAuth.signOut === 'function') {
-            Promise.resolve(window.BogbonAuth.signOut()).finally(() => { window.location.href = '/'; });
+        try {
+            localStorage.removeItem('bogbon_auth_session');
+            localStorage.removeItem(DASH_PROFILE_KEY);
+        } catch (_) {}
+
+        if (window.BogbonAuth && typeof window.BogbonAuth.logoutUser === 'function') {
+            window.BogbonAuth.logoutUser();
+        } else if (window.BogbonAuth && typeof window.BogbonAuth.signOut === 'function') {
+            Promise.resolve(window.BogbonAuth.signOut()).finally(() => { window.location.href = '/index.html'; });
         } else {
-            window.location.href = '/';
+            window.location.href = '/index.html';
         }
+    }
+
+    async function bootstrapDashboardAuth() {
+        if (!window.BogbonAuth || !window.BogbonAuth.getClient()) {
+            window.showToast('Supabase ulanmagan — SDK va auth.js yuklanishini tekshiring.');
+            return;
+        }
+        const user = await window.BogbonAuth.requireAuth();
+        if (!user) return; // /account/login.html ga yo'naltiriladi
+
+        activeAuthUser = user;
+        activeDbProfile = await window.BogbonAuth.getProfile(user.id);
+
+        let localProf = getSavedProfile();
+        // Boshqa foydalanuvchidan qolib ketgan lokal profil ma'lumotlarini tozalash
+        if (localProf.userId && localProf.userId !== user.id) {
+            localProf = {
+                userId: user.id,
+                name: '',
+                phone: '',
+                farmType: '',
+                address: '',
+                avatarDataUrl: ''
+            };
+        }
+
+        const merged = {
+            ...localProf,
+            userId: user.id,
+            name: activeDbProfile?.full_name || user.user_metadata?.full_name || localProf.name || '',
+            phone: activeDbProfile?.phone || user.user_metadata?.phone || localProf.phone || ''
+        };
+        try { localStorage.setItem(DASH_PROFILE_KEY, JSON.stringify(merged)); } catch (_) {}
+
+        loadDashboardProfile();
+        renderDashboardOrdersAndFavorites();
     }
 
     document.addEventListener('click', (e) => {
@@ -2258,8 +2439,14 @@
         }
     });
 
+    window.addEventListener('storage', (e) => {
+        if (!e.key) return;
+        if (e.key === 'bogbon_cart') syncCartBadges();
+        if (e.key === 'bogbon_farmer_fields_v11' || e.key === 'bogbon_done_tasks_v11') renderDashboardFields();
+        if (e.key === 'bogbon_orders' || e.key === 'bogbon_favorites') renderDashboardOrdersAndFavorites();
+    });
+
     document.addEventListener('DOMContentLoaded', () => {
-        // Sidebar collapse holatini tiklash
         try {
             if (localStorage.getItem(SF_SIDEBAR_KEY) === '1') {
                 document.getElementById('sfApp')?.classList.add('is-collapsed');
@@ -2276,10 +2463,12 @@
         hookWeatherServiceToDashboard();
         refreshLucide();
 
+        bootstrapDashboardAuth();
+
         const origCloseCal = window.closeAgroCalendarPopup;
         if (typeof origCloseCal === 'function') {
             window.closeAgroCalendarPopup = function () {
-                origCloseCal();
+                origCloseCal.apply(this, arguments);
                 renderDashboardFields();
                 renderCompactDashboardWeather();
             };
