@@ -131,10 +131,22 @@ window.BogbonAuth = (function () {
         window.location.href = '/index.html';
     }
 
+  function safeAvatarValue(val) {
+        if (val === null || val === '') return null;
+        const s = String(val).trim();
+        if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s) && s.length <= 200000) return s;
+        if (/^(https:\/\/|\/)/i.test(s)) return s;
+        return undefined;
+    }
+
     async function getProfile(userId) {
         const sb = getClient();
         if (!sb || !userId) return null;
-        const { data, error } = await sb.from('user_profiles').select('*').eq('id', userId).maybeSingle();
+        const { data, error } = await sb
+            .from('user_profiles')
+            .select('id, full_name, phone, region, favorites, avatar_url')
+            .eq('id', userId)
+            .maybeSingle();
         if (error) {
             console.warn('[BogbonAuth] getProfile error:', error.message);
             return null;
@@ -142,7 +154,6 @@ window.BogbonAuth = (function () {
         return data;
     }
 
-    // Faqat tasdiqlangan ustunlarni yangilaydi (400 xatosini oldini olish uchun)
     async function updateProfile(userId, patch = {}) {
         const sb = getClient();
         if (!sb || !userId) throw new Error('Sessiya yoki Supabase ulanishi topilmadi.');
@@ -152,6 +163,10 @@ window.BogbonAuth = (function () {
         if (typeof patch.phone === 'string') allowed.phone = normalizePhone(patch.phone);
         if (typeof patch.region === 'string') allowed.region = patch.region.trim();
         if (Array.isArray(patch.favorites)) allowed.favorites = patch.favorites;
+        if ('avatar_url' in patch) {
+            const cleanedAvatar = safeAvatarValue(patch.avatar_url);
+            if (cleanedAvatar !== undefined) allowed.avatar_url = cleanedAvatar;
+        }
 
         if (!Object.keys(allowed).length) return null;
 
@@ -159,7 +174,7 @@ window.BogbonAuth = (function () {
             .from('user_profiles')
             .update(allowed)
             .eq('id', userId)
-            .select()
+            .select('id, full_name, phone, region, favorites, avatar_url')
             .maybeSingle();
 
         if (error) throw error;
@@ -168,7 +183,7 @@ window.BogbonAuth = (function () {
         const { data: inserted, error: upErr } = await sb
             .from('user_profiles')
             .upsert([{ id: userId, ...allowed }])
-            .select()
+            .select('id, full_name, phone, region, favorites, avatar_url')
             .maybeSingle();
 
         if (upErr) throw upErr;
