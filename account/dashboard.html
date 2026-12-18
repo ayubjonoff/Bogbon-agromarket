@@ -12,8 +12,8 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         /* ===============================================================
-         * BOGBON SMART FARMER — Premium Agro Technology Design System
-         * =============================================================== */
+- BOGBON SMART FARMER — Premium Agro Technology Design System
+- =============================================================== */
         :root {
             --sf-primary: #174C35;
             --sf-primary-hover: #113A28;
@@ -84,6 +84,10 @@
             border-right: 1px solid var(--sf-border);
             box-shadow: var(--sf-shadow-sm);
             transition: width 0.28s var(--sf-ease), transform 0.28s var(--sf-ease);
+        }
+        .sf-sidebar #bogbonHeaderAgroWeatherBtn {
+            display: none !important;
+            visibility: hidden !important;
         }
         .sf-brand-row {
             display: flex;
@@ -701,6 +705,36 @@
             .sf-kpi-grid, .sf-services-grid, .sf-products-grid { grid-template-columns: 1fr; }
             .sf-kpi-card { min-height: 0; }
             .sf-card { padding: 18px 16px; }
+        }
+
+        /* Sidebar ikonkalari uchun Glass uslub */
+        .sf-nav-item { padding: 7px 10px; }
+        .sf-nav-item svg {
+            box-sizing: content-box;
+            flex-shrink: 0;
+            width: 17px;
+            height: 17px;
+            padding: 7px;
+            border-radius: 11px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(230, 240, 232, 0.55));
+            border: 1px solid rgba(23, 76, 53, 0.12);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 3px 10px rgba(23, 76, 53, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+        .sf-nav-item:hover svg {
+            background: rgba(255, 255, 255, 0.95);
+            border-color: rgba(46, 118, 80, 0.28);
+        }
+        .sf-nav-item.active svg,
+        .sf-nav-item.is-active svg {
+            background: rgba(255, 255, 255, 0.20);
+            border-color: rgba(255, 255, 255, 0.34);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        @media (min-width: 1025px) {
+            .sf-app.is-collapsed .sf-nav-item { padding: 6px; }
         }
     </style>
 </head>
@@ -1396,6 +1430,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/js/account/auth.js"></script>
 <script src="/js/agro-calendar.js"></script>
+<script src="/js/ai-scanner.js"></script>
+<!-- O'g'it kalkulyatori faylini (/js/app.js dan oldin) fayl nomi aniq bo'lgach shu yerga ulaymiz -->
 <script src="/js/app.js"></script>
 
 <script>
@@ -1442,25 +1478,22 @@
     let _ordersLoadedFromDb = false;
     let _weatherRetryCount = 0;
 
-    // App.js dagi haqiqiy modullarni faqat shu oynada ochish (redirect/stub yo'q)
-    const _appOpenHub = typeof window.openAgroAssistantHub === 'function' ? window.openAgroAssistantHub.bind(window) : null;
-    const _appOpenScanner = typeof window.openScannerModal === 'function' ? window.openScannerModal.bind(window) : null;
-    const _appOpenCalc = typeof window.openCalculatorSection === 'function' ? window.openCalculatorSection.bind(window) : null;
-
     function raiseAppModalsAboveHeader() {
-        ['agroAssistantHub', 'scannerModal', 'fertCalcModal', 'calcModal'].forEach(id => {
+        ['agroAssistantHubModal', 'aiScannerModal', 'scannerModal', 'fc-modal-backdrop', 'calcModal'].forEach(id => {
             const el = document.getElementById(id);
-            if (el && el.style) el.style.zIndex = '9999';
+            if (el && el.style) el.style.zIndex = '10040';
         });
     }
 
     function openDashboardAiAgronom() {
         toggleSfDrawer(false);
         raiseAppModalsAboveHeader();
-        if (_appOpenHub) {
-            _appOpenHub();
-        } else if (_appOpenScanner) {
-            _appOpenScanner();
+        if (typeof window.openAgroAssistantHub === 'function') {
+            window.openAgroAssistantHub();
+            raiseAppModalsAboveHeader();
+        } else if (typeof window.openScannerModal === 'function') {
+            window.openScannerModal();
+            raiseAppModalsAboveHeader();
         } else {
             window.showToast('AI Agronom Markazi ushbu sahifada hali ulanmagan.');
         }
