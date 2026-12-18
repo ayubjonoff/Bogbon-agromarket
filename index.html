@@ -846,7 +846,27 @@
                     <input type="tel" id="custPhone" placeholder="+998 90 123 45 67" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
                 </div>
                 <p class="text-[10px] text-slate-500">Ma’lumotlaringiz faqat buyurtmani rasmiylashtirish uchun ishlatiladi (<a href="/privacy.html" target="_blank" class="underline text-[#FF6400]">Maxfiylik siyosati</a>).</p>
-                <button type="button" onclick="checkoutTelegram()" class="spring-btn w-full py-3.5 rounded-2xl bg-agro-600 hover:bg-agro-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition"><i class="fa-brands fa-telegram text-lg"></i> <span data-i18n="cart_checkout">Buyurtmani Telegramga yuborish</span></button>
+               <div class="grid grid-cols-2 gap-2.5 mt-3">
+  <button
+    type="button"
+    id="btnOrderTelegram"
+    onclick="window.handleBogbonCheckout?.('telegram')"
+    class="w-full h-11 rounded-xl bg-[#1639A2] hover:bg-[#102B7D] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+  >
+    <i class="fa-brands fa-telegram text-base"></i>
+    <span>Telegram orqali</span>
+  </button>
+
+  <button
+    type="button"
+    id="btnOrderSite"
+    onclick="window.handleBogbonCheckout?.('site')"
+    class="w-full h-11 rounded-xl bg-[#21C44A] hover:bg-[#18A13B] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+  >
+    <i class="fa-solid fa-bag-shopping text-sm"></i>
+    <span>Sayt orqali</span>
+  </button>
+</div>
             </div>
         </div>
     </div>
