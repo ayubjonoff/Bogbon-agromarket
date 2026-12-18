@@ -595,7 +595,8 @@
       enabled: Boolean(enabled),
     });
   }
-/* --- F. Bildirishnomalar va tizim sozlamalari (9-bosqich) --- */
+
+  /* --- F. Bildirishnomalar va tizim sozlamalari (9-bosqich) --- */
   async function loadNotificationsSettings() {
     const payload = await postAction({ action: "notifications_load" });
     return payload.data || payload;
@@ -618,6 +619,7 @@
     const payload = await postAction({ action: "system_health_check" });
     return payload.data || payload;
   }
+
   global.BogbonAdmin.services = global.BogbonAdmin.services || {};
   global.BogbonAdmin.services.settings = {
     isSuperAdmin,
@@ -645,11 +647,11 @@
     updateRoleUser,
     setRoleUserPassword,
     toggleRolePermission,
-  };
-})(window);
-// 9-bosqich
+    // 9-bosqich
     loadNotificationsSettings,
     saveNotificationsSettings,
     loadSystemSettings,
     saveSystemSettings,
     checkSystemHealth,
+  };
+})(window);
