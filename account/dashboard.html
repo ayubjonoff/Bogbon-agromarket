@@ -1495,21 +1495,25 @@
         }
     }
 
-    function formatTodayUz() {
+  function formatTodayUz() {
+        const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+        const days = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
         try {
-            const s = new Intl.DateTimeFormat('uz-UZ', {
+            const parts = new Intl.DateTimeFormat('en-US', {
                 timeZone: 'Asia/Tashkent',
-                weekday: 'long',
+                year: 'numeric',
+                month: 'numeric',
                 day: 'numeric',
-                month: 'long',
-                year: 'numeric'
-            }).format(new Date());
-            return s.charAt(0).toUpperCase() + s.slice(1);
+                weekday: 'short'
+            }).formatToParts(new Date());
+            const get = t => parts.find(p => p.type === t)?.value;
+            const wdMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+            return `${get('year')}-yil ${get('day')}-${months[Number(get('month')) - 1]}, ${days[wdMap[get('weekday')] ?? new Date().getDay()]}`;
         } catch (_) {
-            return new Date().toLocaleDateString('uz-UZ');
+            const now = new Date();
+            return `${now.getFullYear()}-yil ${now.getDate()}-${months[now.getMonth()]}, ${days[now.getDay()]}`;
         }
     }
-
     function getStatusMeta(rawStatus) {
         const st = String(rawStatus || 'pending').trim();
         const low = st.toLowerCase();
