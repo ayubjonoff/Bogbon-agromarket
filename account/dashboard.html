@@ -12,8 +12,8 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         /* ===============================================================
-         * BOGBON SMART FARMER — Premium Agro Technology Design System
-         * =============================================================== */
+- BOGBON SMART FARMER — Premium Agro Technology Design System
+- =============================================================== */
         :root {
             --sf-primary: #174C35;
             --sf-primary-hover: #113A28;
@@ -1325,6 +1325,139 @@
     </div>
 </div>
 
+<!-- AI KASALLIK SKANERI MODALI -->
+<div id="scannerModal" class="hidden fixed inset-0 z-[9998] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeScannerModal()">
+    <div class="bg-white border border-[#174C35]/15 rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-5 py-4 border-b border-[#174C35]/10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-[#E6F0E8] text-[#174C35] flex items-center justify-center text-base">
+                    <i class="fa-solid fa-camera"></i>
+                </span>
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#2E7650] block">AI Agronom</span>
+                    <h3 class="text-base sm:text-lg font-black text-[#174C35]">O‘simlik kasalliklarini aniqlash</h3>
+                </div>
+            </div>
+            <button type="button" onclick="closeScannerModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center" aria-label="Yopish">✕</button>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-3">
+                    <label for="scannerFileInput" class="block cursor-pointer rounded-2xl border-2 border-dashed border-[#2E7650]/35 bg-[#F5F8F5] hover:bg-[#E6F0E8] p-5 text-center transition">
+                        <div id="scannerEmptyPrompt" class="space-y-2 py-4">
+                            <i class="fa-solid fa-cloud-arrow-up text-2xl text-[#174C35]"></i>
+                            <div class="text-sm font-extrabold text-[#174C35]">Barg yoki meva rasmini yuklang</div>
+                            <div class="text-[11px] font-semibold text-[#586C61]">JPG, PNG yoki WebP (kamera ham ishlaydi)</div>
+                        </div>
+                        <div id="scannerPreviewWrap" class="hidden">
+                            <img id="scannerPreviewImg" src="" alt="Tanlangan rasm" class="w-full max-h-60 object-cover rounded-xl mx-auto">
+                        </div>
+                    </label>
+                    <input id="scannerFileInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleScannerFileSelect(event)">
+
+                    <div>
+                        <label for="scannerCropInput" class="block text-xs font-extrabold text-[#26372F] mb-1">Ekin turi (ixtiyoriy)</label>
+                        <input id="scannerCropInput" type="text" placeholder="Masalan: Pomidor, Olxo‘ri, Bug‘doy..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#174C35] outline-none text-xs font-bold">
+                    </div>
+
+                    <div>
+                        <label for="scannerNoteInput" class="block text-xs font-extrabold text-[#26372F] mb-1">Qo‘shimcha belgi (ixtiyoriy)</label>
+                        <textarea id="scannerNoteInput" rows="2" placeholder="Barglar sarg‘aygan, dog‘lar paydo bo‘lgan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#174C35] outline-none text-xs font-semibold resize-none"></textarea>
+                    </div>
+
+                    <button id="scannerAnalyzeBtn" type="button" onclick="runDashboardScanner()" class="w-full py-3 rounded-xl bg-[#174C35] hover:bg-[#113A28] disabled:opacity-60 text-white text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Tahlil qilish</span>
+                    </button>
+                </div>
+
+                <div class="rounded-2xl bg-[#F5F8F5] border border-[#174C35]/10 p-4 flex flex-col">
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-[#2E7650] mb-2">Diagnostika natijasi</div>
+                    <div id="scannerResultBox" class="flex-1 text-xs sm:text-sm font-semibold text-[#586C61] leading-relaxed overflow-y-auto max-h-80">
+                        Rasm tanlab «Tahlil qilish» tugmasini bosing. Natija shu yerda chiqadi va tizimga kirgan bo‘lsangiz tarixga saqlanadi.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- O'G'IT KALKULYATORI MODALI (app.js da alohida bo'lmasa zaxira) -->
+<div id="fertCalcModal" class="hidden fixed inset-0 z-[9998] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeFertCalcModal()">
+    <div class="bg-white border border-[#174C35]/15 rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-5 py-4 border-b border-[#174C35]/10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-[#E6F0E8] text-[#174C35] flex items-center justify-center text-base">
+                    <i class="fa-solid fa-flask"></i>
+                </span>
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#2E7650] block">Bog‘bon Agrokimyo</span>
+                    <h3 class="text-base sm:text-lg font-black text-[#174C35]">O‘g‘it meyori kalkulyatori</h3>
+                </div>
+            </div>
+            <button type="button" onclick="closeFertCalcModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center" aria-label="Yopish">✕</button>
+        </div>
+
+        <form onsubmit="calculateDashboardFertilizer(event)" class="p-4 sm:p-6 space-y-4 text-xs sm:text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="fertSelectType" class="block text-xs font-extrabold text-[#26372F] mb-1">O‘g‘it turi (asosiy element %)</label>
+                    <select id="fertSelectType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-[#174C35] outline-none font-bold">
+                        <option value="46|Azot (N)|Karbamid (46% N)">Karbamid (46% N)</option>
+                        <option value="34.4|Azot (N)|Ammiakli selitra (34.4% N)">Ammiakli selitra (34.4% N)</option>
+                        <option value="52|Fosfor (P2O5)|Ammofos (12-52)">Ammofos (12% N, 52% P₂O₅)</option>
+                        <option value="61|Fosfor (P2O5)|MAP (12-61)">MAP (12% N, 61% P₂O₅)</option>
+                        <option value="52|Fosfor (P2O5)|MKP (0-52-34)">MKP (52% P₂O₅, 34% K₂O)</option>
+                        <option value="20|Fosfor (P2O5)|Superfosfat (20% P2O5)">Superfosfat (20% P₂O₅)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="fertAreaHa" class="block text-xs font-extrabold text-[#26372F] mb-1">Maydon (gektar)</label>
+                    <input id="fertAreaHa" type="number" step="0.01" min="0.01" required placeholder="Masalan: 2.5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#174C35] outline-none font-bold">
+                </div>
+            </div>
+            <div>
+                <label for="fertActiveNorm" class="block text-xs font-extrabold text-[#26372F] mb-1">Tavsiya etilgan sof modda normasi (kg/ga)</label>
+                <input id="fertActiveNorm" type="number" step="0.1" min="0.1" required placeholder="Masalan: 60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#174C35] outline-none font-bold">
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-[#174C35] hover:bg-[#113A28] text-white font-extrabold transition">Fizik og‘irlikni hisoblash</button>
+            <div id="fertCalcResultBox" class="hidden rounded-2xl bg-[#EFF5F0] border border-[#2E7650]/25 p-4 text-[#174C35] space-y-1"></div>
+            <p class="text-[11px] font-semibold text-[#586C61]">Izoh: Aniq ekin normasi tuproq agrokimyoviy tahlili, sug‘orish usuli va rivojlanish fazasiga qarab farqlanadi.</p>
+        </form>
+    </div>
+</div>
+
+<!-- AI AGRONOM MARKAZI HUB MODALI (zaxira) -->
+<div id="agroHubModal" class="hidden fixed inset-0 z-[9997] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeAgroHubModal()">
+    <div class="bg-white border border-[#174C35]/15 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#174C35]/10">
+            <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#2E7650] block">Bogbon Smart Farmer</span>
+                <h3 class="text-lg font-black text-[#174C35]">AI Agronom Markazi</h3>
+            </div>
+            <button type="button" onclick="closeAgroHubModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black flex items-center justify-center">✕</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" onclick="closeAgroHubModal();window.openScannerModal();" class="p-4 rounded-2xl bg-[#F5F8F5] hover:bg-[#E6F0E8] border border-[#174C35]/15 text-left space-y-2 transition">
+                <i class="fa-solid fa-camera text-xl text-[#174C35]"></i>
+                <div class="text-sm font-black text-[#174C35]">AI Skaner</div>
+                <div class="text-[11px] font-semibold text-[#586C61]">Kasallik diagnostikasi</div>
+            </button>
+            <button type="button" onclick="closeAgroHubModal();window.openCalculatorSection();" class="p-4 rounded-2xl bg-[#F5F8F5] hover:bg-[#E6F0E8] border border-[#174C35]/15 text-left space-y-2 transition">
+                <i class="fa-solid fa-flask text-xl text-[#174C35]"></i>
+                <div class="text-sm font-black text-[#174C35]">O‘g‘it hisobi</div>
+                <div class="text-[11px] font-semibold text-[#586C61]">Sof moddadan fizikka</div>
+            </button>
+            <button type="button" onclick="closeAgroHubModal();openWaterCalcShortcut();" class="p-4 rounded-2xl bg-[#F5F8F5] hover:bg-[#E6F0E8] border border-[#174C35]/15 text-left space-y-2 transition">
+                <i class="fa-solid fa-droplet text-xl text-[#174C35]"></i>
+                <div class="text-sm font-black text-[#174C35]">Suv kalkulyatori</div>
+                <div class="text-[11px] font-semibold text-[#586C61]">Sug‘orish va hovuz</div>
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- TOAST -->
 <div id="dashToast" class="fixed bottom-5 right-5 z-[10050] hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#174C35] text-white text-xs font-extrabold shadow-xl border border-[#2E7650]">
     <i class="fa-solid fa-circle-check text-emerald-300"></i>
@@ -1340,6 +1473,16 @@
     var FERTILIZERS_DATA = [];
     var CHEMICALS_DATA = [];
     var SEEDS_DATA = [];
+    var ALL_PRODUCTS_DATA = [];
+
+    function escBridge(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     function safeParseArray(key) {
         try {
@@ -1365,8 +1508,9 @@
     };
 
     function syncCartBadges() {
-        const cart = safeParseArray('bogbon_cart');
-        const totalQty = cart.reduce((acc, item) => acc + (Number(item?.qty) || 1), 0);
+        const cartPrimary = safeParseArray('bogbon_cart');
+        const cart = cartPrimary.length ? cartPrimary : safeParseArray('bogbon_cart_v2');
+        const totalQty = cart.reduce((acc, item) => acc + (Number(item?.qty ?? item?.quantity) || 1), 0);
         const badge = document.getElementById('dashCartBadge');
         if (badge) {
             badge.textContent = totalQty;
@@ -1375,7 +1519,67 @@
         }
     }
 
-    function syncProductsFromSupabase() {}
+    // --- SUPABASE KO'PRIGI (BogbonAuth.getClient() ni qayta ishlatadi) ---
+    window.BogbonSupabaseBridge = {
+        getClient() {
+            return (window.BogbonAuth && typeof window.BogbonAuth.getClient === 'function')
+                ? window.BogbonAuth.getClient()
+                : null;
+        },
+        _syncPromise: null,
+        async syncProducts(force = false) {
+            if (this._syncPromise && !force) return this._syncPromise;
+            const sb = this.getClient();
+            if (!sb) return { fertilizers: FERTILIZERS_DATA, chemicals: CHEMICALS_DATA, seeds: SEEDS_DATA };
+
+            const cols = 'id, name, category, section, brand, price, discount_price, image_url, in_stock, status, is_featured, is_new, unit, short_description';
+            this._syncPromise = (async () => {
+                const { data, error } = await sb
+                    .from('products')
+                    .select(cols)
+                    .eq('status', 'active')
+                    .or('in_stock.is.null,in_stock.eq.true')
+                    .order('is_featured', { ascending: false })
+                    .order('created_at', { ascending: false })
+                    .limit(300);
+
+                if (error) {
+                    console.warn('[BogbonBridge] products yuklashda xato:', error.message);
+                    this._syncPromise = null;
+                    return { fertilizers: FERTILIZERS_DATA, chemicals: CHEMICALS_DATA, seeds: SEEDS_DATA };
+                }
+
+                const rows = Array.isArray(data) ? data : [];
+                ALL_PRODUCTS_DATA = rows;
+                FERTILIZERS_DATA = [];
+                CHEMICALS_DATA = [];
+                SEEDS_DATA = [];
+
+                rows.forEach(p => {
+                    const key = `${p.section || ''} ${p.category || ''}`.toLowerCase();
+                    if (/og.?it|o‘g‘it|fert|mineral|npk|mikro|biostim/.test(key)) {
+                        FERTILIZERS_DATA.push(p);
+                    } else if (/kimyo|dori|himoya|pest|fung|insekt|gerb|chem|akaritsid/.test(key)) {
+                        CHEMICALS_DATA.push(p);
+                    } else if (/urug|seed|bug.?doy|makka|beda|ismaloq|ko.?chat/.test(key)) {
+                        SEEDS_DATA.push(p);
+                    }
+                    if (typeof dbProductsById === 'object' && dbProductsById !== null) {
+                        dbProductsById[String(p.id)] = p;
+                    }
+                });
+
+                window.dispatchEvent(new CustomEvent('bogbon:products-synced', { detail: { total: rows.length } }));
+                return { fertilizers: FERTILIZERS_DATA, chemicals: CHEMICALS_DATA, seeds: SEEDS_DATA };
+            })();
+
+            return this._syncPromise;
+        }
+    };
+
+    function syncProductsFromSupabase(force = false) {
+        return window.BogbonSupabaseBridge.syncProducts(force);
+    }
     function renderCatalogCategories() {}
     function renderCatalogGrid() {}
     function renderCartDrawer() {}
@@ -1383,8 +1587,123 @@
     window.switchMainView = function (tab) {
         window.location.href = (!tab || tab === 'home') ? '/' : '/?tab=' + encodeURIComponent(tab);
     };
-    window.openScannerModal = function () { window.location.href = '/?tool=scanner'; };
-    window.openCalculatorSection = function () { window.location.href = '/?tool=fertilizer'; };
+
+    // --- IN-PAGE MODALLAR (app.js o'zi override qilsa o'shaniki ishlaydi) ---
+    let _scannerImageDataUrl = '';
+    let _scannerImageMime = 'image/jpeg';
+
+    window.openScannerModal = function () {
+        document.getElementById('scannerModal')?.classList.remove('hidden');
+    };
+    window.closeScannerModal = function () {
+        document.getElementById('scannerModal')?.classList.add('hidden');
+    };
+
+    window.handleScannerFileSelect = function (e) {
+        const file = e?.target?.files?.[0];
+        if (!file || !file.type?.startsWith('image/')) {
+            window.showToast('Faqat rasm faylini tanlang.');
+            return;
+        }
+        _scannerImageMime = file.type;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            _scannerImageDataUrl = String(ev.target.result || '');
+            const img = document.getElementById('scannerPreviewImg');
+            if (img) img.src = _scannerImageDataUrl;
+            document.getElementById('scannerEmptyPrompt')?.classList.add('hidden');
+            document.getElementById('scannerPreviewWrap')?.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.runDashboardScanner = async function () {
+        const btn = document.getElementById('scannerAnalyzeBtn');
+        const out = document.getElementById('scannerResultBox');
+        if (!_scannerImageDataUrl) {
+            window.showToast('Avval o‘simlik rasmini tanlang.');
+            return;
+        }
+
+        const crop = (document.getElementById('scannerCropInput')?.value || '').trim();
+        const note = (document.getElementById('scannerNoteInput')?.value || '').trim();
+        if (btn) btn.disabled = true;
+        if (out) out.innerHTML = `<div class="py-8 text-center text-[#174C35] font-bold"><i class="fa-solid fa-spinner fa-spin text-xl mb-2 block"></i>Rasm tahlil qilinmoqda...</div>`;
+
+        try {
+            const res = await fetch('/api/diagnose', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    image: _scannerImageDataUrl,
+                    mimeType: _scannerImageMime,
+                    crop,
+                    note
+                })
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(payload?.error || `Server xatosi (${res.status})`);
+
+            const diagnosisText = payload.diagnosis || payload.result || payload.message || JSON.stringify(payload, null, 2);
+            if (out) {
+                out.innerHTML = `<div class="whitespace-pre-wrap text-[#26372F]">${escBridge(diagnosisText)}</div>`;
+            }
+
+            const sb = window.BogbonSupabaseBridge.getClient();
+            const user = (typeof activeAuthUser !== 'undefined' && activeAuthUser) ? activeAuthUser : null;
+            if (sb && user) {
+                sb.from('scan_history').insert([{
+                    user_id: user.id,
+                    crop_name: crop || null,
+                    notes: note || null,
+                    diagnosis: String(diagnosisText).slice(0, 4000)
+                }]).then(({ error }) => {
+                    if (error) console.warn('[scan_history] saqlanmadi:', error.message);
+                });
+            }
+        } catch (err) {
+            if (out) {
+                out.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">Xatolik: ${escBridge(err?.message || 'tahlil bajarilmadi')}</div>`;
+            }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.openCalculatorSection = function () {
+        document.getElementById('fertCalcModal')?.classList.remove('hidden');
+    };
+    window.closeFertCalcModal = function () {
+        document.getElementById('fertCalcModal')?.classList.add('hidden');
+    };
+
+    window.calculateDashboardFertilizer = function (e) {
+        e.preventDefault();
+        const [pctRaw, elemName, fertLabel] = String(document.getElementById('fertSelectType')?.value || '').split('|');
+        const pct = Number(pctRaw);
+        const area = Number(document.getElementById('fertAreaHa')?.value);
+        const norm = Number(document.getElementById('fertActiveNorm')?.value);
+        const box = document.getElementById('fertCalcResultBox');
+        if (!box || !(pct > 0) || !(area > 0) || !(norm > 0)) return;
+
+        const totalActive = norm * area;
+        const physicalPerHa = norm / (pct / 100);
+        const totalPhysical = totalActive / (pct / 100);
+
+        box.classList.remove('hidden');
+        box.innerHTML = `
+            <div class="text-sm font-black">${escBridge(fertLabel)}</div>
+            <div>1 gektar uchun fizik vazn: <strong>${physicalPerHa.toFixed(1)} kg/ga</strong></div>
+            <div>${area} ga uchun jami fizik vazn: <strong>${totalPhysical.toFixed(1)} kg</strong> (${totalActive.toFixed(1)} kg sof ${escBridge(elemName)})</div>
+        `;
+    };
+
+    window.openAgroHubModal = function () {
+        document.getElementById('agroHubModal')?.classList.remove('hidden');
+    };
+    window.closeAgroHubModal = function () {
+        document.getElementById('agroHubModal')?.classList.add('hidden');
+    };
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1495,7 +1814,7 @@
         }
     }
 
-  function formatTodayUz() {
+    function formatTodayUz() {
         const months = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
         const days = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
         try {
@@ -1514,6 +1833,7 @@
             return `${now.getFullYear()}-yil ${now.getDate()}-${months[now.getMonth()]}, ${days[now.getDay()]}`;
         }
     }
+
     function getStatusMeta(rawStatus) {
         const st = String(rawStatus || 'pending').trim();
         const low = st.toLowerCase();
@@ -1608,7 +1928,7 @@
     function openDashboardAiAgronom() {
         toggleSfDrawer(false);
         if (typeof window.openAgroAssistantHub === 'function') window.openAgroAssistantHub();
-        else window.location.href = '/?tool=scanner';
+        else window.openAgroHubModal();
     }
 
     function openWaterCalcShortcut() {
@@ -2186,7 +2506,6 @@
         const sb = getSb();
         if (!sb) throw new Error('Supabase ulanishi topilmadi.');
 
-        // Yangilangan auth.js bo'lsa shuni ishlatadi, aks holda to'g'ridan-to'g'ri xavfsiz yozadi
         if (window.BogbonAuth && typeof window.BogbonAuth.updateProfile === 'function' && !('avatar_url' in patch)) {
             return await window.BogbonAuth.updateProfile(activeAuthUser.id, patch);
         }
@@ -2615,6 +2934,8 @@
         if (!user) return;
         activeAuthUser = user;
 
+        syncProductsFromSupabase();
+
         const [profRes, custRes, fpRes, fieldsRes, addrRes, ordersRes, prodRes, payRes] = await Promise.allSettled([
             sb.from('user_profiles').select('id, full_name, phone, region, favorites, avatar_url').eq('id', user.id).maybeSingle(),
             sb.from('customers').select('id').eq('user_id', user.id).maybeSingle(),
@@ -2718,12 +3039,18 @@
     });
 
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { toggleSfDrawer(false); closeSfProfileMenu(); }
+        if (e.key === 'Escape') {
+            toggleSfDrawer(false);
+            closeSfProfileMenu();
+            window.closeScannerModal?.();
+            window.closeFertCalcModal?.();
+            window.closeAgroHubModal?.();
+        }
     });
 
     window.addEventListener('storage', e => {
         if (!e.key) return;
-        if (e.key === 'bogbon_cart') syncCartBadges();
+        if (e.key === 'bogbon_cart' || e.key === 'bogbon_cart_v2') syncCartBadges();
         if (e.key === 'bogbon_farmer_fields_v11' || e.key === 'bogbon_done_tasks_v11') renderDashboardFields();
         if (e.key === 'bogbon_orders' && !_ordersLoadedFromDb) renderDashboardOrders();
     });
