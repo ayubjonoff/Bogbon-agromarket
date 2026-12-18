@@ -619,7 +619,11 @@
     const payload = await postAction({ action: "system_health_check" });
     return payload.data || payload;
   }
-
+async function sendTestNotification(payload = {}) {
+    return postAction(
+      Object.assign({ action: "notifications_test" }, payload)
+    );
+  }
   global.BogbonAdmin.services = global.BogbonAdmin.services || {};
   global.BogbonAdmin.services.settings = {
     isSuperAdmin,
@@ -653,5 +657,6 @@
     loadSystemSettings,
     saveSystemSettings,
     checkSystemHealth,
+     sendTestNotification,
   };
 })(window);
