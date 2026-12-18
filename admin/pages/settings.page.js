@@ -57,8 +57,6 @@
           labelKey: "tab_notifications",
           icon: "bell",
           ready: true,
-          stage: "9-bosqich",
-          resources: ["notification_settings", "Email / SMS provayder"],
           desc: "Yangi buyurtma, mijoz, kam qoldiq va tizim ogohlantirishlari kanallari.",
         },
         {
@@ -66,8 +64,6 @@
           labelKey: "tab_system",
           icon: "sliders-horizontal",
           ready: true,
-          stage: "9-bosqich",
-          resources: ["system_settings", "DB health check"],
           desc: "Active/Maintenance rejimi, UZS, soliq/yetkazib berish parametrlari va versiya.",
         },
       ],
@@ -167,44 +163,55 @@
       this.pendingTab = null;
       this.toastContainer = null;
 
-      const BrandCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.BrandSettingsComponent;
-      this.brandComp = BrandCtor
-        ? new BrandCtor({
+      const comps = global.BogbonAdmin.components || {};
+
+      this.brandComp = comps.BrandSettingsComponent
+        ? new comps.BrandSettingsComponent({
             onDirtyChange: () => this._syncSaveBar(),
             onNotify: (msg, type) => this.showToast(msg, type),
             onRenderRequest: () => this.render(),
           })
         : null;
 
-      const ProfileCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.ProfileSettingsComponent;
-      this.profileComp = ProfileCtor
-        ? new ProfileCtor({
+      this.profileComp = comps.ProfileSettingsComponent
+        ? new comps.ProfileSettingsComponent({
             onDirtyChange: () => this._syncSaveBar(),
             onNotify: (msg, type) => this.showToast(msg, type),
             onRenderRequest: () => this.render(),
           })
         : null;
 
-      const LocaleCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.LocaleSettingsComponent;
-      this.localeComp = LocaleCtor
-        ? new LocaleCtor({
+      this.localeComp = comps.LocaleSettingsComponent
+        ? new comps.LocaleSettingsComponent({
             onDirtyChange: () => this._syncSaveBar(),
             onNotify: (msg, type) => this.showToast(msg, type),
             onRenderRequest: () => this.render(),
           })
         : null;
 
-      const SecurityCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.SecuritySettingsComponent;
-      this.securityComp = SecurityCtor
-        ? new SecurityCtor({
+      this.securityComp = comps.SecuritySettingsComponent
+        ? new comps.SecuritySettingsComponent({
             onNotify: (msg, type) => this.showToast(msg, type),
             onRenderRequest: () => this.render(),
           })
         : null;
 
-      const RolesCtor = global.BogbonAdmin.components && global.BogbonAdmin.components.RolesSettingsComponent;
-      this.rolesComp = RolesCtor
-        ? new RolesCtor({
+      this.rolesComp = comps.RolesSettingsComponent
+        ? new comps.RolesSettingsComponent({
+            onNotify: (msg, type) => this.showToast(msg, type),
+            onRenderRequest: () => this.render(),
+          })
+        : null;
+
+      this.notificationsComp = comps.NotificationsSettingsComponent
+        ? new comps.NotificationsSettingsComponent({
+            onNotify: (msg, type) => this.showToast(msg, type),
+            onRenderRequest: () => this.render(),
+          })
+        : null;
+
+      this.systemComp = comps.SystemSettingsComponent
+        ? new comps.SystemSettingsComponent({
             onNotify: (msg, type) => this.showToast(msg, type),
             onRenderRequest: () => this.render(),
           })
@@ -244,6 +251,24 @@
         this.rolesComp.ensureLoaded();
         return true;
       }
+      if (
+        this.activeTab === "notifications" &&
+        this.notificationsComp &&
+        !this.notificationsComp.isLoaded &&
+        !this.notificationsComp.isLoading
+      ) {
+        this.notificationsComp.ensureLoaded();
+        return true;
+      }
+      if (
+        this.activeTab === "system" &&
+        this.systemComp &&
+        !this.systemComp.isLoaded &&
+        !this.systemComp.isLoading
+      ) {
+        this.systemComp.ensureLoaded();
+        return true;
+      }
       return false;
     }
 
@@ -268,7 +293,14 @@
       if (this.activeTab === "brand" && this.brandComp) return this.brandComp.isDirty;
       if (this.activeTab === "profile" && this.profileComp) return this.profileComp.isDirty;
       if (this.activeTab === "locale" && this.localeComp) return this.localeComp.isDirty;
-      if (this.activeTab === "security" || this.activeTab === "roles") return false;
+      if (
+        this.activeTab === "security" ||
+        this.activeTab === "roles" ||
+        this.activeTab === "notifications" ||
+        this.activeTab === "system"
+      ) {
+        return false;
+      }
       return false;
     }
 
@@ -338,6 +370,8 @@
       if (this.localeComp) this.localeComp.destroy();
       if (this.securityComp) this.securityComp.destroy();
       if (this.rolesComp) this.rolesComp.destroy();
+      if (this.notificationsComp) this.notificationsComp.destroy();
+      if (this.systemComp) this.systemComp.destroy();
 
       if (this.toastContainer && this.toastContainer.parentNode) {
         this.toastContainer.parentNode.removeChild(this.toastContainer);
@@ -635,6 +669,20 @@
     }
 
     _renderPlannedPanel(item) {
+      if (item.ready) {
+        return `
+          <div class="stg-panel-head">
+            <div>
+              <h2 class="stg-panel-title">${escapeHtml(this._t(item.labelKey))}</h2>
+              <p class="stg-panel-desc">${escapeHtml(item.desc)}</p>
+            </div>
+          </div>
+          <div class="stg-notice is-error">
+            <span>Komponent fayli yuklanmadi. <code>admin/index.html</code> dagi skript tartibi va versiyalarini tekshirib, <code>Ctrl + Shift + R</code> bosing.</span>
+          </div>
+        `;
+      }
+
       const stageLabel = item.stage || "Keyingi bosqich";
       const resources = Array.isArray(item.resources) ? item.resources : [];
       return `
@@ -700,6 +748,10 @@
         panelHtml = this.securityComp.render();
       } else if (activeItem.id === "roles" && this.rolesComp) {
         panelHtml = this.rolesComp.render();
+      } else if (activeItem.id === "notifications" && this.notificationsComp) {
+        panelHtml = this.notificationsComp.render();
+      } else if (activeItem.id === "system" && this.systemComp) {
+        panelHtml = this.systemComp.render();
       } else {
         panelHtml = this._renderPlannedPanel(activeItem);
       }
@@ -794,6 +846,10 @@
         this.securityComp.bindEvents(panelRoot);
       } else if (this.activeTab === "roles" && this.rolesComp) {
         this.rolesComp.bindEvents(panelRoot);
+      } else if (this.activeTab === "notifications" && this.notificationsComp) {
+        this.notificationsComp.bindEvents(panelRoot);
+      } else if (this.activeTab === "system" && this.systemComp) {
+        this.systemComp.bindEvents(panelRoot);
       }
 
       const discardBtn = this.container.querySelector('[data-stg-action="discard"]');
