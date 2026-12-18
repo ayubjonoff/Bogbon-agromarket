@@ -25,13 +25,21 @@
         if (tab === 'chat') {
             chatSec.classList.remove('hidden');
             scanSec.classList.add('hidden');
-            chatBtn.className = 'spring-btn py-2.5 px-3 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition';
-            scanBtn.className = 'spring-btn py-2.5 px-3 rounded-xl text-slate-700 hover:bg-white/60 text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
+            if (chatBtn) {
+                chatBtn.className = 'spring-btn bogbon-ai-tab-active py-2.5 px-3 rounded-xl bg-[#FF6400] text-white border text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition';
+            }
+            if (scanBtn) {
+                scanBtn.className = 'spring-btn bogbon-ai-tab-inactive py-2.5 px-3 rounded-xl text-slate-700 hover:bg-white/60 border text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
+            }
         } else {
             chatSec.classList.add('hidden');
             scanSec.classList.remove('hidden');
-            scanBtn.className = 'spring-btn py-2.5 px-3 rounded-xl bg-[#FF6400] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition';
-            chatBtn.className = 'spring-btn py-2.5 px-3 rounded-xl text-slate-700 hover:bg-white/60 text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
+            if (scanBtn) {
+                scanBtn.className = 'spring-btn bogbon-ai-tab-active py-2.5 px-3 rounded-xl bg-[#FF6400] text-white border text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition';
+            }
+            if (chatBtn) {
+                chatBtn.className = 'spring-btn bogbon-ai-tab-inactive py-2.5 px-3 rounded-xl text-slate-700 hover:bg-white/60 border text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
+            }
         }
     };
 
@@ -60,10 +68,10 @@
     function findCatalogProductByName(prodName) {
         if (!prodName) return null;
         const clean = String(prodName).toLowerCase().trim();
-        const list = window.allProducts || window.catalogProducts || window.productsData || [];
+        const list = window.allProducts || window.ALL_PRODUCTS || window.catalogProducts || window.productsData || [];
         return list.find(item => {
-            const itemName = String(item.name || '').toLowerCase();
-            return itemName.includes(clean) || clean.includes(itemName);
+            const itemName = String(item.name || item.title || '').toLowerCase();
+            return itemName && (itemName.includes(clean) || clean.includes(itemName));
         }) || null;
     }
 
@@ -71,12 +79,55 @@
         const matched = findCatalogProductByName(prodName);
         if (matched && typeof window.addToCart === 'function') {
             window.addToCart(matched.id);
-        } else if (Array.isArray(window.cart)) {
-            const existing = window.cart.find(c => c.name === prodName);
-            if (existing) existing.qty = (existing.qty || 1) + 1;
-            else window.cart.push({ id: 'ai-' + Date.now(), name: prodName, price: 0, qty: 1, unit: 'dona' });
+        } else {
+            const CART_KEY = 'bogbon_cart_v2';
+            let currentCart = Array.isArray(window.cart) ? window.cart : [];
+            if (!Array.isArray(window.cart)) {
+                try {
+                    const saved = JSON.parse(
+                        localStorage.getItem(CART_KEY) ||
+                        localStorage.getItem('bogbon_cart') ||
+                        localStorage.getItem('cart') ||
+                        '[]'
+                    );
+                    currentCart = Array.isArray(saved) ? saved : [];
+                } catch (_) {
+                    currentCart = [];
+                }
+                window.cart = currentCart;
+            }
+            const targetId = matched?.id || ('ai-' + Date.now());
+            const finalName = matched?.name || matched?.title || prodName;
+            const rawPrice = matched ? (matched.priceNum ?? matched.price) : 0;
+            const finalPrice = typeof rawPrice === 'number'
+                ? rawPrice
+                : (parseFloat(String(rawPrice || '0').replace(/[^\d.]/g, '')) || 0);
+
+            const existing = currentCart.find(
+                c => String(c.id) === String(targetId) || String(c.name || '').toLowerCase() === String(finalName).toLowerCase()
+            );
+            if (existing) {
+                existing.qty = (Number(existing.qty) || 1) + 1;
+            } else {
+                currentCart.push({
+                    id: targetId,
+                    name: finalName,
+                    price: finalPrice,
+                    priceNum: finalPrice,
+                    qty: 1,
+                    unit: matched?.unit || 'dona'
+                });
+            }
+            try {
+                localStorage.setItem(CART_KEY, JSON.stringify(currentCart));
+                localStorage.setItem('bogbon_cart', JSON.stringify(currentCart));
+                localStorage.setItem('cart', JSON.stringify(currentCart));
+            } catch (_) {}
+
             if (typeof window.saveCart === 'function') window.saveCart();
             if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
+            if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
+            if (typeof window.renderCartDrawer === 'function') window.renderCartDrawer();
         }
 
         if (btnEl) {
@@ -94,8 +145,12 @@
         const productsHTML = (data.products || []).map(p => {
             const safeName = String(p.name || '').replace(/'/g, "\\'");
             const matched = findCatalogProductByName(p.name);
-            const priceLabel = matched && matched.price
-                ? `${Number(matched.price).toLocaleString('uz-UZ')} so‘m`
+            const rawPrice = matched ? (matched.priceNum ?? matched.price) : 0;
+            const numericPrice = typeof rawPrice === 'number'
+                ? rawPrice
+                : (parseFloat(String(rawPrice || '0').replace(/[^\d.]/g, '')) || 0);
+            const priceLabel = numericPrice > 0
+                ? `${numericPrice.toLocaleString('uz-UZ')} so‘m`
                 : 'Narxi kelishiladi';
 
             return `
