@@ -51,8 +51,18 @@ const HERO_SLIDES = [
         image: "/images/hero-3..webp"
     }
 ];
+
 let currentSlideIdx = 0;
 let slideInterval = null;
+
+function getActiveLang() {
+    if (typeof currentLang !== 'undefined' && currentLang) return currentLang;
+    try {
+        return localStorage.getItem('bogbon_lang') || 'uz';
+    } catch (_) {
+        return 'uz';
+    }
+}
 
 function isMobileViewport() {
     return window.innerWidth <= 768;
@@ -84,6 +94,7 @@ function initHeroCarousel() {
     wrapper.innerHTML = HERO_SLIDES.map((s, i) => `
         <div class="hero-slide absolute inset-0 transition-opacity duration-700 ease-in-out ${i === 0 ? 'opacity-100 z-[2]' : 'opacity-0 z-[1] pointer-events-none'}">
             <img ${i === 0 ? `src="${s.image}" fetchpriority="high" loading="eager"` : `data-src="${s.image}" loading="lazy"`}
+                 onerror="if(this.src.includes('hero-3..webp')){this.onerror=null;this.src='/images/hero-3.webp';}"
                  alt="Bog'bon Agromarket"
                  class="hero-img w-full h-full object-cover ${i === 0 ? 'animate-ken-burns' : ''}">
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-slate-950/25"></div>
@@ -108,11 +119,13 @@ function initHeroCarousel() {
 function renderHeroText() {
     const s = HERO_SLIDES[currentSlideIdx];
     const container = document.getElementById('heroTextContainer');
-    if (!container) return;
+    if (!container || !s) return;
+
+    const lang = getActiveLang();
     const btnAction = s.ctaAction === 'calculator' ? `openCalcModal()` : `switchMainView('${s.ctaTab}')`;
-    const sloganText = s.slogan[currentLang] || s.slogan.uz;
-    const labelText = s.ctaLabel[currentLang] || s.ctaLabel.uz;
-    const aiBtnLabel = I18N[currentLang]?.nav_ai || "AI Agronom";
+    const sloganText = s.slogan[lang] || s.slogan.uz;
+    const labelText = s.ctaLabel[lang] || s.ctaLabel.uz;
+    const aiBtnLabel = (typeof I18N !== 'undefined' && I18N[lang]?.nav_ai) ? I18N[lang].nav_ai : "AI Agronom";
 
     container.innerHTML = `
         <div class="animate-hero-text space-y-4 sm:space-y-5">
@@ -126,7 +139,7 @@ function renderHeroText() {
                 <button type="button" onclick="${btnAction}" class="px-6 sm:px-8 py-3.5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-sm sm:text-base transition shadow-xl flex items-center gap-2">
                     <i class="fa-solid ${s.ctaIcon}"></i> ${labelText}
                 </button>
-                <button type="button" onclick="openScannerModal()" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-extrabold text-sm sm:text-base transition border border-white/30 flex items-center gap-2">
+                <button type="button" onclick="if(typeof openScannerModal==='function'){openScannerModal();}else if(typeof openAgroAssistantHub==='function'){openAgroAssistantHub();}" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-extrabold text-sm sm:text-base transition border border-white/30 flex items-center gap-2">
                     <i class="fa-solid fa-microscope text-amber-400"></i> ${aiBtnLabel}
                 </button>
             </div>
@@ -134,10 +147,23 @@ function renderHeroText() {
     `;
 }
 
-function startSlideTimer() { clearInterval(slideInterval); slideInterval = setInterval(nextSlide, 5500); }
-function nextSlide() { currentSlideIdx = (currentSlideIdx + 1) % HERO_SLIDES.length; updateHeroSlide(); }
-function prevSlide() { currentSlideIdx = (currentSlideIdx - 1 + HERO_SLIDES.length) % HERO_SLIDES.length; updateHeroSlide(); }
-function goToSlide(idx) { currentSlideIdx = idx; updateHeroSlide(); startSlideTimer(); }
+function startSlideTimer() {
+    clearInterval(slideInterval);
+    slideInterval = setInterval(nextSlide, 5500);
+}
+function nextSlide() {
+    currentSlideIdx = (currentSlideIdx + 1) % HERO_SLIDES.length;
+    updateHeroSlide();
+}
+function prevSlide() {
+    currentSlideIdx = (currentSlideIdx - 1 + HERO_SLIDES.length) % HERO_SLIDES.length;
+    updateHeroSlide();
+}
+function goToSlide(idx) {
+    currentSlideIdx = idx;
+    updateHeroSlide();
+    startSlideTimer();
+}
 function updateHeroSlide() {
     const slides = document.querySelectorAll('.hero-slide');
     const imgs = document.querySelectorAll('.hero-img');
@@ -377,17 +403,92 @@ function formatSum(num) {
     return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
 }
 
+function syncHubBodyScroll() {
+    const hub = document.getElementById('agroAssistantHubModal');
+    const water = document.getElementById('calcModal');
+    const fert = document.getElementById('fc-modal-backdrop');
+    const scan = findScannerModalElement();
+
+    const anyOpen = [hub, water, fert, scan].some(el => {
+        if (!el) return false;
+        if (el.id === 'fc-modal-backdrop') return el.classList.contains('open');
+        return !el.classList.contains('hidden') && el.style.display !== 'none';
+    });
+
+    document.body.style.overflow = anyOpen ? 'hidden' : '';
+}
+
+function findScannerModalElement() {
+    const exactIds = ['aiScannerModal', 'scannerModal', 'plantScannerModal', 'aiAgronomModal'];
+    for (const id of exactIds) {
+        const el = document.getElementById(id);
+        if (el) return el;
+    }
+    const candidates = Array.from(document.querySelectorAll('div[id*="scanner" i], section[id*="scanner" i], div[id*="agronom" i]'));
+    return candidates.find(el => {
+        if (el.id === 'agroAssistantHubModal' || el.id === 'bogbonAiHubCard') return false;
+        const cls = typeof el.className === 'string' ? el.className : '';
+        return cls.includes('fixed') || cls.includes('modal') || cls.includes('inset-0') || el.style.position === 'fixed';
+    }) || null;
+}
+
+// Suv kalkulyatori (#calcModal) HTML'da bo'lmasa avtomatik yaratadi (Glassmorphism)
+function ensureWaterCalcModalDom() {
+    let modal = document.getElementById('calcModal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'calcModal';
+    modal.className = 'hidden';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10040;background:rgba(12,28,58,0.48);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+    modal.innerHTML = `
+        <div style="width:100%;max-width:980px;max-height:92vh;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,0.90),rgba(238,247,255,0.84));backdrop-filter:blur(24px) saturate(185%);-webkit-backdrop-filter:blur(24px) saturate(185%);border:1px solid rgba(255,255,255,0.92);box-shadow:0 24px 64px rgba(22,57,162,0.24),0 10px 26px rgba(33,196,74,0.14);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:rgba(255,255,255,0.72);border-bottom:1px solid rgba(22,57,162,0.12);flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                    <button type="button" id="calcBackBtn" class="hidden" onclick="calcGoBack()" style="width:36px;height:36px;border-radius:11px;border:1px solid rgba(22,57,162,0.18);background:rgba(255,255,255,0.88);color:#1639A2;cursor:pointer;display:grid;place-items:center;flex-shrink:0;">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <div id="calcStepBadge" style="font-size:11px;font-weight:800;color:#1639A2;letter-spacing:0.04em;text-transform:uppercase;">Bog‘bon Agromarket • 1-bosqich</div>
+                        <h3 id="calcModalTitle" style="margin:2px 0 0;font-size:18px;font-weight:900;color:#102A3A;">Sug‘orish va hovuz kalkulyatori</h3>
+                    </div>
+                </div>
+                <div id="calcHeaderActions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" onclick="window.closeCalcModal()" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(22,57,162,0.16);background:rgba(255,255,255,0.88);color:#102A3A;font-size:15px;font-weight:900;cursor:pointer;display:grid;place-items:center;">✕</button>
+                </div>
+            </div>
+            <div id="calcStageBody" style="padding:18px 20px 24px;overflow-y:auto;flex:1;"></div>
+        </div>
+    `;
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            window.closeCalcModal();
+        }
+    });
+    document.body.appendChild(modal);
+    return modal;
+}
+
 function openCalcModal(presetView = 'menu') {
-    const modal = document.getElementById('calcModal');
-    if (!modal) return;
+    const modal = ensureWaterCalcModalDom();
     CALC_STATE.history = [];
     CALC_STATE.view = presetView;
     modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+    modal.style.opacity = '1';
+    modal.style.pointerEvents = 'auto';
+    modal.style.zIndex = '10040';
+    document.body.style.overflow = 'hidden';
     renderCalcStage();
 }
 
 function closeCalcModal() {
-    document.getElementById('calcModal')?.classList.add('hidden');
+    const modal = document.getElementById('calcModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+    }
+    syncHubBodyScroll();
 }
 
 function calcNavigateTo(nextView) {
@@ -450,7 +551,7 @@ function calcComputeDrip() {
         return;
     }
     CALC_STATE.hectares = ha;
-    const c = CALC_STATE.selectedCrop;
+    const c = CALC_STATE.selectedCrop || DRIP_CROPS[0];
     const pipes = Math.round(c.pipes * ha);
     const hoses = Math.round(c.hoses * ha);
     const collectorPipes = Math.round(c.collectorPipes * ha);
@@ -513,7 +614,7 @@ function calcComputeSprinkler() {
         return;
     }
     CALC_STATE.hectares = ha;
-    const c = CALC_STATE.selectedCrop;
+    const c = CALC_STATE.selectedCrop || SPRINKLER_CATS[2];
     const pipes = Math.round(c.pipes * ha);
     const fittings = Math.round(c.fittings * ha);
     const sprinklers = Math.round(c.sprinklers * ha);
@@ -559,7 +660,7 @@ function calcComputeSimple() {
         return;
     }
     CALC_STATE.hectares = ha;
-    const item = CALC_STATE.selectedCrop;
+    const item = CALC_STATE.selectedCrop || { name: 'Sug‘orish tizimi', ratePerHa: 9800000 };
     const total = Math.round(item.ratePerHa * ha);
     CALC_STATE.lastSimpleCalc = {
         methodTitle: item.name,
@@ -637,6 +738,24 @@ function calcSendEstimateToTelegram(summaryText) {
     window.open(`https://t.me/Mr_kamolov_571?text=${text}`, '_blank', 'noopener');
 }
 
+function calcSendEstimateByType(kind) {
+    let summary = '';
+    if (kind === 'drip' && CALC_STATE.lastDripCalc) {
+        const r = CALC_STATE.lastDripCalc;
+        summary = `Usul: Tomchilatib sug‘orish\nEkin turi: ${r.cropName}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nQuvurlar: ${formatSum(r.pipes)}\nShlanglar: ${formatSum(r.hoses)}\nUlovchi quvurlar: ${formatSum(r.collectorPipes)}\nBosh inshootlar: ${formatSum(r.headworks)}\nQurilish xarajatlari: ${formatSum(r.construction)}\nBoshqa xarajatlar: ${formatSum(r.otherCosts)}\nUmumiy narx: ${formatSum(r.total)}`;
+    } else if (kind === 'sprinkler' && CALC_STATE.lastSprinklerCalc) {
+        const r = CALC_STATE.lastSprinklerCalc;
+        summary = `Usul: Yomg‘irlatib sug‘orish\nEkin turi: ${r.cropName}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nQuvurlar: ${formatSum(r.pipes)}\nUlovchi qismlar: ${formatSum(r.fittings)}\nYomg‘irlatish moslamasi: ${formatSum(r.sprinklers)}\nBosh inshootlar: ${formatSum(r.headworks)}\nQurilish xarajatlari: ${formatSum(r.construction)}\nBoshqa xarajatlar: ${formatSum(r.otherCosts)}\nUmumiy narx: ${formatSum(r.total)}`;
+    } else if (kind === 'simple' && CALC_STATE.lastSimpleCalc) {
+        const r = CALC_STATE.lastSimpleCalc;
+        summary = `Usul: ${r.methodTitle}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nTaxminiy umumiy narx: ${formatSum(r.total)}`;
+    } else if (kind === 'pond') {
+        const p = CALC_STATE.pond;
+        summary = `Hovuz o‘lchamlari: ${p.length}m x ${p.width}m x chuqurlik ${p.depth}m\nGeomembrana miqdori: ${p.geoArea} m²\nBeton hajmi: ${p.concreteVolume} m³\nHovuz hajmi: ${p.waterVolume} m³\nGeomembrana summasi: ${formatSum(p.geoCost)}\nGeotekstil summasi: ${formatSum(p.textileCost)}\nUmumiy summa: ${formatSum(p.totalCost)}`;
+    }
+    if (summary) calcSendEstimateToTelegram(summary);
+}
+
 function renderCalcStage() {
     const body = document.getElementById('calcStageBody');
     const backBtn = document.getElementById('calcBackBtn');
@@ -658,17 +777,17 @@ function renderCalcStage() {
         body.innerHTML = `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 ${CALC_METHODS.map(m => `
-                    <button type="button" onclick="calcSelectMethod('${m.id}')" class="group text-left bg-white rounded-2xl border-2 border-[#EADCC5] hover:border-[#FF6400] overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col">
+                    <button type="button" onclick="calcSelectMethod('${m.id}')" class="group text-left bg-white/90 rounded-2xl border border-slate-200/80 hover:border-[#21C44A] overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col">
                         <div class="relative h-36 w-full bg-slate-900 overflow-hidden">
                             <img src="${m.image}" alt="${m.title}" onerror="${imgFallback}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
-                            <span class="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-[#431407]/90 text-[#FDBA74] text-[10px] font-extrabold backdrop-blur-sm">${m.badge}</span>
+                            <span class="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-[#1639A2]/90 text-white text-[10px] font-extrabold backdrop-blur-sm">${m.badge}</span>
                         </div>
                         <div class="p-4 flex-1 flex flex-col justify-between">
                             <div>
-                                <h3 class="font-black text-[#431407] group-hover:text-[#FF6400] text-sm sm:text-base leading-snug transition">${m.title}</h3>
+                                <h3 class="font-black text-[#102A3A] group-hover:text-[#1639A2] text-sm sm:text-base leading-snug transition">${m.title}</h3>
                                 <p class="text-xs text-slate-600 mt-1 line-clamp-2">${m.desc}</p>
                             </div>
-                            <span class="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FF6400]">
+                            <span class="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#21C44A]">
                                 Tanlash <i class="fa-solid fa-arrow-right text-[11px] group-hover:translate-x-1 transition"></i>
                             </span>
                         </div>
@@ -686,13 +805,13 @@ function renderCalcStage() {
         body.innerHTML = `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 ${DRIP_CROPS.map(c => `
-                    <button type="button" onclick="calcSelectDripCrop('${c.id}')" class="group text-left bg-white rounded-2xl border-2 border-[#EADCC5] hover:border-[#FF6400] overflow-hidden shadow-sm hover:shadow-lg transition">
+                    <button type="button" onclick="calcSelectDripCrop('${c.id}')" class="group text-left bg-white/90 rounded-2xl border border-slate-200/80 hover:border-[#21C44A] overflow-hidden shadow-sm hover:shadow-lg transition">
                         <div class="relative h-36 w-full bg-slate-900 overflow-hidden">
                             <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                         </div>
                         <div class="p-3.5">
-                            <h4 class="font-extrabold text-[#431407] group-hover:text-[#FF6400] text-sm leading-snug">${c.name}</h4>
-                            <p class="text-[11px] font-bold text-[#9A3412] mt-1">1 ga taxminiy: ${formatSum(c.ratePerHa)}</p>
+                            <h4 class="font-extrabold text-[#102A3A] group-hover:text-[#1639A2] text-sm leading-snug">${c.name}</h4>
+                            <p class="text-[11px] font-bold text-[#1639A2] mt-1">1 ga taxminiy: ${formatSum(c.ratePerHa)}</p>
                         </div>
                     </button>
                 `).join('')}
@@ -707,28 +826,28 @@ function renderCalcStage() {
         if (titleEl) titleEl.textContent = 'Maydon o‘lchamini kiriting';
 
         body.innerHTML = `
-            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-5">
-                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-extrabold text-sm shadow-sm">
+            <div class="max-w-xl mx-auto bg-white/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="w-full py-2.5 px-4 rounded-2xl text-white text-center font-extrabold text-sm shadow-sm" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     Tomchilatib sug‘orish tizimi
                 </div>
-                <div class="flex items-center justify-between gap-3 bg-[#FFF3E6] p-3.5 rounded-2xl border border-[#FDBA74]">
+                <div class="flex items-center justify-between gap-3 bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200/70">
                     <div>
-                        <span class="text-[11px] font-bold uppercase text-[#9A3412]">Ekin turi:</span>
-                        <p class="text-base font-black text-[#431407]">${c.name}</p>
+                        <span class="text-[11px] font-bold uppercase text-[#1639A2]">Ekin turi:</span>
+                        <p class="text-base font-black text-[#102A3A]">${c.name}</p>
                     </div>
-                    <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-16 h-16 rounded-xl object-cover border border-[#FF6400]/30 shrink-0">
+                    <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-16 h-16 rounded-xl object-cover border border-white shadow-sm shrink-0">
                 </div>
                 <div>
-                    <label for="dripHectaresInput" class="block text-xs font-extrabold uppercase text-[#431407] mb-2">
+                    <label for="dripHectaresInput" class="block text-xs font-extrabold uppercase text-[#102A3A] mb-2">
                         Ekin maydoni (GA)
                     </label>
                     <input id="dripHectaresInput" type="number" min="0.1" step="0.1" value="${CALC_STATE.hectares}" placeholder="Gektarni kiriting"
-                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-[#EADCC5] focus:border-[#FF6400] bg-[#FBF8F1] focus:bg-white text-base font-extrabold text-[#431407] outline-none transition">
+                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-[#21C44A] bg-white text-base font-extrabold text-[#102A3A] outline-none transition">
                 </div>
-                <button type="button" onclick="calcComputeDrip()" class="w-full py-3.5 px-5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+                <button type="button" onclick="calcComputeDrip()" class="w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2 hover:brightness-105" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     <i class="fa-solid fa-calculator"></i> Hisoblash
                 </button>
-                <div class="rounded-2xl overflow-hidden border border-[#EADCC5] h-44 bg-slate-900">
+                <div class="rounded-2xl overflow-hidden border border-slate-200 h-44 bg-slate-900">
                     <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-full h-full object-cover">
                 </div>
             </div>
@@ -741,55 +860,53 @@ function renderCalcStage() {
         if (stepBadge) stepBadge.textContent = 'Tomchilatib sug‘orish • Natija';
         if (titleEl) titleEl.textContent = 'Hisoblash natijalari';
 
-        const summary = `Usul: Tomchilatib sug‘orish\nEkin turi: ${r.cropName}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nQuvurlar: ${formatSum(r.pipes)}\nShlanglar: ${formatSum(r.hoses)}\nUlovchi quvurlar: ${formatSum(r.collectorPipes)}\nBosh inshootlar: ${formatSum(r.headworks)}\nQurilish xarajatlari: ${formatSum(r.construction)}\nBoshqa xarajatlar: ${formatSum(r.otherCosts)}\nUmumiy narx: ${formatSum(r.total)}`;
-
         body.innerHTML = `
-            <div class="max-w-2xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-4">
-                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-black text-sm sm:text-base">
+            <div class="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="w-full py-2.5 px-4 rounded-2xl text-white text-center font-black text-sm sm:text-base" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     Hisoblash natijalari
                 </div>
 
-                <div class="divide-y divide-[#EADCC5] border border-[#EADCC5] rounded-2xl overflow-hidden text-xs sm:text-sm">
-                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl overflow-hidden text-xs sm:text-sm">
+                    <div class="flex justify-between items-center p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Ekin turi:</span>
-                        <strong class="font-black text-[#431407]">${r.cropName}</strong>
+                        <strong class="font-black text-[#102A3A]">${r.cropName}</strong>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-white">
                         <span class="font-bold text-slate-600">Maydon yuzasi (ga):</span>
-                        <strong class="font-black text-[#431407]">${r.ha.toFixed(1)} GA</strong>
+                        <strong class="font-black text-[#102A3A]">${r.ha.toFixed(1)} GA</strong>
                     </div>
-                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                    <div class="flex justify-between items-center p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Quvurlar:</span>
-                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.pipes)}</strong>
+                        <strong class="font-extrabold text-[#1639A2]">${formatSum(r.pipes)}</strong>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-white">
                         <span class="font-bold text-slate-600">Shlanglar:</span>
-                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.hoses)}</strong>
+                        <strong class="font-extrabold text-[#1639A2]">${formatSum(r.hoses)}</strong>
                     </div>
-                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                    <div class="flex justify-between items-center p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Ulovchi quvurlar:</span>
-                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.collectorPipes)}</strong>
+                        <strong class="font-extrabold text-[#1639A2]">${formatSum(r.collectorPipes)}</strong>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-white">
                         <span class="font-bold text-slate-600">Bosh inshootlar:</span>
-                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.headworks)}</strong>
+                        <strong class="font-extrabold text-[#1639A2]">${formatSum(r.headworks)}</strong>
                     </div>
-                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                    <div class="flex justify-between items-center p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Qurilish xarajatlari:</span>
-                        <strong class="font-extrabold text-[#431407]">${formatSum(r.construction)}</strong>
+                        <strong class="font-extrabold text-[#102A3A]">${formatSum(r.construction)}</strong>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-white">
                         <span class="font-bold text-slate-600">Boshqa xarajatlar:</span>
-                        <strong class="font-extrabold text-[#431407]">${formatSum(r.otherCosts)}</strong>
+                        <strong class="font-extrabold text-[#102A3A]">${formatSum(r.otherCosts)}</strong>
                     </div>
-                    <div class="flex justify-between items-center p-3.5 bg-[#FFF3E6]">
-                        <span class="font-black text-[#431407]">Umumiy narx:</span>
-                        <strong class="font-black text-[#FF6400] text-sm sm:text-base">${formatSum(r.total)}</strong>
+                    <div class="flex justify-between items-center p-3.5 bg-emerald-50">
+                        <span class="font-black text-[#102A3A]">Umumiy narx:</span>
+                        <strong class="font-black text-[#21C44A] text-sm sm:text-base">${formatSum(r.total)}</strong>
                     </div>
                 </div>
 
-                <button type="button" onclick="calcShowDripSubsidy()" class="w-full py-3 px-4 rounded-2xl bg-[#431407] hover:bg-[#7C2D12] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-percent text-[#FB923C]"></i> Subsidiya miqdorini hisoblash
+                <button type="button" onclick="calcShowDripSubsidy()" class="w-full py-3 px-4 rounded-2xl bg-[#1639A2] hover:bg-[#102B7D] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-percent"></i> Subsidiya miqdorini hisoblash
                 </button>
 
                 ${r.subsidyInfo ? `
@@ -798,11 +915,11 @@ function renderCalcStage() {
                     </div>
                 ` : ''}
 
-                <p class="text-xs text-slate-600 leading-relaxed bg-[#FBF8F1] p-3.5 rounded-2xl border border-[#EADCC5]">
+                <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
                     Bundan tashqari kredit foizining bir qismi davlat jamg‘armasi shartlarida qoplanishi mumkin. Ishlab chiqaruvchi va quruvchilarning real loyiha smetasi asosida aniqlashtiriladi. Batafsil maslahat uchun <strong>Bog‘bon Agromarketi</strong> agronomiga murojaat qiling.
                 </p>
 
-                <button type="button" onclick="calcSendEstimateToTelegram(\`${summary.replace(/`/g, '')}\`)" class="w-full py-3.5 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                <button type="button" onclick="calcSendEstimateByType('drip')" class="w-full py-3.5 px-4 rounded-2xl text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition hover:brightness-105" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     <i class="fa-brands fa-telegram text-base"></i> Aniq smeta uchun agronomga yuborish
                 </button>
             </div>
@@ -817,13 +934,13 @@ function renderCalcStage() {
         body.innerHTML = `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 ${SPRINKLER_CATS.map(cat => `
-                    <button type="button" onclick="calcSelectSprinklerCat('${cat.id}')" class="group text-left bg-white rounded-2xl border-2 border-[#EADCC5] hover:border-[#FF6400] overflow-hidden shadow-sm hover:shadow-lg transition">
+                    <button type="button" onclick="calcSelectSprinklerCat('${cat.id}')" class="group text-left bg-white/90 rounded-2xl border border-slate-200/80 hover:border-[#21C44A] overflow-hidden shadow-sm hover:shadow-lg transition">
                         <div class="relative h-36 w-full bg-slate-900 overflow-hidden">
                             <img src="${cat.image}" alt="${cat.name}" onerror="${imgFallback}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                         </div>
                         <div class="p-3.5">
-                            <h4 class="font-extrabold text-[#431407] group-hover:text-[#FF6400] text-sm">${cat.name}</h4>
-                            <p class="text-[11px] font-bold text-[#9A3412] mt-1">1 ga taxminiy: ${formatSum(cat.ratePerHa)}</p>
+                            <h4 class="font-extrabold text-[#102A3A] group-hover:text-[#1639A2] text-sm">${cat.name}</h4>
+                            <p class="text-[11px] font-bold text-[#1639A2] mt-1">1 ga taxminiy: ${formatSum(cat.ratePerHa)}</p>
                         </div>
                     </button>
                 `).join('')}
@@ -839,12 +956,12 @@ function renderCalcStage() {
         body.innerHTML = `
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                 ${SPRINKLER_VEGGIES.map(veg => `
-                    <button type="button" onclick="calcSelectSprinklerVeggie('${veg.id}')" class="group text-left bg-white rounded-2xl border-2 border-[#EADCC5] hover:border-[#FF6400] overflow-hidden shadow-sm hover:shadow-lg transition">
+                    <button type="button" onclick="calcSelectSprinklerVeggie('${veg.id}')" class="group text-left bg-white/90 rounded-2xl border border-slate-200/80 hover:border-[#21C44A] overflow-hidden shadow-sm hover:shadow-lg transition">
                         <div class="relative h-32 w-full bg-slate-900 overflow-hidden">
                             <img src="${veg.image}" alt="${veg.name}" onerror="${imgFallback}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                         </div>
                         <div class="p-3 text-center">
-                            <h4 class="font-extrabold text-[#431407] group-hover:text-[#FF6400] text-xs sm:text-sm">${veg.name}</h4>
+                            <h4 class="font-extrabold text-[#102A3A] group-hover:text-[#1639A2] text-xs sm:text-sm">${veg.name}</h4>
                         </div>
                     </button>
                 `).join('')}
@@ -859,25 +976,25 @@ function renderCalcStage() {
         if (titleEl) titleEl.textContent = 'Maydon o‘lchamini kiriting';
 
         body.innerHTML = `
-            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-5">
-                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-extrabold text-sm">
+            <div class="max-w-xl mx-auto bg-white/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="w-full py-2.5 px-4 rounded-2xl text-white text-center font-extrabold text-sm" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     Yomg‘irlatib sug‘orish tizimi
                 </div>
-                <div class="flex items-center justify-between gap-3 bg-[#FFF3E6] p-3.5 rounded-2xl border border-[#FDBA74]">
+                <div class="flex items-center justify-between gap-3 bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200/70">
                     <div>
-                        <span class="text-[11px] font-bold uppercase text-[#9A3412]">Ekin turi:</span>
-                        <p class="text-base font-black text-[#431407]">${c.name}</p>
+                        <span class="text-[11px] font-bold uppercase text-[#1639A2]">Ekin turi:</span>
+                        <p class="text-base font-black text-[#102A3A]">${c.name}</p>
                     </div>
-                    <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-16 h-16 rounded-xl object-cover border border-[#FF6400]/30 shrink-0">
+                    <img src="${c.image}" alt="${c.name}" onerror="${imgFallback}" class="w-16 h-16 rounded-xl object-cover border border-white shadow-sm shrink-0">
                 </div>
                 <div>
-                    <label for="sprinklerHectaresInput" class="block text-xs font-extrabold uppercase text-[#431407] mb-2">
+                    <label for="sprinklerHectaresInput" class="block text-xs font-extrabold uppercase text-[#102A3A] mb-2">
                         Ekin maydoni (GA)
                     </label>
                     <input id="sprinklerHectaresInput" type="number" min="0.1" step="0.1" value="${CALC_STATE.hectares}" placeholder="Gektarni kiriting"
-                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-[#EADCC5] focus:border-[#FF6400] bg-[#FBF8F1] focus:bg-white text-base font-extrabold text-[#431407] outline-none transition">
+                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-[#21C44A] bg-white text-base font-extrabold text-[#102A3A] outline-none transition">
                 </div>
-                <button type="button" onclick="calcComputeSprinkler()" class="w-full py-3.5 px-5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+                <button type="button" onclick="calcComputeSprinkler()" class="w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2 hover:brightness-105" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     <i class="fa-solid fa-calculator"></i> Hisoblash
                 </button>
             </div>
@@ -890,61 +1007,59 @@ function renderCalcStage() {
         if (stepBadge) stepBadge.textContent = 'Yomg‘irlatib sug‘orish • Natija';
         if (titleEl) titleEl.textContent = 'Hisoblash natijalari';
 
-        const summary = `Usul: Yomg‘irlatib sug‘orish\nEkin turi: ${r.cropName}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nQuvurlar: ${formatSum(r.pipes)}\nUlovchi qismlar: ${formatSum(r.fittings)}\nYomg‘irlatish moslamasi: ${formatSum(r.sprinklers)}\nBosh inshootlar: ${formatSum(r.headworks)}\nQurilish xarajatlari: ${formatSum(r.construction)}\nBoshqa xarajatlar: ${formatSum(r.otherCosts)}\nUmumiy narx: ${formatSum(r.total)}`;
-
         body.innerHTML = `
-            <div class="max-w-2xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-4">
-                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-black text-sm sm:text-base">
+            <div class="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="w-full py-2.5 px-4 rounded-2xl text-white text-center font-black text-sm sm:text-base" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     Hisoblash natijalari
                 </div>
 
-                <div class="divide-y divide-[#EADCC5] border border-[#EADCC5] rounded-2xl overflow-hidden text-xs sm:text-sm">
-                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl overflow-hidden text-xs sm:text-sm">
+                    <div class="flex justify-between items-center p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Ekin turi:</span>
-                        <strong class="font-black text-[#431407]">${r.cropName}</strong>
+                        <strong class="font-black text-[#102A3A]">${r.cropName}</strong>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-white">
                         <span class="font-bold text-slate-600">Maydon yuzasi (ga):</span>
-                        <strong class="font-black text-[#431407]">${r.ha.toFixed(1)} GA</strong>
+                        <strong class="font-black text-[#102A3A]">${r.ha.toFixed(1)} GA</strong>
                     </div>
-                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                    <div class="flex justify-between items-center p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Quvurlar:</span>
-                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.pipes)}</strong>
+                        <strong class="font-extrabold text-[#1639A2]">${formatSum(r.pipes)}</strong>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-white">
                         <span class="font-bold text-slate-600">Ulovchi qismlar:</span>
-                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.fittings)}</strong>
+                        <strong class="font-extrabold text-[#1639A2]">${formatSum(r.fittings)}</strong>
                     </div>
-                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                    <div class="flex justify-between items-center p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Yomg‘irlatish moslamasi:</span>
-                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.sprinklers)}</strong>
+                        <strong class="font-extrabold text-[#1639A2]">${formatSum(r.sprinklers)}</strong>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-white">
                         <span class="font-bold text-slate-600">Bosh inshootlar:</span>
-                        <strong class="font-extrabold text-[#9A3412]">${formatSum(r.headworks)}</strong>
+                        <strong class="font-extrabold text-[#1639A2]">${formatSum(r.headworks)}</strong>
                     </div>
-                    <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                    <div class="flex justify-between items-center p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Qurilish xarajatlari:</span>
-                        <strong class="font-extrabold text-[#431407]">${formatSum(r.construction)}</strong>
+                        <strong class="font-extrabold text-[#102A3A]">${formatSum(r.construction)}</strong>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-white">
                         <span class="font-bold text-slate-600">Boshqa xarajatlar:</span>
-                        <strong class="font-extrabold text-[#431407]">${formatSum(r.otherCosts)}</strong>
+                        <strong class="font-extrabold text-[#102A3A]">${formatSum(r.otherCosts)}</strong>
                     </div>
-                    <div class="flex justify-between items-center p-3.5 bg-[#FFF3E6]">
-                        <span class="font-black text-[#431407]">Umumiy narx:</span>
-                        <strong class="font-black text-[#FF6400] text-sm sm:text-base">${formatSum(r.total)}</strong>
+                    <div class="flex justify-between items-center p-3.5 bg-emerald-50">
+                        <span class="font-black text-[#102A3A]">Umumiy narx:</span>
+                        <strong class="font-black text-[#21C44A] text-sm sm:text-base">${formatSum(r.total)}</strong>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <button type="button" onclick="calcShowSprinklerSubsidy('comprehensive')" class="py-2.5 px-3 rounded-xl bg-[#431407] hover:bg-[#7C2D12] text-white text-xs font-extrabold transition">
+                    <button type="button" onclick="calcShowSprinklerSubsidy('comprehensive')" class="py-2.5 px-3 rounded-xl bg-[#1639A2] hover:bg-[#102B7D] text-white text-xs font-extrabold transition">
                         Keng qamrovli subsidiya
                     </button>
-                    <button type="button" onclick="calcShowSprinklerSubsidy('sprinkler')" class="py-2.5 px-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white text-xs font-extrabold transition">
+                    <button type="button" onclick="calcShowSprinklerSubsidy('sprinkler')" class="py-2.5 px-3 rounded-xl bg-[#21C44A] hover:bg-[#168F3B] text-white text-xs font-extrabold transition">
                         Sprinkler subsidiya
                     </button>
-                    <button type="button" onclick="calcShowSprinklerSubsidy('mobile')" class="py-2.5 px-3 rounded-xl bg-[#9A3412] hover:bg-[#7C2D12] text-white text-xs font-extrabold transition">
+                    <button type="button" onclick="calcShowSprinklerSubsidy('mobile')" class="py-2.5 px-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold transition">
                         Mobil subsidiya
                     </button>
                 </div>
@@ -955,11 +1070,11 @@ function renderCalcStage() {
                     </div>
                 ` : ''}
 
-                <p class="text-xs text-slate-600 leading-relaxed bg-[#FBF8F1] p-3.5 rounded-2xl border border-[#EADCC5]">
+                <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
                     Bundan tashqari kredit foizining bir qismi davlat jamg‘armasi shartlarida qoplanishi mumkin. Real xarajatlar loyiha-smeta hujjatlari asosida aniqlanadi.
                 </p>
 
-                <button type="button" onclick="calcSendEstimateToTelegram(\`${summary.replace(/`/g, '')}\`)" class="w-full py-3.5 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                <button type="button" onclick="calcSendEstimateByType('sprinkler')" class="w-full py-3.5 px-4 rounded-2xl text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition hover:brightness-105" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     <i class="fa-brands fa-telegram text-base"></i> Smetani agronomga yuborish
                 </button>
             </div>
@@ -968,26 +1083,26 @@ function renderCalcStage() {
     }
 
     if (v === 'simple_form') {
-        const item = CALC_STATE.selectedCrop;
+        const item = CALC_STATE.selectedCrop || { name: 'Sug‘orish tizimi', image: '/images/hero-4.webp' };
         if (stepBadge) stepBadge.textContent = `${item.name} • Maydon`;
         if (titleEl) titleEl.textContent = 'Maydon o‘lchamini kiriting';
 
         body.innerHTML = `
-            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-5">
-                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-extrabold text-sm">
+            <div class="max-w-xl mx-auto bg-white/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="w-full py-2.5 px-4 rounded-2xl text-white text-center font-extrabold text-sm" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     ${item.name}
                 </div>
-                <div class="rounded-2xl overflow-hidden border border-[#EADCC5] h-40 bg-slate-900">
+                <div class="rounded-2xl overflow-hidden border border-slate-200 h-40 bg-slate-900">
                     <img src="${item.image}" alt="${item.name}" onerror="${imgFallback}" class="w-full h-full object-cover">
                 </div>
                 <div>
-                    <label for="simpleHectaresInput" class="block text-xs font-extrabold uppercase text-[#431407] mb-2">
+                    <label for="simpleHectaresInput" class="block text-xs font-extrabold uppercase text-[#102A3A] mb-2">
                         Ekin maydoni (GA)
                     </label>
                     <input id="simpleHectaresInput" type="number" min="0.1" step="0.1" value="${CALC_STATE.hectares}" placeholder="Gektarni kiriting"
-                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-[#EADCC5] focus:border-[#FF6400] bg-[#FBF8F1] focus:bg-white text-base font-extrabold text-[#431407] outline-none transition">
+                           class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-[#21C44A] bg-white text-base font-extrabold text-[#102A3A] outline-none transition">
                 </div>
-                <button type="button" onclick="calcComputeSimple()" class="w-full py-3.5 px-5 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+                <button type="button" onclick="calcComputeSimple()" class="w-full py-3.5 px-5 rounded-2xl text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2 hover:brightness-105" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     <i class="fa-solid fa-calculator"></i> Hisoblash
                 </button>
             </div>
@@ -1000,28 +1115,26 @@ function renderCalcStage() {
         if (stepBadge) stepBadge.textContent = 'Hisob-kitob • Natija';
         if (titleEl) titleEl.textContent = 'Hisoblash natijalari';
 
-        const summary = `Usul: ${r.methodTitle}\nMaydon yuzasi (ga): ${r.ha.toFixed(1)} GA\nTaxminiy umumiy narx: ${formatSum(r.total)}`;
-
         body.innerHTML = `
-            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-4">
-                <div class="w-full py-2.5 px-4 rounded-2xl bg-[#FF6400] text-white text-center font-black text-sm">
+            <div class="max-w-xl mx-auto bg-white/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="w-full py-2.5 px-4 rounded-2xl text-white text-center font-black text-sm" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     Hisoblash natijalari
                 </div>
-                <div class="divide-y divide-[#EADCC5] border border-[#EADCC5] rounded-2xl overflow-hidden text-xs sm:text-sm">
-                    <div class="flex justify-between p-3 bg-[#FBF8F1]">
+                <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl overflow-hidden text-xs sm:text-sm">
+                    <div class="flex justify-between p-3 bg-slate-50">
                         <span class="font-bold text-slate-600">Tanlangan usul:</span>
-                        <strong class="font-black text-[#431407]">${r.methodTitle}</strong>
+                        <strong class="font-black text-[#102A3A]">${r.methodTitle}</strong>
                     </div>
                     <div class="flex justify-between p-3 bg-white">
                         <span class="font-bold text-slate-600">Maydon yuzasi (ga):</span>
-                        <strong class="font-black text-[#431407]">${r.ha.toFixed(1)} GA</strong>
+                        <strong class="font-black text-[#102A3A]">${r.ha.toFixed(1)} GA</strong>
                     </div>
-                    <div class="flex justify-between p-3.5 bg-[#FFF3E6]">
-                        <span class="font-black text-[#431407]">Taxminiy umumiy narx:</span>
-                        <strong class="font-black text-[#FF6400] text-base">${formatSum(r.total)}</strong>
+                    <div class="flex justify-between p-3.5 bg-emerald-50">
+                        <span class="font-black text-[#102A3A]">Taxminiy umumiy narx:</span>
+                        <strong class="font-black text-[#21C44A] text-base">${formatSum(r.total)}</strong>
                     </div>
                 </div>
-                <button type="button" onclick="calcSendEstimateToTelegram(\`${summary.replace(/`/g, '')}\`)" class="w-full py-3.5 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                <button type="button" onclick="calcSendEstimateByType('simple')" class="w-full py-3.5 px-4 rounded-2xl text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition hover:brightness-105" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     <i class="fa-brands fa-telegram text-base"></i> Agronomga yuborish
                 </button>
             </div>
@@ -1034,123 +1147,121 @@ function renderCalcStage() {
         if (stepBadge) stepBadge.textContent = 'Hovuz kalkulyatori • Geometrik va moliyaviy smeta';
         if (titleEl) titleEl.textContent = 'Hovuz hajmi va material hisob-kitobi';
 
-        const pondSummary = `Hovuz o‘lchamlari: ${p.length}m x ${p.width}m x chuqurlik ${p.depth}m\nGeomembrana miqdori: ${p.geoArea} m²\nBeton hajmi: ${p.concreteVolume} m³\nHovuz hajmi: ${p.waterVolume} m³\nGeomembrana summasi: ${formatSum(p.geoCost)}\nGeotekstil summasi: ${formatSum(p.textileCost)}\nUmumiy summa: ${formatSum(p.totalCost)}`;
-
         body.innerHTML = `
-            <div class="max-w-2xl mx-auto bg-white rounded-3xl border-2 border-[#EADCC5] p-5 sm:p-6 shadow-sm space-y-5">
-                <div class="bg-[#FBF8F1] rounded-2xl border border-[#EADCC5] p-4 space-y-3">
-                    <div class="flex items-center justify-between text-xs font-extrabold text-[#431407]">
+            <div class="max-w-2xl mx-auto bg-white/90 rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
+                    <div class="flex items-center justify-between text-xs font-extrabold text-[#102A3A]">
                         <span>Hovuz kesim va yuza sxemasi</span>
-                        <span class="text-[#FF6400]">L=${p.length}m • W=${p.width}m • H=${p.depth}m</span>
+                        <span class="text-[#1639A2]">L=${p.length}m • W=${p.width}m • H=${p.depth}m</span>
                     </div>
-                    <svg viewBox="0 0 420 190" class="w-full h-40 bg-white rounded-xl border border-[#EADCC5]">
-                        <rect x="40" y="24" width="340" height="142" rx="6" fill="#FFF3E6" stroke="#431407" stroke-width="3"/>
-                        <rect x="85" y="52" width="250" height="86" rx="4" fill="#FFEDD5" stroke="#FF6400" stroke-width="2.5"/>
-                        <line x1="40" y1="24" x2="85" y2="52" stroke="#9A3412" stroke-width="1.8" stroke-dasharray="4 3"/>
-                        <line x1="380" y1="24" x2="335" y2="52" stroke="#9A3412" stroke-width="1.8" stroke-dasharray="4 3"/>
-                        <line x1="40" y1="166" x2="85" y2="138" stroke="#9A3412" stroke-width="1.8" stroke-dasharray="4 3"/>
-                        <line x1="380" y1="166" x2="335" y2="138" stroke="#9A3412" stroke-width="1.8" stroke-dasharray="4 3"/>
+                    <svg viewBox="0 0 420 190" class="w-full h-40 bg-white rounded-xl border border-slate-200">
+                        <rect x="40" y="24" width="340" height="142" rx="6" fill="#EFF6FF" stroke="#1639A2" stroke-width="3"/>
+                        <rect x="85" y="52" width="250" height="86" rx="4" fill="#ECFDF5" stroke="#21C44A" stroke-width="2.5"/>
+                        <line x1="40" y1="24" x2="85" y2="52" stroke="#1639A2" stroke-width="1.8" stroke-dasharray="4 3"/>
+                        <line x1="380" y1="24" x2="335" y2="52" stroke="#1639A2" stroke-width="1.8" stroke-dasharray="4 3"/>
+                        <line x1="40" y1="166" x2="85" y2="138" stroke="#1639A2" stroke-width="1.8" stroke-dasharray="4 3"/>
+                        <line x1="380" y1="166" x2="335" y2="138" stroke="#1639A2" stroke-width="1.8" stroke-dasharray="4 3"/>
 
-                        <circle cx="210" cy="14" r="10" fill="#FF6400"/>
+                        <circle cx="210" cy="14" r="10" fill="#1639A2"/>
                         <text x="210" y="18" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">A</text>
 
                         <circle cx="210" cy="42" r="9" fill="#0284C7"/>
                         <text x="210" y="45" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">A1</text>
 
-                        <circle cx="396" cy="95" r="10" fill="#431407"/>
+                        <circle cx="396" cy="95" r="10" fill="#102A3A"/>
                         <text x="396" y="99" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">B</text>
 
-                        <circle cx="352" cy="95" r="9" fill="#059669"/>
+                        <circle cx="352" cy="95" r="9" fill="#21C44A"/>
                         <text x="352" y="98" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">B1</text>
                     </svg>
 
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-                        <div class="p-2 rounded-xl bg-white border border-[#EADCC5]">
-                            <span class="inline-block w-4 h-4 rounded-full bg-[#FF6400] text-white text-[10px] font-black">A</span>
-                            <strong class="ml-1 text-[#431407]">${p.topL} m</strong>
+                        <div class="p-2 rounded-xl bg-white border border-slate-200">
+                            <span class="inline-block w-4 h-4 rounded-full bg-[#1639A2] text-white text-[10px] font-black">A</span>
+                            <strong class="ml-1 text-[#102A3A]">${p.topL} m</strong>
                         </div>
-                        <div class="p-2 rounded-xl bg-white border border-[#EADCC5]">
+                        <div class="p-2 rounded-xl bg-white border border-slate-200">
                             <span class="inline-block px-1.5 h-4 rounded-full bg-sky-600 text-white text-[10px] font-black">A1</span>
-                            <strong class="ml-1 text-[#431407]">${p.botL} m</strong>
+                            <strong class="ml-1 text-[#102A3A]">${p.botL} m</strong>
                         </div>
-                        <div class="p-2 rounded-xl bg-white border border-[#EADCC5]">
-                            <span class="inline-block w-4 h-4 rounded-full bg-[#431407] text-white text-[10px] font-black">B</span>
-                            <strong class="ml-1 text-[#431407]">${p.topW} m</strong>
+                        <div class="p-2 rounded-xl bg-white border border-slate-200">
+                            <span class="inline-block w-4 h-4 rounded-full bg-[#102A3A] text-white text-[10px] font-black">B</span>
+                            <strong class="ml-1 text-[#102A3A]">${p.topW} m</strong>
                         </div>
-                        <div class="p-2 rounded-xl bg-white border border-[#EADCC5]">
-                            <span class="inline-block px-1.5 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-black">B1</span>
-                            <strong class="ml-1 text-[#431407]">${p.botW} m</strong>
+                        <div class="p-2 rounded-xl bg-white border border-slate-200">
+                            <span class="inline-block px-1.5 h-4 rounded-full bg-[#21C44A] text-white text-[10px] font-black">B1</span>
+                            <strong class="ml-1 text-[#102A3A]">${p.botW} m</strong>
                         </div>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Hovuz uzunligi (metr)</label>
-                        <input id="pondLengthInput" type="number" min="1" step="0.5" value="${p.length}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                        <label class="block text-[11px] font-extrabold text-[#102A3A] mb-1">Hovuz uzunligi (metr)</label>
+                        <input id="pondLengthInput" type="number" min="1" step="0.5" value="${p.length}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-[#21C44A] text-sm font-extrabold text-[#102A3A] outline-none">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Hovuz kengligi (metr)</label>
-                        <input id="pondWidthInput" type="number" min="1" step="0.5" value="${p.width}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                        <label class="block text-[11px] font-extrabold text-[#102A3A] mb-1">Hovuz kengligi (metr)</label>
+                        <input id="pondWidthInput" type="number" min="1" step="0.5" value="${p.width}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-[#21C44A] text-sm font-extrabold text-[#102A3A] outline-none">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Hovuz chuqurligi (metr)</label>
-                        <input id="pondDepthInput" type="number" min="0.5" step="0.2" value="${p.depth}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                        <label class="block text-[11px] font-extrabold text-[#102A3A] mb-1">Hovuz chuqurligi (metr)</label>
+                        <input id="pondDepthInput" type="number" min="0.5" step="0.2" value="${p.depth}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-[#21C44A] text-sm font-extrabold text-[#102A3A] outline-none">
                     </div>
                 </div>
 
-                <button type="button" onclick="calcComputePondGeometry()" class="w-full py-3 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <button type="button" onclick="calcComputePondGeometry()" class="w-full py-3 px-4 rounded-2xl text-white font-black text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2 hover:brightness-105" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                     <i class="fa-solid fa-ruler-combined"></i> Hisoblash
                 </button>
 
                 ${p.calculated ? `
-                    <div class="divide-y divide-[#EADCC5] border-2 border-[#EADCC5] rounded-2xl overflow-hidden text-xs sm:text-sm">
-                        <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                    <div class="divide-y divide-slate-200 border border-slate-200 rounded-2xl overflow-hidden text-xs sm:text-sm">
+                        <div class="flex justify-between items-center p-3 bg-slate-50">
                             <span class="font-bold text-slate-600">Geomembrana miqdori:</span>
-                            <strong class="font-black text-[#431407]">${p.geoArea} m²</strong>
+                            <strong class="font-black text-[#102A3A]">${p.geoArea} m²</strong>
                         </div>
                         <div class="flex justify-between items-center p-3 bg-white">
                             <span class="font-bold text-slate-600">Beton hajmi:</span>
-                            <strong class="font-black text-[#431407]">${p.concreteVolume} m³</strong>
+                            <strong class="font-black text-[#102A3A]">${p.concreteVolume} m³</strong>
                         </div>
-                        <div class="flex justify-between items-center p-3 bg-[#FFF3E6]">
-                            <span class="font-extrabold text-[#9A3412]">Hovuz hajmi:</span>
-                            <strong class="font-black text-[#FF6400]">${p.waterVolume} m³</strong>
+                        <div class="flex justify-between items-center p-3 bg-emerald-50">
+                            <span class="font-extrabold text-[#1639A2]">Hovuz hajmi:</span>
+                            <strong class="font-black text-[#21C44A]">${p.waterVolume} m³</strong>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <div>
-                            <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Geomembrana narxi (m²)</label>
-                            <input id="pondGeoPriceInput" type="number" min="0" step="500" value="${p.geoPrice}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                            <label class="block text-[11px] font-extrabold text-[#102A3A] mb-1">Geomembrana narxi (m²)</label>
+                            <input id="pondGeoPriceInput" type="number" min="0" step="500" value="${p.geoPrice}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-[#21C44A] text-sm font-extrabold text-[#102A3A] outline-none">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-extrabold text-[#431407] mb-1">Geotekstil narxi (m²)</label>
-                            <input id="pondTextilePriceInput" type="number" min="0" step="500" value="${p.textilePrice}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#EADCC5] focus:border-[#FF6400] text-sm font-extrabold text-[#431407] outline-none">
+                            <label class="block text-[11px] font-extrabold text-[#102A3A] mb-1">Geotekstil narxi (m²)</label>
+                            <input id="pondTextilePriceInput" type="number" min="0" step="500" value="${p.textilePrice}" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-[#21C44A] text-sm font-extrabold text-[#102A3A] outline-none">
                         </div>
                     </div>
 
-                    <button type="button" onclick="calcComputePondPrices(true)" class="w-full py-3 px-4 rounded-2xl bg-[#431407] hover:bg-[#7C2D12] text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-coins text-[#FB923C]"></i> Summa
+                    <button type="button" onclick="calcComputePondPrices(true)" class="w-full py-3 px-4 rounded-2xl bg-[#1639A2] hover:bg-[#102B7D] text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-coins"></i> Summa
                     </button>
 
                     ${p.totalCost > 0 ? `
-                        <div class="divide-y divide-[#EADCC5] border-2 border-[#FF6400]/50 rounded-2xl overflow-hidden text-xs sm:text-sm">
+                        <div class="divide-y divide-slate-200 border-2 border-[#21C44A]/40 rounded-2xl overflow-hidden text-xs sm:text-sm">
                             <div class="flex justify-between items-center p-3 bg-white">
                                 <span class="font-bold text-slate-600">Geomembrana summasi:</span>
-                                <strong class="font-extrabold text-[#431407]">${formatSum(p.geoCost)}</strong>
+                                <strong class="font-extrabold text-[#102A3A]">${formatSum(p.geoCost)}</strong>
                             </div>
-                            <div class="flex justify-between items-center p-3 bg-[#FBF8F1]">
+                            <div class="flex justify-between items-center p-3 bg-slate-50">
                                 <span class="font-bold text-slate-600">Geotekstil summasi:</span>
-                                <strong class="font-extrabold text-[#431407]">${formatSum(p.textileCost)}</strong>
+                                <strong class="font-extrabold text-[#102A3A]">${formatSum(p.textileCost)}</strong>
                             </div>
-                            <div class="flex justify-between items-center p-3.5 bg-[#FFF3E6]">
-                                <span class="font-black text-[#431407]">Umumiy summa:</span>
-                                <strong class="font-black text-[#FF6400] text-base">${formatSum(p.totalCost)}</strong>
+                            <div class="flex justify-between items-center p-3.5 bg-emerald-50">
+                                <span class="font-black text-[#102A3A]">Umumiy summa:</span>
+                                <strong class="font-black text-[#21C44A] text-base">${formatSum(p.totalCost)}</strong>
                             </div>
                         </div>
 
-                        <button type="button" onclick="calcSendEstimateToTelegram(\`${pondSummary.replace(/`/g, '')}\`)" class="w-full py-3.5 px-4 rounded-2xl bg-[#FF6400] hover:bg-[#D95500] text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition">
+                        <button type="button" onclick="calcSendEstimateByType('pond')" class="w-full py-3.5 px-4 rounded-2xl text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition hover:brightness-105" style="background:linear-gradient(135deg,#1639A2,#21C44A);">
                             <i class="fa-brands fa-telegram text-base"></i> Hovuz smetasini agronomga yuborish
                         </button>
                     ` : ''}
@@ -1159,6 +1270,24 @@ function renderCalcStage() {
         `;
     }
 }
+
+window.openCalcModal = openCalcModal;
+window.closeCalcModal = closeCalcModal;
+window.renderCalcStage = renderCalcStage;
+window.calcGoBack = calcGoBack;
+window.calcSelectMethod = calcSelectMethod;
+window.calcSelectDripCrop = calcSelectDripCrop;
+window.calcComputeDrip = calcComputeDrip;
+window.calcShowDripSubsidy = calcShowDripSubsidy;
+window.calcSelectSprinklerCat = calcSelectSprinklerCat;
+window.calcSelectSprinklerVeggie = calcSelectSprinklerVeggie;
+window.calcComputeSprinkler = calcComputeSprinkler;
+window.calcShowSprinklerSubsidy = calcShowSprinklerSubsidy;
+window.calcComputeSimple = calcComputeSimple;
+window.calcComputePondGeometry = calcComputePondGeometry;
+window.calcComputePondPrices = calcComputePondPrices;
+window.calcSendEstimateToTelegram = calcSendEstimateToTelegram;
+window.calcSendEstimateByType = calcSendEstimateByType;
 
 function scrollToAboutSection(e) {
     if (e) e.preventDefault();
@@ -1174,7 +1303,6 @@ function switchMainView(view, subCategory = 'Barchasi') {
     const mainHeader = document.getElementById('mainHeader');
     if (!homePanel || !catPanel) return;
 
-    // Bosh sahifa ham, katalog vitrinasi ham doim ochiq turadi
     homePanel.classList.add('is-visible');
     homePanel.classList.remove('hidden');
     homePanel.style.setProperty('display', 'block', 'important');
@@ -1192,18 +1320,23 @@ function switchMainView(view, subCategory = 'Barchasi') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         setTimeout(() => { if (bogbonMapInstance) bogbonMapInstance.invalidateSize(); }, 300);
     } else {
-        switchCatalogTab(view, subCategory);
+        if (typeof switchCatalogTab === 'function') {
+            switchCatalogTab(view, subCategory);
+        }
         catPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 }
 
-function openAgronomModal() { document.getElementById('agronomContactModal').classList.remove('hidden'); }
-function closeAgronomModal() { document.getElementById('agronomContactModal').classList.add('hidden'); }
+function openAgronomModal() { document.getElementById('agronomContactModal')?.classList.remove('hidden'); }
+function closeAgronomModal() { document.getElementById('agronomContactModal')?.classList.add('hidden'); }
 function sendDirectAgronomMessage() {
-    const name = document.getElementById('agroMsgName').value.trim() || "Mijoz";
-    const phone = document.getElementById('agroMsgPhone').value.trim() || "Ko‘rsatilmagan";
-    const text = document.getElementById('agroMsgText').value.trim();
-    if (!text) return showToast("Iltimos, xabar matnini yozing!");
+    const name = document.getElementById('agroMsgName')?.value?.trim() || "Mijoz";
+    const phone = document.getElementById('agroMsgPhone')?.value?.trim() || "Ko‘rsatilmagan";
+    const text = document.getElementById('agroMsgText')?.value?.trim() || "";
+    if (!text) {
+        if (typeof showToast === 'function') showToast("Iltimos, xabar matnini yozing!");
+        return;
+    }
     const msg = `Assalomu alaykum, Javlon Kamolov!\nSayt orqali agronomga murojaat:\n• Ism: ${name}\n• Tel: ${phone}\n• Savol: ${text}`;
     window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
     closeAgronomModal();
@@ -1296,30 +1429,35 @@ window.zoomToBogbonSatellite = function() {
 };
 
 window.setMapLayer = function(mode) {
-    if (!bogbonMapInstance) return;
+    if (!bogbonMapInstance || !satelliteTileLayer || !streetTileLayer) return;
     const btnSat = document.getElementById('btnMapSat');
     const btnStreet = document.getElementById('btnMapStreet');
+
     if (mode === 'satellite') {
-        bogbonMapInstance.removeLayer(streetTileLayer);
-        satelliteTileLayer.addTo(bogbonMapInstance);
+        if (bogbonMapInstance.hasLayer(streetTileLayer)) bogbonMapInstance.removeLayer(streetTileLayer);
+        if (!bogbonMapInstance.hasLayer(satelliteTileLayer)) satelliteTileLayer.addTo(bogbonMapInstance);
         if (btnSat && btnStreet) {
             btnSat.className = "px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[11px] font-extrabold";
             btnStreet.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
         }
     } else {
-        bogbonMapInstance.removeLayer(satelliteTileLayer);
-        streetTileLayer.addTo(bogbonMapInstance);
+        if (bogbonMapInstance.hasLayer(satelliteTileLayer)) bogbonMapInstance.removeLayer(satelliteTileLayer);
+        if (!bogbonMapInstance.hasLayer(streetTileLayer)) streetTileLayer.addTo(bogbonMapInstance);
         if (btnSat && btnStreet) {
-            btnSat.className = "px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[11px] font-extrabold";
-            btnStreet.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
+            btnSat.className = "px-2.5 py-1 rounded-lg text-white text-[11px] font-bold";
+            btnStreet.className = "px-2.5 py-1 rounded-lg bg-[#FF6400] text-white text-[11px] font-extrabold";
         }
     }
 };
 
 function setLanguage(lang) {
-    if (!I18N[lang]) return;
-    currentLang = lang;
-    localStorage.setItem('bogbon_lang', lang);
+    if (typeof I18N === 'undefined' || !I18N[lang]) return;
+    if (typeof currentLang !== 'undefined') {
+        currentLang = lang;
+    } else {
+        window.currentLang = lang;
+    }
+    try { localStorage.setItem('bogbon_lang', lang); } catch (_) {}
 
     ['uz', 'ru', 'en'].forEach(code => {
         const btn = document.getElementById(`langBtn${code.charAt(0).toUpperCase() + code.slice(1)}`);
@@ -1340,39 +1478,45 @@ function setLanguage(lang) {
     if (searchInput && dict.search_placeholder) searchInput.placeholder = dict.search_placeholder;
 
     const titleEl = document.getElementById('catalogViewTitle');
-    if (titleEl && dict[`title_${catalogTab}`]) {
+    if (titleEl && typeof catalogTab !== 'undefined' && dict[`title_${catalogTab}`]) {
         titleEl.textContent = dict[`title_${catalogTab}`];
     }
 
     const fertEl = document.getElementById('metricFertCount');
     const chemEl = document.getElementById('metricChemCount');
     const seedsEl = document.getElementById('metricSeedsCount');
-    if (fertEl) fertEl.textContent = `${FERTILIZERS_DATA.length} ${dict.types_word}`;
-    if (chemEl) chemEl.textContent = `${CHEMICALS_DATA.length} ${dict.types_word}`;
-    if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
+    if (fertEl && typeof FERTILIZERS_DATA !== 'undefined') fertEl.textContent = `${FERTILIZERS_DATA.length} ${dict.types_word}`;
+    if (chemEl && typeof CHEMICALS_DATA !== 'undefined') chemEl.textContent = `${CHEMICALS_DATA.length} ${dict.types_word}`;
+    if (seedsEl && typeof SEEDS_DATA !== 'undefined') seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
 
     renderHeroText();
-    renderCatalogCategories();
-    renderCatalogGrid();
-    renderCartDrawer();
+    if (typeof renderCatalogCategories === 'function') renderCatalogCategories();
+    if (typeof renderCatalogGrid === 'function') renderCatalogGrid();
+    if (typeof renderCartDrawer === 'function') renderCartDrawer();
     if (typeof renderAgroNews === 'function') renderAgroNews();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    setLanguage(currentLang);
+    setLanguage(getActiveLang());
     initHeroCarousel();
     renderCalcStage();
-    syncCartBadges();
+    if (typeof syncCartBadges === 'function') syncCartBadges();
     initBogbonMap();
-    syncProductsFromSupabase(false);
+    if (typeof syncProductsFromSupabase === 'function') syncProductsFromSupabase(false);
     syncMainHeaderState();
     if (typeof loadAgroNews === 'function') loadAgroNews();
+
     const searchInput = document.getElementById('catalogSearchInput');
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
-            catalogSearch = e.target.value.trim().toLowerCase();
-            document.getElementById('clearSearchBtn').classList.toggle('hidden', !catalogSearch);
-            renderCatalogGrid();
+            if (typeof catalogSearch !== 'undefined') {
+                catalogSearch = e.target.value.trim().toLowerCase();
+            } else {
+                window.catalogSearch = e.target.value.trim().toLowerCase();
+            }
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (clearBtn) clearBtn.classList.toggle('hidden', !e.target.value.trim());
+            if (typeof renderCatalogGrid === 'function') renderCatalogGrid();
         });
     }
 });
@@ -1380,6 +1524,8 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         closeIrrigationHubModal();
+        if (typeof window.closeAgroAssistantHub === 'function') window.closeAgroAssistantHub();
+        if (typeof window.closeCalcModal === 'function') window.closeCalcModal();
     }
 });
 
@@ -1410,9 +1556,9 @@ window.addEventListener('scroll', () => {
     }
     lastScrollY = currentY;
 }, { passive: true });
+
 // =========================================================================
-// =========================================================================
-// AI AGRONOM MARKAZI (AI Agronom + Suv Kalkulyatori + O'g'it Kalkulyatori)
+// AI AGRONOM MARKAZI — GLASSMORPHISM (#1639A2 + #21C44A) & MODUL ULASH
 // =========================================================================
 (function () {
     function showModalElement(el, mode = 'flex') {
@@ -1438,212 +1584,247 @@ window.addEventListener('scroll', () => {
         el.style.display = 'none';
     }
 
-    function syncBodyScroll() {
-        const hub = document.getElementById('agroAssistantHubModal');
-        const water = document.getElementById('calcModal');
-        const fert = document.getElementById('fc-modal-backdrop');
-        const scan = document.getElementById('aiScannerModal') || document.getElementById('scannerModal');
+    function ensureHubStyles() {
+        let st = document.getElementById('bogbonAiHubStyles');
+        if (!st) {
+            st = document.createElement('style');
+            st.id = 'bogbonAiHubStyles';
+            document.head.appendChild(st);
+        }
+        st.textContent = `
+            #bogbonAiHubCard {
+                font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+                background: linear-gradient(145deg, rgba(255,255,255,0.86) 0%, rgba(235,244,255,0.80) 55%, rgba(233,253,241,0.82) 100%);
+                backdrop-filter: blur(26px) saturate(185%);
+                -webkit-backdrop-filter: blur(26px) saturate(185%);
+                border-radius: 28px;
+                width: 100%;
+                max-width: 1000px;
+                overflow: hidden;
+                box-shadow: 0 28px 70px rgba(22,57,162,0.24), 0 10px 28px rgba(33,196,74,0.16), inset 0 1px 0 rgba(255,255,255,0.95);
+                border: 1px solid rgba(255,255,255,0.90);
+                animation: bahPopIn 0.22s ease-out;
+            }
+            @keyframes bahPopIn {
+                from { opacity: 0; transform: scale(0.96) translateY(8px); }
+                to { opacity: 1; transform: scale(1) translateY(0); }
+            }
+            .bah-body-grid {
+                display: grid;
+                grid-template-columns: 275px 1fr;
+                gap: 18px;
+                padding: 18px 22px 22px;
+                background:
+                    radial-gradient(circle at 10% 16%, rgba(22,57,162,0.16), transparent 52%),
+                    radial-gradient(circle at 90% 84%, rgba(33,196,74,0.18), transparent 52%);
+            }
+            .bah-cards-3 {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 14px;
+            }
+            @media (max-width: 880px) {
+                .bah-body-grid { grid-template-columns: 1fr; }
+                .bah-left-banner { min-height: 220px !important; }
+            }
+            @media (max-width: 680px) {
+                .bah-cards-3 { grid-template-columns: 1fr; }
+            }
+            .bah-tool-card {
+                position: relative;
+                background: linear-gradient(155deg, rgba(255,255,255,0.84), rgba(255,255,255,0.56));
+                backdrop-filter: blur(18px) saturate(165%);
+                -webkit-backdrop-filter: blur(18px) saturate(165%);
+                border: 1px solid rgba(255,255,255,0.94);
+                box-shadow: 0 10px 26px rgba(22,57,162,0.09), inset 0 1px 0 rgba(255,255,255,0.96);
+                border-radius: 22px;
+                padding: 18px 14px 14px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                justify-content: space-between;
+                transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+                cursor: pointer;
+            }
+            .bah-tool-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 16px 32px rgba(22,57,162,0.16), 0 6px 18px rgba(33,196,74,0.16);
+                border-color: rgba(33,196,74,0.68);
+            }
+            .bah-tool-card.featured {
+                border: 1.5px solid rgba(33,196,74,0.72);
+            }
+            .bah-glass-icon {
+                width: 48px;
+                height: 48px;
+                border-radius: 15px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 21px;
+                margin-bottom: 10px;
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                border: 1px solid rgba(255,255,255,0.92);
+                box-shadow: 0 8px 18px rgba(22,57,162,0.12), inset 0 1px 0 rgba(255,255,255,0.96);
+            }
+            .bah-popular-pill {
+                position: absolute;
+                top: -12px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: linear-gradient(135deg, #1639A2, #21C44A);
+                color: #FFFFFF;
+                font-size: 10.5px;
+                font-weight: 800;
+                padding: 3px 12px;
+                border-radius: 999px;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                white-space: nowrap;
+                box-shadow: 0 4px 12px rgba(22,57,162,0.28);
+            }
+            .bah-thumb-wrap {
+                position: relative;
+                width: 100%;
+                height: 112px;
+                border-radius: 14px;
+                overflow: hidden;
+                margin: 12px 0 14px;
+                border: 1px solid rgba(255,255,255,0.85);
+                background: rgba(241,245,249,0.7);
+            }
+            .bah-thumb-wrap img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+            .bah-action-btn {
+                width: 100%;
+                padding: 10px 14px;
+                border-radius: 999px;
+                border: 1px solid rgba(255,255,255,0.35);
+                color: #FFFFFF;
+                font-size: 12.5px;
+                font-weight: 800;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                cursor: pointer;
+                transition: filter 0.2s, transform 0.15s;
+            }
+            .bah-action-btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+            .bah-action-btn.green {
+                background: linear-gradient(135deg, #21C44A 0%, #168F3B 100%);
+                box-shadow: 0 6px 14px rgba(33,196,74,0.30);
+            }
+            .bah-action-btn.blue {
+                background: linear-gradient(135deg, #1639A2 0%, #1E75CC 100%);
+                box-shadow: 0 6px 14px rgba(22,57,162,0.30);
+            }
+            .sf-sidebar #bogbonHeaderAgroWeatherBtn {
+                display: none !important;
+                visibility: hidden !important;
+            }
+        `;
+    }
 
-        const anyOpen = [hub, water, fert, scan].some(el => {
-            if (!el) return false;
-            if (el.id === 'fc-modal-backdrop') return el.classList.contains('open');
-            return !el.classList.contains('hidden') && el.style.display !== 'none';
-        });
-
-        document.body.style.overflow = anyOpen ? 'hidden' : '';
+    function showHubDiagnostic(message) {
+        const box = document.getElementById('bahInlineStatus');
+        if (!box) {
+            if (typeof window.showToast === 'function') window.showToast(message);
+            return;
+        }
+        box.innerHTML = `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(254,242,242,0.94);border:1px solid rgba(220,38,38,0.28);color:#991B1B;font-size:12px;font-weight:700;line-height:1.45;">
+                <span><i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;"></i>${message}</span>
+                <button type="button" onclick="this.parentElement.parentElement.style.display='none';" style="border:0;background:transparent;color:#991B1B;font-weight:900;cursor:pointer;">✕</button>
+            </div>
+        `;
+        box.style.display = 'block';
     }
 
     window.openAgroAssistantHub = function () {
+        ensureHubStyles();
+
         let modal = document.getElementById('agroAssistantHubModal');
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'agroAssistantHubModal';
-            modal.style.cssText = 'position:fixed;inset:0;z-index:9996;background:rgba(15,23,42,0.68);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9996;background:rgba(12,28,58,0.44);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
             modal.onclick = function (e) {
                 if (e.target === modal) window.closeAgroAssistantHub();
             };
             document.body.appendChild(modal);
         }
 
-        if (!document.getElementById('bogbonAiHubStyles')) {
-            const st = document.createElement('style');
-            st.id = 'bogbonAiHubStyles';
-            st.textContent = `
-                #bogbonAiHubCard {
-                    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-                    background: #FFFFFF;
-                    border-radius: 28px;
-                    width: 100%;
-                    max-width: 980px;
-                    overflow: hidden;
-                    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.35);
-                    border: 1px solid #E2E8F0;
-                    animation: bahPopIn 0.22s ease-out;
-                }
-                @keyframes bahPopIn {
-                    from { opacity: 0; transform: scale(0.96) translateY(8px); }
-                    to { opacity: 1; transform: scale(1) translateY(0); }
-                }
-                .bah-body-grid {
-                    display: grid;
-                    grid-template-columns: 275px 1fr;
-                    gap: 18px;
-                    padding: 18px 22px 22px;
-                    background: #F8FAFC;
-                }
-                .bah-cards-3 {
-                    display: grid;
-                    grid-template-columns: repeat(3, 1fr);
-                    gap: 14px;
-                }
-                @media (max-width: 880px) {
-                    .bah-body-grid { grid-template-columns: 1fr; }
-                    .bah-left-banner { min-height: 230px !important; }
-                }
-                @media (max-width: 680px) {
-                    .bah-cards-3 { grid-template-columns: 1fr; }
-                }
-                .bah-tool-card {
-                    position: relative;
-                    background: #FFFFFF;
-                    border: 1.5px solid #E2E8F0;
-                    border-radius: 22px;
-                    padding: 18px 14px 14px;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    text-align: center;
-                    justify-content: space-between;
-                    transition: all 0.2s ease;
-                    cursor: pointer;
-                }
-                .bah-tool-card:hover {
-                    transform: translateY(-3px);
-                    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
-                }
-                .bah-tool-card.featured {
-                    border: 2px solid #22C55E;
-                    background: linear-gradient(180deg, #FFFDF7 0%, #FFFFFF 45%);
-                }
-                .bah-popular-pill {
-                    position: absolute;
-                    top: -12px;
-                    left: 50%;
-                    transform: translateX(-50%);
-                    background: #16A34A;
-                    color: #FFFFFF;
-                    font-size: 10.5px;
-                    font-weight: 800;
-                    padding: 3px 12px;
-                    border-radius: 999px;
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 5px;
-                    white-space: nowrap;
-                    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.28);
-                }
-                .bah-thumb-wrap {
-                    position: relative;
-                    width: 100%;
-                    height: 112px;
-                    border-radius: 14px;
-                    overflow: hidden;
-                    margin: 12px 0 14px;
-                    border: 1px solid #E2E8F0;
-                    background: #F1F5F9;
-                }
-                .bah-thumb-wrap img {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                    display: block;
-                }
-                .bah-action-btn {
-                    width: 100%;
-                    padding: 10px 14px;
-                    border-radius: 999px;
-                    border: none;
-                    color: #FFFFFF;
-                    font-size: 12.5px;
-                    font-weight: 800;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 7px;
-                    cursor: pointer;
-                    transition: all 0.2s;
-                }
-                .bah-action-btn.green {
-                    background: linear-gradient(135deg, #22C55E 0%, #15803D 100%);
-                    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
-                }
-                .bah-action-btn.green:hover { filter: brightness(1.06); }
-                .bah-action-btn.blue {
-                    background: linear-gradient(135deg, #0EA5E9 0%, #0369A1 100%);
-                    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
-                }
-                .bah-action-btn.blue:hover { filter: brightness(1.06); }
-            `;
-            document.head.appendChild(st);
-        }
-
         modal.innerHTML = `
             <div id="bogbonAiHubCard">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:#FFFFFF;border-bottom:1px solid #E2E8F0;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:rgba(255,255,255,0.68);border-bottom:1px solid rgba(22,57,162,0.10);flex-wrap:wrap;">
                     <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
-                        <div style="display:flex;align-items:center;gap:9px;padding-right:16px;border-right:1.5px solid #E2E8F0;">
-                            <span style="width:36px;height:36px;border-radius:11px;background:#ECFDF5;color:#16A34A;display:flex;align-items:center;justify-content:center;font-size:18px;">
+                        <div style="display:flex;align-items:center;gap:9px;padding-right:16px;border-right:1.5px solid rgba(22,57,162,0.14);">
+                            <span style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,rgba(33,196,74,0.20),rgba(22,57,162,0.12));border:1px solid rgba(255,255,255,0.92);color:#21C44A;display:flex;align-items:center;justify-content:center;font-size:18px;">
                                 <i class="fa-solid fa-leaf"></i>
                             </span>
                             <div style="line-height:1.1;">
-                                <div style="font-size:15px;font-weight:900;color:#15803D;letter-spacing:0.3px;">BOG‘BON</div>
-                                <div style="font-size:11px;font-weight:700;color:#475569;">Agromarket</div>
+                                <div style="font-size:15px;font-weight:900;color:#1639A2;letter-spacing:0.3px;">BOG‘BON</div>
+                                <div style="font-size:11px;font-weight:700;color:#21C44A;">Agromarket</div>
                             </div>
                         </div>
 
                         <div style="display:flex;align-items:center;gap:12px;">
-                            <span style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#F97316,#EA580C);color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 12px rgba(249,115,22,0.3);">
+                            <span style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#1639A2,#21C44A);color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 6px 16px rgba(22,57,162,0.28);">
                                 <i class="fa-solid fa-robot"></i>
                             </span>
                             <div>
-                                <h3 style="margin:0;font-size:18px;font-weight:900;color:#0F172A;line-height:1.2;">AI Agronom Markazi</h3>
-                                <div style="font-size:11.5px;font-weight:600;color:#64748B;margin-top:2px;">
+                                <h3 style="margin:0;font-size:18px;font-weight:900;color:#102A3A;line-height:1.2;">AI Agronom Markazi</h3>
+                                <div style="font-size:11.5px;font-weight:600;color:#475569;margin-top:2px;">
                                     Jonli maslahat chati &bull; Kasallik diagnostikasi &bull; O‘g‘itlash va sug‘orish dasturi
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <button type="button" onclick="window.closeAgroAssistantHub()" style="width:36px;height:36px;border-radius:50%;border:1px solid #E2E8F0;background:#F8FAFC;color:#334155;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+                    <button type="button" onclick="window.closeAgroAssistantHub()" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(22,57,162,0.16);background:rgba(255,255,255,0.85);color:#102A3A;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;">
                         ✕
                     </button>
                 </div>
 
                 <div class="bah-body-grid">
-                    <div class="bah-left-banner" style="position:relative;border-radius:22px;overflow:hidden;min-height:390px;padding:22px 18px 16px;display:flex;flex-direction:column;justify-content:space-between;background-image:url('/images/calendar%20home.png');background-size:cover;background-position:center bottom;border:1px solid #BBF7D0;">
-                        <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(240,249,255,0.95) 0%, rgba(240,253,244,0.82) 44%, rgba(15,23,42,0.12) 100%);"></div>
+                    <div class="bah-left-banner" style="position:relative;border-radius:22px;overflow:hidden;min-height:390px;padding:24px 18px 18px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(155deg, #1639A2 0%, #156A9E 52%, #21C44A 100%);border:1px solid rgba(255,255,255,0.45);box-shadow:0 16px 34px rgba(22,57,162,0.24);">
+                        <div style="position:absolute;top:-50px;right:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,0.28),transparent 70%);pointer-events:none;"></div>
+                        <div style="position:absolute;bottom:-60px;left:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(33,196,74,0.48),transparent 70%);pointer-events:none;"></div>
 
-                        <div style="position:relative;z-index:2;">
-                            <h4 style="margin:0 0 8px;font-size:21px;font-weight:900;color:#14532D;line-height:1.2;">
+                        <div style="position:relative;z-index:2;color:#FFFFFF;">
+                            <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.34);font-size:11px;font-weight:800;margin-bottom:14px;">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Smart Agro Hub
+                            </span>
+                            <h4 style="margin:0 0 10px;font-size:22px;font-weight:900;line-height:1.2;">
                                 Fermerning<br>aqlli yordamchisi
                             </h4>
-                            <p style="margin:0 0 12px;font-size:12.5px;font-weight:600;color:#334155;line-height:1.45;">
+                            <p style="margin:0 0 14px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,0.92);line-height:1.5;">
                                 Ekinlaringiz uchun eng yaxshi yechimlarni bir joyda oling!
                             </p>
-                            <div style="width:34px;height:3.5px;border-radius:99px;background:#16A34A;"></div>
+                            <div style="width:42px;height:4px;border-radius:99px;background:linear-gradient(90deg,#FFFFFF,#86EFAC);"></div>
                         </div>
 
-                        <div style="position:relative;z-index:2;background:rgba(255,255,255,0.94);backdrop-filter:blur(6px);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px rgba(15,23,42,0.12);border:1px solid #DCFCE7;">
-                            <span style="width:30px;height:30px;border-radius:10px;background:#16A34A;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
+                        <div style="position:relative;z-index:2;background:rgba(255,255,255,0.20);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;padding:11px 12px;display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,0.38);">
+                            <span style="width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,0.92);color:#21C44A;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
                                 <i class="fa-solid fa-check"></i>
                             </span>
-                            <span style="font-size:11px;font-weight:800;color:#1E293B;line-height:1.3;">
+                            <span style="font-size:11.5px;font-weight:700;color:#FFFFFF;line-height:1.35;">
                                 Tajriba, bilim va zamonaviy texnologiyalar birlashtirilgan
                             </span>
                         </div>
                     </div>
 
                     <div style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+                        <div id="bahInlineStatus" style="display:none;"></div>
+
                         <div class="bah-cards-3" style="padding-top:6px;">
                             <div class="bah-tool-card featured" onclick="window.launchHubTool('scanner', event)">
                                 <span class="bah-popular-pill">
@@ -1651,15 +1832,15 @@ window.addEventListener('scroll', () => {
                                     Eng mashhur
                                 </span>
                                 <div style="width:100%;display:flex;flex-direction:column;align-items:center;">
-                                    <span style="width:46px;height:46px;border-radius:14px;background:#FFEDD5;color:#EA580C;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px;">
+                                    <span class="bah-glass-icon" style="background:linear-gradient(135deg,rgba(249,115,22,0.20),rgba(255,255,255,0.85));color:#EA580C;">
                                         <i class="fa-solid fa-robot"></i>
                                     </span>
-                                    <div style="font-size:16px;font-weight:900;color:#0F172A;margin-bottom:6px;">AI Agronom</div>
+                                    <div style="font-size:16px;font-weight:900;color:#102A3A;margin-bottom:6px;">AI Agronom</div>
                                     <p style="margin:0;font-size:11.5px;color:#475569;line-height:1.4;min-height:48px;">
                                         O‘simlik kasalliklarini rasm orqali aniqlash va jonli agronom maslahat chati.
                                     </p>
                                     <div class="bah-thumb-wrap">
-                                        <img src="/images/ai%20agranom.png" onerror="this.onerror=null;this.src='images/ai%20agranom.png';" alt="AI Agronom">
+                                        <img src="/images/ai%20agranom.png" onerror="this.onerror=null;this.src='/images/hero-4.webp';" alt="AI Agronom">
                                     </div>
                                 </div>
                                 <button type="button" class="bah-action-btn green" onclick="window.launchHubTool('scanner', event)">
@@ -1670,15 +1851,15 @@ window.addEventListener('scroll', () => {
 
                             <div class="bah-tool-card" onclick="window.launchHubTool('water', event)">
                                 <div style="width:100%;display:flex;flex-direction:column;align-items:center;">
-                                    <span style="width:46px;height:46px;border-radius:14px;background:#E0F2FE;color:#0284C7;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px;">
+                                    <span class="bah-glass-icon" style="background:linear-gradient(135deg,rgba(22,57,162,0.20),rgba(255,255,255,0.85));color:#1639A2;">
                                         <i class="fa-solid fa-droplet"></i>
                                     </span>
-                                    <div style="font-size:16px;font-weight:900;color:#0F172A;margin-bottom:6px;">Suv kalkulyatori</div>
+                                    <div style="font-size:16px;font-weight:900;color:#102A3A;margin-bottom:6px;">Suv kalkulyatori</div>
                                     <p style="margin:0;font-size:11.5px;color:#475569;line-height:1.4;min-height:48px;">
                                         Tomchilatib, yomg‘irlatib sug‘orish va hovuz smetasini hisoblash.
                                     </p>
                                     <div class="bah-thumb-wrap">
-                                        <img src="/images/tomchilatib%20sugorish%20home.png" onerror="this.onerror=null;this.src='images/tomchilatib%20sugorish%20home.png';" alt="Suv kalkulyatori">
+                                        <img src="/images/tomchilatib%20sugorish%20home.png" onerror="this.onerror=null;this.src='/images/hero-1.jpg';" alt="Suv kalkulyatori">
                                     </div>
                                 </div>
                                 <button type="button" class="bah-action-btn blue" onclick="window.launchHubTool('water', event)">
@@ -1689,15 +1870,15 @@ window.addEventListener('scroll', () => {
 
                             <div class="bah-tool-card" onclick="window.launchHubTool('fertilizer', event)">
                                 <div style="width:100%;display:flex;flex-direction:column;align-items:center;">
-                                    <span style="width:46px;height:46px;border-radius:14px;background:#DCFCE7;color:#16A34A;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px;">
+                                    <span class="bah-glass-icon" style="background:linear-gradient(135deg,rgba(33,196,74,0.22),rgba(255,255,255,0.85));color:#16A34A;">
                                         <i class="fa-solid fa-flask"></i>
                                     </span>
-                                    <div style="font-size:16px;font-weight:900;color:#0F172A;margin-bottom:6px;">O‘g‘it kalkulyatori</div>
+                                    <div style="font-size:16px;font-weight:900;color:#102A3A;margin-bottom:6px;">O‘g‘it kalkulyatori</div>
                                     <p style="margin:0;font-size:11.5px;color:#475569;line-height:1.4;min-height:48px;">
                                         46 ta ekin uchun sof NPK me’yor va fizik qop sonini aniqlash.
                                     </p>
                                     <div class="bah-thumb-wrap">
-                                        <img src="/images/mineral-ugitlar.jpg" onerror="this.onerror=null;this.src='images/mineral-ugitlar.jpg';" alt="O'g'it kalkulyatori">
+                                        <img src="/images/mineral-ugitlar.jpg" onerror="this.onerror=null;this.src='/images/hero-4.webp';" alt="O'g'it kalkulyatori">
                                     </div>
                                 </div>
                                 <button type="button" class="bah-action-btn green" onclick="window.launchHubTool('fertilizer', event)">
@@ -1707,21 +1888,21 @@ window.addEventListener('scroll', () => {
                             </div>
                         </div>
 
-                        <div style="position:relative;overflow:hidden;background:linear-gradient(90deg, #FFFFFF 0%, #F0FDF4 65%, #DCFCE7 100%);border:1px solid #BBF7D0;border-radius:18px;padding:12px 16px;display:flex;align-items:center;gap:12px;">
-                            <span style="width:38px;height:38px;border-radius:12px;background:#FEF9C3;color:#EAB308;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;border:1px solid #FDE047;">
+                        <div style="background:linear-gradient(90deg, rgba(255,255,255,0.82) 0%, rgba(236,253,245,0.80) 60%, rgba(219,234,254,0.78) 100%);border:1px solid rgba(255,255,255,0.92);border-radius:18px;padding:12px 16px;display:flex;align-items:center;gap:12px;backdrop-filter:blur(12px);">
+                            <span style="width:38px;height:38px;border-radius:12px;background:rgba(254,249,195,0.92);color:#CA8A04;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;border:1px solid rgba(253,224,71,0.7);">
                                 <i class="fa-solid fa-lightbulb"></i>
                             </span>
-                            <div style="position:relative;z-index:2;">
-                                <div style="font-size:13px;font-weight:900;color:#0F172A;margin-bottom:4px;">Nega AI Agronom Markazi?</div>
+                            <div>
+                                <div style="font-size:13px;font-weight:900;color:#102A3A;margin-bottom:4px;">Nega AI Agronom Markazi?</div>
                                 <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px;font-weight:700;color:#334155;">
                                     <span style="display:inline-flex;align-items:center;gap:5px;">
-                                        <i class="fa-regular fa-circle-check" style="color:#16A34A;"></i> Tez va aniq maslahat
+                                        <i class="fa-regular fa-circle-check" style="color:#21C44A;"></i> Tez va aniq maslahat
                                     </span>
                                     <span style="display:inline-flex;align-items:center;gap:5px;">
-                                        <i class="fa-regular fa-circle-check" style="color:#16A34A;"></i> Amaliy tavsiyalar
+                                        <i class="fa-regular fa-circle-check" style="color:#1639A2;"></i> Amaliy tavsiyalar
                                     </span>
                                     <span style="display:inline-flex;align-items:center;gap:5px;">
-                                        <i class="fa-regular fa-circle-check" style="color:#16A34A;"></i> Fermerlar uchun qulay
+                                        <i class="fa-regular fa-circle-check" style="color:#21C44A;"></i> Fermerlar uchun qulay
                                     </span>
                                 </div>
                             </div>
@@ -1738,7 +1919,7 @@ window.addEventListener('scroll', () => {
 
     window.closeAgroAssistantHub = function () {
         hideModalElement(document.getElementById('agroAssistantHubModal'));
-        syncBodyScroll();
+        syncHubBodyScroll();
     };
 
     window.returnToAgroHub = function () {
@@ -1752,7 +1933,7 @@ window.addEventListener('scroll', () => {
             try { window.closeCalcModal(); } catch (_) {}
         }
 
-        const scanModal = document.getElementById('aiScannerModal') || document.getElementById('scannerModal');
+        const scanModal = findScannerModalElement();
         hideModalElement(scanModal);
         if (typeof window.closeScannerModal === 'function') {
             try { window.closeScannerModal(); } catch (_) {}
@@ -1764,6 +1945,7 @@ window.addEventListener('scroll', () => {
     window.attachHubBackButtonToModal = function (modalEl) {
         if (!modalEl) return;
 
+        // 1. O'g'it kalkulyatori tepa tugmalar paneli
         const topbarActions = modalEl.querySelector('.fc-topbar-actions');
         if (topbarActions) {
             if (!topbarActions.querySelector('.bah-back-to-hub-btn')) {
@@ -1771,7 +1953,7 @@ window.addEventListener('scroll', () => {
                 backBtn.type = 'button';
                 backBtn.className = 'bah-back-to-hub-btn';
                 backBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> <span>Markazga qaytish</span>';
-                backBtn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid #BBF7D0;background:#ECFDF5;color:#15803D;font-size:13px;font-weight:800;cursor:pointer;transition:all 0.15s;';
+                backBtn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid rgba(22,57,162,0.22);background:rgba(255,255,255,0.90);color:#1639A2;font-size:13px;font-weight:800;cursor:pointer;';
                 backBtn.onclick = function (e) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -1782,27 +1964,45 @@ window.addEventListener('scroll', () => {
             topbarActions.querySelectorAll('button:not(.bah-back-to-hub-btn)').forEach(btn => {
                 if (btn.dataset.bahCloseBound) return;
                 btn.dataset.bahCloseBound = '1';
-                btn.addEventListener('click', () => {
-                    setTimeout(syncBodyScroll, 40);
-                });
+                btn.addEventListener('click', () => setTimeout(syncHubBodyScroll, 40));
             });
             return;
         }
 
+        // 2. Suv kalkulyatori tepa o'ng paneli (#calcHeaderActions)
+        const calcActions = modalEl.querySelector('#calcHeaderActions');
+        if (calcActions) {
+            if (!calcActions.querySelector('.bah-back-to-hub-btn')) {
+                const backBtn = document.createElement('button');
+                backBtn.type = 'button';
+                backBtn.className = 'bah-back-to-hub-btn';
+                backBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> <span>Markazga qaytish</span>';
+                backBtn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:11px;border:1px solid rgba(22,57,162,0.22);background:rgba(255,255,255,0.90);color:#1639A2;font-size:12.5px;font-weight:800;cursor:pointer;';
+                backBtn.onclick = function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.returnToAgroHub();
+                };
+                calcActions.insertBefore(backBtn, calcActions.firstChild);
+            }
+            return;
+        }
+
+        // 3. AI Agronom skaneri yoki boshqa modal
         if (modalEl.querySelector('.bah-back-to-hub-btn')) return;
 
         const backBtn = document.createElement('button');
         backBtn.type = 'button';
         backBtn.className = 'bah-back-to-hub-btn';
         backBtn.innerHTML = '<i class="fa-solid fa-arrow-left"></i> <span>Markazga qaytish</span>';
-        backBtn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;border:1px solid #BBF7D0;background:#ECFDF5;color:#15803D;font-size:12.5px;font-weight:800;cursor:pointer;margin-right:8px;z-index:50;';
+        backBtn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;border:1px solid rgba(22,57,162,0.22);background:rgba(255,255,255,0.90);color:#1639A2;font-size:12.5px;font-weight:800;cursor:pointer;margin-right:8px;z-index:50;';
         backBtn.onclick = function (e) {
             e.preventDefault();
             e.stopPropagation();
             window.returnToAgroHub();
         };
 
-        const closeBtn = modalEl.querySelector('button[onclick*="close"], button[onclick*="Close"], #calcBackBtn');
+        const closeBtn = modalEl.querySelector('button[onclick*="close"], button[onclick*="Close"]');
         if (closeBtn && closeBtn.parentElement) {
             closeBtn.parentElement.insertBefore(backBtn, closeBtn);
         } else {
@@ -1812,47 +2012,67 @@ window.addEventListener('scroll', () => {
         }
     };
 
-    function openToolWithRetry(toolType, attempt = 0) {
-        if (toolType === 'scanner') {
-            if (attempt === 0 && typeof window.openScannerModal === 'function') {
-                try { window.openScannerModal(); } catch (_) {}
-            }
-            const scanModal = document.getElementById('aiScannerModal')
-                || document.getElementById('scannerModal')
-                || Array.from(document.querySelectorAll('[id*="scanner" i]')).find(el => el.classList.contains('hidden') || el.style.display === 'flex');
+    function openToolWithRetry(toolType, attempt = 0, lastErr = '') {
+        let capturedErr = lastErr;
 
-            if (showModalElement(scanModal, 'flex')) {
-                window.attachHubBackButtonToModal(scanModal);
-                return;
+        if (toolType === 'water') {
+            if (attempt === 0) {
+                openCalcModal('menu');
             }
-        } else if (toolType === 'water') {
-            if (attempt === 0 && typeof window.openCalcModal === 'function') {
-                try { window.openCalcModal('menu'); } catch (_) {}
-            }
-            const waterModal = document.getElementById('calcModal');
-            if (showModalElement(waterModal, 'flex')) {
-                if (typeof window.renderCalcStage === 'function') window.renderCalcStage();
-                window.attachHubBackButtonToModal(waterModal);
-                return;
-            }
-        } else if (toolType === 'fertilizer') {
+            const waterModal = ensureWaterCalcModalDom();
+            showModalElement(waterModal, 'flex');
+            hideModalElement(document.getElementById('agroAssistantHubModal'));
+            renderCalcStage();
+            window.attachHubBackButtonToModal(waterModal);
+            return;
+        }
+
+        if (toolType === 'fertilizer') {
             if (attempt === 0 && typeof window.openCalculatorSection === 'function') {
-                try { window.openCalculatorSection(); } catch (_) {}
+                try {
+                    window.openCalculatorSection();
+                } catch (err) {
+                    capturedErr = err?.message || String(err);
+                }
             }
             const fcModal = document.getElementById('fc-modal-backdrop');
-            if (showModalElement(fcModal, 'flex')) {
+            if (fcModal) {
+                showModalElement(fcModal, 'flex');
+                hideModalElement(document.getElementById('agroAssistantHubModal'));
                 window.attachHubBackButtonToModal(fcModal);
                 return;
             }
         }
 
-        if (attempt < 6) {
-            setTimeout(() => openToolWithRetry(toolType, attempt + 1), 90);
-        } else {
-            window.openAgroAssistantHub();
-            if (typeof window.showToast === 'function') {
-                window.showToast('Bu modul ushbu sahifada topilmadi.');
+        if (toolType === 'scanner') {
+            if (attempt === 0 && typeof window.openScannerModal === 'function') {
+                try {
+                    window.openScannerModal();
+                } catch (err) {
+                    capturedErr = err?.message || String(err);
+                }
             }
+            const scanModal = findScannerModalElement();
+            if (scanModal) {
+                showModalElement(scanModal, 'flex');
+                hideModalElement(document.getElementById('agroAssistantHubModal'));
+                window.attachHubBackButtonToModal(scanModal);
+                return;
+            }
+        }
+
+        if (attempt < 5) {
+            setTimeout(() => openToolWithRetry(toolType, attempt + 1, capturedErr), 80);
+            return;
+        }
+
+        const errSuffix = capturedErr ? `<br><strong>Xato:</strong> <code>${capturedErr}</code>` : '';
+        if (toolType === 'fertilizer') {
+            showHubDiagnostic('O‘g‘it kalkulyatori (<code>#fc-modal-backdrop</code> / <code>openCalculatorSection</code>) bu sahifada yuklanmagan. HTML da <code>&lt;script src="/js/fertilizer-calc.js"&gt;&lt;/script&gt;</code> ulanganini tekshiring.' + errSuffix);
+        } else if (toolType === 'scanner') {
+            showHubDiagnostic('AI Agronom skaneri (<code>#aiScannerModal</code> / <code>openScannerModal</code>) bu sahifada yuklanmagan. HTML da <code>&lt;script src="/js/ai-scanner.js"&gt;&lt;/script&gt;</code> va modal qismi ulanganini tekshiring.' + errSuffix);
+        } else {
+            showHubDiagnostic('Suv kalkulyatori modulini ochib bo‘lmadi.' + errSuffix);
         }
     }
 
@@ -1861,7 +2081,8 @@ window.addEventListener('scroll', () => {
             e.preventDefault();
             e.stopPropagation();
         }
-        hideModalElement(document.getElementById('agroAssistantHubModal'));
-        openToolWithRetry(toolType, 0);
+        const stBox = document.getElementById('bahInlineStatus');
+        if (stBox) stBox.style.display = 'none';
+        openToolWithRetry(toolType, 0, '');
     };
 })();
