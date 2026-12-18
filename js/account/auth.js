@@ -28,9 +28,23 @@ window.BogbonAuth = (function () {
         return `bogbon.${digits}@gmail.com`;
     }
 
-    async function requireAuth() {
+    async function getSessionUser() {
         const sb = getClient();
         if (!sb) return null;
+        const { data: { session }, error } = await sb.auth.getSession();
+        if (error) {
+            console.warn('[BogbonAuth] getSession error:', error.message);
+            return null;
+        }
+        return session && session.user ? session.user : null;
+    }
+
+    async function requireAuth() {
+        const sb = getClient();
+        if (!sb) {
+            console.error('[BogbonAuth] Supabase SDK yuklanmagan.');
+            return null;
+        }
         const { data: { session } } = await sb.auth.getSession();
         if (!session || !session.user) {
             window.location.href = '/account/login.html';
@@ -40,10 +54,8 @@ window.BogbonAuth = (function () {
     }
 
     async function redirectIfLoggedIn() {
-        const sb = getClient();
-        if (!sb) return;
-        const { data: { session } } = await sb.auth.getSession();
-        if (session && session.user) {
+        const user = await getSessionUser();
+        if (user) {
             window.location.href = '/account/dashboard.html';
         }
     }
@@ -76,14 +88,15 @@ window.BogbonAuth = (function () {
             throw error;
         }
 
-        if (data && data.user) {
-            await sb.from('user_profiles').upsert([{
+        if (data && data.user && data.session) {
+            const { error: profErr } = await sb.from('user_profiles').upsert([{
                 id: data.user.id,
                 full_name: fullName,
                 phone: normPhone,
                 region: region || 'Samarqand, Jomboy',
                 favorites: []
             }]);
+            if (profErr) console.warn('[BogbonAuth] user_profiles upsert error:', profErr.message);
         }
 
         return data;
@@ -108,26 +121,71 @@ window.BogbonAuth = (function () {
 
     async function logoutUser() {
         const sb = getClient();
-        if (sb) await sb.auth.signOut();
+        if (sb) {
+            try { await sb.auth.signOut(); } catch (e) { console.warn('[BogbonAuth] signOut:', e); }
+        }
+        try {
+            localStorage.removeItem('bogbon_auth_session');
+            localStorage.removeItem('bogbon_user_profile_v1');
+        } catch (_) {}
         window.location.href = '/index.html';
     }
 
     async function getProfile(userId) {
         const sb = getClient();
-        if (!sb) return null;
-        const { data } = await sb.from('user_profiles').select('*').eq('id', userId).maybeSingle();
+        if (!sb || !userId) return null;
+        const { data, error } = await sb.from('user_profiles').select('*').eq('id', userId).maybeSingle();
+        if (error) {
+            console.warn('[BogbonAuth] getProfile error:', error.message);
+            return null;
+        }
         return data;
+    }
+
+    // Faqat tasdiqlangan ustunlarni yangilaydi (400 xatosini oldini olish uchun)
+    async function updateProfile(userId, patch = {}) {
+        const sb = getClient();
+        if (!sb || !userId) throw new Error('Sessiya yoki Supabase ulanishi topilmadi.');
+
+        const allowed = {};
+        if (typeof patch.full_name === 'string') allowed.full_name = patch.full_name.trim();
+        if (typeof patch.phone === 'string') allowed.phone = normalizePhone(patch.phone);
+        if (typeof patch.region === 'string') allowed.region = patch.region.trim();
+        if (Array.isArray(patch.favorites)) allowed.favorites = patch.favorites;
+
+        if (!Object.keys(allowed).length) return null;
+
+        const { data, error } = await sb
+            .from('user_profiles')
+            .update(allowed)
+            .eq('id', userId)
+            .select()
+            .maybeSingle();
+
+        if (error) throw error;
+        if (data) return data;
+
+        const { data: inserted, error: upErr } = await sb
+            .from('user_profiles')
+            .upsert([{ id: userId, ...allowed }])
+            .select()
+            .maybeSingle();
+
+        if (upErr) throw upErr;
+        return inserted;
     }
 
     return {
         getClient,
         normalizePhone,
+        getSessionUser,
         requireAuth,
         redirectIfLoggedIn,
         registerUser,
         loginUser,
         logoutUser,
-        getProfile
+        getProfile,
+        updateProfile
     };
 })();
 
@@ -145,23 +203,24 @@ window.toggleBogbonLogoPopup = function (e) {
 };
 
 (async function initAccountNavigation() {
+    const isAccountPage = /^\/account(\/|$)/.test(window.location.pathname);
     let targetHref = '/account/login.html';
     let userFirstName = null;
 
-    const sb = window.BogbonAuth ? BogbonAuth.getClient() : null;
+    const sb = window.BogbonAuth ? window.BogbonAuth.getClient() : null;
     if (sb) {
         try {
             const { data: { session } } = await sb.auth.getSession();
             if (session && session.user) {
                 targetHref = '/account/dashboard.html';
-                const fullName = session.user.user_metadata?.full_name || 'Kabinet';
-                userFirstName = fullName.trim().split(' ')[0];
+                const fullName = String(session.user.user_metadata?.full_name || 'Kabinet').trim();
+                userFirstName = fullName.split(/\s+/)[0] || 'Kabinet';
             }
         } catch (e) {}
     }
 
     function bindElements() {
-        if (!document.getElementById('headerCabinetLink')) {
+        if (!isAccountPage && !document.getElementById('headerCabinetLink')) {
             const allButtons = Array.from(document.querySelectorAll('header button, header a, nav button, nav a, button, a'));
             const cartBtn = document.getElementById('headerCartBtn') ||
                             allButtons.find(el => (el.textContent || '').trim().toLowerCase().startsWith('savat'));
@@ -171,10 +230,23 @@ window.toggleBogbonLogoPopup = function (e) {
                 link.id = 'headerCabinetLink';
                 link.href = targetHref;
                 link.className = 'h-9 sm:h-10 px-3 rounded-full bg-white hover:bg-[#FFF3E6] border border-[#EADCC5] text-[#431407] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition shrink-0 cursor-pointer';
-                link.innerHTML = userFirstName
-                    ? `<span class="w-5 h-5 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[10px] font-black shrink-0">${userFirstName.charAt(0).toUpperCase()}</span><span class="hidden sm:inline">${userFirstName}</span>`
-                    : `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0"><i class="fa-solid fa-user"></i></span><span class="hidden sm:inline">Kabinet</span>`;
 
+                const badge = document.createElement('span');
+                const label = document.createElement('span');
+                label.className = 'hidden sm:inline';
+
+                if (userFirstName) {
+                    badge.className = 'w-5 h-5 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[10px] font-black shrink-0';
+                    badge.textContent = userFirstName.charAt(0).toUpperCase();
+                    label.textContent = userFirstName;
+                } else {
+                    badge.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0';
+                    badge.innerHTML = '<i class="fa-solid fa-user"></i>';
+                    label.textContent = 'Kabinet';
+                }
+
+                link.appendChild(badge);
+                link.appendChild(label);
                 cartBtn.insertAdjacentElement('afterend', link);
             }
         }
