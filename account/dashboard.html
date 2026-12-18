@@ -1650,6 +1650,12 @@
 <script src="/js/app.js?v=20261215"></script>
 <script src="/js/scanner-multi-camera.js"></script>
  <script type="module" src="/js/account/orders.js"></script>
+    <script type="module" src="/js/account/orders.js"></script>
+<script>
+  if (window.location.hash === "#orders") {
+    document.querySelector('[data-tab="orders"], [onclick*="orders"]')?.click?.();
+  }
+</script>
 
 <script>
     const DASH_PROFILE_KEY = 'bogbon_user_profile_v1';
