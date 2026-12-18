@@ -31,7 +31,7 @@ function injectAiScannerGreenThemeStyles() {
     #scannerModal .bogbon-ai-themed-shell {
       background-image:
         linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.34) 55%, rgba(244,251,244,0.45) 100%),
-        url('images/ai%20skaner%20backend.png') !important;
+        url('/images/ai%20skaner%20backend.png') !important;
       background-size: cover !important;
       background-position: center bottom !important;
       background-repeat: no-repeat !important;
@@ -348,7 +348,7 @@ function ensureScannerAgronomyInputs() {
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
       <div>
         <label for="aiPlantNameInput" class="block text-[11px] font-extrabold text-[#14532D] mb-1">
-          1. O‘simlik nomi
+1. O‘simlik nomi
         </label>
         <input type="text" id="aiPlantNameInput" placeholder="Masalan: Pomidor, Bodring, Olma..."
                class="w-full px-3 py-2 rounded-xl bg-white border border-[#BBF7D0] text-xs font-semibold text-[#0F172A] outline-none">
@@ -356,7 +356,7 @@ function ensureScannerAgronomyInputs() {
 
       <div>
         <label for="aiConditionSelect" class="block text-[11px] font-extrabold text-[#14532D] mb-1">
-          2. Sharoit
+2. Sharoit
         </label>
         <select id="aiConditionSelect"
                 class="w-full px-3 py-2 rounded-xl bg-white border border-[#BBF7D0] text-xs font-bold text-[#0F172A] outline-none">
@@ -368,7 +368,7 @@ function ensureScannerAgronomyInputs() {
 
       <div>
         <label for="aiAreaValueInput" class="block text-[11px] font-extrabold text-[#14532D] mb-1">
-          3. Maydon (qo‘lda yozing)
+3. Maydon (qo‘lda yozing)
         </label>
         <div class="flex items-center gap-1.5">
           <input type="number" id="aiAreaValueInput" min="0.1" step="any" value="100" placeholder="Maydon"
@@ -729,6 +729,7 @@ function collectBogbonCatalogItems() {
   // 1) Window global massivlari
   if (typeof window !== 'undefined') {
     if (Array.isArray(window.ALL_PRODUCTS)) addItems(window.ALL_PRODUCTS, 'Katalog');
+    if (Array.isArray(window.allProducts)) addItems(window.allProducts, 'Katalog');
     if (Array.isArray(window.SUPABASE_PRODUCTS)) addItems(window.SUPABASE_PRODUCTS, 'Katalog');
     if (Array.isArray(window.products)) addItems(window.products, 'Katalog');
     if (Array.isArray(window.CHEMICALS_DATA)) addItems(window.CHEMICALS_DATA, 'Himoya vositalari');
@@ -879,16 +880,31 @@ function stripRecommendationCartButtons(containerEl) {
 function syncCartWithLocalStorage() {
   if (!Array.isArray(window.cart)) {
     try {
-      const saved = JSON.parse(localStorage.getItem('bogbon_cart') || localStorage.getItem('cart') || '[]');
+      const saved = JSON.parse(
+        localStorage.getItem('bogbon_cart_v2') ||
+        localStorage.getItem('bogbon_cart') ||
+        localStorage.getItem('cart') ||
+        '[]'
+      );
       window.cart = Array.isArray(saved) ? saved : [];
     } catch (_) {
       window.cart = [];
     }
   }
   try {
+    localStorage.setItem('bogbon_cart_v2', JSON.stringify(window.cart));
     localStorage.setItem('bogbon_cart', JSON.stringify(window.cart));
     localStorage.setItem('cart', JSON.stringify(window.cart));
   } catch (_) {}
+}
+
+function hasMainCartUiAvailable() {
+  return (
+    Boolean(document.getElementById('cartModal') || document.getElementById('cartDrawer')) ||
+    typeof window.toggleCartModal === 'function' ||
+    typeof window.openCartModal === 'function' ||
+    typeof window.openCart === 'function'
+  );
 }
 
 function refreshMainCartDrawer() {
@@ -901,6 +917,7 @@ function refreshMainCartDrawer() {
     'updateCartDrawer',
     'syncCartBadges',
     'updateCartCount',
+    'updateCartBadge',
   ];
   fns.forEach((fnName) => {
     if (typeof window[fnName] === 'function') {
@@ -1005,7 +1022,7 @@ function addSingleRowToMainCart(row, qty, options = {}) {
   }
 }
 
-function transferSmetaToCatalogAndOpenCart() {
+function transferSmetaToCatalogAndOpenCart(triggerBtn) {
   if (!Array.isArray(smetaCartRows) || smetaCartRows.length === 0) return;
 
   // 1) Barcha hisoblangan preparatlarni asosiy katalog savatiga o'tkazamiz
@@ -1013,6 +1030,15 @@ function transferSmetaToCatalogAndOpenCart() {
     addSingleRowToMainCart(row, row.qty, { silentRefresh: true });
   });
   refreshMainCartDrawer();
+
+  // Kabinetda katalog savati (#cartModal / #cartDrawer) yo'q bo'lsa,
+  // redirect qilmasdan zayafkani to'g'ridan-to'g'ri Telegramga yuboramiz
+  if (!hasMainCartUiAvailable()) {
+    sendSmetaOrderToTelegram(triggerBtn || document.getElementById('aiSendOrderTelegramBtn'), {
+      fromMainCart: false,
+    });
+    return;
+  }
 
   // 2) AI Skaner oynasini yopamiz
   closeScannerModal();
@@ -1427,10 +1453,13 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
   const orderWrap = document.createElement('div');
   orderWrap.id = 'aiSmetaOrderActionBox';
   orderWrap.className = 'pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5';
+  const orderHintText = hasMainCartUiAvailable()
+    ? 'Mahsulotlar katalog savatiga o‘tadi va zayafka oynasi ochiladi'
+    : 'Mahsulotlar savatga saqlanadi va zayafka Telegramga yuboriladi';
   orderWrap.innerHTML = `
     <span class="text-[11px] font-bold text-[#14532D] bg-white/90 px-3 py-1.5 rounded-full border border-[#BBF7D0]">
       <i class="fa-solid fa-cart-arrow-down text-[#16A34A] mr-1"></i>
-      Mahsulotlar katalog savatiga o‘tadi va zayafka oynasi ochiladi
+      ${orderHintText}
     </span>
     <button type="button" id="aiSendOrderTelegramBtn"
             class="bogbon-ai-primary-btn px-5 py-3 rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-2 cursor-pointer">
@@ -1442,7 +1471,7 @@ function enhanceDiagnosisWithQuantities(data, containerEl) {
   orderWrap.querySelector('#aiSendOrderTelegramBtn')?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    transferSmetaToCatalogAndOpenCart();
+    transferSmetaToCatalogAndOpenCart(e.currentTarget);
   });
 
   listBox.appendChild(orderWrap);
