@@ -3,10 +3,10 @@
     { "source": "/api/admin/settings", "destination": "/api/admin/login?__route=settings" },
     { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/admin/:path*", "destination": "/admin/index.html" }
-  ]
-}
-"git": {
-  "deploymentEnabled": {
-    "main": true
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": true
+    }
   }
 }
