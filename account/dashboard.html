@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bogbon Smart Farmer — Bosh sahifa</title>
@@ -11,218 +10,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- 1. ASOSIY CSS -->
     <style>
-        <style id="bogbonGlassTheme">
-    /* Rang o'zgaruvchilari: #1639A2 (ko'k) va #21C44A (yashil) */
-    :root {
-        --sf-primary: #1639A2;
-        --sf-primary-hover: #112D82;
-        --sf-secondary: #21C44A;
-        --sf-light: rgba(22, 57, 162, 0.08);
-        --sf-light-soft: rgba(33, 196, 74, 0.09);
-        --sf-border: rgba(22, 57, 162, 0.14);
-        --sf-border-strong: rgba(22, 57, 162, 0.24);
-    }
-
-    body {
-        background:
-            radial-gradient(circle at 6% 4%, rgba(22, 57, 162, 0.09), transparent 34%),
-            radial-gradient(circle at 92% 8%, rgba(33, 196, 74, 0.10), transparent 32%),
-            #F5F8FC !important;
-    }
-
-    /* Chap menyudagi ortiqcha ob-havo blokini yashirish */
-    .sf-sidebar #bogbonHeaderAgroWeatherBtn,
-    .sf-sidebar [id*="AgroWeather"],
-    .sf-sidebar [id*="agroWeather"] {
-        display: none !important;
-        visibility: hidden !important;
-        height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-    }
-
-    /* Brend logotipi va header sarlavhasi */
-    .sf-brand-mark,
-    .sf-header-avatar {
-        background: linear-gradient(135deg, rgba(22, 57, 162, 0.94), rgba(33, 196, 74, 0.88)) !important;
-        border: 1px solid rgba(255, 255, 255, 0.35) !important;
-        box-shadow: 0 8px 20px rgba(22, 57, 162, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
-    }
-    .sf-brand-title,
-    .sf-page-title {
-        color: #1639A2 !important;
-    }
-    .sf-brand-sub {
-        color: #1AA13D !important;
-    }
-
-    /* HERO BANNER: #1639A2 -> #21C44A Glass effekt */
-    .sf-hero {
-        background:
-            linear-gradient(120deg, rgba(22, 57, 162, 0.86) 0%, rgba(22, 57, 162, 0.62) 45%, rgba(33, 196, 74, 0.72) 100%),
-            url("/images/forest-bg.webp") center / cover no-repeat !important;
-        border: 1px solid rgba(255, 255, 255, 0.34) !important;
-        backdrop-filter: blur(18px) saturate(150%) !important;
-        -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
-        box-shadow:
-            0 20px 46px rgba(22, 57, 162, 0.24),
-            0 8px 24px rgba(33, 196, 74, 0.16),
-            inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
-    }
-    .sf-hero::after {
-        background: radial-gradient(circle, rgba(33, 196, 74, 0.34), transparent 68%) !important;
-    }
-    .sf-hero-avatar {
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(22, 57, 162, 0.28)) !important;
-        border: 2px solid rgba(255, 255, 255, 0.48) !important;
-        backdrop-filter: blur(14px) !important;
-        -webkit-backdrop-filter: blur(14px) !important;
-    }
-    .sf-hero-kicker,
-    .sf-hero-pill {
-        background: rgba(255, 255, 255, 0.16) !important;
-        border: 1px solid rgba(255, 255, 255, 0.30) !important;
-        backdrop-filter: blur(12px) !important;
-        -webkit-backdrop-filter: blur(12px) !important;
-    }
-    .sf-hero-weather {
-        background: linear-gradient(145deg, rgba(22, 57, 162, 0.34), rgba(255, 255, 255, 0.16)) !important;
-        border: 1px solid rgba(255, 255, 255, 0.36) !important;
-        backdrop-filter: blur(18px) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
-        box-shadow: 0 12px 28px rgba(10, 26, 78, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
-        text-shadow: 0 1px 4px rgba(10, 20, 48, 0.24);
-    }
-    .sf-hero-weather:hover {
-        background: linear-gradient(145deg, rgba(22, 57, 162, 0.42), rgba(33, 196, 74, 0.24)) !important;
-    }
-    .sf-hero-w-icon {
-        background: rgba(255, 255, 255, 0.22) !important;
-        border: 1px solid rgba(255, 255, 255, 0.34) !important;
-        backdrop-filter: blur(10px) !important;
-        -webkit-backdrop-filter: blur(10px) !important;
-    }
-    .sf-hero-cam-btn {
-        border-color: #1639A2 !important;
-        color: #1639A2 !important;
-    }
-
-    /* Chap menyu: GLASS ikonkalar + BOLD harflar */
-    .sf-nav-item {
-        padding: 7px 10px !important;
-        border-radius: 14px !important;
-        color: #1E2E4A !important;
-    }
-    .sf-nav-text {
-        font-weight: 800 !important;
-        letter-spacing: 0.01em !important;
-        /* Agar KATTA (bosh) harflar kerak bo'lsa, pastdagi qatordan /* va */ ni olib tashlang: */
-        /* text-transform: uppercase !important; font-size: 12.5px !important; */
-    }
-    .sf-nav-label {
-        font-weight: 800 !important;
-        color: #4D6285 !important;
-    }
-    .sf-nav-item svg {
-        box-sizing: content-box !important;
-        flex-shrink: 0 !important;
-        width: 17px !important;
-        height: 17px !important;
-        padding: 7px !important;
-        border-radius: 12px !important;
-        color: #1639A2 !important;
-        stroke-width: 2.2 !important;
-        background: linear-gradient(145deg, rgba(22, 57, 162, 0.13), rgba(33, 196, 74, 0.17)) !important;
-        border: 1px solid rgba(22, 57, 162, 0.20) !important;
-        backdrop-filter: blur(12px) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
-        box-shadow: 0 4px 12px rgba(22, 57, 162, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
-        transition: all 0.2s ease !important;
-    }
-    .sf-nav-item:hover {
-        background: linear-gradient(135deg, rgba(22, 57, 162, 0.08), rgba(33, 196, 74, 0.10)) !important;
-        color: #1639A2 !important;
-    }
-    .sf-nav-item:hover svg {
-        background: linear-gradient(145deg, rgba(22, 57, 162, 0.20), rgba(33, 196, 74, 0.26)) !important;
-        border-color: rgba(33, 196, 74, 0.42) !important;
-    }
-    .sf-nav-item.active,
-    .sf-nav-item.is-active {
-        background: linear-gradient(125deg, rgba(22, 57, 162, 0.90), rgba(33, 196, 74, 0.86)) !important;
-        color: #FFFFFF !important;
-        border: 1px solid rgba(255, 255, 255, 0.30) !important;
-        backdrop-filter: blur(14px) !important;
-        -webkit-backdrop-filter: blur(14px) !important;
-        box-shadow: 0 10px 24px rgba(22, 57, 162, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
-    }
-    .sf-nav-item.active svg,
-    .sf-nav-item.is-active svg {
-        color: #FFFFFF !important;
-        background: rgba(255, 255, 255, 0.22) !important;
-        border-color: rgba(255, 255, 255, 0.40) !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
-    }
-    .sf-nav-pill {
-        background: linear-gradient(135deg, rgba(22, 57, 162, 0.12), rgba(33, 196, 74, 0.18)) !important;
-        color: #1639A2 !important;
-        font-weight: 800 !important;
-    }
-    .sf-nav-item.active .sf-nav-pill,
-    .sf-nav-item.is-active .sf-nav-pill {
-        background: rgba(255, 255, 255, 0.24) !important;
-        color: #FFFFFF !important;
-    }
-    @media (min-width: 1025px) {
-        .sf-app.is-collapsed .sf-nav-item {
-            padding: 6px !important;
-        }
-    }
-
-    /* Glass KPI ikonkalar, xizmat ikonkalar, header tugmalari va yordam bloki */
-    .sf-kpi-icon,
-    .sf-service-icon,
-    .sf-icon-btn,
-    .sf-sidebar-help-icon {
-        background: linear-gradient(145deg, rgba(22, 57, 162, 0.12), rgba(33, 196, 74, 0.16)) !important;
-        border: 1px solid rgba(22, 57, 162, 0.18) !important;
-        color: #1639A2 !important;
-        backdrop-filter: blur(12px) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
-        box-shadow: 0 6px 16px rgba(22, 57, 162, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-    }
-    .sf-kpi-value,
-    .sf-card-title,
-    .sf-section-title,
-    .sf-service-title {
-        color: #1639A2 !important;
-    }
-    .sf-sidebar-help {
-        background: linear-gradient(145deg, rgba(22, 57, 162, 0.08), rgba(33, 196, 74, 0.12)) !important;
-        border: 1px solid rgba(22, 57, 162, 0.18) !important;
-        backdrop-filter: blur(14px) !important;
-        -webkit-backdrop-filter: blur(14px) !important;
-    }
-    .sf-sidebar-help div[style],
-    .sf-sidebar-help a[style] {
-        color: #1639A2 !important;
-    }
-    .sf-btn-primary {
-        background: linear-gradient(125deg, #1639A2, #21C44A) !important;
-        border: 1px solid rgba(255, 255, 255, 0.25) !important;
-        color: #FFFFFF !important;
-        box-shadow: 0 8px 18px rgba(22, 57, 162, 0.22) !important;
-    }
-    .sf-btn-primary:hover {
-        background: linear-gradient(125deg, #112D82, #1AA13D) !important;
-    }
-</style>
-        
         /* ===============================================================
-- BOGBON SMART FARMER — Premium Agro Technology Design System
-- =============================================================== */
+         - BOGBON SMART FARMER — Premium Agro Technology Design System
+         - =============================================================== */
         :root {
             --sf-primary: #174C35;
             --sf-primary-hover: #113A28;
@@ -944,6 +737,216 @@
         }
         @media (min-width: 1025px) {
             .sf-app.is-collapsed .sf-nav-item { padding: 6px; }
+        }
+    </style>
+
+    <!-- 2. YANGI #1639A2 VA #21C44A GLASS THEME (asosiy CSS dan KEYIN turishi shart) -->
+    <style id="bogbonGlassTheme">
+        /* Rang o'zgaruvchilari: #1639A2 (ko'k) va #21C44A (yashil) */
+        :root {
+            --sf-primary: #1639A2;
+            --sf-primary-hover: #112D82;
+            --sf-secondary: #21C44A;
+            --sf-bg: #F5F8FC;
+            --sf-light: rgba(22, 57, 162, 0.08);
+            --sf-light-soft: rgba(33, 196, 74, 0.09);
+            --sf-border: rgba(22, 57, 162, 0.14);
+            --sf-border-strong: rgba(22, 57, 162, 0.24);
+        }
+
+        html, body {
+            background:
+                radial-gradient(circle at 6% 4%, rgba(22, 57, 162, 0.09), transparent 34%),
+                radial-gradient(circle at 92% 8%, rgba(33, 196, 74, 0.10), transparent 32%),
+                #F5F8FC !important;
+        }
+
+        /* Chap menyudagi ortiqcha ob-havo blokini yashirish */
+        .sf-sidebar #bogbonHeaderAgroWeatherBtn,
+        .sf-sidebar [id*="AgroWeather"],
+        .sf-sidebar [id*="agroWeather"] {
+            display: none !important;
+            visibility: hidden !important;
+            height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+
+        /* Brend logotipi va header sarlavhasi */
+        .sf-brand-mark,
+        .sf-header-avatar {
+            background: linear-gradient(135deg, rgba(22, 57, 162, 0.94), rgba(33, 196, 74, 0.88)) !important;
+            border: 1px solid rgba(255, 255, 255, 0.35) !important;
+            box-shadow: 0 8px 20px rgba(22, 57, 162, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+        }
+        .sf-brand-title,
+        .sf-page-title {
+            color: #1639A2 !important;
+        }
+        .sf-brand-sub {
+            color: #1AA13D !important;
+        }
+
+        /* HERO BANNER: #1639A2 -> #21C44A Glass effekt */
+        .sf-hero {
+            background:
+                linear-gradient(120deg, rgba(22, 57, 162, 0.86) 0%, rgba(22, 57, 162, 0.62) 45%, rgba(33, 196, 74, 0.72) 100%),
+                url("/images/forest-bg.webp") center / cover no-repeat !important;
+            border: 1px solid rgba(255, 255, 255, 0.34) !important;
+            backdrop-filter: blur(18px) saturate(150%) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+            box-shadow:
+                0 20px 46px rgba(22, 57, 162, 0.24),
+                0 8px 24px rgba(33, 196, 74, 0.16),
+                inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;
+        }
+        .sf-hero::after {
+            background: radial-gradient(circle, rgba(33, 196, 74, 0.34), transparent 68%) !important;
+        }
+        .sf-hero-avatar {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(22, 57, 162, 0.28)) !important;
+            border: 2px solid rgba(255, 255, 255, 0.48) !important;
+            backdrop-filter: blur(14px) !important;
+            -webkit-backdrop-filter: blur(14px) !important;
+        }
+        .sf-hero-kicker,
+        .sf-hero-pill {
+            background: rgba(255, 255, 255, 0.16) !important;
+            border: 1px solid rgba(255, 255, 255, 0.30) !important;
+            backdrop-filter: blur(12px) !important;
+            -webkit-backdrop-filter: blur(12px) !important;
+        }
+        .sf-hero-weather {
+            background: linear-gradient(145deg, rgba(22, 57, 162, 0.34), rgba(255, 255, 255, 0.16)) !important;
+            border: 1px solid rgba(255, 255, 255, 0.36) !important;
+            backdrop-filter: blur(18px) saturate(140%) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+            box-shadow: 0 12px 28px rgba(10, 26, 78, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+            text-shadow: 0 1px 4px rgba(10, 20, 48, 0.24);
+        }
+        .sf-hero-weather:hover {
+            background: linear-gradient(145deg, rgba(22, 57, 162, 0.42), rgba(33, 196, 74, 0.24)) !important;
+        }
+        .sf-hero-w-icon {
+            background: rgba(255, 255, 255, 0.22) !important;
+            border: 1px solid rgba(255, 255, 255, 0.34) !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+        }
+        .sf-hero-cam-btn {
+            border-color: #1639A2 !important;
+            color: #1639A2 !important;
+        }
+
+        /* Chap menyu: GLASS ikonkalar + BOLD harflar */
+        .sf-nav-item {
+            padding: 7px 10px !important;
+            border-radius: 14px !important;
+            color: #1E2E4A !important;
+        }
+        .sf-nav-text {
+            font-weight: 800 !important;
+            letter-spacing: 0.01em !important;
+            /* Agar KATTA (bosh) harflar kerak bo'lsa, pastdagi qatorni izohdan chiqaring: */
+            /* text-transform: uppercase !important; font-size: 12.5px !important; */
+        }
+        .sf-nav-label {
+            font-weight: 800 !important;
+            color: #4D6285 !important;
+        }
+        .sf-nav-item svg {
+            box-sizing: content-box !important;
+            flex-shrink: 0 !important;
+            width: 17px !important;
+            height: 17px !important;
+            padding: 7px !important;
+            border-radius: 12px !important;
+            color: #1639A2 !important;
+            stroke-width: 2.2 !important;
+            background: linear-gradient(145deg, rgba(22, 57, 162, 0.13), rgba(33, 196, 74, 0.17)) !important;
+            border: 1px solid rgba(22, 57, 162, 0.20) !important;
+            backdrop-filter: blur(12px) saturate(140%) !important;
+            -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+            box-shadow: 0 4px 12px rgba(22, 57, 162, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+            transition: all 0.2s ease !important;
+        }
+        .sf-nav-item:hover {
+            background: linear-gradient(135deg, rgba(22, 57, 162, 0.08), rgba(33, 196, 74, 0.10)) !important;
+            color: #1639A2 !important;
+        }
+        .sf-nav-item:hover svg {
+            background: linear-gradient(145deg, rgba(22, 57, 162, 0.20), rgba(33, 196, 74, 0.26)) !important;
+            border-color: rgba(33, 196, 74, 0.42) !important;
+        }
+        .sf-nav-item.active,
+        .sf-nav-item.is-active {
+            background: linear-gradient(125deg, rgba(22, 57, 162, 0.90), rgba(33, 196, 74, 0.86)) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(255, 255, 255, 0.30) !important;
+            backdrop-filter: blur(14px) !important;
+            -webkit-backdrop-filter: blur(14px) !important;
+            box-shadow: 0 10px 24px rgba(22, 57, 162, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
+        }
+        .sf-nav-item.active svg,
+        .sf-nav-item.is-active svg {
+            color: #FFFFFF !important;
+            background: rgba(255, 255, 255, 0.22) !important;
+            border-color: rgba(255, 255, 255, 0.40) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+        }
+        .sf-nav-pill {
+            background: linear-gradient(135deg, rgba(22, 57, 162, 0.12), rgba(33, 196, 74, 0.18)) !important;
+            color: #1639A2 !important;
+            font-weight: 800 !important;
+        }
+        .sf-nav-item.active .sf-nav-pill,
+        .sf-nav-item.is-active .sf-nav-pill {
+            background: rgba(255, 255, 255, 0.24) !important;
+            color: #FFFFFF !important;
+        }
+        @media (min-width: 1025px) {
+            .sf-app.is-collapsed .sf-nav-item {
+                padding: 6px !important;
+            }
+        }
+
+        /* Glass KPI ikonkalar, xizmat ikonkalar, header tugmalari va yordam bloki */
+        .sf-kpi-icon,
+        .sf-service-icon,
+        .sf-icon-btn,
+        .sf-sidebar-help-icon {
+            background: linear-gradient(145deg, rgba(22, 57, 162, 0.12), rgba(33, 196, 74, 0.16)) !important;
+            border: 1px solid rgba(22, 57, 162, 0.18) !important;
+            color: #1639A2 !important;
+            backdrop-filter: blur(12px) saturate(140%) !important;
+            -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+            box-shadow: 0 6px 16px rgba(22, 57, 162, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+        }
+        .sf-kpi-value,
+        .sf-card-title,
+        .sf-section-title,
+        .sf-service-title {
+            color: #1639A2 !important;
+        }
+        .sf-sidebar-help {
+            background: linear-gradient(145deg, rgba(22, 57, 162, 0.08), rgba(33, 196, 74, 0.12)) !important;
+            border: 1px solid rgba(22, 57, 162, 0.18) !important;
+            backdrop-filter: blur(14px) !important;
+            -webkit-backdrop-filter: blur(14px) !important;
+        }
+        .sf-sidebar-help div[style],
+        .sf-sidebar-help a[style] {
+            color: #1639A2 !important;
+        }
+        .sf-btn-primary {
+            background: linear-gradient(125deg, #1639A2, #21C44A) !important;
+            border: 1px solid rgba(255, 255, 255, 0.25) !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 8px 18px rgba(22, 57, 162, 0.22) !important;
+        }
+        .sf-btn-primary:hover {
+            background: linear-gradient(125deg, #112D82, #1AA13D) !important;
         }
     </style>
 </head>
@@ -2457,7 +2460,7 @@
         }
         const safePatch = {};
         if (typeof patch.full_name === 'string') safePatch.full_name = patch.full_name.trim();
-        if (typeof patch.phone === 'string') safePatch.phone = window.BogbonAuth.normalizePhone ? window.BogbonAuth.normalizePhone(patch.phone) : patch.phone;
+        if (typeof patch.phone === 'string') safePatch.phone = window.BogbonAuth?.normalizePhone ? window.BogbonAuth.normalizePhone(patch.phone) : patch.phone;
         if (typeof patch.region === 'string') safePatch.region = patch.region.trim();
         if (Array.isArray(patch.favorites)) safePatch.favorites = patch.favorites;
         if ('avatar_url' in patch) safePatch.avatar_url = patch.avatar_url;
