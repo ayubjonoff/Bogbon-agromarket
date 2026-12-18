@@ -36,9 +36,12 @@
       this.isLoaded = false;
       this.isLoading = false;
       this.busy = false;
+      this.testing = false;
       this.loadError = null;
       this.canEdit = false;
       this.draft = null;
+      this.envStatus = null;
+      this.testResult = null;
     }
 
     get isDirty() {
@@ -54,6 +57,7 @@
         const res = await this.service.loadNotificationsSettings();
         this.draft = JSON.parse(JSON.stringify(res.settings || {}));
         this.canEdit = Boolean(res.is_super_admin);
+        this.envStatus = res.env_status || null;
         this.isLoaded = true;
       } catch (err) {
         this.loadError = err?.message || "Yuklab bo‘lmadi.";
@@ -66,6 +70,39 @@
 
     destroy() {}
 
+    _renderTestResult() {
+      if (!this.testResult) return "";
+      const tg = this.testResult.telegram;
+      const inApp = this.testResult.in_app;
+      const details = Array.isArray(tg?.details) ? tg.details : [];
+      const cls = this.testResult.delivered ? "is-info" : "is-error";
+
+      const lines = details
+        .map((item) => {
+          const badge = item.ok ? "Yuborildi" : `Xato: ${item.error || "noma’lum"}`;
+          return `<div><code>${escapeHtml(item.chat_id)}</code> — ${escapeHtml(badge)}</div>`;
+        })
+        .join("");
+
+      const invalidLine =
+        Array.isArray(tg?.invalid_ids) && tg.invalid_ids.length
+          ? `<div style="margin-top:4px;">Noto‘g‘ri ID lar o‘tkazib yuborildi: <code>${escapeHtml(tg.invalid_ids.join(", "))}</code></div>`
+          : "";
+
+      const panelLine = inApp
+        ? `<div style="margin-top:4px;"><strong>Panel (in_app):</strong> ${inApp.ok ? "Yozildi" : escapeHtml(inApp.error || "Xato")}</div>`
+        : "";
+
+      return `
+        <div class="stg-notice ${cls}" style="display:block;margin-top:12px;">
+          <div><strong>Test natijasi:</strong> ${escapeHtml(this.testResult.message || "")}</div>
+          ${lines ? `<div style="margin-top:6px;font-size:13px;">${lines}</div>` : ""}
+          ${invalidLine}
+          ${panelLine}
+        </div>
+      `;
+    }
+
     render() {
       if (this.isLoading && !this.isLoaded) {
         return `<div class="stg-panel-head"><div><h2 class="stg-panel-title">Bildirishnomalar</h2><p class="stg-panel-desc">Yuklanmoqda...</p></div></div>`;
@@ -75,7 +112,9 @@
       }
 
       const d = this.draft || { channels: {}, events: {}, low_stock_threshold: 5 };
-      const dis = !this.canEdit || this.busy ? "disabled" : "";
+      const dis = !this.canEdit || this.busy || this.testing ? "disabled" : "";
+      const tokenOk = Boolean(this.envStatus && this.envStatus.telegram_token_set);
+      const defaultChatOk = Boolean(this.envStatus && this.envStatus.telegram_default_chat_set);
 
       return `
         <div class="stg-panel-head">
@@ -83,8 +122,20 @@
             <h2 class="stg-panel-title">Bildirishnomalar</h2>
             <p class="stg-panel-desc">Yangi buyurtma, mijoz, kam qoldiq va tizim ogohlantirishlari kanallari.</p>
           </div>
-          ${this.canEdit ? `<button type="button" class="stg-btn stg-btn-primary" data-ntf-save ${dis}>${this.busy ? "Saqlanmoqda..." : "Saqlash"}</button>` : `<span class="stg-meta-pill">Faqat ko‘rish</span>`}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${this.canEdit ? `<button type="button" class="stg-btn" data-ntf-test ${dis}>${this.testing ? "Yuborilmoqda..." : "Telegram test yuborish"}</button>` : ""}
+            ${this.canEdit ? `<button type="button" class="stg-btn stg-btn-primary" data-ntf-save ${dis}>${this.busy ? "Saqlanmoqda..." : "Saqlash"}</button>` : `<span class="stg-meta-pill">Faqat ko‘rish</span>`}
+          </div>
         </div>
+
+        <div class="stg-notice ${tokenOk ? "is-info" : ""}">
+          <span>
+            <strong>Telegram bot (Vercel):</strong> ${tokenOk ? "Token ulangan" : "TELEGRAM_BOT_TOKEN topilmadi"} ·
+            <strong>Zaxira Chat ID (Env):</strong> ${defaultChatOk ? "Topildi" : "Kiritilmagan (pastdagi maydondan olinadi)"}
+          </span>
+        </div>
+
+        ${this._renderTestResult()}
 
         <section class="stg-section">
           <h3 class="stg-section-title">Hodisalar va kanallar</h3>
@@ -123,8 +174,8 @@
               <input type="email" class="stg-sec-input" style="padding-right:12px;" data-ntf-field="alert_email" placeholder="admin@bogbon.uz" value="${escapeHtml(d.alert_email || "")}" ${dis} />
             </div>
             <div class="stg-sec-field">
-              <label>Telegram Chat ID</label>
-              <input type="text" class="stg-sec-input" style="padding-right:12px;" data-ntf-field="telegram_chat_id" placeholder="-1001234567890" value="${escapeHtml(d.telegram_chat_id || "")}" ${dis} />
+              <label>Telegram Chat ID (bir nechta bo‘lsa vergul bilan)</label>
+              <input type="text" class="stg-sec-input" style="padding-right:12px;" data-ntf-field="telegram_chat_id" placeholder="123456789, -1001234567890" value="${escapeHtml(d.telegram_chat_id || "")}" ${dis} />
             </div>
             <div class="stg-sec-field">
               <label>SMS jo‘natuvchi nomi</label>
@@ -154,6 +205,33 @@
           this.draft[k] = k === "low_stock_threshold" ? Number(el.value || 0) : el.value;
         });
       });
+
+      const testBtn = root.querySelector("[data-ntf-test]");
+      if (testBtn) {
+        testBtn.addEventListener("click", async () => {
+          if (!this.service || typeof this.service.sendTestNotification !== "function") {
+            this.onNotify("settings.service.js keshdan eskirgan. Ctrl + Shift + R bosing.", "error");
+            return;
+          }
+          this.testing = true;
+          this.testResult = null;
+          this.onRenderRequest();
+          try {
+            const res = await this.service.sendTestNotification({
+              telegram_chat_id: this.draft.telegram_chat_id || "",
+            });
+            const data = res.data || {};
+            this.testResult = Object.assign({ message: res.message || "" }, data);
+            this.onNotify(res.message || "Test bajarildi.", data.delivered ? "success" : "error");
+          } catch (err) {
+            this.testResult = { delivered: false, message: err?.message || "Test xatosi." };
+            this.onNotify(err?.message || "Test xatosi.", "error");
+          } finally {
+            this.testing = false;
+            this.onRenderRequest();
+          }
+        });
+      }
 
       const saveBtn = root.querySelector("[data-ntf-save]");
       if (saveBtn) {
