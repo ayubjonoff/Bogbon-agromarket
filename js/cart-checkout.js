@@ -158,6 +158,9 @@
       alert("Iltimos, telefon raqamingizni to‘liq kiriting (masalan: +998 90 123 45 67).");
       phoneEl?.focus();
       return;
+      if (window.BogbonAuth?.normalizePhone) {
+    phone = window.BogbonAuth.normalizePhone(phone);
+}
     }
 
     if (!client) {
