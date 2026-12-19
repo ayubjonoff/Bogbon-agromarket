@@ -7,12 +7,24 @@
     return /^bogbon\.\d+@gmail\.com$/i.test(String(email || '').trim());
   }
 
+  function tr(key, fallback) {
+    return window.BogbonSettingsAppearance?.t ? window.BogbonSettingsAppearance.t(key) : fallback;
+  }
+
   function getInitials(name) {
     const clean = String(name || 'JK').replace(/[^\p{L}\p{N}\s]/gu, '').trim();
     const parts = clean.split(/\s+/).filter(Boolean);
     const first = (parts[0]?.[0] || 'J').toUpperCase();
     const second = (parts[1]?.[0] || parts[0]?.[1] || 'K').toUpperCase();
     return first + second;
+  }
+
+  function formatPhone(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('998')) {
+      return `+${digits.slice(0, 3)} ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8, 10)} ${digits.slice(10, 12)}`;
+    }
+    return String(raw || '').trim() || '—';
   }
 
   function escapeAttr(val) {
@@ -33,13 +45,48 @@
     return `<div id="setAvatarPreview" class="settings-avatar-fallback">${initials}</div>`;
   }
 
+  function syncHeaderProfile(profile) {
+    const url = String(profile.avatar_url || '').trim();
+    const hasImg = url && !url.includes('default-avatar.png');
+    const initials = getInitials(profile.full_name);
+
+    document.querySelectorAll('.sf-avatar').forEach((el) => {
+      if (el.tagName === 'IMG') {
+        if (hasImg) {
+          el.src = url;
+        } else {
+          const div = document.createElement('div');
+          div.className = el.className;
+          div.textContent = initials;
+          el.replaceWith(div);
+        }
+        return;
+      }
+
+      el.style.overflow = 'hidden';
+      if (hasImg) {
+        el.innerHTML = `<img src="${escapeAttr(url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;" />`;
+        const img = el.querySelector('img');
+        if (img) img.onerror = () => { el.textContent = initials; };
+      } else {
+        el.textContent = initials;
+      }
+    });
+
+    if (profile.full_name) {
+      document.querySelectorAll('.sf-profile-name').forEach((el) => {
+        el.textContent = profile.full_name;
+      });
+    }
+  }
+
   function compressAvatarFile(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Rasmni o‘qib bo‘lmadi.'));
+      reader.onerror = () => reject(new Error(tr('imgReadErr', 'Rasmni o‘qib bo‘lmadi.')));
       reader.onload = () => {
         const img = new Image();
-        img.onerror = () => reject(new Error('Yaroqsiz rasm fayli.'));
+        img.onerror = () => reject(new Error(tr('imgInvalidErr', 'Yaroqsiz rasm fayli.')));
         img.onload = () => {
           const max = 180;
           let { width, height } = img;
@@ -94,11 +141,13 @@
     };
 
     host.innerHTML = `
-      ${window.BogbonSettingsProfile.renderCard(profile)}
+      ${window.BogbonSettingsProfile.renderCard({ ...profile, phone: formatPhone(profile.phone) })}
       ${window.BogbonSettingsSecurity.renderCard()}
       ${window.BogbonSettingsAppearance.renderCard()}
       ${window.BogbonSettingsAccount.renderCard()}
     `;
+
+    syncHeaderProfile(profile);
 
     const applyLang = window.BogbonSettingsAppearance.applyLang;
     const applyTheme = window.BogbonSettingsAppearance.applyTheme;
@@ -112,19 +161,22 @@
     const openModal = (mode) => {
       form.dataset.mode = mode;
       if (mode === 'profile') {
-        title.textContent = "Shaxsiy ma'lumotlar";
+        title.textContent = tr('modalProfile', "Shaxsiy ma'lumotlar");
         form.innerHTML = window.BogbonSettingsProfile.modalFields({
           ...profile,
           avatar_url: profile.avatar_url || '',
         });
       } else if (mode === 'password') {
-        title.textContent = "Parolni o‘zgartirish";
+        title.textContent = tr('modalPassword', 'Parolni o‘zgartirish');
         form.innerHTML = window.BogbonSettingsSecurity.modalFields();
       } else if (mode === 'delete') {
-        title.textContent = "Akkauntni o‘chirish so‘rovi";
+        title.textContent = tr('modalDelete', 'Akkauntni o‘chirish so‘rovi');
         form.innerHTML = window.BogbonSettingsAccount.modalFields();
       }
       modal.hidden = false;
+      window.BogbonSettingsAppearance.applyDomTranslations?.(
+        window.BogbonSettingsAppearance.getLang?.() || 'uz'
+      );
     };
 
     host.addEventListener('click', async (e) => {
@@ -138,7 +190,7 @@
           const { error } = await sb.auth.updateUser({ data: { lang: nextLang } });
           if (error) return toast(error.message, true);
         }
-        return toast('Til saqlandi.');
+        return toast(tr('langSaved', 'Til saqlandi.'));
       }
 
       const themeBtn = e.target.closest('#themeButtons button');
@@ -148,7 +200,7 @@
           const { error } = await sb.auth.updateUser({ data: { theme: nextTheme } });
           if (error) return toast(error.message, true);
         }
-        return toast('Ko‘rinish rejimi butun kabinetga qo‘llandi.');
+        return toast(tr('themeSaved', 'Ko‘rinish rejimi butun kabinetga qo‘llandi.'));
       }
 
       if (e.target.closest('#btnSignOutAll')) {
@@ -167,7 +219,6 @@
     });
 
     form?.addEventListener('click', (e) => {
-      // DOM'dan tashqarida yaratiladigan file input — scanner-multi-camera.js uni ushlamaydi
       if (e.target.closest('#btnPickAvatar')) {
         const picker = document.createElement('input');
         picker.type = 'file';
@@ -184,7 +235,7 @@
               box.innerHTML = `<img id="modalAvatarImg" src="${dataUrl}" alt="" style="width:100%;height:100%;object-fit:cover;" />`;
             }
           } catch (err) {
-            toast(err.message || 'Rasm yuklashda xato.', true);
+            toast(err.message || tr('imgUploadErr', 'Rasm yuklashda xato.'), true);
           }
         });
         picker.click();
@@ -213,10 +264,9 @@
         const nextEmail = String(fd.get('email') || '').trim().toLowerCase();
 
         if (!sb?.auth?.updateUser) {
-          return toast('Supabase ulanmagan.', true);
+          return toast(tr('noSupabase', 'Supabase ulanmagan.'), true);
         }
 
-        // 1-qadam: user_metadata (422 bermaydi, contact_email shu yerda saqlanadi)
         const { error: metaErr } = await sb.auth.updateUser({
           data: {
             full_name: nextName,
@@ -227,31 +277,25 @@
         });
         if (metaErr) return toast(metaErr.message, true);
 
-        // 2-qadam: user_profiles jadvaliga ham saqlash
         if (user?.id && sb.from) {
           try {
-            await sb
-              .from('user_profiles')
-              .upsert(
-                {
-                  id: user.id,
-                  full_name: nextName,
-                  phone: nextPhone,
-                  avatar_url: nextAvatar || null,
-                },
-                { onConflict: 'id' }
-              );
-          } catch (_) {
-            // user_profiles jadvali/RLS bo'lmasa metadata saqlangani saqlanib qoladi
-          }
+            await sb.from('user_profiles').upsert(
+              {
+                id: user.id,
+                full_name: nextName,
+                phone: nextPhone,
+                avatar_url: nextAvatar || null,
+              },
+              { onConflict: 'id' }
+            );
+          } catch (_) {}
         }
 
-        // 3-qadam: Auth email faqat haqiqiy (ichki bo'lmagan) email bo'lsa o'zgartiriladi
         let emailNote = '';
         if (nextEmail && authEmail && !isSyntheticEmail(authEmail) && nextEmail !== authEmail) {
           const { error: emailErr } = await sb.auth.updateUser({ email: nextEmail });
           if (emailErr) {
-            emailNote = ' (Aloqa emaili saqlandi, lekin Auth email o‘zgarmadi: ' + emailErr.message + ')';
+            emailNote = ' (' + tr('authEmailWarn', 'Aloqa emaili saqlandi, lekin Auth email o‘zgarmadi: ') + emailErr.message + ')';
           }
         }
 
@@ -264,29 +308,30 @@
         const phoneEl = document.getElementById('setPhone');
         const emailEl = document.getElementById('setEmail');
         if (nameEl) nameEl.textContent = nextName;
-        if (phoneEl) phoneEl.textContent = nextPhone;
-        if (emailEl) emailEl.textContent = nextEmail || 'Kiritilmagan';
+        if (phoneEl) phoneEl.textContent = formatPhone(nextPhone);
+        if (emailEl) emailEl.textContent = nextEmail || tr('notSet', 'Kiritilmagan');
 
         const oldAv = document.getElementById('setAvatarPreview');
         if (oldAv) oldAv.outerHTML = renderAvatar(profile);
+        syncHeaderProfile(profile);
 
         modal.hidden = true;
-        return toast("Ma'lumotlar saqlandi." + emailNote);
+        return toast(tr('profileSaved', "Ma'lumotlar saqlandi.") + emailNote);
       }
 
       if (mode === 'password') {
         const cur = String(fd.get('current_password') || '');
         const next = String(fd.get('new_password') || '');
         const conf = String(fd.get('confirm_password') || '');
-        if (next !== conf) return toast('Yangi parollar mos kelmadi.', true);
+        if (next !== conf) return toast(tr('passMismatch', 'Yangi parollar mos kelmadi.'), true);
         if (sb?.auth?.signInWithPassword && user?.email) {
           const { error: reErr } = await sb.auth.signInWithPassword({ email: user.email, password: cur });
-          if (reErr) return toast('Joriy parol noto‘g‘ri.', true);
+          if (reErr) return toast(tr('passWrong', 'Joriy parol noto‘g‘ri.'), true);
         }
         const { error: upErr } = await sb.auth.updateUser({ password: next });
         if (upErr) return toast(upErr.message, true);
         modal.hidden = true;
-        return toast('Parol o‘zgartirildi.');
+        return toast(tr('passUpdated', 'Parol o‘zgartirildi.'));
       }
 
       if (mode === 'delete') {
@@ -300,7 +345,7 @@
           if (error) return toast(error.message, true);
         }
         modal.hidden = true;
-        return toast('Akkauntni o‘chirish so‘rovi qabul qilindi.');
+        return toast(tr('deleteSent', 'Akkauntni o‘chirish so‘rovi qabul qilindi.'));
       }
     });
   }
