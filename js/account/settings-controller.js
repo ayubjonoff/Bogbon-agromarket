@@ -3,8 +3,13 @@
     return window.bogbonSupabase || window.supabaseClient || null;
   }
 
+  function isSyntheticEmail(email) {
+    return /^bogbon\.\d+@gmail\.com$/i.test(String(email || '').trim());
+  }
+
   function getInitials(name) {
-    const parts = String(name || 'JK').trim().split(/\s+/).filter(Boolean);
+    const clean = String(name || 'JK').replace(/[^\p{L}\p{N}\s]/gu, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
     const first = (parts[0]?.[0] || 'J').toUpperCase();
     const second = (parts[1]?.[0] || parts[0]?.[1] || 'K').toUpperCase();
     return first + second;
@@ -36,7 +41,7 @@
         const img = new Image();
         img.onerror = () => reject(new Error('Yaroqsiz rasm fayli.'));
         img.onload = () => {
-          const max = 320;
+          const max = 180;
           let { width, height } = img;
           if (width > height && width > max) {
             height = Math.round((height * max) / width);
@@ -49,7 +54,7 @@
           canvas.width = width;
           canvas.height = height;
           canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/webp', 0.82));
+          resolve(canvas.toDataURL('image/webp', 0.72));
         };
         img.src = reader.result;
       };
@@ -79,10 +84,12 @@
     }
 
     const meta = user?.user_metadata || {};
+    const authEmail = String(user?.email || '').trim().toLowerCase();
+    const savedContactEmail = String(meta.contact_email || meta.email || '').trim().toLowerCase();
     const profile = {
       full_name: meta.full_name || 'Javlon Kamolov',
       phone: meta.phone || '+998938898808',
-      email: user?.email || meta.contact_email || meta.email || '',
+      email: savedContactEmail || (isSyntheticEmail(authEmail) ? '' : authEmail),
       avatar_url: meta.avatar_url || '',
     };
 
@@ -159,29 +166,38 @@
       if (e.target.closest('[data-close-modal]')) modal.hidden = true;
     });
 
-    form?.addEventListener('change', async (e) => {
-      const fileInput = e.target.closest('#inpAvatarFile');
-      if (!fileInput || !fileInput.files?.[0]) return;
-      try {
-        const dataUrl = await compressAvatarFile(fileInput.files[0]);
+    form?.addEventListener('click', (e) => {
+      // DOM'dan tashqarida yaratiladigan file input — scanner-multi-camera.js uni ushlamaydi
+      if (e.target.closest('#btnPickAvatar')) {
+        const picker = document.createElement('input');
+        picker.type = 'file';
+        picker.accept = 'image/png,image/jpeg,image/webp';
+        picker.addEventListener('change', async () => {
+          const file = picker.files?.[0];
+          if (!file) return;
+          try {
+            const dataUrl = await compressAvatarFile(file);
+            const hidden = document.getElementById('inpAvatarHidden');
+            const box = document.getElementById('modalAvatarBox');
+            if (hidden) hidden.value = dataUrl;
+            if (box) {
+              box.innerHTML = `<img id="modalAvatarImg" src="${dataUrl}" alt="" style="width:100%;height:100%;object-fit:cover;" />`;
+            }
+          } catch (err) {
+            toast(err.message || 'Rasm yuklashda xato.', true);
+          }
+        });
+        picker.click();
+        return;
+      }
+
+      if (e.target.closest('#btnClearAvatar')) {
         const hidden = document.getElementById('inpAvatarHidden');
         const box = document.getElementById('modalAvatarBox');
-        if (hidden) hidden.value = dataUrl;
+        if (hidden) hidden.value = '';
         if (box) {
-          box.innerHTML = `<img id="modalAvatarImg" src="${dataUrl}" alt="" style="width:100%;height:100%;object-fit:cover;" />`;
+          box.innerHTML = `<span id="modalAvatarInitials" style="font-weight:800;color:var(--sf-primary, #174c35);">${getInitials(profile.full_name)}</span>`;
         }
-      } catch (err) {
-        toast(err.message || 'Rasm yuklashda xato.', true);
-      }
-    });
-
-    form?.addEventListener('click', (e) => {
-      if (!e.target.closest('#btnClearAvatar')) return;
-      const hidden = document.getElementById('inpAvatarHidden');
-      const box = document.getElementById('modalAvatarBox');
-      if (hidden) hidden.value = '';
-      if (box) {
-        box.innerHTML = `<span id="modalAvatarInitials" style="font-weight:800;color:var(--sf-primary, #174c35);">${getInitials(profile.full_name)}</span>`;
       }
     });
 
@@ -200,7 +216,7 @@
           return toast('Supabase ulanmagan.', true);
         }
 
-        // 1-qadam: user_metadata (422 bermaydi)
+        // 1-qadam: user_metadata (422 bermaydi, contact_email shu yerda saqlanadi)
         const { error: metaErr } = await sb.auth.updateUser({
           data: {
             full_name: nextName,
@@ -213,28 +229,29 @@
 
         // 2-qadam: user_profiles jadvaliga ham saqlash
         if (user?.id && sb.from) {
-          await sb
-            .from('user_profiles')
-            .upsert(
-              {
-                id: user.id,
-                full_name: nextName,
-                phone: nextPhone,
-                avatar_url: nextAvatar || null,
-              },
-              { onConflict: 'id' }
-            );
+          try {
+            await sb
+              .from('user_profiles')
+              .upsert(
+                {
+                  id: user.id,
+                  full_name: nextName,
+                  phone: nextPhone,
+                  avatar_url: nextAvatar || null,
+                },
+                { onConflict: 'id' }
+              );
+          } catch (_) {
+            // user_profiles jadvali/RLS bo'lmasa metadata saqlangani saqlanib qoladi
+          }
         }
 
-        // 3-qadam: Auth emailini faqat o'zgargan bo'lsa alohida urinib ko'rish
+        // 3-qadam: Auth email faqat haqiqiy (ichki bo'lmagan) email bo'lsa o'zgartiriladi
         let emailNote = '';
-        const currentAuthEmail = String(user?.email || '').trim().toLowerCase();
-        if (nextEmail && nextEmail !== currentAuthEmail) {
+        if (nextEmail && authEmail && !isSyntheticEmail(authEmail) && nextEmail !== authEmail) {
           const { error: emailErr } = await sb.auth.updateUser({ email: nextEmail });
           if (emailErr) {
-            emailNote = ' (Profil saqlandi, lekin Auth email o‘zgarmadi: ' + emailErr.message + ')';
-          } else {
-            emailNote = ' (Email yangilandi)';
+            emailNote = ' (Aloqa emaili saqlandi, lekin Auth email o‘zgarmadi: ' + emailErr.message + ')';
           }
         }
 
