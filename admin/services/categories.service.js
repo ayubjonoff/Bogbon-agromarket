@@ -3,7 +3,7 @@
 
   global.BogbonAdmin = global.BogbonAdmin || {};
 
-  function slugifyUz(text) {
+  function slugify(text) {
     return String(text || "")
       .trim()
       .toLowerCase()
@@ -16,58 +16,49 @@
   }
 
   async function requestJson(url, options = {}) {
+    const headers = Object.assign(
+      { "Content-Type": "application/json" },
+      options.headers || {}
+    );
+
+    if (global.BogbonAdmin.auth && typeof global.BogbonAdmin.auth.getAuthHeaders === "function") {
+      Object.assign(headers, await global.BogbonAdmin.auth.getAuthHeaders());
+    }
+
+    const res = await fetch(url, { ...options, headers });
+    let data = null;
     try {
-      const headers = { ...(options.headers || {}) };
-      if (options.body !== undefined) {
-        headers["Content-Type"] = "application/json";
-      }
-      if (global.BogbonAdmin.auth?.getAuthHeaders) {
-        Object.assign(headers, global.BogbonAdmin.auth.getAuthHeaders());
-      }
+      data = await res.json();
+    } catch (_) {
+      data = null;
+    }
 
-      const res = await fetch(url, { ...options, headers });
-      const text = await res.text();
-      let payload = {};
-      try {
-        payload = text ? JSON.parse(text) : {};
-      } catch (_) {
-        payload = { error: text || res.statusText };
-      }
-
-      if (!res.ok || payload.ok === false) {
-        return {
-          ok: false,
-          status: res.status,
-          requiresConfirmation: Boolean(payload.requiresConfirmation),
-          productsCount: payload.productsCount || 0,
-          childrenCount: payload.childrenCount || 0,
-          error: payload.error || `Server xatosi (${res.status})`,
-        };
-      }
-
-      return {
-        ok: true,
-        data: payload.data !== undefined ? payload.data : payload,
-      };
-    } catch (err) {
+    if (!res.ok || (data && data.ok === false)) {
       return {
         ok: false,
-        error: err?.message || "Tarmoq xatosi.",
+        status: res.status,
+        code: data?.code,
+        requiresConfirmation: Boolean(data?.requiresConfirmation),
+        productsCount: data?.productsCount || 0,
+        childrenCount: data?.childrenCount || 0,
+        error: data?.error || `So‘rovda xatolik (${res.status})`,
       };
     }
+
+    return { ok: true, data: data?.data ?? data };
   }
 
   const categoriesService = {
-    slugify(name) {
-      return slugifyUz(name);
-    },
+    slugify,
 
     async listCategories(filters = {}) {
       const params = new URLSearchParams();
-      if (filters.q) params.set("q", String(filters.q));
-      if (filters.status) params.set("status", String(filters.status));
-      if (filters.parent) params.set("parent", String(filters.parent));
-      return requestJson(`/api/admin/categories?${params.toString()}`, { method: "GET" });
+      if (filters.q) params.set("q", filters.q);
+      if (filters.status && filters.status !== "all") params.set("status", filters.status);
+      if (filters.parent && filters.parent !== "all") params.set("parent", filters.parent);
+      if (filters.placement && filters.placement !== "all") params.set("placement", filters.placement);
+      const qs = params.toString();
+      return requestJson(`/api/admin/categories${qs ? `?${qs}` : ""}`, { method: "GET" });
     },
 
     async createCategory(payload) {
@@ -77,10 +68,17 @@
       });
     },
 
+    async duplicateCategory(sourceId) {
+      return requestJson("/api/admin/categories", {
+        method: "POST",
+        body: JSON.stringify({ action: "duplicate", source_id: sourceId }),
+      });
+    },
+
     async updateCategory(id, payload) {
       return requestJson(`/api/admin/categories?id=${encodeURIComponent(id)}`, {
         method: "PATCH",
-        body: JSON.stringify({ id, ...payload }),
+        body: JSON.stringify({ ...payload, id }),
       });
     },
 
@@ -91,44 +89,27 @@
       );
     },
 
+    async listProductsForLinking(q = "") {
+      const params = new URLSearchParams({ limit: "100" });
+      if (q) params.set("q", q);
+      const res = await requestJson(`/api/admin/products?${params.toString()}`, { method: "GET" });
+      if (!res.ok) return res;
+      const items = res.data?.items || res.data || [];
+      return { ok: true, data: Array.isArray(items) ? items : [] };
+    },
+
     async uploadCategoryImage(file) {
-      if (!file) return { ok: false, error: "Rasm tanlanmagan." };
-      const allowed = ["image/jpeg", "image/png", "image/webp"];
-      if (!allowed.includes(file.type)) {
-        return { ok: false, error: "Faqat JPG, PNG yoki WebP rasmlar qabul qilinadi." };
+      if (global.BogbonAdmin.uploadService?.uploadCategoryImage) {
+        return global.BogbonAdmin.uploadService.uploadCategoryImage(file);
       }
-
-      const uploadSvc = global.BogbonAdmin?.uploadService;
-      if (!uploadSvc || typeof uploadSvc.uploadCategoryImage !== "function") {
-        return { ok: false, error: "upload.service.js ulanmagan." };
-      }
-
-      const authHeaders = global.BogbonAdmin.auth?.getAuthHeaders
-        ? global.BogbonAdmin.auth.getAuthHeaders()
-        : {};
-      const authToken = authHeaders.Authorization
-        ? String(authHeaders.Authorization).replace(/^Bearer\s+/i, "")
-        : "";
-
-      const res = await uploadSvc.uploadCategoryImage(file, { authToken });
-      if (!res || !res.ok || !res.url) {
-        return { ok: false, error: res?.error || "Kategoriya rasmini yuklab bo‘lmadi." };
-      }
-
-      return {
-        ok: true,
-        url: res.url,
-        path: res.path,
-        bucket: res.bucket || "category-images",
-        data: { url: res.url, path: res.path },
-      };
+      return { ok: false, error: "uploadService topilmadi." };
     },
 
     async deleteCategoryImage(url) {
-      if (!url) return { ok: true };
-      return requestJson(`/api/admin/upload-category-image?url=${encodeURIComponent(url)}`, {
-        method: "DELETE",
-      });
+      if (global.BogbonAdmin.uploadService?.deleteCategoryImage) {
+        return global.BogbonAdmin.uploadService.deleteCategoryImage(url);
+      }
+      return { ok: true };
     },
   };
 
