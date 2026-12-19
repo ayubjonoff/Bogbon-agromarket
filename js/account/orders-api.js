@@ -35,7 +35,7 @@ export async function fetchMyOrders() {
     throw new Error("Buyurtmalarni ko‘rish uchun avval tizimga kiring.");
   }
 
-  const res = await fetch("/api/orders/my-orders", {
+const res = await fetch("/api/admin/orders?scope=my", {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -57,7 +57,7 @@ export async function fetchOrderDetail(orderId) {
     throw new Error("Sessiya topilmadi. Qayta kiring.");
   }
 
-  const res = await fetch(`/api/orders/my-orders?id=${encodeURIComponent(orderId)}`, {
+ const res = await fetch(`/api/admin/orders?scope=my&id=${encodeURIComponent(orderId)}`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,
