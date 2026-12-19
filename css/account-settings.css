@@ -1,10 +1,10 @@
 /* css/account-settings.css
- * Bog'bon Smart Farmer — Sozlamalar bo'limi (smart-farmer.css dizayn tizimiga mos)
+ * Bog'bon Smart Farmer — Sozlamalar (4 ta karta) + Butun kabinet Dark Mode
  */
 
 .settings-wrap {
   width: 100%;
-  max-width: 1440px;
+  max-width: 1200px;
   margin: 0 auto;
   color: var(--sf-dark, #26372f);
 }
@@ -18,7 +18,6 @@
   background: var(--sf-light, #e6f0e8);
   color: var(--sf-primary, #174c35);
   border: 1px solid var(--sf-border-strong, rgba(23, 76, 53, 0.18));
-  box-shadow: var(--sf-shadow-sm, 0 4px 16px rgba(23, 76, 53, 0.05));
 }
 
 .settings-toast.is-error {
@@ -30,28 +29,20 @@
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-  align-items: start;
+  gap: 20px;
+  align-items: stretch;
 }
 
 .settings-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   background: var(--sf-white, #ffffff);
   border: 1px solid var(--sf-border, rgba(23, 76, 53, 0.1));
   border-radius: var(--sf-radius-lg, 24px);
   padding: 24px;
   box-shadow: var(--sf-shadow-sm, 0 4px 16px rgba(23, 76, 53, 0.05));
-  transition: border-color 0.18s ease, box-shadow 0.2s var(--sf-ease, cubic-bezier(0.22, 1, 0.36, 1));
   min-width: 0;
-}
-
-.settings-card:hover {
-  border-color: var(--sf-border-strong, rgba(23, 76, 53, 0.18));
-  box-shadow: var(--sf-shadow-md, 0 12px 32px rgba(23, 76, 53, 0.08));
-}
-
-/* 5-karta (Akkaunt) pastda to'liq qatorni egallaydi */
-.settings-card[data-card="account"] {
-  grid-column: 1 / -1;
 }
 
 .settings-card__head {
@@ -69,17 +60,15 @@
   font-size: 17px;
   font-weight: 800;
   color: var(--sf-primary, #174c35);
-  letter-spacing: -0.01em;
 }
 
 .settings-card__head p {
   margin: 3px 0 0;
   font-size: 12.5px;
-  font-weight: 500;
   color: var(--sf-muted, #5a6e63);
 }
 
-/* === 1. Shaxsiy ma'lumotlar === */
+/* 1. Shaxsiy ma'lumotlar */
 .settings-profile-summary {
   display: flex;
   align-items: center;
@@ -90,19 +79,19 @@
   border: 1px solid var(--sf-border, rgba(23, 76, 53, 0.1));
 }
 
-.settings-avatar {
+.settings-avatar,
+.settings-avatar-fallback {
   width: 64px;
   height: 64px;
   border-radius: 18px;
   object-fit: cover;
   border: 2px solid var(--sf-white, #ffffff);
   background: linear-gradient(135deg, var(--sf-primary, #174c35), var(--sf-secondary, #2e7650));
-  color: var(--sf-white, #ffffff);
+  color: #ffffff;
   display: grid;
   place-items: center;
   font-size: 20px;
   font-weight: 800;
-  box-shadow: var(--sf-shadow-sm, 0 4px 16px rgba(23, 76, 53, 0.08));
   flex-shrink: 0;
 }
 
@@ -124,7 +113,7 @@
 .settings-kv dt {
   color: var(--sf-muted, #5a6e63);
   font-weight: 600;
-  min-width: 118px;
+  min-width: 112px;
   flex-shrink: 0;
 }
 
@@ -135,44 +124,9 @@
   word-break: break-word;
 }
 
-/* === 3. Bildirishnomalar === */
-.settings-toggles {
-  display: grid;
-  gap: 8px;
-}
-
-.toggle-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
-  border-radius: var(--sf-radius-sm, 12px);
-  background: var(--sf-bg, #f5f8f5);
-  border: 1px solid var(--sf-border, rgba(23, 76, 53, 0.08));
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--sf-dark, #26372f);
-  cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
-}
-
-.toggle-row:hover {
-  background: var(--sf-light-soft, #eef5ef);
-  border-color: var(--sf-border-strong, rgba(23, 76, 53, 0.16));
-}
-
-.toggle-row input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--sf-primary, #174c35);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-/* === 4. Til va ko'rinish === */
+/* Til va ko'rinish */
 .settings-seg-group + .settings-seg-group {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .seg-label {
@@ -190,7 +144,7 @@
   gap: 8px;
 }
 
-/* === Tugmalar (.sf-btn tizimi) === */
+/* Tugmalar */
 .seg-buttons button,
 .btn-edit,
 .btn-secondary,
@@ -211,25 +165,13 @@
   background: var(--sf-white, #ffffff);
   color: var(--sf-primary, #174c35);
   white-space: nowrap;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.seg-buttons button:hover,
-.btn-edit:hover,
-.btn-secondary:hover {
-  background: var(--sf-light-soft, #eef5ef);
 }
 
 .seg-buttons button.is-active,
 .btn-primary-sm {
   border-color: transparent;
   background: linear-gradient(135deg, var(--sf-primary, #174c35), var(--sf-secondary, #2e7650));
-  color: var(--sf-white, #ffffff);
-  box-shadow: 0 6px 16px rgba(23, 76, 53, 0.18);
-}
-
-.btn-primary-sm:hover {
-  background: var(--sf-primary-hover, #123c2a);
+  color: #ffffff;
 }
 
 .btn-danger-outline {
@@ -238,19 +180,10 @@
   background: #fef2f2;
 }
 
-.btn-danger-outline:hover {
-  background: #fee2e2;
-  border-color: rgba(180, 35, 24, 0.45);
-}
-
 .btn-danger {
   border-color: transparent;
   background: #b42318;
-  color: var(--sf-white, #ffffff);
-}
-
-.btn-danger:hover {
-  background: #912018;
+  color: #ffffff;
 }
 
 .settings-actions-row {
@@ -259,7 +192,7 @@
   gap: 10px;
 }
 
-/* === Modal oyna === */
+/* Modal */
 .settings-modal {
   position: fixed;
   inset: 0;
@@ -269,14 +202,12 @@
   padding: 16px;
 }
 
-.settings-modal[hidden] {
-  display: none;
-}
+.settings-modal[hidden] { display: none; }
 
 .settings-modal__backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(23, 44, 34, 0.42);
+  background: rgba(15, 23, 20, 0.55);
   backdrop-filter: blur(4px);
 }
 
@@ -284,155 +215,78 @@
   position: relative;
   width: min(450px, 94vw);
   background: var(--sf-white, #ffffff);
-  border: 1px solid var(--sf-border, rgba(23, 76, 53, 0.12));
   border-radius: var(--sf-radius-lg, 24px);
   padding: 24px;
-  box-shadow: var(--sf-shadow-lg, 0 20px 44px rgba(23, 76, 53, 0.18));
+  box-shadow: var(--sf-shadow-lg);
 }
 
 .settings-modal__head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--sf-border, rgba(23, 76, 53, 0.1));
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--sf-border);
 }
 
-.settings-modal__head h4 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--sf-primary, #174c35);
-}
-
-.modal-close {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid var(--sf-border, rgba(23, 76, 53, 0.12));
-  background: var(--sf-bg, #f5f8f5);
-  color: var(--sf-dark, #26372f);
-  font-size: 20px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.modal-close:hover {
-  background: var(--sf-light, #e6f0e8);
-  color: var(--sf-primary, #174c35);
-}
-
-.settings-modal__body {
-  display: grid;
-  gap: 14px;
-}
-
-.modal-note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--sf-muted, #5a6e63);
-  line-height: 1.5;
-}
-
-.field {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--sf-dark, #26372f);
-}
-
-.field input,
-.field textarea {
-  border: 1px solid var(--sf-border-strong, rgba(23, 76, 53, 0.18));
-  border-radius: var(--sf-radius-sm, 12px);
+.settings-modal__head h4 { margin: 0; font-size: 17px; font-weight: 800; color: var(--sf-primary); }
+.modal-close { border: 0; background: transparent; font-size: 22px; cursor: pointer; color: var(--sf-muted); }
+.settings-modal__body { display: grid; gap: 12px; }
+.field { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.field input, .field textarea {
+  border: 1px solid var(--sf-border-strong);
+  border-radius: 12px;
   padding: 10px 13px;
   font: inherit;
-  font-weight: 500;
-  color: var(--sf-dark, #26372f);
-  background: var(--sf-bg, #f5f8f5);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  background: var(--sf-bg);
+  color: var(--sf-dark);
 }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 
-.field input:focus,
-.field textarea:focus {
-  outline: none;
-  background: var(--sf-white, #ffffff);
-  border-color: var(--sf-secondary, #2e7650);
-  box-shadow: 0 0 0 4px rgba(46, 118, 80, 0.12);
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-/* === Qorong'i rejim === */
-:root[data-theme="dark"] .settings-card,
-:root[data-theme="dark"] .settings-modal__dialog {
-  background: #13221c;
-  border-color: rgba(230, 240, 232, 0.12);
+/* === BUTUN ACCOUNT (SMART FARMER) QORONG'I REJIMI === */
+:root[data-theme="dark"] .sf-app {
+  --sf-bg: #0b1511;
+  --sf-white: #13221c;
+  --sf-dark: #eef5ef;
+  --sf-muted: #9cb3a5;
+  --sf-muted-light: #7f9a8a;
+  --sf-light: #1b3127;
+  --sf-light-soft: #162820;
+  --sf-border: rgba(230, 240, 232, 0.1);
+  --sf-border-strong: rgba(230, 240, 232, 0.2);
+  --sf-glass: rgba(19, 34, 28, 0.88);
+  --sf-glass-strong: rgba(19, 34, 28, 0.96);
+  background: #0b1511;
   color: #eef5ef;
 }
 
+:root[data-theme="dark"] .sf-header {
+  background: rgba(11, 21, 17, 0.88);
+  border-bottom-color: rgba(230, 240, 232, 0.1);
+}
+
+:root[data-theme="dark"] .sf-page-title,
+:root[data-theme="dark"] .sf-brand-title,
+:root[data-theme="dark"] .sf-card-title,
 :root[data-theme="dark"] .settings-card__head h3,
-:root[data-theme="dark"] .settings-modal__head h4,
-:root[data-theme="dark"] .settings-kv dd,
-:root[data-theme="dark"] .toggle-row,
-:root[data-theme="dark"] .field {
+:root[data-theme="dark"] .settings-modal__head h4 {
+  color: #e6f0e8;
+}
+
+:root[data-theme="dark"] .seg-buttons button,
+:root[data-theme="dark"] .btn-edit,
+:root[data-theme="dark"] .btn-secondary {
+  background: #162820;
   color: #eef5ef;
+  border-color: rgba(230, 240, 232, 0.18);
 }
 
-:root[data-theme="dark"] .settings-profile-summary,
-:root[data-theme="dark"] .toggle-row,
-:root[data-theme="dark"] .field input,
-:root[data-theme="dark"] .field textarea {
-  background: #0d1813;
-  border-color: rgba(230, 240, 232, 0.12);
-  color: #eef5ef;
+:root[data-theme="dark"] .btn-danger-outline {
+  background: rgba(180, 35, 24, 0.14);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.35);
 }
 
-:root[data-theme="dark"] .settings-card__head p,
-:root[data-theme="dark"] .settings-kv dt,
-:root[data-theme="dark"] .seg-label,
-:root[data-theme="dark"] .modal-note {
-  color: #9cb3a5;
-}
-
-/* === Mobil moslashuv === */
-@media (max-width: 1024px) {
-  .settings-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .settings-card[data-card="account"] {
-    grid-column: auto;
-  }
-}
-
-@media (max-width: 640px) {
-  .settings-card {
-    padding: 18px;
-    border-radius: 18px;
-  }
-
-  .settings-profile-summary {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .settings-kv div {
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .settings-kv dt {
-    min-width: 0;
-  }
+@media (max-width: 900px) {
+  .settings-grid { grid-template-columns: 1fr; }
 }
