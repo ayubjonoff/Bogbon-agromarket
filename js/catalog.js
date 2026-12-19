@@ -52,6 +52,8 @@ let catalogSearch = '';
 let sortMode = 'default';
 let visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
 let cart = readStoredArray(CART_STORAGE_KEY);
+let activeCategoryIds = null;
+let inactiveCategoryNames = new Set();
 
 function readStoredArray(key) {
     try {
@@ -194,8 +196,30 @@ window.addEventListener('storage', (e) => {
 });
 
 // =========================================================================
-// SUPABASE SINXRONIZATSIYA (TO'LIQ QAYTA YIG'ILGAN — O'CHIRILGANLAR QOLMAYDI)
+// SUPABASE SINXRONIZATSIYA (ADMIN CRUD + ARXIV/KATEGORIYA HOLATI BILAN)
 // =========================================================================
+function isRowHiddenByAdminState(row) {
+    if (!row) return true;
+    if (row.is_deleted === true || row.deleted === true) return true;
+
+    const status = String(row.status || 'active').toLowerCase();
+    if (status === 'archived' || status === 'inactive') return true;
+
+    if (row.is_active === false) return true;
+    if (row.in_stock === false && status === 'archived') return true;
+
+    if (activeCategoryIds && row.category_id && !activeCategoryIds.has(String(row.category_id))) {
+        return true;
+    }
+
+    const catNorm = normalizeName(row.category);
+    if (catNorm && inactiveCategoryNames.has(catNorm)) {
+        return true;
+    }
+
+    return false;
+}
+
 function mapSupabaseRowToCatalogItem(row) {
     const dbId = String(row.id || '');
     const dbName = String(row.name || row.title || '').trim();
@@ -214,6 +238,8 @@ function mapSupabaseRowToCatalogItem(row) {
     return {
         id: dbId || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         category: dbCat,
+        category_id: row.category_id || null,
+        status: row.status || 'active',
         name: dbName,
         name_ru: dbNameRu,
         name_en: dbNameEn,
@@ -243,7 +269,6 @@ function resolveTargetCatalogArray(row, item) {
 }
 
 function replaceCatalogArraysFromRows(rows) {
-    // Eski statik/lokal ro'yxatlarni to'liq tozalaymiz — Supabase'da o'chirilgan mahsulot qolmaydi
     SEEDS_DATA.length = 0;
     FERTILIZERS_DATA.length = 0;
     CHEMICALS_DATA.length = 0;
@@ -254,7 +279,7 @@ function replaceCatalogArraysFromRows(rows) {
     const seenIds = new Set();
 
     rows.forEach(row => {
-        if (!row || row.is_deleted === true || row.deleted === true) return;
+        if (isRowHiddenByAdminState(row)) return;
         const dbName = String(row.name || row.title || '').trim();
         if (!dbName) return;
 
@@ -274,12 +299,32 @@ function replaceCatalogArraysFromRows(rows) {
     window.AGROGOODS_DATA   = AGROGOODS_DATA;
 }
 
+async function syncCategoryStatesFromSupabase(sb) {
+    try {
+        const { data: cats, error } = await sb.from('categories').select('id,name,is_active');
+        if (error || !Array.isArray(cats) || cats.length === 0) {
+            activeCategoryIds = null;
+            inactiveCategoryNames = new Set();
+            return;
+        }
+        activeCategoryIds = new Set(cats.filter(c => c.is_active !== false).map(c => String(c.id)));
+        inactiveCategoryNames = new Set(
+            cats.filter(c => c.is_active === false).map(c => normalizeName(c.name)).filter(Boolean)
+        );
+    } catch (_) {
+        activeCategoryIds = null;
+        inactiveCategoryNames = new Set();
+    }
+}
+
 async function syncProductsFromSupabase(notify = false) {
     const badge = document.getElementById('dbSyncBadge');
     try {
         if (!window.supabaseClient) {
             throw new Error("Supabase ulanishi topilmadi (window.supabaseClient yo'q)");
         }
+
+        await syncCategoryStatesFromSupabase(window.supabaseClient);
 
         const { data, error } = await window.supabaseClient
             .from('products')
@@ -299,7 +344,7 @@ async function syncProductsFromSupabase(notify = false) {
             if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
 
             if (typeof window.injectCatalogProductSchema === 'function') {
-                window.injectCatalogProductSchema(data);
+                window.injectCatalogProductSchema(data.filter(r => !isRowHiddenByAdminState(r)));
             }
 
             renderCatalogCategories();
@@ -311,7 +356,8 @@ async function syncProductsFromSupabase(notify = false) {
         }
 
         if (badge) {
-            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${data ? data.length : 0})`;
+            const visibleCount = getAllCatalogGroups().reduce((sum, g) => sum + g.arr.length, 0);
+            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${visibleCount})`;
         }
         if (notify && typeof showToast === 'function') showToast("Ma'lumotlar Supabase bazasidan yangilandi!");
     } catch (err) {
@@ -324,10 +370,10 @@ async function syncProductsFromSupabase(notify = false) {
 
 window.syncProductsFromSupabase = syncProductsFromSupabase;
 
-// Admin panel o'chirish/tahrirlashdan keyin chaqirishi uchun yordamchi funksiya
-window.refreshCatalogAfterAdminMutation = async function(deletedId = null) {
-    if (deletedId !== null && deletedId !== undefined) {
-        const targetId = String(deletedId);
+// Admin panel qo'shish/tahrirlash/o'chirishdan keyin chaqirishi uchun yagona hook
+window.refreshCatalogAfterAdminMutation = async function(affectedId = null, options = {}) {
+    if (affectedId !== null && affectedId !== undefined) {
+        const targetId = String(affectedId);
         for (const group of getAllCatalogGroups()) {
             for (let i = group.arr.length - 1; i >= 0; i--) {
                 if (String(group.arr[i].id) === targetId) {
@@ -335,11 +381,24 @@ window.refreshCatalogAfterAdminMutation = async function(deletedId = null) {
                 }
             }
         }
-        cart = cart.filter(c => String(c.id) !== targetId);
-        saveCart();
-        syncCartBadges();
-        renderCatalogGrid();
+        if (options.removeFromCart !== false) {
+            cart = cart.filter(c => String(c.id) !== targetId);
+            saveCart();
+            syncCartBadges();
+        }
     }
+
+    if (options.categoryName) {
+        const normCat = normalizeName(options.categoryName);
+        for (const group of getAllCatalogGroups()) {
+            for (let i = group.arr.length - 1; i >= 0; i--) {
+                if (normalizeName(group.arr[i].category) === normCat) {
+                    group.arr.splice(i, 1);
+                }
+            }
+        }
+    }
+
     await syncProductsFromSupabase(false);
 };
 
