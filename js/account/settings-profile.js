@@ -9,7 +9,8 @@
   }
 
   function getInitials(name) {
-    const parts = String(name || 'JK').trim().split(/\s+/).filter(Boolean);
+    const clean = String(name || 'JK').replace(/[^\p{L}\p{N}\s]/gu, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
     const first = (parts[0]?.[0] || 'J').toUpperCase();
     const second = (parts[1]?.[0] || parts[0]?.[1] || 'K').toUpperCase();
     return first + second;
@@ -62,8 +63,7 @@
               }
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <label for="inpAvatarFile" class="btn-secondary" style="cursor:pointer;">Rasm tanlash</label>
-              <input id="inpAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+              <button type="button" id="btnPickAvatar" class="btn-secondary">Rasm tanlash</button>
               <button type="button" id="btnClearAvatar" class="btn-danger-outline" style="height:38px;">O‘chirish</button>
             </div>
           </div>
