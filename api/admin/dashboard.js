@@ -5,6 +5,10 @@ import ordersHandler from "./_orders.js";
 import customersHandler from "./_customers.js";
 import analyticsHandler from "./_analytics.js";
 import { handleMyOrders } from "../../lib/orders/my-orders.js";
+import {
+  handleAdminNotifications,
+  handleAccountNotifications
+} from '../../lib/notifications.js';
 
 export default async function handler(req, res) {
   let parsedBody = req.body;
