@@ -5,91 +5,1484 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ro‘yxatdan o‘tish — Bog‘bon Agromarket</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --bg-deep: #060b0a;
+            --emerald: #10b981;
+            --emerald-bright: #34d399;
+            --teal: #2dd4bf;
+            --brand-dark: #174c35;
+            --danger: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: rgba(203, 219, 213, 0.68);
+            --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            background: var(--bg-deep);
+            color: var(--text-main);
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .scene {
+            position: relative;
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px 36px;
+            background:
+                radial-gradient(circle at 22% 18%, rgba(16, 185, 129, 0.16), transparent 42%),
+                radial-gradient(circle at 78% 82%, rgba(20, 184, 166, 0.14), transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(23, 76, 53, 0.22), transparent 60%),
+                var(--bg-deep);
+        }
+
+        /* Ambient orbs */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            pointer-events: none;
+            z-index: 0;
+            transition: background 0.7s ease, opacity 0.7s ease, transform 0.9s var(--ease-out);
+        }
+
+        .orb-1 {
+            width: 340px;
+            height: 340px;
+            top: 12%;
+            left: calc(50% - 310px);
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.28), transparent 70%);
+        }
+
+        .orb-2 {
+            width: 360px;
+            height: 360px;
+            bottom: 10%;
+            right: calc(50% - 320px);
+            background: radial-gradient(circle, rgba(45, 212, 191, 0.20), transparent 70%);
+        }
+
+        .scene.state-error .orb-1,
+        .scene.state-error .orb-2 {
+            background: radial-gradient(circle, rgba(244, 63, 94, 0.30), transparent 70%);
+        }
+
+        .scene.state-success .orb-1,
+        .scene.state-success .orb-2 {
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.42), transparent 68%);
+            transform: scale(1.12);
+        }
+
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.16;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 56px 56px;
+            mask-image: radial-gradient(circle at center, black 25%, transparent 78%);
+            -webkit-mask-image: radial-gradient(circle at center, black 25%, transparent 78%);
+        }
+
+        /* Floating glass cubes */
+        .glass-cube {
+            position: fixed;
+            border-radius: 22px;
+            pointer-events: none;
+            z-index: 1;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(16, 28, 25, 0.45) 55%, rgba(8, 14, 13, 0.65) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.25),
+                inset 0 -10px 24px rgba(16, 185, 129, 0.08),
+                0 24px 60px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: border-color 0.6s ease, box-shadow 0.6s ease;
+        }
+
+        .cube-left {
+            width: 82px;
+            height: 82px;
+            top: 22%;
+            left: max(18px, calc(50% - 340px));
+            animation: floatCubeLeft 8.5s ease-in-out infinite;
+        }
+
+        .cube-right {
+            width: 98px;
+            height: 98px;
+            bottom: 18%;
+            right: max(16px, calc(50% - 350px));
+            animation: floatCubeRight 10s ease-in-out infinite;
+        }
+
+        .cube-mini {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            top: 26%;
+            right: max(32px, calc(50% - 290px));
+            opacity: 0.55;
+            animation: floatCubeMini 7s ease-in-out infinite;
+        }
+
+        .scene.state-error .glass-cube {
+            border-color: rgba(244, 63, 94, 0.28);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                inset 0 -10px 24px rgba(244, 63, 94, 0.16),
+                0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        .scene.state-success .glass-cube {
+            border-color: rgba(52, 211, 153, 0.36);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                inset 0 -10px 28px rgba(16, 185, 129, 0.24),
+                0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        @keyframes floatCubeLeft {
+            0%, 100% { transform: translate3d(0, 0, 0) rotate(-18deg); }
+            50% { transform: translate3d(6px, -14px, 0) rotate(-11deg); }
+        }
+
+        @keyframes floatCubeRight {
+            0%, 100% { transform: translate3d(0, 0, 0) rotate(22deg); }
+            50% { transform: translate3d(-8px, -16px, 0) rotate(14deg); }
+        }
+
+        @keyframes floatCubeMini {
+            0%, 100% { transform: translate3d(0, 0, 0) rotate(32deg); }
+            50% { transform: translate3d(4px, 10px, 0) rotate(40deg); }
+        }
+
+        .auth-shell {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 470px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .top-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 0 4px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: rgba(226, 232, 240, 0.72);
+            text-decoration: none;
+            transition: color 0.18s ease, transform 0.18s ease;
+        }
+
+        .back-link:hover {
+            color: var(--emerald-bright);
+            transform: translateX(-2px);
+        }
+
+        .top-right-tools {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(52, 211, 153, 0.25);
+            color: var(--emerald-bright);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            text-decoration: none;
+        }
+
+        .sound-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(226, 232, 240, 0.72);
+            display: grid;
+            place-items: center;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .sound-btn:hover {
+            color: #fff;
+            border-color: rgba(52, 211, 153, 0.4);
+            background: rgba(16, 185, 129, 0.14);
+        }
+
+        /* Glass Card */
+        .glass-card {
+            position: relative;
+            width: 100%;
+            border-radius: 30px;
+            padding: 30px 26px 24px;
+            overflow: hidden;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.075) 0%, rgba(16, 26, 24, 0.72) 48%, rgba(8, 14, 13, 0.84) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                inset 0 -1px 0 rgba(16, 185, 129, 0.10),
+                0 30px 70px rgba(0, 0, 0, 0.62),
+                0 0 0 1px rgba(16, 185, 129, 0.06);
+            backdrop-filter: blur(26px) saturate(145%);
+            -webkit-backdrop-filter: blur(26px) saturate(145%);
+            transition: border-color 0.45s ease, box-shadow 0.55s ease;
+        }
+
+        .card-glow {
+            position: absolute;
+            left: 50%;
+            top: 52%;
+            width: 260px;
+            height: 220px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            filter: blur(55px);
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.14), transparent 72%);
+            transition: background 0.5s ease, transform 0.6s ease;
+        }
+
+        .scene.state-verifying .card-glow {
+            background: radial-gradient(circle, rgba(45, 212, 191, 0.28), transparent 68%);
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .scene.state-error .glass-card {
+            border-color: rgba(244, 63, 94, 0.42);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.16),
+                0 30px 70px rgba(0, 0, 0, 0.65),
+                0 0 42px rgba(244, 63, 94, 0.18);
+        }
+
+        .scene.state-error .card-glow {
+            background: radial-gradient(circle, rgba(244, 63, 94, 0.34), transparent 68%);
+            transform: translate(-50%, -50%) scale(1.15);
+        }
+
+        .scene.state-success .glass-card {
+            border-color: rgba(52, 211, 153, 0.48);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.25),
+                0 30px 70px rgba(0, 0, 0, 0.62),
+                0 0 50px rgba(16, 185, 129, 0.24);
+        }
+
+        .scene.state-success .card-glow {
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.40), transparent 65%);
+            transform: translate(-50%, -50%) scale(1.22);
+        }
+
+        .card-inner { position: relative; z-index: 1; }
+
+        .glass-card.is-shake { animation: cardShake 0.42s ease; }
+
+        @keyframes cardShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(4px); }
+        }
+
+        .view-panel[hidden] { display: none !important; }
+
+        .glass-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(226, 238, 233, 0.85);
+            margin-bottom: 6px;
+        }
+
+        .input-wrap { position: relative; }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 13.5px;
+            color: rgba(148, 179, 166, 0.72);
+            pointer-events: none;
+            transition: color 0.18s ease;
+        }
+
+        .glass-input {
+            width: 100%;
+            height: 46px;
+            padding: 0 40px 0 40px;
+            border-radius: 14px;
+            background: rgba(5, 11, 10, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .glass-input::placeholder {
+            color: rgba(148, 163, 184, 0.45);
+            font-weight: 500;
+        }
+
+        .glass-input:focus {
+            border-color: rgba(45, 212, 191, 0.75);
+            background: rgba(6, 15, 13, 0.78);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18), 0 0 18px rgba(45, 212, 191, 0.16);
+        }
+
+        .input-wrap:focus-within .input-icon { color: var(--teal); }
+
+        .pwd-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: rgba(148, 179, 166, 0.72);
+            cursor: pointer;
+            padding: 4px;
+            font-size: 13px;
+        }
+
+        .pwd-toggle:hover { color: #fff; }
+
+        .btn-emerald {
+            width: 100%;
+            height: 48px;
+            border: 0;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 55%, #174c35 100%);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                0 12px 26px rgba(16, 185, 129, 0.28);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-emerald:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.35),
+                0 16px 32px rgba(16, 185, 129, 0.38);
+        }
+
+        .btn-emerald:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        .err-banner {
+            padding: 10px 13px;
+            border-radius: 12px;
+            background: rgba(244, 63, 94, 0.14);
+            border: 1px solid rgba(244, 63, 94, 0.32);
+            color: #fda4af;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .err-banner[hidden] { display: none !important; }
+
+        /* OTP Step */
+        .otp-top-nav {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .edit-contact-btn {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: rgba(203, 219, 213, 0.78);
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 4px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.18s ease;
+        }
+
+        .edit-contact-btn:hover {
+            background: rgba(255, 255, 255, 0.09);
+            color: #fff;
+            border-color: rgba(52, 211, 153, 0.35);
+        }
+
+        .otp-title {
+            margin: 0;
+            text-align: center;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+
+        .otp-subtitle {
+            margin: 7px 0 0;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        .otp-subtitle strong { color: #e2f1eb; font-weight: 700; }
+
+        .otp-stage {
+            position: relative;
+            width: 100%;
+            height: 162px;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            cursor: text;
+        }
+
+        .otp-master-input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            border: 0;
+            outline: none;
+            background: transparent;
+            color: transparent;
+            caret-color: transparent;
+            z-index: 4;
+            font-size: 16px;
+            cursor: text;
+        }
+
+        .otp-master-input:disabled { cursor: default; pointer-events: none; }
+
+        .otp-tile {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 50px;
+            height: 58px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffffff;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.085), rgba(13, 22, 20, 0.82));
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                0 10px 24px rgba(0, 0, 0, 0.42);
+            pointer-events: none;
+            z-index: 2;
+            will-change: transform, opacity, border-radius;
+            transition: border-color 0.24s ease, box-shadow 0.28s ease, background 0.28s ease, color 0.24s ease;
+        }
+
+        .otp-tile.is-filled {
+            border-color: rgba(255, 255, 255, 0.24);
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(15, 27, 24, 0.88));
+        }
+
+        .otp-tile.is-active {
+            border-color: #2dd4bf;
+            box-shadow:
+                inset 0 0 14px rgba(45, 212, 191, 0.18),
+                0 0 0 3px rgba(45, 212, 191, 0.16),
+                0 0 22px rgba(16, 185, 129, 0.34);
+        }
+
+        .otp-tile.is-orbit {
+            border-color: rgba(52, 211, 153, 0.55);
+            box-shadow:
+                inset 0 0 12px rgba(52, 211, 153, 0.18),
+                0 0 20px rgba(16, 185, 129, 0.32);
+        }
+
+        .otp-tile.is-error {
+            border-color: #fb7185;
+            color: #ffe4e6;
+            background: linear-gradient(155deg, rgba(244, 63, 94, 0.22), rgba(32, 11, 17, 0.88));
+            box-shadow:
+                inset 0 0 14px rgba(244, 63, 94, 0.28),
+                0 0 24px rgba(244, 63, 94, 0.42);
+        }
+
+        .otp-tile.is-success {
+            border-color: #34d399;
+            color: #ecfdf5;
+            background: linear-gradient(155deg, rgba(16, 185, 129, 0.32), rgba(8, 33, 24, 0.90));
+            box-shadow:
+                inset 0 0 16px rgba(52, 211, 153, 0.32),
+                0 0 26px rgba(16, 185, 129, 0.52);
+        }
+
+        .otp-tile.is-active:empty::after {
+            content: "";
+            width: 2px;
+            height: 20px;
+            border-radius: 2px;
+            background: #2dd4bf;
+            animation: caretBlink 1s steps(1) infinite;
+        }
+
+        @keyframes caretBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        .success-mark {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 88px;
+            height: 88px;
+            transform: translate(-50%, -50%) scale(0.7);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 3;
+            transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 0 20px rgba(16, 185, 129, 0.65));
+        }
+
+        .success-mark.is-visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .success-ring-circle {
+            fill: rgba(16, 185, 129, 0.14);
+            stroke: #34d399;
+            stroke-width: 3.5;
+            stroke-linecap: round;
+            stroke-dasharray: 245;
+            stroke-dashoffset: 245;
+            transform: rotate(-90deg);
+            transform-origin: center;
+        }
+
+        .success-check-path {
+            fill: none;
+            stroke: #a7f3d0;
+            stroke-width: 4.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 52;
+            stroke-dashoffset: 52;
+        }
+
+        .success-mark.is-visible .success-ring-circle {
+            animation: drawRing 0.55s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        }
+
+        .success-mark.is-visible .success-check-path {
+            animation: drawCheck 0.42s cubic-bezier(0.65, 0, 0.35, 1) 0.34s forwards;
+        }
+
+        @keyframes drawRing { to { stroke-dashoffset: 0; } }
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+
+        .otp-status {
+            min-height: 22px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-top: -6px;
+        }
+
+        .otp-status.is-verifying { color: #99f6e4; }
+        .otp-status.is-error { color: #fb7185; }
+        .otp-status.is-success { color: #6ee7b7; }
+
+        .sms-pill {
+            margin-top: 14px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 10px 10px 13px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.075);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.16),
+                0 14px 30px rgba(0, 0, 0, 0.38);
+            backdrop-filter: blur(18px);
+            opacity: 0;
+            transform: translateY(14px) scale(0.96);
+            pointer-events: none;
+            transition: opacity 0.42s ease, transform 0.48s var(--ease-out);
+        }
+
+        .sms-pill.is-show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .sms-pill-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(45, 212, 191, 0.15));
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            color: var(--emerald-bright);
+            font-size: 14px;
+        }
+
+        .sms-pill-body { flex: 1; min-width: 0; line-height: 1.3; }
+        .sms-pill-meta {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: rgba(167, 243, 208, 0.72);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .sms-pill-text {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #f1f5f9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sms-pill-text strong { color: #ffffff; font-weight: 800; letter-spacing: 0.04em; }
+
+        .fill-btn {
+            flex-shrink: 0;
+            height: 34px;
+            padding: 0 15px;
+            border: 0;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+            transition: transform 0.14s ease, background 0.16s ease;
+        }
+
+        .fill-btn:hover:not(:disabled) { transform: scale(1.04); background: #ecfdf5; }
+        .fill-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .otp-footer {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .resend-btn {
+            border: 0;
+            background: transparent;
+            color: var(--emerald-bright);
+            font-weight: 800;
+            cursor: pointer;
+            padding: 0;
+            font-size: 12.5px;
+        }
+
+        .resend-btn:hover:not(:disabled) { text-decoration: underline; }
+        .resend-btn:disabled { color: rgba(203, 219, 213, 0.55); cursor: default; }
+
+        .bottom-note {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .bottom-note a {
+            color: var(--emerald-bright);
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .bottom-note a:hover { text-decoration: underline; }
+
+        .demo-hint {
+            text-align: center;
+            font-size: 11.5px;
+            color: rgba(148, 179, 166, 0.56);
+            line-height: 1.5;
+            max-width: 400px;
+            padding: 0 8px;
+        }
+
+        .demo-hint strong { color: rgba(209, 250, 229, 0.82); }
+
+        @media (max-width: 460px) {
+            .glass-card { padding: 24px 18px 20px; border-radius: 26px; }
+            .otp-tile { width: 42px; height: 50px; font-size: 19px; border-radius: 12px; }
+            .cube-left, .cube-right, .cube-mini { opacity: 0.38; transform: scale(0.8); }
+        }
+    </style>
 </head>
-<body class="bg-[#FBF8F1] text-slate-900 min-h-screen flex items-center justify-center p-4">
+<body>
+    <main id="scene" class="scene state-idle">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="bg-grid"></div>
 
-    <div class="w-full max-w-md bg-white border border-[#EADCC5] rounded-3xl p-6 sm:p-8 shadow-lg space-y-5">
-        <div class="flex items-center justify-between">
-            <a href="/index.html" class="inline-flex items-center gap-2 text-xs font-extrabold text-slate-600 hover:text-[#FF6400]">
-                <i class="fa-solid fa-arrow-left"></i> Bosh sahifaga
-            </a>
-            <span class="px-3 py-1 rounded-full bg-[#ECFDF5] text-emerald-700 text-[11px] font-black">Bog‘bon Kabinet</span>
+        <div class="glass-cube cube-left" aria-hidden="true"></div>
+        <div class="glass-cube cube-right" aria-hidden="true"></div>
+        <div class="glass-cube cube-mini" aria-hidden="true"></div>
+
+        <div class="auth-shell">
+            <div class="top-bar">
+                <a href="/index.html" class="back-link">
+                    <i class="fa-solid fa-arrow-left"></i> Bosh sahifaga
+                </a>
+                <div class="top-right-tools">
+                    <button type="button" id="soundToggle" class="sound-btn" title="Ovozni yoqish / o‘chirish" aria-label="Ovoz">
+                        <i class="fa-solid fa-volume-high"></i>
+                    </button>
+                    <a href="/index.html" class="brand-pill">
+                        <i class="fa-solid fa-seedling"></i> Bog‘bon Kabinet
+                    </a>
+                </div>
+            </div>
+
+            <section id="glassCard" class="glass-card" aria-live="polite">
+                <div class="card-glow"></div>
+
+                <div class="card-inner">
+                    <!-- STEP 1: Registration Form -->
+                    <div id="stepRegister" class="view-panel">
+                        <div class="text-center mb-5">
+                            <h1 class="text-[22px] font-extrabold tracking-tight text-white">Yangi hisob ochish</h1>
+                            <p class="text-[13px] text-emerald-100/60 mt-1.5 leading-snug">
+                                Buyurtmalar, sevimli mahsulotlar va Agro-Kalendarni saqlash uchun ro‘yxatdan o‘ting.
+                            </p>
+                        </div>
+
+                        <div id="regErrorBox" class="err-banner" hidden>
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span id="regErrorText"></span>
+                        </div>
+
+                        <form id="registerForm" class="space-y-3.5" novalidate>
+                            <div>
+                                <label class="glass-label" for="fullName">Ism va familiyangiz *</label>
+                                <div class="input-wrap">
+                                    <i class="fa-solid fa-user input-icon"></i>
+                                    <input type="text" id="fullName" required placeholder="Javlon Kamolov" class="glass-input" autocomplete="name">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="glass-label" for="phone">Telefon raqamingiz *</label>
+                                <div class="input-wrap">
+                                    <i class="fa-solid fa-phone input-icon"></i>
+                                    <input type="tel" id="phone" required value="+998 " placeholder="+998 90 123 45 67" class="glass-input" autocomplete="tel">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="glass-label" for="region">Hudud / Tuman</label>
+                                <div class="input-wrap">
+                                    <i class="fa-solid fa-location-dot input-icon"></i>
+                                    <input type="text" id="region" value="Samarqand, Jomboy" class="glass-input" autocomplete="address-level2">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="glass-label" for="password">Parol o‘rnating (kamida 6 belgi) *</label>
+                                <div class="input-wrap">
+                                    <i class="fa-solid fa-lock input-icon"></i>
+                                    <input type="password" id="password" required minlength="6" placeholder="••••••••" class="glass-input" autocomplete="new-password">
+                                    <button type="button" id="togglePwdBtn" class="pwd-toggle" aria-label="Parolni ko‘rsatish">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="submitBtn" class="btn-emerald mt-1">
+                                <span>Ro‘yxatdan o‘tish</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </form>
+
+                        <div class="bottom-note">
+                            Allaqachon hisobingiz bormi?
+                            <a href="/account/login.html">Kirish</a>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: 6-digit OTP Verification Animation -->
+                    <div id="stepOtp" class="view-panel" hidden>
+                        <div class="otp-top-nav">
+                            <button type="button" id="backToFormBtn" class="edit-contact-btn">
+                                <i class="fa-solid fa-pen text-[10px]"></i>
+                                <span>Ma’lumotlarni o‘zgartirish</span>
+                            </button>
+                        </div>
+
+                        <h2 class="otp-title">Raqamingizni tasdiqlang</h2>
+                        <p id="otpSubtitle" class="otp-subtitle">
+                            <strong>+998 90 *** ** 67</strong> raqamiga yuborilgan 6 xonali kodni kiriting
+                        </p>
+
+                        <div id="otpStage" class="otp-stage">
+                            <input
+                                type="text"
+                                id="otpMasterInput"
+                                class="otp-master-input"
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                maxlength="6"
+                                aria-label="6 xonali tasdiqlash kodi"
+                            />
+                            <div class="otp-tile" data-idx="0"></div>
+                            <div class="otp-tile" data-idx="1"></div>
+                            <div class="otp-tile" data-idx="2"></div>
+                            <div class="otp-tile" data-idx="3"></div>
+                            <div class="otp-tile" data-idx="4"></div>
+                            <div class="otp-tile" data-idx="5"></div>
+
+                            <svg id="successMark" class="success-mark" viewBox="0 0 96 96" aria-hidden="true">
+                                <circle class="success-ring-circle" cx="48" cy="48" r="39"></circle>
+                                <path class="success-check-path" d="M31 49.5L42.5 61L66 36"></path>
+                            </svg>
+                        </div>
+
+                        <div id="otpStatus" class="otp-status"></div>
+
+                        <div id="smsPill" class="sms-pill" role="region" aria-label="Tasdiqlash kodi xabari">
+                            <div class="sms-pill-icon">
+                                <i class="fa-solid fa-comment-sms"></i>
+                            </div>
+                            <div class="sms-pill-body">
+                                <div class="sms-pill-meta">Bog‘bon • Demo SMS</div>
+                                <div class="sms-pill-text"><strong id="smsPillCode">482913</strong> — tasdiqlash kodingiz</div>
+                            </div>
+                            <button type="button" id="fillCodeBtn" class="fill-btn">To‘ldirish</button>
+                        </div>
+
+                        <div id="otpFooter" class="otp-footer">
+                            Kod kelmadimi?
+                            <button type="button" id="resendBtn" class="resend-btn" disabled>Qayta yuborish: 30s</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <p id="demoHint" class="demo-hint" hidden>
+                Noto‘g‘ri 6 xonali kod — <strong>xato halqasi</strong>;
+                <strong id="hintCodeText">482913</strong> yoki <strong>«To‘ldirish»</strong> — tasdiqlab hisob yaratish.
+            </p>
         </div>
-
-        <div>
-            <h1 class="text-xl font-black text-slate-900">Yangi hisob ochish</h1>
-            <p class="text-xs text-slate-500 mt-1">Buyurtmalar, sevimli mahsulotlar va Agro-Kalendarni saqlash uchun ro‘yxatdan o‘ting.</p>
-        </div>
-
-        <div id="regErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
-
-        <form id="registerForm" class="space-y-3.5">
-            <div>
-                <label class="block text-xs font-extrabold text-slate-700 mb-1">Ism va familiyangiz *</label>
-                <input type="text" id="fullName" required placeholder="Javlon Kamolov"
-                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
-            </div>
-
-            <div>
-                <label class="block text-xs font-extrabold text-slate-700 mb-1">Telefon raqamingiz *</label>
-                <input type="tel" id="phone" required value="+998" placeholder="+998 90 123 45 67"
-                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
-            </div>
-
-            <div>
-                <label class="block text-xs font-extrabold text-slate-700 mb-1">Hudud / Tuman</label>
-                <input type="text" id="region" value="Samarqand, Jomboy"
-                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
-            </div>
-
-            <div>
-                <label class="block text-xs font-extrabold text-slate-700 mb-1">Parol o‘rnating (kamida 6 belgi) *</label>
-                <input type="password" id="password" required minlength="6" placeholder="••••••••"
-                       class="w-full px-3.5 py-2.5 rounded-xl bg-[#FBF8F1] border border-[#EADCC5] text-sm font-semibold outline-none focus:border-[#FF6400]">
-            </div>
-
-            <button type="submit" id="submitBtn"
-                    class="w-full py-3 rounded-full bg-[#FF6400] hover:bg-[#e55a00] text-white text-sm font-extrabold shadow-md transition cursor-pointer">
-                Ro‘yxatdan o‘tish
-            </button>
-        </form>
-
-        <div class="text-center text-xs text-slate-600 pt-2 border-t border-slate-100">
-            Allaqachon hisobingiz bormi?
-            <a href="/account/login.html" class="font-extrabold text-emerald-700 hover:underline">Kirish</a>
-        </div>
-    </div>
+    </main>
 
     <script src="/js/account/auth.js"></script>
     <script>
-        BogbonAuth.redirectIfLoggedIn();
-
-        document.getElementById('registerForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const errBox = document.getElementById('regErrorBox');
-            const btn = document.getElementById('submitBtn');
-            errBox.classList.add('hidden');
-            btn.disabled = true;
-            btn.textContent = 'Yaratilmoqda...';
-
-            try {
-                await BogbonAuth.registerUser({
-                    fullName: document.getElementById('fullName').value.trim(),
-                    phone: document.getElementById('phone').value.trim(),
-                    region: document.getElementById('region').value.trim(),
-                    password: document.getElementById('password').value.trim()
-                });
-                window.location.href = '/account/dashboard.html';
-            } catch (err) {
-                errBox.textContent = err.message || 'Xatolik yuz berdi';
-                errBox.classList.remove('hidden');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Ro‘yxatdan o‘tish';
+        (function () {
+            if (window.BogbonAuth && typeof BogbonAuth.redirectIfLoggedIn === 'function') {
+                BogbonAuth.redirectIfLoggedIn();
             }
-        });
+
+            const scene = document.getElementById('scene');
+            const glassCard = document.getElementById('glassCard');
+            const stepRegister = document.getElementById('stepRegister');
+            const stepOtp = document.getElementById('stepOtp');
+
+            const regForm = document.getElementById('registerForm');
+            const fullNameInput = document.getElementById('fullName');
+            const phoneInput = document.getElementById('phone');
+            const regionInput = document.getElementById('region');
+            const pwdInput = document.getElementById('password');
+            const togglePwdBtn = document.getElementById('togglePwdBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            const regErrorBox = document.getElementById('regErrorBox');
+            const regErrorText = document.getElementById('regErrorText');
+
+            const backToFormBtn = document.getElementById('backToFormBtn');
+            const otpSubtitle = document.getElementById('otpSubtitle');
+            const otpStage = document.getElementById('otpStage');
+            const otpMasterInput = document.getElementById('otpMasterInput');
+            const tiles = Array.from(document.querySelectorAll('.otp-tile'));
+            const successMark = document.getElementById('successMark');
+            const otpStatus = document.getElementById('otpStatus');
+
+            const smsPill = document.getElementById('smsPill');
+            const smsPillCode = document.getElementById('smsPillCode');
+            const fillCodeBtn = document.getElementById('fillCodeBtn');
+            const otpFooter = document.getElementById('otpFooter');
+            const resendBtn = document.getElementById('resendBtn');
+            const demoHint = document.getElementById('demoHint');
+            const hintCodeText = document.getElementById('hintCodeText');
+            const soundToggle = document.getElementById('soundToggle');
+
+            let expectedCode = '482913';
+            let pendingPayload = null;
+            let soundEnabled = true;
+            let audioCtx = null;
+
+            let otpValue = '';
+            let animPhase = 'idle';
+            let resendSeconds = 30;
+            let resendInterval = null;
+            let timers = [];
+
+            const tileState = tiles.map(() => ({
+                x: 0, y: 0, scale: 1, radius: 14, opacity: 1, pop: 0
+            }));
+            let orbitAngle = -Math.PI / 2;
+            let orbitSpeed = 0;
+            let orbitRadius = 54;
+            let orbitBlend = 0;
+            let targetOrbitBlend = 0;
+            let shakeTime = 0;
+            let lastFrame = performance.now();
+            let rafId = null;
+
+            function schedule(fn, ms) {
+                const id = setTimeout(() => {
+                    timers = timers.filter((t) => t !== id);
+                    fn();
+                }, ms);
+                timers.push(id);
+                return id;
+            }
+
+            function clearAllTimers() {
+                timers.forEach((id) => clearTimeout(id));
+                timers = [];
+            }
+
+            function playTone(type) {
+                if (!soundEnabled) return;
+                try {
+                    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtor) return;
+                    if (!audioCtx) audioCtx = new AudioCtor();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    if (type === 'tick') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(520 + otpValue.length * 42, now);
+                        gain.gain.setValueAtTime(0.035, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+                        osc.start(now);
+                        osc.stop(now + 0.065);
+                    } else if (type === 'orbit') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(340, now);
+                        osc.frequency.exponentialRampToValueAtTime(560, now + 0.24);
+                        gain.gain.setValueAtTime(0.03, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+                        osc.start(now);
+                        osc.stop(now + 0.28);
+                    } else if (type === 'error') {
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(210, now);
+                        osc.frequency.linearRampToValueAtTime(145, now + 0.28);
+                        gain.gain.setValueAtTime(0.038, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+                        osc.start(now);
+                        osc.stop(now + 0.32);
+                    } else if (type === 'success') {
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                            const o = audioCtx.createOscillator();
+                            const g = audioCtx.createGain();
+                            o.type = 'sine';
+                            o.frequency.setValueAtTime(freq, now + i * 0.065);
+                            g.gain.setValueAtTime(0.04, now + i * 0.065);
+                            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.065 + 0.32);
+                            o.connect(g);
+                            g.connect(audioCtx.destination);
+                            o.start(now + i * 0.065);
+                            o.stop(now + i * 0.065 + 0.34);
+                        });
+                    }
+                } catch (_) {}
+            }
+
+            soundToggle.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundToggle.innerHTML = soundEnabled
+                    ? '<i class="fa-solid fa-volume-high"></i>'
+                    : '<i class="fa-solid fa-volume-xmark"></i>';
+            });
+
+            function showError(msg) {
+                regErrorText.textContent = msg;
+                regErrorBox.hidden = false;
+                glassCard.classList.remove('is-shake');
+                void glassCard.offsetWidth;
+                glassCard.classList.add('is-shake');
+                playTone('error');
+            }
+
+            function hideError() {
+                regErrorBox.hidden = true;
+                regErrorText.textContent = '';
+            }
+
+            function formatUzPhone(input) {
+                let digits = String(input || '').replace(/\D/g, '');
+                if (digits.startsWith('998')) digits = digits.slice(3);
+                digits = digits.slice(0, 9);
+                let out = '+998';
+                if (digits.length > 0) out += ' ' + digits.slice(0, 2);
+                if (digits.length > 2) out += ' ' + digits.slice(2, 5);
+                if (digits.length > 5) out += ' ' + digits.slice(5, 7);
+                if (digits.length > 7) out += ' ' + digits.slice(7, 9);
+                return out;
+            }
+
+            function getUzE164(input) {
+                let digits = String(input || '').replace(/\D/g, '');
+                if (digits.startsWith('998')) digits = digits.slice(3);
+                if (digits.length !== 9) return null;
+                return '+998' + digits;
+            }
+
+            function maskPhone(val) {
+                const digits = String(val).replace(/\D/g, '').slice(-9);
+                if (digits.length < 9) return val;
+                return `+998 ${digits.slice(0, 2)} *** ** ${digits.slice(7, 9)}`;
+            }
+
+            function setSceneState(st) {
+                scene.classList.remove('state-idle', 'state-verifying', 'state-error', 'state-success');
+                scene.classList.add('state-' + st);
+            }
+
+            phoneInput.addEventListener('input', () => {
+                phoneInput.value = formatUzPhone(phoneInput.value);
+            });
+            phoneInput.addEventListener('focus', () => {
+                if (!phoneInput.value.trim()) phoneInput.value = '+998 ';
+            });
+
+            togglePwdBtn.addEventListener('click', () => {
+                const isPwd = pwdInput.type === 'password';
+                pwdInput.type = isPwd ? 'text' : 'password';
+                togglePwdBtn.innerHTML = isPwd
+                    ? '<i class="fa-regular fa-eye-slash"></i>'
+                    : '<i class="fa-regular fa-eye"></i>';
+            });
+
+            // Step 1 submit -> validate -> open OTP animation
+            regForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                hideError();
+
+                const fullName = fullNameInput.value.trim();
+                const e164 = getUzE164(phoneInput.value);
+                const region = regionInput.value.trim();
+                const password = pwdInput.value.trim();
+
+                if (fullName.length < 2) return showError('Ism va familiyangizni kiriting.');
+                if (!e164) return showError('To‘liq telefon raqam kiriting (masalan: +998 90 123 45 67).');
+                if (password.length < 6) return showError('Parol kamida 6 ta belgidan iborat bo‘lishi kerak.');
+
+                pendingPayload = {
+                    fullName,
+                    phone: phoneInput.value.trim(),
+                    region,
+                    password
+                };
+                openOtpStep();
+            });
+
+            function getRowMetrics() {
+                const w = otpStage.clientWidth || 380;
+                const isNarrow = w < 350;
+                const tileW = isNarrow ? 42 : 50;
+                const tileH = isNarrow ? 50 : 58;
+                const gap = isNarrow ? 7 : 10;
+                const step = tileW + gap;
+                const startX = -((5 * step) / 2);
+                const radius = isNarrow ? 46 : 54;
+                return { tileW, tileH, step, startX, radius };
+            }
+
+            function renderTileTextAndClasses() {
+                const isFocused = document.activeElement === otpMasterInput;
+                tiles.forEach((tile, i) => {
+                    const ch = otpValue[i] || '';
+                    if (tile.textContent !== ch) tile.textContent = ch;
+                    tile.classList.toggle('is-filled', Boolean(ch) && animPhase === 'idle');
+                    tile.classList.toggle(
+                        'is-active',
+                        animPhase === 'idle' &&
+                        isFocused &&
+                        i === Math.min(otpValue.length, 5) &&
+                        otpValue.length < 6
+                    );
+                    tile.classList.toggle('is-orbit', animPhase === 'orbit');
+                    tile.classList.toggle('is-error', animPhase === 'error');
+                    tile.classList.toggle('is-success', animPhase === 'collapse' || animPhase === 'success');
+                });
+            }
+
+            function animateLoop(now) {
+                const dt = Math.min((now - lastFrame) / 1000, 0.05);
+                lastFrame = now;
+
+                if (!stepOtp.hidden) {
+                    const { tileW, tileH, step, startX, radius } = getRowMetrics();
+                    const blendSpeed = animPhase === 'idle' ? 7.5 : 8.5;
+                    orbitBlend += (targetOrbitBlend - orbitBlend) * Math.min(1, dt * blendSpeed);
+
+                    const targetSpeed =
+                        animPhase === 'orbit' ? 4.4 :
+                        animPhase === 'collapse' ? 6.5 :
+                        animPhase === 'error' ? 0.55 :
+                        0;
+                    orbitSpeed += (targetSpeed - orbitSpeed) * Math.min(1, dt * 5.2);
+                    orbitAngle += orbitSpeed * dt;
+
+                    const destRadius =
+                        animPhase === 'collapse' || animPhase === 'success' ? 0 :
+                        animPhase === 'error' ? radius * 1.03 :
+                        radius;
+                    orbitRadius += (destRadius - orbitRadius) * Math.min(1, dt * 6.5);
+
+                    let shakeOffset = 0;
+                    if (shakeTime > 0) {
+                        shakeTime = Math.max(0, shakeTime - dt);
+                        shakeOffset = Math.sin(shakeTime * 52) * 9 * (shakeTime / 0.45);
+                    }
+
+                    tiles.forEach((tile, i) => {
+                        const s = tileState[i];
+                        const rowX = startX + i * step;
+                        const theta = orbitAngle + (i * Math.PI * 2) / 6;
+                        const orbX = Math.cos(theta) * orbitRadius;
+                        const orbY = Math.sin(theta) * orbitRadius;
+
+                        const goalX = rowX * (1 - orbitBlend) + orbX * orbitBlend + shakeOffset;
+                        const goalY = orbY * orbitBlend;
+
+                        s.x += (goalX - s.x) * Math.min(1, dt * 13);
+                        s.y += (goalY - s.y) * Math.min(1, dt * 13);
+                        s.pop += (0 - s.pop) * Math.min(1, dt * 14);
+
+                        const targetScale =
+                            animPhase === 'collapse' ? 0.45 :
+                            animPhase === 'success' ? 0.15 :
+                            orbitBlend > 0.35 ? 0.84 :
+                            1;
+                        s.scale += (targetScale - s.scale) * Math.min(1, dt * 10);
+
+                        const targetOpacity =
+                            animPhase === 'success' ? 0 :
+                            animPhase === 'collapse' ? 0.25 :
+                            1;
+                        s.opacity += (targetOpacity - s.opacity) * Math.min(1, dt * 10);
+
+                        const targetRadius = orbitBlend > 0.35 ? 16 : 14;
+                        s.radius += (targetRadius - s.radius) * Math.min(1, dt * 10);
+
+                        const totalScale = s.scale + s.pop * 0.18;
+                        tile.style.width = `${tileW}px`;
+                        tile.style.height = `${tileH}px`;
+                        tile.style.opacity = s.opacity.toFixed(3);
+                        tile.style.borderRadius = `${s.radius.toFixed(1)}px`;
+                        tile.style.transform = `translate3d(calc(-50% + ${s.x.toFixed(2)}px), calc(-50% + ${s.y.toFixed(2)}px), 0) scale(${totalScale.toFixed(3)})`;
+                    });
+                }
+
+                rafId = requestAnimationFrame(animateLoop);
+            }
+
+            function startResendTimer(seconds = 30) {
+                clearInterval(resendInterval);
+                resendSeconds = seconds;
+                resendBtn.disabled = true;
+                resendBtn.textContent = `Qayta yuborish: ${resendSeconds}s`;
+
+                resendInterval = setInterval(() => {
+                    resendSeconds -= 1;
+                    if (resendSeconds <= 0) {
+                        clearInterval(resendInterval);
+                        resendBtn.disabled = false;
+                        resendBtn.textContent = 'Qayta yuborish';
+                    } else {
+                        resendBtn.textContent = `Qayta yuborish: ${resendSeconds}s`;
+                    }
+                }, 1000);
+            }
+
+            function openOtpStep() {
+                clearAllTimers();
+                stepRegister.hidden = true;
+                stepOtp.hidden = false;
+                otpSubtitle.innerHTML = `<strong>${maskPhone(pendingPayload.phone)}</strong> raqamiga yuborilgan 6 xonali kodni kiriting`;
+                smsPillCode.textContent = expectedCode;
+                hintCodeText.textContent = expectedCode;
+
+                otpValue = '';
+                otpMasterInput.value = '';
+                otpMasterInput.disabled = false;
+                animPhase = 'idle';
+                targetOrbitBlend = 0;
+                orbitAngle = -Math.PI / 2;
+                orbitSpeed = 0;
+                shakeTime = 0;
+
+                setSceneState('idle');
+                successMark.classList.remove('is-visible');
+                otpFooter.hidden = false;
+                otpStatus.className = 'otp-status';
+                otpStatus.textContent = '';
+                fillCodeBtn.disabled = false;
+
+                const { startX, step } = getRowMetrics();
+                tileState.forEach((s, i) => {
+                    s.x = startX + i * step;
+                    s.y = 0;
+                    s.scale = 1;
+                    s.opacity = 1;
+                    s.pop = 0;
+                    s.radius = 14;
+                });
+
+                renderTileTextAndClasses();
+                startResendTimer(30);
+                demoHint.hidden = false;
+                smsPill.classList.remove('is-show');
+                schedule(() => smsPill.classList.add('is-show'), 480);
+                schedule(() => otpMasterInput.focus(), 80);
+            }
+
+            async function verifyAndRegister(enteredCode) {
+                otpMasterInput.disabled = true;
+                fillCodeBtn.disabled = true;
+                animPhase = 'orbit';
+                targetOrbitBlend = 1;
+                setSceneState('verifying');
+                otpStatus.className = 'otp-status is-verifying';
+                otpStatus.textContent = 'Tekshirilmoqda...';
+                renderTileTextAndClasses();
+                playTone('orbit');
+
+                const isMatch = enteredCode === expectedCode;
+
+                schedule(async () => {
+                    if (!isMatch) {
+                        animPhase = 'error';
+                        setSceneState('error');
+                        shakeTime = 0.45;
+                        otpStatus.className = 'otp-status is-error';
+                        otpStatus.textContent = 'Kod noto‘g‘ri. Qayta urinib ko‘ring.';
+                        renderTileTextAndClasses();
+                        playTone('error');
+
+                        schedule(() => {
+                            targetOrbitBlend = 0;
+                            schedule(() => {
+                                shakeTime = 0.28;
+                                otpValue = '';
+                                otpMasterInput.value = '';
+                                animPhase = 'idle';
+                                setSceneState('idle');
+                                otpMasterInput.disabled = false;
+                                fillCodeBtn.disabled = false;
+                                renderTileTextAndClasses();
+                                otpMasterInput.focus();
+                            }, 480);
+                        }, 1050);
+                        return;
+                    }
+
+                    // Success -> Create real account with BogbonAuth.registerUser
+                    otpStatus.textContent = 'Hisob yaratilmoqda...';
+                    try {
+                        await BogbonAuth.registerUser(pendingPayload);
+                        animPhase = 'collapse';
+                        setSceneState('success');
+                        smsPill.classList.remove('is-show');
+                        otpFooter.hidden = true;
+                        demoHint.hidden = true;
+                        otpStatus.className = 'otp-status is-success';
+                        otpStatus.textContent = 'Tasdiqlandi! Kabinetga kirilmoqda...';
+                        renderTileTextAndClasses();
+                        playTone('success');
+
+                        schedule(() => {
+                            animPhase = 'success';
+                            renderTileTextAndClasses();
+                            successMark.classList.add('is-visible');
+                            schedule(() => {
+                                window.location.href = '/account/dashboard.html';
+                            }, 1350);
+                        }, 420);
+                    } catch (err) {
+                        animPhase = 'error';
+                        setSceneState('error');
+                        shakeTime = 0.45;
+                        otpStatus.className = 'otp-status is-error';
+                        otpStatus.textContent = err?.message || 'Ro‘yxatdan o‘tishda xatolik.';
+                        renderTileTextAndClasses();
+                        playTone('error');
+
+                        schedule(() => {
+                            targetOrbitBlend = 0;
+                            schedule(() => {
+                                stepOtp.hidden = true;
+                                stepRegister.hidden = false;
+                                demoHint.hidden = true;
+                                setSceneState('idle');
+                                showError(err?.message || 'Ro‘yxatdan o‘tishda xatolik.');
+                            }, 450);
+                        }, 1100);
+                    }
+                }, 1050);
+            }
+
+            otpMasterInput.addEventListener('input', () => {
+                if (animPhase !== 'idle') return;
+                const prevLen = otpValue.length;
+                const cleaned = otpMasterInput.value.replace(/\D/g, '').slice(0, 6);
+                otpMasterInput.value = cleaned;
+                otpValue = cleaned;
+
+                if (cleaned.length > prevLen) {
+                    tileState[cleaned.length - 1].pop = 1;
+                    playTone('tick');
+                }
+                renderTileTextAndClasses();
+                if (cleaned.length === 6) verifyAndRegister(cleaned);
+            });
+
+            otpMasterInput.addEventListener('focus', renderTileTextAndClasses);
+            otpMasterInput.addEventListener('blur', renderTileTextAndClasses);
+            otpStage.addEventListener('click', () => {
+                if (animPhase === 'idle' && !otpMasterInput.disabled) otpMasterInput.focus();
+            });
+
+            fillCodeBtn.addEventListener('click', () => {
+                if (animPhase !== 'idle') return;
+                clearAllTimers();
+                otpValue = '';
+                otpMasterInput.value = '';
+                fillCodeBtn.disabled = true;
+                otpMasterInput.focus();
+                renderTileTextAndClasses();
+
+                expectedCode.split('').forEach((ch, idx) => {
+                    schedule(() => {
+                        otpValue += ch;
+                        otpMasterInput.value = otpValue;
+                        tileState[idx].pop = 1;
+                        playTone('tick');
+                        renderTileTextAndClasses();
+                        if (idx === 5) schedule(() => verifyAndRegister(otpValue), 160);
+                    }, idx * 95);
+                });
+            });
+
+            resendBtn.addEventListener('click', () => {
+                if (resendBtn.disabled) return;
+                expectedCode = String(Math.floor(100000 + Math.random() * 900000));
+                smsPillCode.textContent = expectedCode;
+                hintCodeText.textContent = expectedCode;
+                smsPill.classList.remove('is-show');
+                schedule(() => smsPill.classList.add('is-show'), 180);
+                otpStatus.className = 'otp-status is-verifying';
+                otpStatus.textContent = 'Yangi kod yuborildi.';
+                startResendTimer(30);
+            });
+
+            backToFormBtn.addEventListener('click', () => {
+                clearAllTimers();
+                clearInterval(resendInterval);
+                setSceneState('idle');
+                stepOtp.hidden = true;
+                stepRegister.hidden = false;
+                demoHint.hidden = true;
+                fullNameInput.focus();
+            });
+
+            rafId = requestAnimationFrame(animateLoop);
+            window.addEventListener('beforeunload', () => {
+                if (rafId) cancelAnimationFrame(rafId);
+                clearInterval(resendInterval);
+                clearAllTimers();
+            });
+        })();
     </script>
 </body>
 </html>
