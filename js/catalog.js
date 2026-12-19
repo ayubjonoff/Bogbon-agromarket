@@ -35,7 +35,6 @@ const AGROGOODS_DATA = [
     { id: "ag_3", category: "Purkagichlar va jihozlar", name: "Akkumulyatorli yelka purkagich (16 L / 20 L)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "O‘simliklarga dori va barg o‘g‘itlarini mayda tuman qilib sepuvchi zamonaviy purkagich." }
 ];
 
-// Global oynaga boshlang'ich ulash
 window.FERTILIZERS_DATA = FERTILIZERS_DATA;
 window.CHEMICALS_DATA   = CHEMICALS_DATA;
 window.SEEDS_DATA       = SEEDS_DATA;
@@ -54,6 +53,7 @@ let visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
 let cart = readStoredArray(CART_STORAGE_KEY);
 let activeCategoryIds = null;
 let inactiveCategoryNames = new Set();
+let deletedProductIds = new Set();
 
 function readStoredArray(key) {
     try {
@@ -103,7 +103,7 @@ function findCatalogItem(id, type = catalogTab) {
 }
 
 // =========================================================================
-// SEVIMLILAR (LOCALSTORAGE + CUSTOM EVENT + SUPABASE BOGBONFAVORITES)
+// SEVIMLILAR
 // =========================================================================
 function readCatalogFavorites() {
     return readStoredArray(FAVORITES_STORAGE_KEY);
@@ -196,17 +196,18 @@ window.addEventListener('storage', (e) => {
 });
 
 // =========================================================================
-// SUPABASE SINXRONIZATSIYA (ADMIN CRUD + ARXIV/KATEGORIYA HOLATI BILAN)
+// SUPABASE SINXRONIZATSIYA
 // =========================================================================
 function isRowHiddenByAdminState(row) {
     if (!row) return true;
+    if (row.id !== undefined && deletedProductIds.has(String(row.id))) return true;
     if (row.is_deleted === true || row.deleted === true) return true;
+    if (row.deleted_at || row.archived_at) return true;
 
     const status = String(row.status || 'active').toLowerCase();
-    if (status === 'archived' || status === 'inactive') return true;
+    if (status === 'archived' || status === 'inactive' || status === 'deleted') return true;
 
     if (row.is_active === false) return true;
-    if (row.in_stock === false && status === 'archived') return true;
 
     if (activeCategoryIds && row.category_id && !activeCategoryIds.has(String(row.category_id))) {
         return true;
@@ -333,6 +334,11 @@ async function syncProductsFromSupabase(notify = false) {
         if (error) throw error;
 
         if (Array.isArray(data)) {
+            const serverIds = new Set(data.map(r => String(r.id)));
+            for (const delId of Array.from(deletedProductIds)) {
+                if (!serverIds.has(delId)) deletedProductIds.delete(delId);
+            }
+
             replaceCatalogArraysFromRows(data);
 
             const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { types_word: "xil" };
@@ -351,7 +357,9 @@ async function syncProductsFromSupabase(notify = false) {
             renderCatalogGrid();
 
             if (typeof window.refreshSpatialCatalogFromSupabase === 'function') {
-                window.refreshSpatialCatalogFromSupabase();
+                window.refreshSpatialCatalogFromSupabase(data.filter(r => !isRowHiddenByAdminState(r)));
+            } else if (typeof window.refreshCatalogAfterAdminMutation === 'function' && window.__bogbonMutatingSync !== true) {
+                window.dispatchEvent(new CustomEvent('bogbon:catalog-synced', { detail: data }));
             }
         }
 
@@ -370,36 +378,44 @@ async function syncProductsFromSupabase(notify = false) {
 
 window.syncProductsFromSupabase = syncProductsFromSupabase;
 
-// Admin panel qo'shish/tahrirlash/o'chirishdan keyin chaqirishi uchun yagona hook
 window.refreshCatalogAfterAdminMutation = async function(affectedId = null, options = {}) {
-    if (affectedId !== null && affectedId !== undefined) {
-        const targetId = String(affectedId);
-        for (const group of getAllCatalogGroups()) {
-            for (let i = group.arr.length - 1; i >= 0; i--) {
-                if (String(group.arr[i].id) === targetId) {
-                    group.arr.splice(i, 1);
+    window.__bogbonMutatingSync = true;
+    try {
+        if (affectedId !== null && affectedId !== undefined) {
+            const targetId = String(affectedId);
+            if (options.isDeleted !== false) {
+                deletedProductIds.add(targetId);
+            }
+            for (const group of getAllCatalogGroups()) {
+                for (let i = group.arr.length - 1; i >= 0; i--) {
+                    if (String(group.arr[i].id) === targetId) {
+                        group.arr.splice(i, 1);
+                    }
+                }
+            }
+            if (options.removeFromCart !== false) {
+                cart = cart.filter(c => String(c.id) !== targetId);
+                saveCart();
+                syncCartBadges();
+            }
+        }
+
+        if (options.categoryName) {
+            const normCat = normalizeName(options.categoryName);
+            for (const group of getAllCatalogGroups()) {
+                for (let i = group.arr.length - 1; i >= 0; i--) {
+                    if (normalizeName(group.arr[i].category) === normCat) {
+                        group.arr.splice(i, 1);
+                    }
                 }
             }
         }
-        if (options.removeFromCart !== false) {
-            cart = cart.filter(c => String(c.id) !== targetId);
-            saveCart();
-            syncCartBadges();
-        }
-    }
 
-    if (options.categoryName) {
-        const normCat = normalizeName(options.categoryName);
-        for (const group of getAllCatalogGroups()) {
-            for (let i = group.arr.length - 1; i >= 0; i--) {
-                if (normalizeName(group.arr[i].category) === normCat) {
-                    group.arr.splice(i, 1);
-                }
-            }
-        }
+        await syncProductsFromSupabase(false);
+        window.dispatchEvent(new CustomEvent('bogbon:catalog-mutated', { detail: { affectedId, options } }));
+    } finally {
+        window.__bogbonMutatingSync = false;
     }
-
-    await syncProductsFromSupabase(false);
 };
 
 function getActiveDataSource(tab = catalogTab) {
@@ -772,7 +788,7 @@ function openCartModal() { renderCartDrawer(); document.getElementById('cartModa
 function closeCartModal() { document.getElementById('cartModal')?.classList.add('hidden'); }
 
 // =========================================================================
-// AQLLI QIDIRUV (KASALLIK, EKIN, KIRILL/LOTIN)
+// AQLLI QIDIRUV
 // =========================================================================
 function normalizeSearchQuery(str) {
     if (!str) return '';
