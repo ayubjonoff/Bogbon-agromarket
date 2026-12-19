@@ -849,8 +849,6 @@
         .sf-nav-text {
             font-weight: 800 !important;
             letter-spacing: 0.01em !important;
-            /* Agar KATTA (bosh) harflar kerak bo'lsa, pastdagi qatorni izohdan chiqaring: */
-            /* text-transform: uppercase !important; font-size: 12.5px !important; */
         }
         .sf-nav-label {
             font-weight: 800 !important;
@@ -1031,7 +1029,7 @@
                         <span class="sf-nav-text">To‘lovlar</span>
                         <span class="sf-nav-pill is-amber">Tez kunda</span>
                     </button>
-                   <button type="button" id="navTab_notifications" onclick="switchDashboardTab('notifications')" class="sf-nav-item">
+                    <button type="button" id="navTab_notifications" onclick="switchDashboardTab('notifications')" class="sf-nav-item">
                         <i data-lucide="bell"></i>
                         <span class="sf-nav-text">Bildirishnomalar</span>
                         <span id="navNotificationsCountBadge" class="sf-nav-pill hidden">0</span>
@@ -1085,8 +1083,9 @@
                     <span id="dashCartBadge" class="sf-cart-badge hidden">0</span>
                 </button>
 
-                <button type="button" class="sf-icon-btn" onclick="showNotificationsComingSoon()" title="Bildirishnomalar" aria-label="Bildirishnomalar">
+                <button type="button" class="sf-icon-btn" onclick="switchDashboardTab('notifications')" title="Bildirishnomalar" aria-label="Bildirishnomalar">
                     <i data-lucide="bell"></i>
+                    <span id="dashNotifBadge" class="sf-cart-badge hidden">0</span>
                 </button>
 
                 <div class="sf-profile-wrap">
@@ -1543,6 +1542,9 @@
                 </div>
             </div>
 
+            <!-- TAB 8: BILDIRISHNOMALAR -->
+            <div id="tabPanel_notifications" class="hidden space-y-5"></div>
+
             <!-- TAB 7: YORDAM -->
             <div id="tabPanel_help" class="hidden space-y-5">
                 <div class="dash-card p-5 sm:p-6 space-y-4">
@@ -1772,7 +1774,7 @@
 <script src="/js/app.js?v=20261215"></script>
 <script src="/js/scanner-multi-camera.js"></script>
 <script type="module" src="/js/account/orders.js"></script>
-    <script src="/js/favorites.js?v=20261219"></script>
+<script src="/js/favorites.js?v=20261219"></script>
 
 <script>
     const DASH_PROFILE_KEY = 'bogbon_user_profile_v1';
@@ -1785,6 +1787,7 @@
         favorites: 'Sevimlilar',
         fields: 'Mening dalalarim',
         payments: 'To‘lov usullari',
+        notifications: 'Bildirishnomalar',
         settings: 'Sozlamalar',
         help: 'Yordam markazi'
     };
@@ -1988,12 +1991,11 @@
     }
 
     function showNotificationsComingSoon() {
-        toggleSfDrawer(false);
-        window.showToast('Shaxsiy bildirishnomalar keyingi bosqichda ulanadi.');
+        switchDashboardTab('notifications');
     }
 
     function switchDashboardTab(tabName) {
-        const allTabs = ['home', 'orders', 'favorites', 'fields', 'payments', 'settings', 'help'];
+        const allTabs = ['home', 'orders', 'favorites', 'fields', 'payments', 'notifications', 'settings', 'help'];
         if (!allTabs.includes(tabName)) tabName = 'home';
         allTabs.forEach(t => {
             const btn = document.getElementById('navTab_' + t);
@@ -3512,7 +3514,7 @@
         }
     });
 </script>
-    <script>
+<script>
   (function () {
     function renderFavs() {
       const box = document.getElementById('dashFavoritesList');
@@ -3555,5 +3557,7 @@
     window.renderDashFavorites = renderFavs;
   })();
 </script>
+<script src="/js/account/notifications.js?v=20261219-1"></script>
+<script src="/js/account/notifications-sync.js?v=20261219-1"></script>
 </body>
 </html>
