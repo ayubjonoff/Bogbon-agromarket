@@ -1,5 +1,5 @@
 // =========================================================================
-// 3. MAHSULOTLAR BAZASI, SUPABASE SINXRONIZATSIYA, KATALOG VA SAVAT (js/catalog.js)
+// 3. MAHSULOTLAR BAZASI, SUPABASE SINXRONIZATSIYA, KATALOG, SAVAT VA SEVIMLILAR (js/catalog.js)
 // =========================================================================
 const SEEDS_DATA = [
     { id: "sd1", category: "Karam", name: "Aggressor F1", origin: "Syngenta", weight: "2500 urug‘", priceNum: 0, desc: "Fuzariozga chidamli, har qanday ob-havoda yuqori hosil beruvchi oqbosh karam." },
@@ -43,12 +43,24 @@ window.IRRIGATION_DATA  = IRRIGATION_DATA;
 window.FLOWERS_DATA     = FLOWERS_DATA;
 window.AGROGOODS_DATA   = AGROGOODS_DATA;
 
+const FAVORITES_STORAGE_KEY = 'bogbon_favorites_v1';
+const CART_STORAGE_KEY      = 'bogbon_cart_v2';
+
 let catalogTab = 'fertilizers';
 let catalogCategory = 'Barchasi';
 let catalogSearch = '';
 let sortMode = 'default';
 let visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
-let cart = JSON.parse(localStorage.getItem('bogbon_cart_v2') || '[]');
+let cart = readStoredArray(CART_STORAGE_KEY);
+
+function readStoredArray(key) {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return [];
+    }
+}
 
 function normalizeName(str) {
     return (str || '').toLowerCase().replace(/[^a-z0-9а-яёўқғҳ]+/gi, '');
@@ -66,6 +78,124 @@ function parseSupabaseRowPrice(row) {
     return 0;
 }
 
+function getAllCatalogGroups() {
+    return [
+        { tab: 'fertilizers', arr: FERTILIZERS_DATA },
+        { tab: 'chem',        arr: CHEMICALS_DATA },
+        { tab: 'seeds',       arr: SEEDS_DATA },
+        { tab: 'irrigation',  arr: IRRIGATION_DATA },
+        { tab: 'flowers',     arr: FLOWERS_DATA },
+        { tab: 'agrogoods',   arr: AGROGOODS_DATA }
+    ];
+}
+
+function findCatalogItem(id, type = catalogTab) {
+    const direct = getActiveDataSource(type).find(x => String(x.id) === String(id));
+    if (direct) return direct;
+
+    for (const group of getAllCatalogGroups()) {
+        const found = group.arr.find(x => String(x.id) === String(id));
+        if (found) return found;
+    }
+    return null;
+}
+
+// =========================================================================
+// SEVIMLILAR (LOCALSTORAGE + CUSTOM EVENT + SUPABASE BOGBONFAVORITES)
+// =========================================================================
+function readCatalogFavorites() {
+    return readStoredArray(FAVORITES_STORAGE_KEY);
+}
+
+function writeCatalogFavorites(items) {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(items));
+    window.dispatchEvent(new CustomEvent('bogbon:favorites-changed', { detail: items }));
+}
+
+function isCatalogFavorite(id) {
+    return readCatalogFavorites().some(x => String(x.id) === String(id));
+}
+
+function syncFavoriteHeartsUI() {
+    const favIds = new Set(readCatalogFavorites().map(x => String(x.id)));
+
+    document.querySelectorAll('[data-fav-product-id]').forEach(btn => {
+        const active = favIds.has(String(btn.dataset.favProductId));
+        btn.classList.toggle('text-rose-500', active);
+        btn.classList.toggle('text-rose-600', active);
+        btn.classList.toggle('border-rose-200', active);
+        btn.classList.toggle('border-rose-300', active);
+        btn.classList.toggle('bg-rose-50', active);
+        btn.classList.toggle('text-slate-500', !active);
+        btn.classList.toggle('text-slate-600', !active);
+
+        const icon = btn.querySelector('i');
+        if (icon) {
+            icon.classList.toggle('fa-solid', active);
+            icon.classList.toggle('fa-regular', !active);
+        }
+    });
+}
+
+async function toggleCatalogFavorite(id, type = catalogTab, btnEl = null) {
+    const item = findCatalogItem(id, type);
+    if (!item) return;
+
+    const payload = {
+        id: String(item.id),
+        name: getLocalizedItemName(item) || item.name,
+        price: Number(item.priceNum || item.price || 0),
+        unit: item.weight || item.unit || 'dona',
+        category: item.category || '',
+        image: item.image_url || item.image || '/images/hero-4.webp',
+        description: item.desc || item.description || ''
+    };
+
+    const current = readCatalogFavorites();
+    const exists = current.some(x => String(x.id) === payload.id);
+    const next = exists
+        ? current.filter(x => String(x.id) !== payload.id)
+        : [payload, ...current];
+
+    writeCatalogFavorites(next);
+    syncFavoriteHeartsUI();
+
+    if (window.BogbonFavorites && typeof window.BogbonFavorites.toggle === 'function') {
+        try {
+            await window.BogbonFavorites.toggle(payload);
+        } catch (err) {
+            console.warn('BogbonFavorites sync warning:', err);
+        }
+    }
+
+    if (typeof window.renderDashFavorites === 'function') {
+        try { window.renderDashFavorites(); } catch (_) {}
+    }
+
+    if (btnEl) {
+        btnEl.classList.add('scale-110');
+        setTimeout(() => btnEl.classList.remove('scale-110'), 180);
+    }
+
+    if (typeof showToast === 'function') {
+        showToast(exists ? 'Sevimlilardan olib tashlandi' : 'Sevimlilarga qo‘shildi');
+    }
+}
+
+window.toggleCatalogFavorite = toggleCatalogFavorite;
+window.syncFavoriteHeartsUI = syncFavoriteHeartsUI;
+window.addEventListener('bogbon:favorites-changed', syncFavoriteHeartsUI);
+window.addEventListener('storage', (e) => {
+    if (e.key === FAVORITES_STORAGE_KEY) syncFavoriteHeartsUI();
+    if (e.key === CART_STORAGE_KEY) {
+        cart = readStoredArray(CART_STORAGE_KEY);
+        syncCartBadges();
+    }
+});
+
+// =========================================================================
+// SUPABASE SINXRONIZATSIYA
+// =========================================================================
 async function syncProductsFromSupabase(notify = false) {
     const badge = document.getElementById('dbSyncBadge');
     try {
@@ -80,14 +210,7 @@ async function syncProductsFromSupabase(notify = false) {
         if (error) throw error;
 
         if (Array.isArray(data) && data.length > 0) {
-            const allLocalArrays = [
-                { key: 'fertilizers', arr: FERTILIZERS_DATA },
-                { key: 'chem', arr: CHEMICALS_DATA },
-                { key: 'seeds', arr: SEEDS_DATA },
-                { key: 'irrigation', arr: IRRIGATION_DATA },
-                { key: 'flowers', arr: FLOWERS_DATA },
-                { key: 'agrogoods', arr: AGROGOODS_DATA }
-            ];
+            const allLocalArrays = getAllCatalogGroups();
 
             data.forEach(row => {
                 const dbId = String(row.id || '');
@@ -155,7 +278,6 @@ async function syncProductsFromSupabase(notify = false) {
                 }
             });
 
-            // Global massivlarni qayta sinxronlash
             window.FERTILIZERS_DATA = FERTILIZERS_DATA;
             window.CHEMICALS_DATA   = CHEMICALS_DATA;
             window.SEEDS_DATA       = SEEDS_DATA;
@@ -178,7 +300,6 @@ async function syncProductsFromSupabase(notify = false) {
             renderCatalogCategories();
             renderCatalogGrid();
 
-            // 3D Spatial katalog oynasini darhol yangilash
             if (typeof window.refreshSpatialCatalogFromSupabase === 'function') {
                 window.refreshSpatialCatalogFromSupabase();
             }
@@ -291,7 +412,9 @@ function clearSearch() {
 }
 
 function applySortFilter() {
-    sortMode = document.getElementById('priceFilterSelect').value;
+    const sel = document.getElementById('priceFilterSelect');
+    if (!sel) return;
+    sortMode = sel.value;
     renderCatalogGrid();
 }
 
@@ -358,6 +481,7 @@ function renderCatalogGrid() {
     if (empty) empty.classList.add('hidden');
 
     const fallbackImg = "/images/hero-4.webp";
+    const favIds = new Set(readCatalogFavorites().map(x => String(x.id)));
 
     grid.innerHTML = visibleItems.map((item, idx) => {
         const displayName = getLocalizedItemName(item);
@@ -368,17 +492,21 @@ function renderCatalogGrid() {
         const imgSrc = item.image_url ? escapeHTML(item.image_url) : fallbackImg;
         const ratingVal = (4.7 + ((idx % 3) * 0.1)).toFixed(1);
         const reviewsCount = 120 + ((idx * 37) % 850);
+        const isFav = favIds.has(String(item.id));
 
         return `
             <article class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-emerald-500 transition-all duration-300 overflow-hidden flex flex-col justify-between group">
-                <div onclick="openProductDetail('${item.id}', '${catalogTab}')" class="cursor-pointer">
+                <div onclick="openProductDetail('${escapeHTML(String(item.id))}', '${catalogTab}')" class="cursor-pointer">
                     <div class="relative h-44 sm:h-48 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden">
                         <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shadow-xs truncate max-w-[68%]">
                             ${escapeHTML(displayCat)}
                         </span>
-                        <button type="button" onclick="event.stopPropagation(); showToast('Istaklarga qo‘shildi')" aria-label="Istaklarga"
-                                class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-white/95 hover:bg-rose-50 text-slate-500 hover:text-rose-500 border border-slate-200/80 flex items-center justify-center shadow-xs transition">
-                            <i class="fa-regular fa-heart text-xs"></i>
+                        <button type="button"
+                                data-fav-product-id="${escapeHTML(String(item.id))}"
+                                onclick="event.stopPropagation(); toggleCatalogFavorite('${escapeHTML(String(item.id))}', '${catalogTab}', this)"
+                                aria-label="Sevimlilarga qo‘shish"
+                                class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full ${isFav ? 'bg-rose-50 text-rose-500 border-rose-200' : 'bg-white/95 text-slate-500 border-slate-200/80'} hover:bg-rose-50 hover:text-rose-500 border flex items-center justify-center shadow-xs transition">
+                            <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart text-xs"></i>
                         </button>
                         <img src="${imgSrc}"
                              alt="${escapeHTML(displayName)}"
@@ -405,10 +533,10 @@ function renderCatalogGrid() {
                 </div>
 
                 <div class="px-3.5 pb-3.5 pt-1">
-                    <button type="button" onclick="addItemToCart('${item.id}', '${catalogTab}')"
+                    <button type="button" onclick="addItemToCart('${escapeHTML(String(item.id))}', '${catalogTab}')"
                             class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow-xs">
                         <i class="fa-solid fa-cart-shopping"></i>
-                        <span>Savatga qo‘shish</span>
+                        <span>${escapeHTML(dict.add_to_cart || "Savatga qo‘shish")}</span>
                     </button>
                 </div>
             </article>
@@ -417,13 +545,16 @@ function renderCatalogGrid() {
 }
 
 function openProductDetail(id, type) {
-    const item = getActiveDataSource(type).find(x => x.id === id);
+    const item = findCatalogItem(id, type);
     if (!item) return;
+
     const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { comp_label: "Tarkibi:", price_label: "Narxi:", add_to_cart: "Savatga", ask_agronom: "Agronomdan so‘rash" };
     const displayName = getLocalizedItemName(item);
     const displayDesc = getLocalizedItemDesc(item);
     const displayCat = typeof translateCategory === 'function' ? translateCategory(item.category) : item.category;
     const displayPrice = typeof getLocalizedPriceLabel === 'function' ? getLocalizedPriceLabel(item) : (item.priceNum > 0 ? `${item.priceNum.toLocaleString('uz-UZ')} so'm` : 'Kelishiladi');
+    const isFav = isCatalogFavorite(item.id);
+
     const detailImage = item.image_url ? `
         <div class="w-full h-56 bg-white border-b border-slate-100 flex items-center justify-center p-2 overflow-hidden">
             <img src="${escapeHTML(item.image_url)}"
@@ -435,6 +566,8 @@ function openProductDetail(id, type) {
 
     const modal = document.getElementById('productDetailModal');
     const box = document.getElementById('productDetailContent');
+    if (!modal || !box) return;
+
     box.innerHTML = `
         <div class="h-20 bg-gradient-to-r from-[#7C2D12] to-[#FF6400] flex items-center justify-between px-6 text-white">
             <div>
@@ -452,36 +585,55 @@ function openProductDetail(id, type) {
                 <span class="text-xs font-bold text-slate-500">${escapeHTML(dict.price_label)}</span>
                 <span class="text-base font-extrabold text-[#D95500]">${escapeHTML(displayPrice)}</span>
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="addItemToCart('${item.id}', '${type}'); closeProductDetail();" class="py-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+            <div class="grid grid-cols-[1fr_1fr_auto] gap-2.5">
+                <button type="button" onclick="addItemToCart('${escapeHTML(String(item.id))}', '${type}'); closeProductDetail();" class="py-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-cart-plus"></i> ${escapeHTML(dict.add_to_cart)}
                 </button>
                 <a href="https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti bo‘yicha ma'lumot olmoqchi edim.`)}" target="_blank" rel="noopener" class="py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-brands fa-telegram"></i> ${escapeHTML(dict.ask_agronom)}
                 </a>
+                <button type="button"
+                        data-fav-product-id="${escapeHTML(String(item.id))}"
+                        onclick="toggleCatalogFavorite('${escapeHTML(String(item.id))}', '${type}', this)"
+                        aria-label="Sevimlilarga qo‘shish"
+                        class="px-3.5 py-3 rounded-xl border ${isFav ? 'border-rose-300 bg-rose-50 text-rose-600' : 'border-slate-200 bg-white text-slate-600'} hover:border-rose-300 hover:text-rose-600 flex items-center justify-center transition">
+                    <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+                </button>
             </div>
         </div>
     `;
     modal.classList.remove('hidden');
 }
-function closeProductDetail() { document.getElementById('productDetailModal').classList.add('hidden'); }
 
-function saveCart() { localStorage.setItem('bogbon_cart_v2', JSON.stringify(cart)); }
+function closeProductDetail() {
+    const modal = document.getElementById('productDetailModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+// =========================================================================
+// SAVAT
+// =========================================================================
+function saveCart() {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+}
+
 function addItemToCart(id, type) {
-    const item = getActiveDataSource(type).find(x => x.id === id);
+    const item = findCatalogItem(id, type);
     if (!item) return;
-    const existing = cart.find(c => c.id === id);
+    const existing = cart.find(c => String(c.id) === String(id));
     if (existing) existing.qty += 1;
     else cart.push({ ...item, qty: 1 });
     saveCart();
     syncCartBadges();
     if (typeof showToast === 'function') showToast(`"${getLocalizedItemName(item)}" +1`);
 }
+
 function syncCartBadges() {
-    const totalQty = cart.reduce((sum, x) => sum + x.qty, 0);
+    const totalQty = cart.reduce((sum, x) => sum + (Number(x.qty) || 0), 0);
     const countBadge = document.getElementById('cartCountBadge');
     if (countBadge) countBadge.textContent = totalQty;
 }
+
 function clearCart() { cart = []; saveCart(); syncCartBadges(); renderCartDrawer(); }
 function removeCartItem(idx) { cart.splice(idx, 1); saveCart(); syncCartBadges(); renderCartDrawer(); }
 function updateCartQty(idx, delta) {
@@ -489,6 +641,7 @@ function updateCartQty(idx, delta) {
     if (cart[idx].qty <= 0) cart.splice(idx, 1);
     saveCart(); syncCartBadges(); renderCartDrawer();
 }
+
 function renderCartDrawer() {
     const container = document.getElementById('cartItemsContainer');
     const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { cart_empty: "Savat bo‘sh" };
@@ -520,20 +673,22 @@ function renderCartDrawer() {
         </div>
     `).join('');
 }
+
 function checkoutTelegram() {
     if (cart.length === 0) return typeof showToast === 'function' ? showToast("Avval savatga mahsulot qo‘shing") : null;
-    const name = document.getElementById('custName').value.trim() || "Mijoz";
-    const phone = document.getElementById('custPhone').value.trim() || "Ko‘rsatilmagan";
+    const name = document.getElementById('custName')?.value.trim() || "Mijoz";
+    const phone = document.getElementById('custPhone')?.value.trim() || "Ko‘rsatilmagan";
     const itemsText = cart.map((x, i) => `${i + 1}. ${x.name} (${x.category}) — ${x.qty} dona`).join('\n');
     const msg = `Assalomu alaykum, Javlon Kamolov!\nBog‘bon Agromarket saytidan yangi buyurtma:\nMijoz: ${name}\nTelefon: ${phone}\n\nMahsulotlar:\n${itemsText}`;
     window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
 }
-function openCartModal() { renderCartDrawer(); document.getElementById('cartModal').classList.remove('hidden'); }
-function closeCartModal() { document.getElementById('cartModal').classList.add('hidden'); }
 
-/* ==========================================================================
-   BOG'BON AGROMARKET — AQLLI QIDIRUV (KASALLIK, EKIN, KIRILL/LOTIN)
-   ========================================================================== */
+function openCartModal() { renderCartDrawer(); document.getElementById('cartModal')?.classList.remove('hidden'); }
+function closeCartModal() { document.getElementById('cartModal')?.classList.add('hidden'); }
+
+// =========================================================================
+// AQLLI QIDIRUV (KASALLIK, EKIN, KIRILL/LOTIN)
+// =========================================================================
 function normalizeSearchQuery(str) {
     if (!str) return '';
     const cyrToLat = {
@@ -570,27 +725,16 @@ window.smartMatchProduct = function(product, rawQuery) {
     if (!q) return true;
 
     const haystack = normalizeSearchQuery([
-        product.name,
-        product.name_ru,
-        product.name_en,
-        product.category,
-        product.sub_category,
-        product.composition,
-        product.active_ingredient,
-        product.desc,
-        product.desc_ru,
-        product.description,
-        product.brand,
-        product.origin
+        product.name, product.name_ru, product.name_en, product.category,
+        product.sub_category, product.composition, product.active_ingredient,
+        product.desc, product.desc_ru, product.description, product.brand, product.origin
     ].filter(Boolean).join(' '));
 
     if (haystack.includes(q)) return true;
 
     for (const [problemKey, relatedTerms] of Object.entries(AGRO_PROBLEM_SYNONYMS)) {
         if (q.includes(problemKey) || problemKey.includes(q)) {
-            if (relatedTerms.some(term => haystack.includes(term))) {
-                return true;
-            }
+            if (relatedTerms.some(term => haystack.includes(term))) return true;
         }
     }
 
@@ -608,9 +752,9 @@ window.smartMatchProduct = function(product, rawQuery) {
     return false;
 };
 
-/* ==========================================================================
-   GOOGLE PRODUCT STRUCTURED DATA (JSON-LD) GENERATOR
-   ========================================================================== */
+// =========================================================================
+// GOOGLE PRODUCT STRUCTURED DATA (JSON-LD)
+// =========================================================================
 window.injectCatalogProductSchema = function(products) {
     if (!Array.isArray(products) || products.length === 0) return;
 
@@ -651,16 +795,8 @@ window.injectCatalogProductSchema = function(products) {
     document.head.appendChild(schemaScript);
 };
 
-// Sahifa to'liq yuklanganda Supabase bilan sinxronlashni kafolatlash
-document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-        if (typeof syncProductsFromSupabase === 'function') {
-            syncProductsFromSupabase(false);
-        }
-    }, 300);
-});
 // =========================================================================
-// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA AVTOMATIK ULASH (UNIVERSAL)
+// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA AVTOMATIK ULASH
 // =========================================================================
 function mergeExternalItemsToCart(items) {
     if (!Array.isArray(items) || items.length === 0) return;
@@ -699,7 +835,6 @@ function mergeExternalItemsToCart(items) {
 
 window.addFertilizerPlanToCart = mergeExternalItemsToCart;
 
-// Agar fertilizer-calc.js to'g'ridan-to'g'ri localStorage('bogbon_cart') ga yozsa, uni ham ushlab bogbon_cart_v2 ga o'tkazish:
 (function interceptLegacyCartWrites() {
     const origSetItem = localStorage.setItem.bind(localStorage);
     localStorage.setItem = function(key, value) {
@@ -711,7 +846,17 @@ window.addFertilizerPlanToCart = mergeExternalItemsToCart;
                     mergeExternalItemsToCart(parsed);
                     localStorage.removeItem(key);
                 }
-            } catch (e) {}
+            } catch (_) {}
         }
     };
 })();
+
+document.addEventListener('DOMContentLoaded', () => {
+    syncCartBadges();
+    syncFavoriteHeartsUI();
+    setTimeout(() => {
+        if (typeof syncProductsFromSupabase === 'function') {
+            syncProductsFromSupabase(false);
+        }
+    }, 300);
+});
