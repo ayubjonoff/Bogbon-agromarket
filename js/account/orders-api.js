@@ -1,6 +1,14 @@
 // js/account/orders-api.js
 // Bogbon Smart Farmer — Customer API bilan xavfsiz ishlash moduli
 
+function extractErrorMessage(json, fallback) {
+  if (!json) return fallback;
+  if (typeof json.error === "string" && json.error.trim()) return json.error;
+  if (typeof json.error?.message === "string" && json.error.message.trim()) return json.error.message;
+  if (typeof json.message === "string" && json.message.trim()) return json.message;
+  return fallback;
+}
+
 async function getAccessToken() {
   // Loyihadagi mavjud Supabase client variantlarini tekshirish
   const client =
@@ -35,7 +43,7 @@ export async function fetchMyOrders() {
     throw new Error("Buyurtmalarni ko‘rish uchun avval tizimga kiring.");
   }
 
-const res = await fetch("/api/admin/orders?scope=my", {
+  const res = await fetch("/api/admin/dashboard?scope=my", {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -45,7 +53,7 @@ const res = await fetch("/api/admin/orders?scope=my", {
 
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.ok) {
-    throw new Error(json?.error || "Buyurtmalarni yuklashda xatolik yuz berdi.");
+    throw new Error(extractErrorMessage(json, `Buyurtmalarni yuklashda xatolik (${res.status}).`));
   }
 
   return json.data;
@@ -57,7 +65,7 @@ export async function fetchOrderDetail(orderId) {
     throw new Error("Sessiya topilmadi. Qayta kiring.");
   }
 
- const res = await fetch(`/api/admin/orders?scope=my&id=${encodeURIComponent(orderId)}`, {
+  const res = await fetch(`/api/admin/dashboard?scope=my&id=${encodeURIComponent(orderId)}`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -67,7 +75,7 @@ export async function fetchOrderDetail(orderId) {
 
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.ok) {
-    throw new Error(json?.error || "Buyurtma tafsilotlarini yuklab bo‘lmadi.");
+    throw new Error(extractErrorMessage(json, `Buyurtma tafsilotlarini yuklab bo‘lmadi (${res.status}).`));
   }
 
   return json.data;
