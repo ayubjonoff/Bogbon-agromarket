@@ -1,3 +1,25 @@
+async handleImageUpload(file) {
+  if (!file) return;
+  this._syncFormFromDom();
+  this.state.uploading = true;
+  this.state.error = null;
+  this.render();
+
+  try {
+    const compressedFile = await compressImageForUpload(file, { maxSide: 1200, quality: 0.82 });
+    const res = await global.BogbonAdmin.categoriesService.uploadCategoryImage(compressedFile);
+    if (!res.ok) {
+      this.state.error = res.error;
+    } else {
+      this.state.form.image_url = res.url;
+    }
+  } catch (err) {
+    this.state.error = err?.message || "Rasmni siqishda xatolik.";
+  } finally {
+    this.state.uploading = false;
+    this.render();
+  }
+}
 (function (global) {
   "use strict";
 
