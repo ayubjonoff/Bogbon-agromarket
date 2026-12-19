@@ -4,16 +4,28 @@
   }
 
   function getInitials(name) {
-    const parts = String(name || 'JK').trim().split(/\s+/);
-    return (parts[0]?.[0] || 'J').toUpperCase() + (parts[1]?.[0] || parts[0]?.[1] || 'K').toUpperCase();
+    const parts = String(name || 'JK').trim().split(/\s+/).filter(Boolean);
+    const first = (parts[0]?.[0] || 'J').toUpperCase();
+    const second = (parts[1]?.[0] || parts[0]?.[1] || 'K').toUpperCase();
+    return first + second;
+  }
+
+  function escapeAttr(val) {
+    return String(val || '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   }
 
   function renderAvatar(profile) {
-    const url = profile.avatar_url;
+    const url = String(profile.avatar_url || '').trim();
+    const initials = getInitials(profile.full_name);
     if (url && !url.includes('default-avatar.png')) {
-      return `<img id="setAvatarPreview" src="${url}" alt="" class="settings-avatar" onerror="this.outerHTML='<div id=\\'setAvatarPreview\\' class=\\'settings-avatar-fallback\\'>${getInitials(profile.full_name)}</div>'" />`;
+      return `<img id="setAvatarPreview" src="${escapeAttr(url)}" alt="" class="settings-avatar" onerror="this.outerHTML='<div id=\\'setAvatarPreview\\' class=\\'settings-avatar-fallback\\'>${initials}</div>'" />`;
     }
-    return `<div id="setAvatarPreview" class="settings-avatar-fallback">${getInitials(profile.full_name)}</div>`;
+    return `<div id="setAvatarPreview" class="settings-avatar-fallback">${initials}</div>`;
   }
 
   function toast(msg, err = false) {
@@ -23,7 +35,7 @@
     el.className = 'settings-toast' + (err ? ' is-error' : ' is-ok');
     el.hidden = false;
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => { el.hidden = true; }, 3200);
+    toast._t = setTimeout(() => { el.hidden = true; }, 3500);
   }
 
   async function initBogbonSettings() {
@@ -36,11 +48,12 @@
       const { data } = await sb.auth.getUser();
       user = data?.user || null;
     }
+
     const meta = user?.user_metadata || {};
     const profile = {
       full_name: meta.full_name || 'Javlon Kamolov',
       phone: meta.phone || '+998938898808',
-      email: user?.email || meta.email || '',
+      email: user?.email || meta.contact_email || meta.email || '',
       avatar_url: meta.avatar_url || '',
     };
 
@@ -53,9 +66,9 @@
         <div class="settings-profile-summary">
           ${renderAvatar(profile)}
           <dl class="settings-kv">
-            <div><dt>Ism va familiya</dt><dd id="setFullName">${profile.full_name}</dd></div>
-            <div><dt>Telefon raqami</dt><dd id="setPhone">${profile.phone}</dd></div>
-            <div><dt>Email</dt><dd id="setEmail">${profile.email || 'Kiritilmagan'}</dd></div>
+            <div><dt>Ism va familiya</dt><dd id="setFullName">${escapeAttr(profile.full_name)}</dd></div>
+            <div><dt>Telefon raqami</dt><dd id="setPhone">${escapeAttr(profile.phone)}</dd></div>
+            <div><dt>Email</dt><dd id="setEmail">${escapeAttr(profile.email) || 'Kiritilmagan'}</dd></div>
           </dl>
         </div>
       </article>
@@ -77,7 +90,10 @@
       form.dataset.mode = mode;
       if (mode === 'profile') {
         title.textContent = "Shaxsiy ma'lumotlar";
-        form.innerHTML = window.BogbonSettingsProfile.modalFields({ ...profile, avatar_url: profile.avatar_url || '' });
+        form.innerHTML = window.BogbonSettingsProfile.modalFields({
+          ...profile,
+          avatar_url: profile.avatar_url || '',
+        });
       } else if (mode === 'password') {
         title.textContent = "Parolni o‘zgartirish";
         form.innerHTML = window.BogbonSettingsSecurity.modalFields();
@@ -95,14 +111,20 @@
       const langBtn = e.target.closest('#langButtons button');
       if (langBtn) {
         const nextLang = applyLang(langBtn.dataset.lang);
-        if (sb?.auth?.updateUser) await sb.auth.updateUser({ data: { lang: nextLang } });
-        return toast('Til saqlandi. To‘liq tarjima uchun sahifa tayyorlanmoqda.');
+        if (sb?.auth?.updateUser) {
+          const { error } = await sb.auth.updateUser({ data: { lang: nextLang } });
+          if (error) return toast(error.message, true);
+        }
+        return toast('Til saqlandi.');
       }
 
       const themeBtn = e.target.closest('#themeButtons button');
       if (themeBtn) {
         const nextTheme = applyTheme(themeBtn.dataset.theme);
-        if (sb?.auth?.updateUser) await sb.auth.updateUser({ data: { theme: nextTheme } });
+        if (sb?.auth?.updateUser) {
+          const { error } = await sb.auth.updateUser({ data: { theme: nextTheme } });
+          if (error) return toast(error.message, true);
+        }
         return toast('Ko‘rinish rejimi butun kabinetga qo‘llandi.');
       }
 
@@ -117,7 +139,9 @@
       if (e.target.closest('#btnRequestDelete')) return openModal('delete');
     });
 
-    modal?.addEventListener('click', (e) => { if (e.target.closest('[data-close-modal]')) modal.hidden = true; });
+    modal?.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close-modal]')) modal.hidden = true;
+    });
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -128,25 +152,67 @@
         const nextName = String(fd.get('full_name') || '').trim();
         const nextPhone = String(fd.get('phone') || '').trim();
         const nextAvatar = String(fd.get('avatar_url') || '').trim();
-        const nextEmail = String(fd.get('email') || '').trim();
-        const payload = { data: { full_name: nextName, phone: nextPhone, avatar_url: nextAvatar, email: nextEmail } };
-        if (nextEmail && nextEmail !== user?.email) payload.email = nextEmail;
+        const nextEmail = String(fd.get('email') || '').trim().toLowerCase();
 
-        if (sb?.auth?.updateUser) {
-          const { error } = await sb.auth.updateUser(payload);
-          if (error) return toast(error.message, true);
+        if (!sb?.auth?.updateUser) {
+          return toast('Supabase ulanmagan.', true);
         }
+
+        // 1-qadam: user_metadata (422 bermaydi)
+        const { error: metaErr } = await sb.auth.updateUser({
+          data: {
+            full_name: nextName,
+            phone: nextPhone,
+            avatar_url: nextAvatar,
+            contact_email: nextEmail,
+          },
+        });
+        if (metaErr) return toast(metaErr.message, true);
+
+        // 2-qadam: user_profiles jadvaliga ham saqlash
+        if (user?.id && sb.from) {
+          await sb
+            .from('user_profiles')
+            .upsert(
+              {
+                id: user.id,
+                full_name: nextName,
+                phone: nextPhone,
+                avatar_url: nextAvatar || null,
+              },
+              { onConflict: 'id' }
+            );
+        }
+
+        // 3-qadam: Auth emailini faqat o'zgargan bo'lsa alohida urinib ko'rish
+        let emailNote = '';
+        const currentAuthEmail = String(user?.email || '').trim().toLowerCase();
+        if (nextEmail && nextEmail !== currentAuthEmail) {
+          const { error: emailErr } = await sb.auth.updateUser({ email: nextEmail });
+          if (emailErr) {
+            emailNote = ' (Profil saqlandi, lekin Auth email o‘zgarmadi: ' + emailErr.message + ')';
+          } else {
+            emailNote = ' (Email yangilandi)';
+          }
+        }
+
         profile.full_name = nextName;
         profile.phone = nextPhone;
         profile.avatar_url = nextAvatar;
         profile.email = nextEmail;
-        document.getElementById('setFullName').textContent = nextName;
-        document.getElementById('setPhone').textContent = nextPhone;
-        document.getElementById('setEmail').textContent = nextEmail || 'Kiritilmagan';
+
+        const nameEl = document.getElementById('setFullName');
+        const phoneEl = document.getElementById('setPhone');
+        const emailEl = document.getElementById('setEmail');
+        if (nameEl) nameEl.textContent = nextName;
+        if (phoneEl) phoneEl.textContent = nextPhone;
+        if (emailEl) emailEl.textContent = nextEmail || 'Kiritilmagan';
+
         const oldAv = document.getElementById('setAvatarPreview');
         if (oldAv) oldAv.outerHTML = renderAvatar(profile);
+
         modal.hidden = true;
-        return toast("Ma'lumotlar Supabase’ga saqlandi.");
+        return toast("Ma'lumotlar saqlandi." + emailNote);
       }
 
       if (mode === 'password') {
@@ -154,8 +220,8 @@
         const next = String(fd.get('new_password') || '');
         const conf = String(fd.get('confirm_password') || '');
         if (next !== conf) return toast('Yangi parollar mos kelmadi.', true);
-        if (sb?.auth?.signInWithPassword && profile.email) {
-          const { error: reErr } = await sb.auth.signInWithPassword({ email: profile.email, password: cur });
+        if (sb?.auth?.signInWithPassword && user?.email) {
+          const { error: reErr } = await sb.auth.signInWithPassword({ email: user.email, password: cur });
           if (reErr) return toast('Joriy parol noto‘g‘ri.', true);
         }
         const { error: upErr } = await sb.auth.updateUser({ password: next });
@@ -166,9 +232,13 @@
 
       if (mode === 'delete') {
         if (sb?.auth?.updateUser) {
-          await sb.auth.updateUser({
-            data: { deletion_requested_at: new Date().toISOString(), deletion_reason: String(fd.get('reason') || '').trim() },
+          const { error } = await sb.auth.updateUser({
+            data: {
+              deletion_requested_at: new Date().toISOString(),
+              deletion_reason: String(fd.get('reason') || '').trim(),
+            },
           });
+          if (error) return toast(error.message, true);
         }
         modal.hidden = true;
         return toast('Akkauntni o‘chirish so‘rovi qabul qilindi.');
@@ -177,6 +247,9 @@
   }
 
   window.initBogbonSettings = initBogbonSettings;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initBogbonSettings);
-  else initBogbonSettings();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBogbonSettings);
+  } else {
+    initBogbonSettings();
+  }
 })();
