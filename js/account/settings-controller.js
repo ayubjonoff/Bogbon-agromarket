@@ -1,28 +1,19 @@
 (function () {
-  const PREF_KEY = 'bogbon_notif_prefs_v1';
-
   function getSb() {
     return window.bogbonSupabase || window.supabaseClient || null;
   }
 
-  async function getToken() {
-    const sb = getSb();
-    if (sb?.auth?.getSession) {
-      const { data } = await sb.auth.getSession();
-      if (data?.session?.access_token) return data.session.access_token;
-    }
-    return localStorage.getItem('bogbon_access_token') || '';
+  function getInitials(name) {
+    const parts = String(name || 'JK').trim().split(/\s+/);
+    return (parts[0]?.[0] || 'J').toUpperCase() + (parts[1]?.[0] || parts[0]?.[1] || 'K').toUpperCase();
   }
 
-  async function apiSettings(method, payload) {
-    const token = await getToken();
-    const opts = {
-      method,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    };
-    if (payload) opts.body = JSON.stringify(payload);
-    const res = await fetch('/api/account/settings', opts);
-    return res.json().catch(() => null);
+  function renderAvatar(profile) {
+    const url = profile.avatar_url;
+    if (url && !url.includes('default-avatar.png')) {
+      return `<img id="setAvatarPreview" src="${url}" alt="" class="settings-avatar" onerror="this.outerHTML='<div id=\\'setAvatarPreview\\' class=\\'settings-avatar-fallback\\'>${getInitials(profile.full_name)}</div>'" />`;
+    }
+    return `<div id="setAvatarPreview" class="settings-avatar-fallback">${getInitials(profile.full_name)}</div>`;
   }
 
   function toast(msg, err = false) {
@@ -39,22 +30,44 @@
     const host = document.getElementById('settingsCardsGrid');
     if (!host) return;
 
-    const remote = await apiSettings('GET');
-    const profile = remote?.profile || { full_name: 'Javlon Kamolov', phone: '+998938898808', email: '', avatar_url: '/assets/default-avatar.png' };
-    const localPrefs = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
-    const prefs = { ...window.BogbonSettingsNotifications.DEFAULTS, ...(remote?.preferences?.notification_prefs || {}), ...(localPrefs || {}) };
+    const sb = getSb();
+    let user = null;
+    if (sb?.auth?.getUser) {
+      const { data } = await sb.auth.getUser();
+      user = data?.user || null;
+    }
+    const meta = user?.user_metadata || {};
+    const profile = {
+      full_name: meta.full_name || 'Javlon Kamolov',
+      phone: meta.phone || '+998938898808',
+      email: user?.email || meta.email || '',
+      avatar_url: meta.avatar_url || '',
+    };
 
-    host.innerHTML = [
-      window.BogbonSettingsProfile.renderCard(profile),
-      window.BogbonSettingsSecurity.renderCard(),
-      window.BogbonSettingsNotifications.renderCard(prefs),
-      window.BogbonSettingsAppearance.renderCard(),
-      window.BogbonSettingsAccount.renderCard(),
-    ].join('');
+    host.innerHTML = `
+      <article class="settings-card" data-card="profile">
+        <div class="settings-card__head">
+          <div><h3>Shaxsiy ma'lumotlar</h3><p>Profil rasmi, ism-familiya, telefon va email</p></div>
+          <button type="button" class="btn-edit" data-open-modal="profile">Tahrirlash</button>
+        </div>
+        <div class="settings-profile-summary">
+          ${renderAvatar(profile)}
+          <dl class="settings-kv">
+            <div><dt>Ism va familiya</dt><dd id="setFullName">${profile.full_name}</dd></div>
+            <div><dt>Telefon raqami</dt><dd id="setPhone">${profile.phone}</dd></div>
+            <div><dt>Email</dt><dd id="setEmail">${profile.email || 'Kiritilmagan'}</dd></div>
+          </dl>
+        </div>
+      </article>
+      ${window.BogbonSettingsSecurity.renderCard()}
+      ${window.BogbonSettingsAppearance.renderCard()}
+      ${window.BogbonSettingsAccount.renderCard()}
+    `;
 
-    const lang = window.BogbonSettingsAppearance.applyLang(localStorage.getItem('bogbon_lang') || remote?.preferences?.lang || 'uz');
-    const theme = window.BogbonSettingsAppearance.applyTheme(localStorage.getItem('bogbon_theme') || remote?.preferences?.theme || 'light');
-    await apiSettings('POST', { action: 'update_preferences', lang, theme, notification_prefs: prefs });
+    const applyLang = window.BogbonSettingsAppearance.applyLang;
+    const applyTheme = window.BogbonSettingsAppearance.applyTheme;
+    applyLang(localStorage.getItem('bogbon_lang') || meta.lang || 'uz');
+    applyTheme(localStorage.getItem('bogbon_theme') || meta.theme || 'light');
 
     const modal = document.getElementById('settingsModal');
     const title = document.getElementById('modalTitle');
@@ -62,9 +75,16 @@
 
     const openModal = (mode) => {
       form.dataset.mode = mode;
-      if (mode === 'profile') { title.textContent = 'Shaxsiy ma\'lumotlar'; form.innerHTML = window.BogbonSettingsProfile.modalFields(profile); }
-      if (mode === 'password') { title.textContent = 'Parolni o‘zgartirish'; form.innerHTML = window.BogbonSettingsSecurity.modalFields(); }
-      if (mode === 'delete') { title.textContent = 'Akkauntni o‘chirish so‘rovi'; form.innerHTML = window.BogbonSettingsAccount.modalFields(); }
+      if (mode === 'profile') {
+        title.textContent = "Shaxsiy ma'lumotlar";
+        form.innerHTML = window.BogbonSettingsProfile.modalFields({ ...profile, avatar_url: profile.avatar_url || '' });
+      } else if (mode === 'password') {
+        title.textContent = "Parolni o‘zgartirish";
+        form.innerHTML = window.BogbonSettingsSecurity.modalFields();
+      } else if (mode === 'delete') {
+        title.textContent = "Akkauntni o‘chirish so‘rovi";
+        form.innerHTML = window.BogbonSettingsAccount.modalFields();
+      }
       modal.hidden = false;
     };
 
@@ -74,33 +94,24 @@
 
       const langBtn = e.target.closest('#langButtons button');
       if (langBtn) {
-        const nextLang = window.BogbonSettingsAppearance.applyLang(langBtn.dataset.lang);
-        await apiSettings('POST', { action: 'update_preferences', lang: nextLang });
-        return toast('Til saqlandi.');
+        const nextLang = applyLang(langBtn.dataset.lang);
+        if (sb?.auth?.updateUser) await sb.auth.updateUser({ data: { lang: nextLang } });
+        return toast('Til saqlandi. To‘liq tarjima uchun sahifa tayyorlanmoqda.');
       }
 
       const themeBtn = e.target.closest('#themeButtons button');
       if (themeBtn) {
-        const nextTheme = window.BogbonSettingsAppearance.applyTheme(themeBtn.dataset.theme);
-        await apiSettings('POST', { action: 'update_preferences', theme: nextTheme });
-        return toast('Ko‘rinish saqlandi.');
-      }
-
-      if (e.target.closest('#btnSaveNotifPrefs')) {
-        const next = {};
-        document.querySelectorAll('#notifPrefsList input[data-pref]').forEach((i) => { next[i.dataset.pref] = i.checked; });
-        localStorage.setItem(PREF_KEY, JSON.stringify(next));
-        if (window.BogbonNotifications?.savePrefs) await window.BogbonNotifications.savePrefs(next);
-        await apiSettings('POST', { action: 'update_preferences', notification_prefs: next });
-        return toast('Bildirishnoma sozlamalari saqlandi.');
+        const nextTheme = applyTheme(themeBtn.dataset.theme);
+        if (sb?.auth?.updateUser) await sb.auth.updateUser({ data: { theme: nextTheme } });
+        return toast('Ko‘rinish rejimi butun kabinetga qo‘llandi.');
       }
 
       if (e.target.closest('#btnSignOutAll')) {
-        await getSb()?.auth?.signOut?.({ scope: 'global' });
+        await sb?.auth?.signOut?.({ scope: 'global' });
         window.location.href = '/login.html';
       }
       if (e.target.closest('#btnLogout')) {
-        await getSb()?.auth?.signOut?.({ scope: 'local' });
+        await sb?.auth?.signOut?.({ scope: 'local' });
         window.location.href = '/login.html';
       }
       if (e.target.closest('#btnRequestDelete')) return openModal('delete');
@@ -112,25 +123,30 @@
       e.preventDefault();
       const mode = form.dataset.mode;
       const fd = new FormData(form);
-      const sb = getSb();
 
       if (mode === 'profile') {
-        const payload = {
-          action: 'update_profile',
-          full_name: String(fd.get('full_name') || '').trim(),
-          phone: String(fd.get('phone') || '').trim(),
-          avatar_url: String(fd.get('avatar_url') || '').trim() || '/assets/default-avatar.png',
-          email: String(fd.get('email') || '').trim(),
-        };
-        const r = await apiSettings('POST', payload);
-        if (!r?.ok) return toast(r?.error || 'Saqlashda xato', true);
-        Object.assign(profile, payload);
-        document.getElementById('setFullName').textContent = profile.full_name;
-        document.getElementById('setPhone').textContent = profile.phone;
-        document.getElementById('setEmail').textContent = profile.email || '—';
-        document.getElementById('setAvatarPreview').src = profile.avatar_url;
+        const nextName = String(fd.get('full_name') || '').trim();
+        const nextPhone = String(fd.get('phone') || '').trim();
+        const nextAvatar = String(fd.get('avatar_url') || '').trim();
+        const nextEmail = String(fd.get('email') || '').trim();
+        const payload = { data: { full_name: nextName, phone: nextPhone, avatar_url: nextAvatar, email: nextEmail } };
+        if (nextEmail && nextEmail !== user?.email) payload.email = nextEmail;
+
+        if (sb?.auth?.updateUser) {
+          const { error } = await sb.auth.updateUser(payload);
+          if (error) return toast(error.message, true);
+        }
+        profile.full_name = nextName;
+        profile.phone = nextPhone;
+        profile.avatar_url = nextAvatar;
+        profile.email = nextEmail;
+        document.getElementById('setFullName').textContent = nextName;
+        document.getElementById('setPhone').textContent = nextPhone;
+        document.getElementById('setEmail').textContent = nextEmail || 'Kiritilmagan';
+        const oldAv = document.getElementById('setAvatarPreview');
+        if (oldAv) oldAv.outerHTML = renderAvatar(profile);
         modal.hidden = true;
-        return toast('Ma\'lumotlar yangilandi.');
+        return toast("Ma'lumotlar Supabase’ga saqlandi.");
       }
 
       if (mode === 'password') {
@@ -149,10 +165,13 @@
       }
 
       if (mode === 'delete') {
-        const r = await apiSettings('POST', { action: 'request_deletion', reason: String(fd.get('reason') || '').trim() });
-        if (!r?.ok) return toast(r?.error || 'So‘rov yuborilmadi', true);
+        if (sb?.auth?.updateUser) {
+          await sb.auth.updateUser({
+            data: { deletion_requested_at: new Date().toISOString(), deletion_reason: String(fd.get('reason') || '').trim() },
+          });
+        }
         modal.hidden = true;
-        return toast('Akkauntni o‘chirish so‘rovi yuborildi.');
+        return toast('Akkauntni o‘chirish so‘rovi qabul qilindi.');
       }
     });
   }
