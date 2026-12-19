@@ -17,6 +17,13 @@ const ALLOWED_MIME_TO_EXT = {
   "image/webp": "webp",
 };
 
+function encodeStoragePath(path) {
+  return path
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Faqat POST so‘roviga ruxsat etiladi." });
@@ -35,7 +42,7 @@ export default async function handler(req, res) {
       bucket = "product-images",
     } = body;
 
-    const normalizedMime = String(contentType).toLowerCase();
+    const normalizedMime = String(contentType || "").toLowerCase().trim();
     const ext = ALLOWED_MIME_TO_EXT[normalizedMime];
     if (!ext) {
       return res.status(400).json({
@@ -44,6 +51,7 @@ export default async function handler(req, res) {
     }
 
     const targetBucket = ALLOWED_BUCKETS.has(bucket) ? bucket : "product-images";
+    const supabaseUrl = String(auth.supabaseUrl || "").replace(/\/+$/, "");
 
     const safeSlug =
       String(fileName)
@@ -56,35 +64,37 @@ export default async function handler(req, res) {
     const randomSuffix = Math.random().toString(36).slice(2, 10);
     const objectPath = `catalog/${Date.now()}-${safeSlug}-${randomSuffix}.${ext}`;
 
-    // Supabase Storage Signed Upload URL yaratish
-    const signRes = await fetch(
-      `${auth.supabaseUrl}/storage/v1/object/upload/sign/${encodeURIComponent(targetBucket)}/${objectPath}`,
-      {
-        method: "POST",
-        headers: {
-          apikey: auth.serviceRoleKey,
-          Authorization: `Bearer ${auth.serviceRoleKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ upsert: false }),
-      }
-    );
+    const signEndpoint = `${supabaseUrl}/storage/v1/object/upload/sign/${encodeURIComponent(
+      targetBucket
+    )}/${encodeStoragePath(objectPath)}`;
+
+    const signRes = await fetch(signEndpoint, {
+      method: "POST",
+      headers: {
+        apikey: auth.serviceRoleKey,
+        Authorization: `Bearer ${auth.serviceRoleKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ upsert: false }),
+    });
 
     const signData = await signRes.json().catch(() => ({}));
     if (!signRes.ok || !signData.url) {
       return res.status(400).json({
         error:
           signData.message ||
+          signData.error ||
           `Signed URL yaratib bo‘lmadi. '${targetBucket}' bucket mavjudligini tekshiring.`,
       });
     }
 
-    // Ba'zi Supabase versiyalarida signData.url nisbiy (/object/upload/sign/...) qaytadi
     const signedUrl = signData.url.startsWith("http")
       ? signData.url
-      : `${auth.supabaseUrl}/storage/v1${signData.url.startsWith("/") ? "" : "/"}${signData.url}`;
+      : `${supabaseUrl}/storage/v1${signData.url.startsWith("/") ? "" : "/"}${signData.url}`;
 
-    const publicUrl = `${auth.supabaseUrl}/storage/v1/object/public/${targetBucket}/${objectPath}`;
+    const publicUrl = `${supabaseUrl}/storage/v1/object/public/${encodeURIComponent(
+      targetBucket
+    )}/${encodeStoragePath(objectPath)}`;
 
     await writeAuditLog(auth, {
       action: "product.image_sign_url",
