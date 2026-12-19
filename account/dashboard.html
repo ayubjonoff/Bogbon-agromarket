@@ -1031,9 +1031,10 @@
                         <span class="sf-nav-text">To‘lovlar</span>
                         <span class="sf-nav-pill is-amber">Tez kunda</span>
                     </button>
-                    <button type="button" onclick="showNotificationsComingSoon()" class="sf-nav-item">
+                   <button type="button" id="navTab_notifications" onclick="switchDashboardTab('notifications')" class="sf-nav-item">
                         <i data-lucide="bell"></i>
                         <span class="sf-nav-text">Bildirishnomalar</span>
+                        <span id="navNotificationsCountBadge" class="sf-nav-pill hidden">0</span>
                     </button>
                     <button type="button" onclick="switchDashboardTab('settings')" class="sf-nav-item">
                         <i data-lucide="user-circle"></i>
