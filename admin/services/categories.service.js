@@ -15,19 +15,6 @@
       .slice(0, 80);
   }
 
-  function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || "");
-        const idx = result.indexOf(",");
-        resolve(idx >= 0 ? result.slice(idx + 1) : result);
-      };
-      reader.onerror = () => reject(new Error("Rasm faylini o‘qishda xatolik."));
-      reader.readAsDataURL(file);
-    });
-  }
-
   async function requestJson(url, options = {}) {
     try {
       const headers = { ...(options.headers || {}) };
@@ -110,22 +97,31 @@
       if (!allowed.includes(file.type)) {
         return { ok: false, error: "Faqat JPG, PNG yoki WebP rasmlar qabul qilinadi." };
       }
-      if (file.size > 5 * 1024 * 1024) {
-        return { ok: false, error: "Rasm hajmi 5 MB dan oshmasligi kerak." };
+
+      const uploadSvc = global.BogbonAdmin?.uploadService;
+      if (!uploadSvc || typeof uploadSvc.uploadCategoryImage !== "function") {
+        return { ok: false, error: "upload.service.js ulanmagan." };
       }
 
-      const base64 = await fileToBase64(file);
-      const res = await requestJson("/api/admin/upload-category-image", {
-        method: "POST",
-        body: JSON.stringify({
-          fileName: file.name,
-          mimeType: file.type,
-          base64,
-        }),
-      });
+      const authHeaders = global.BogbonAdmin.auth?.getAuthHeaders
+        ? global.BogbonAdmin.auth.getAuthHeaders()
+        : {};
+      const authToken = authHeaders.Authorization
+        ? String(authHeaders.Authorization).replace(/^Bearer\s+/i, "")
+        : "";
 
-      if (!res.ok) return res;
-      return { ok: true, url: res.data?.url || res.url };
+      const res = await uploadSvc.uploadCategoryImage(file, { authToken });
+      if (!res || !res.ok || !res.url) {
+        return { ok: false, error: res?.error || "Kategoriya rasmini yuklab bo‘lmadi." };
+      }
+
+      return {
+        ok: true,
+        url: res.url,
+        path: res.path,
+        bucket: res.bucket || "category-images",
+        data: { url: res.url, path: res.path },
+      };
     },
 
     async deleteCategoryImage(url) {
