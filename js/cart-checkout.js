@@ -1,5 +1,6 @@
 // js/cart-checkout.js
-// Bogbon Agromarket — Savatdan Telegram yoki Sayt orqali buyurtma rasmiylashtirish
+// Bogbon Agromarket — "Telegram orqali" (majburiy ism+telefon bilan buyurtma)
+// va "Sayt orqali" (buyurtmani yubormasdan akkaunt savatchasini ochish)
 
 (function () {
   const CART_KEYS = ["bogbon_cart_v2", "bogbon_cart", "cart", "bogbonCart"];
@@ -29,23 +30,31 @@
   }
 
   function getCartItems() {
-    // 1. localStorage (catalog.js -> bogbon_cart_v2 ustuvor)
     for (const key of CART_KEYS) {
       try {
         const parsed = JSON.parse(localStorage.getItem(key) || "[]");
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       } catch (_) {}
     }
-
-    // 2. Global massivlar (fallback)
     if (Array.isArray(window.cart) && window.cart.length > 0) return window.cart;
     if (Array.isArray(window.bogbonCart) && window.bogbonCart.length > 0) return window.bogbonCart;
-
     return [];
   }
 
+  function ensureV2CartSynced(items) {
+    try {
+      const v2 = JSON.parse(localStorage.getItem("bogbon_cart_v2") || "[]");
+      if (!Array.isArray(v2) || v2.length === 0) {
+        localStorage.setItem("bogbon_cart_v2", JSON.stringify(items));
+      }
+    } catch (_) {
+      try {
+        localStorage.setItem("bogbon_cart_v2", JSON.stringify(items));
+      } catch (__) {}
+    }
+  }
+
   function clearBogbonCart() {
-    // catalog.js dagi asl clearCart() xotiradagi cart massivini ham tozalaydi
     if (typeof window.clearCart === "function") {
       try {
         window.clearCart();
@@ -73,8 +82,6 @@
   }
 
   window.handleBogbonCheckout = async function (mode = "telegram") {
-    const name = document.getElementById("custName")?.value?.trim() || "";
-    const phone = document.getElementById("custPhone")?.value?.trim() || "";
     const items = getCartItems();
 
     if (items.length === 0) {
@@ -82,31 +89,88 @@
       return;
     }
 
-    if (!phone) {
-      alert("Iltimos, telefon raqamingizni kiriting.");
-      document.getElementById("custPhone")?.focus();
+    const client = getSupabaseClient();
+
+    // 1. "SAYT ORQALI" — buyurtmani HALI yubormaymiz, savatni saqlab akkaunt savatchasini ochamiz
+    if (mode === "site") {
+      ensureV2CartSynced(items);
+      try {
+        localStorage.removeItem("bogbon_pending_checkout");
+        localStorage.setItem("bogbon_open_cart", "1");
+      } catch (_) {}
+
+      setBtnLoading("site", true);
+      try {
+        let user = null;
+        if (client?.auth?.getSession) {
+          const { data: sessionData } = await client.auth.getSession();
+          user = sessionData?.session?.user || null;
+        }
+
+        if (client && !user) {
+          window.location.href = "/account/login.html?redirect=/account/dashboard.html%23cart";
+          return;
+        }
+
+        window.location.href = "/account/dashboard.html#cart";
+        return;
+      } catch (err) {
+        console.error("Sayt orqali o‘tish xatosi:", err);
+        window.location.href = "/account/dashboard.html#cart";
+        return;
+      } finally {
+        setBtnLoading("site", false);
+      }
+    }
+
+    // 2. "TELEGRAM ORQALI" — ism va telefon raqam majburiy
+    const nameEl = document.getElementById("custName");
+    const phoneEl = document.getElementById("custPhone");
+
+    let name = nameEl ? nameEl.value.trim() : "";
+    let phone = phoneEl ? phoneEl.value.trim() : "";
+
+    if (!nameEl && !name) {
+      const enteredName = prompt("Buyurtma uchun ismingizni kiriting:");
+      if (enteredName === null) return;
+      name = enteredName.trim();
+    }
+    if (!phoneEl && !phone) {
+      const enteredPhone = prompt("Telefon raqamingizni kiriting (masalan: +998 90 123 45 67):");
+      if (enteredPhone === null) return;
+      phone = enteredPhone.trim();
+    }
+
+    if (!name && !phone) {
+      alert("Telegram orqali buyurtma berish uchun ism va telefon raqamingizni kiriting.");
+      nameEl?.focus();
       return;
     }
 
-    const client = getSupabaseClient();
+    if (!name || name.length < 2) {
+      alert("Iltimos, ismingizni kiriting.");
+      nameEl?.focus();
+      return;
+    }
+
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (!phone || phoneDigits.length < 9) {
+      alert("Iltimos, telefon raqamingizni to‘liq kiriting (masalan: +998 90 123 45 67).");
+      phoneEl?.focus();
+      return;
+    }
+
     if (!client) {
       alert("Tizim bilan aloqa (Supabase) topilmadi. Sahifani yangilab ko‘ring.");
       return;
     }
 
-    setBtnLoading(mode, true);
+    setBtnLoading("telegram", true);
     try {
       let user = null;
       if (client.auth?.getSession) {
         const { data: sessionData } = await client.auth.getSession();
         user = sessionData?.session?.user || null;
-      }
-
-      // "Sayt orqali" bosilganda login qilmagan bo'lsa -> Login sahifasiga
-      if (mode === "site" && !user) {
-        localStorage.setItem("bogbon_pending_checkout", "1");
-        window.location.href = "/account/login.html?redirect=/account/dashboard.html%23orders";
-        return;
       }
 
       const normalizedItems = items.map((it) => {
@@ -126,12 +190,11 @@
 
       const totalAmount = normalizedItems.reduce((s, x) => s + x.total_price, 0);
 
-      // 1. Buyurtmani Supabase orders jadvaliga saqlash
       const { data: createdOrder, error } = await client
         .from("orders")
         .insert({
           user_id: user?.id || null,
-          customer_name: name || user?.user_metadata?.full_name || null,
+          customer_name: name,
           customer_phone: phone,
           status: "new",
           payment_status: "pending",
@@ -149,47 +212,39 @@
         throw new Error(error?.code ? `${errDetail} (${error.code})` : errDetail);
       }
 
-      // 2. "Telegram orqali" — Vercel API (/api/admin/dashboard) orqali Telegramga yuborish
-      if (mode === "telegram") {
-        let tgRes = null;
-        let tgJson = null;
-        try {
-          tgRes = await fetch("/api/admin/dashboard", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "notify_telegram",
-              order_id: createdOrder.id,
-            }),
-          });
-          tgJson = await tgRes.json().catch(() => null);
-        } catch (netErr) {
-          console.error("Telegram API tarmoq xatosi:", netErr);
-        }
-
-        clearBogbonCart();
-
-        if (tgRes?.ok && tgJson?.ok) {
-          alert("Buyurtmangiz qabul qilindi va Telegram orqali yuborildi!");
-        } else {
-          const reason =
-            tgJson?.error ||
-            tgJson?.telegram?.description ||
-            (tgRes ? `HTTP ${tgRes.status}` : "Server bilan aloqa uzildi");
-          console.error("Telegram yuborish xatosi:", tgJson || tgRes);
-          alert("Buyurtma bazaga saqlandi, lekin Telegramga yuborishda xatolik: " + reason);
-        }
-        return;
+      let tgRes = null;
+      let tgJson = null;
+      try {
+        tgRes = await fetch("/api/admin/dashboard", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "notify_telegram",
+            order_id: createdOrder.id,
+          }),
+        });
+        tgJson = await tgRes.json().catch(() => null);
+      } catch (netErr) {
+        console.error("Telegram API tarmoq xatosi:", netErr);
       }
 
-      // 3. "Sayt orqali" — Buyurtmalarim bo'limiga yo'naltirish
       clearBogbonCart();
-      window.location.href = "/account/dashboard.html#orders";
+
+      if (tgRes?.ok && tgJson?.ok) {
+        alert("Buyurtmangiz qabul qilindi va Telegram orqali yuborildi!");
+      } else {
+        const reason =
+          tgJson?.error ||
+          tgJson?.telegram?.description ||
+          (tgRes ? `HTTP ${tgRes.status}` : "Server bilan aloqa uzildi");
+        console.error("Telegram yuborish xatosi:", tgJson || tgRes);
+        alert("Buyurtma bazaga saqlandi, lekin Telegramga yuborishda xatolik: " + reason);
+      }
     } catch (err) {
       console.error("Checkout xatosi:", err);
       alert(err?.message || "Xatolik yuz berdi. Qayta urinib ko‘ring.");
     } finally {
-      setBtnLoading(mode, false);
+      setBtnLoading("telegram", false);
     }
   };
 })();
