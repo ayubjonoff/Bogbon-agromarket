@@ -91,7 +91,7 @@
     <link rel="stylesheet" href="/css/responsive.css?v=202612">
 
     <style>
-        /* 1. Tepa panel 2-rasmdagidek shaffof (glassmorphism) bo'lishi uchun */
+        /* 1. Tepa panel shaffof (glassmorphism) bo'lishi uchun */
         #mainHeader > div {
             background: rgba(255, 255, 255, 0.22) !important;
             backdrop-filter: blur(16px) !important;
@@ -110,20 +110,32 @@
             color: #FF6400 !important;
         }
 
-        /* 2. Katalog va Tavsiya etamiz qismi yashirinib qolmasligi uchun majburiy ochiq qoida */
+        /* 2. Logotip va uning menyusi boshqa elementlardan doim ustunda va bosiladigan bo'lishi uchun */
+        #bogbonLogoMenuWrapper,
+        #bogbonLogoBtn {
+            pointer-events: auto !important;
+            position: relative !important;
+            z-index: 60 !important;
+        }
+        #bogbonLogoPopup {
+            z-index: 9999 !important;
+        }
+
+        /* 3. Katalog va Tavsiya etamiz qismi yashirinib qolmasligi uchun */
         #catalogStageView,
-        #catalogStageView.hidden,
-        #catalogProductGrid,
-        #catalogProductGrid.hidden {
+        #catalogStageView.hidden {
             display: block !important;
             visibility: visible !important;
             opacity: 1 !important;
         }
-        #catalogProductGrid {
+        #catalogProductGrid,
+        #catalogProductGrid.hidden {
             display: grid !important;
+            visibility: visible !important;
+            opacity: 1 !important;
         }
 
-        /* 3. Yashil Savatga qo'shish tugmalari */
+        /* 4. Yashil Savatga qo'shish tugmalari */
         #catalogProductGrid button[onclick*="addToCart"] {
             background-color: #16a34a !important;
             color: #ffffff !important;
@@ -136,7 +148,7 @@
 </head>
 <body class="min-h-screen flex flex-col bg-white text-slate-900 antialiased selection:bg-[#FF6400] selection:text-white pb-16">
 
-    <!-- 1. SHAFFOF YUQORI NAVIGATSIYA PANELI (B-AGRO siz, rasm ustida suzuvchi) -->
+    <!-- 1. SHAFFOF YUQORI NAVIGATSIYA PANELI -->
     <header id="mainHeader" class="fixed top-2.5 left-0 right-0 z-40 px-2.5 sm:px-5 pointer-events-none">
         <div class="max-w-7xl mx-auto pointer-events-auto rounded-2xl xl:rounded-full px-2.5 sm:px-4 py-1.5 transition-all">
             <div class="flex items-center justify-between gap-2 sm:gap-3">
@@ -173,9 +185,9 @@
                         <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-[#FF6400] text-white font-black">0</span>
                     </button>
 
-                    <!-- ORIGINAL BOG'BON LOGOTIPI (O'zgarishsiz ko'rinishda, bosilganda menyuni ochadi) -->
+                    <!-- ORIGINAL BOG'BON LOGOTIPI (bosilganda menyuni ochadi) -->
                     <div class="relative" id="bogbonLogoMenuWrapper">
-                        <button type="button" onclick="toggleBogbonLogoPopup()" aria-expanded="false" id="bogbonLogoBtn"
+                        <button type="button" onclick="toggleBogbonLogoPopup(event)" aria-expanded="false" id="bogbonLogoBtn"
                                 class="spring-btn flex items-center gap-2 group bg-[#FFF3E6]/95 hover:bg-[#FFEDD5] px-2.5 py-1 rounded-full border border-[#FF6400]/80 shadow-sm transition">
                             <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FF6400] flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
                                 <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -192,7 +204,13 @@
                         </button>
 
                         <!-- LOGOTIP BOSILGANDA QALQIB CHIQUVCHI MENYU -->
-                        <div id="bogbonLogoPopup" class="hidden absolute right-0 mt-2.5 w-60 rounded-2xl bg-white border border-[#EADCC5] shadow-2xl p-2 z-50 space-y-1">
+                        <div id="bogbonLogoPopup" class="hidden absolute right-0 mt-2.5 w-60 rounded-2xl bg-white border border-[#EADCC5] shadow-2xl p-2 z-[9999] space-y-1">
+                            <a href="/account/dashboard.html"
+                               class="w-full px-3 py-2.5 rounded-xl hover:bg-[#FFF3E6] text-[#431407] text-xs font-extrabold flex items-center gap-2.5 transition text-left">
+                                <span class="w-7 h-7 rounded-lg bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center"><i class="fa-regular fa-user"></i></span>
+                                <span>Shaxsiy kabinet</span>
+                            </a>
+
                             <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('about');"
                                     class="w-full px-3 py-2.5 rounded-xl hover:bg-[#FFF3E6] text-[#431407] text-xs font-extrabold flex items-center gap-2.5 transition text-left">
                                 <span class="w-7 h-7 rounded-lg bg-[#FFF3E6] text-[#FF6400] flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></span>
@@ -224,10 +242,10 @@
         </div>
     </header>
 
-    <!-- 2. ASOSIY KONTENT (ENG TEPADAN BOSHLANUVCHI TO'LIQ RASM + TAVSIYA ETAMIZ KATALOGI) -->
+    <!-- 2. ASOSIY KONTENT -->
     <main class="flex-1 bg-white">
         <div id="homeStageView" class="page-panel is-visible w-full">
-            <!-- TO'LIQ ENLI HERO BANNER (Tepada oq joy yo'q, shaffof panel rasm ustida) -->
+            <!-- TO'LIQ ENLI HERO BANNER -->
             <section class="relative h-[400px] sm:h-[470px] w-full bg-slate-950 overflow-hidden flex flex-col justify-between pt-16 sm:pt-20">
                 <div id="heroSlidesWrapper" class="absolute inset-0 z-0 overflow-hidden"></div>
                 <div class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 flex flex-col justify-center">
@@ -267,7 +285,7 @@
                 </div>
             </section>
 
-            <!-- "BIZ HAQIMIZDA" BO'LIMI (Bosh sahifada yashirin, logotip menyusidan modalda ochiladi) -->
+            <!-- "BIZ HAQIMIZDA" BO'LIMI -->
             <section id="biz-haqimizda-section" class="hidden max-w-7xl mx-auto px-2 sm:px-4 pt-6 pb-8 space-y-6">
                 <div class="bg-white rounded-3xl border border-[#EADCC5] p-6 sm:p-8 shadow-sm grid lg:grid-cols-12 gap-7 items-center">
                     <div class="lg:col-span-7 space-y-5">
@@ -466,7 +484,7 @@
                 </div>
             </section>
 
-            <!-- MANZIL VA XARITA (Bosh sahifada yashirin, logotip menyusidan modalda ochiladi) -->
+            <!-- MANZIL VA XARITA -->
             <section id="manzil-section" class="hidden max-w-7xl mx-auto px-2 sm:px-4 pb-8">
                 <div class="grid lg:grid-cols-12 gap-6 items-stretch">
                     <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-5">
@@ -558,7 +576,7 @@
             </section>
         </div>
 
-        <!-- "TAVSIYA ETAMIZ" VA MAHSULOTLAR KATALOGI (Darhol Hero banner ostida) -->
+        <!-- "TAVSIYA ETAMIZ" VA MAHSULOTLAR KATALOGI -->
         <div id="catalogStageView" style="display:block !important;" class="page-panel is-visible max-w-7xl mx-auto px-3 sm:px-6 pt-5 pb-14 space-y-4">
             
             <!-- Sarlavha qatori -->
@@ -575,7 +593,7 @@
                 </button>
             </div>
 
-            <!-- Kategoriya tablari (Tez tanlash uchun ochiq turadi) -->
+            <!-- Kategoriya tablari -->
             <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1">
                 <button type="button" id="tabBtnFert" onclick="switchCatalogTab('fertilizers')" class="spring-btn px-3.5 py-2 rounded-full text-xs font-extrabold shrink-0 transition" data-i18n="tab_fert">Mineral o‘g‘itlar</button>
                 <button type="button" id="tabBtnChem" onclick="switchCatalogTab('chem')" class="spring-btn px-3.5 py-2 rounded-full text-xs font-extrabold shrink-0 transition" data-i18n="tab_chem">Himoya vositalari</button>
@@ -585,7 +603,7 @@
                 <button type="button" id="tabBtnGoods" onclick="switchCatalogTab('agrogoods')" class="spring-btn px-3.5 py-2 rounded-full text-xs font-extrabold shrink-0 transition" data-i18n="tab_goods">Q/X tovarlari</button>
             </div>
 
-            <!-- Yig'iladigan Filtr paneli ("Barchasi >" bosilganda ochiladi) -->
+            <!-- Yig'iladigan Filtr paneli -->
             <div id="catalogFilterDrawer" class="hidden space-y-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                     <div class="md:col-span-8 relative">
@@ -650,10 +668,10 @@
                 <i class="fa-regular fa-heart text-base"></i>
                 <span class="text-[10px]">Istaklar</span>
             </button>
-            <button type="button" onclick="openInfoPopupModal('about')" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-bold py-1 transition">
+            <a href="/account/dashboard.html" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-bold py-1 transition">
                 <i class="fa-regular fa-user text-base"></i>
                 <span class="text-[10px]">Profil</span>
-            </button>
+            </a>
         </div>
     </nav>
 
@@ -846,27 +864,27 @@
                     <input type="tel" id="custPhone" placeholder="+998 90 123 45 67" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">
                 </div>
                 <p class="text-[10px] text-slate-500">Ma’lumotlaringiz faqat buyurtmani rasmiylashtirish uchun ishlatiladi (<a href="/privacy.html" target="_blank" class="underline text-[#FF6400]">Maxfiylik siyosati</a>).</p>
-               <div class="grid grid-cols-2 gap-2.5 mt-3">
-  <button
-    type="button"
-    id="btnOrderTelegram"
-    onclick="window.handleBogbonCheckout?.('telegram')"
-    class="w-full h-11 rounded-xl bg-[#1639A2] hover:bg-[#102B7D] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
-  >
-    <i class="fa-brands fa-telegram text-base"></i>
-    <span>Telegram orqali</span>
-  </button>
+                <div class="grid grid-cols-2 gap-2.5 mt-3">
+                    <button
+                        type="button"
+                        id="btnOrderTelegram"
+                        onclick="window.handleBogbonCheckout?.('telegram')"
+                        class="w-full h-11 rounded-xl bg-[#1639A2] hover:bg-[#102B7D] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+                    >
+                        <i class="fa-brands fa-telegram text-base"></i>
+                        <span>Telegram orqali</span>
+                    </button>
 
-  <button
-    type="button"
-    id="btnOrderSite"
-    onclick="window.handleBogbonCheckout?.('site')"
-    class="w-full h-11 rounded-xl bg-[#21C44A] hover:bg-[#18A13B] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
-  >
-    <i class="fa-solid fa-bag-shopping text-sm"></i>
-    <span>Sayt orqali</span>
-  </button>
-</div>
+                    <button
+                        type="button"
+                        id="btnOrderSite"
+                        onclick="window.handleBogbonCheckout?.('site')"
+                        class="w-full h-11 rounded-xl bg-[#21C44A] hover:bg-[#18A13B] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+                    >
+                        <i class="fa-solid fa-bag-shopping text-sm"></i>
+                        <span>Sayt orqali</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -971,34 +989,50 @@
 
     <!-- MODULLASHTIRILGAN JS FAYLLAR -->
     <script src="/js/config.js"></script>
-   <script src="/js/catalog.js?v=20261215"></script>
+    <script src="/js/catalog.js?v=20261215"></script>
     <script src="/js/ai-scanner.js"></script>
     <script src="/js/news.js"></script>
-   <script src="/js/app.js?v=20261215"></script>
+    <script src="/js/app.js?v=20261215"></script>
     <script src="/js/about-ui.js"></script>
     <script src="/js/agro-chat.js"></script>
     <script src="/js/crm.js"></script>
- <script src="/js/spatial-catalog.js?v=20261215"></script>
+    <script src="/js/spatial-catalog.js?v=20261215"></script>
     <script src="/js/scanner-multi-camera.js"></script>
     <script src="/js/contact-chat.js"></script>
-    <script src="js/fertilizer-calc.js"></script>
+    <script src="/js/fertilizer-calc.js"></script>
     <script src="/js/agro-calendar.js?v=202612"></script>
-  <script src="/js/account/auth.js"></script>
-<script src="/js/cart-checkout.js?v=20261219-2"></script>
+    <script src="/js/account/auth.js?v=20261219-2"></script>
+    <script src="/js/cart-checkout.js?v=20261219-2"></script>
+
     <script>
-        // 1. Logotip menyusini ochish/yopish
-        function toggleBogbonLogoPopup() {
+        // 1. Logotip menyusini ishonchli ochish/yopish
+        function toggleBogbonLogoPopup(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
             const popup = document.getElementById('bogbonLogoPopup');
             const btn = document.getElementById('bogbonLogoBtn');
+            if (!popup) return;
+
             const isHidden = popup.classList.contains('hidden');
-            popup.classList.toggle('hidden');
+            popup.classList.toggle('hidden', !isHidden);
+            if (isHidden) {
+                popup.style.display = 'block';
+                popup.style.zIndex = '9999';
+            } else {
+                popup.style.display = '';
+            }
             if (btn) btn.setAttribute('aria-expanded', String(isHidden));
         }
 
         function closeBogbonLogoPopup() {
             const popup = document.getElementById('bogbonLogoPopup');
             const btn = document.getElementById('bogbonLogoBtn');
-            if (popup) popup.classList.add('hidden');
+            if (popup) {
+                popup.classList.add('hidden');
+                popup.style.display = '';
+            }
             if (btn) btn.setAttribute('aria-expanded', 'false');
         }
 
@@ -1108,6 +1142,14 @@
             fixTopNavbarLayout();
             ensureCatalogAlwaysVisible();
 
+            const logoBtn = document.getElementById('bogbonLogoBtn');
+            if (logoBtn) {
+                logoBtn.style.pointerEvents = 'auto';
+                logoBtn.style.position = 'relative';
+                logoBtn.style.zIndex = '60';
+                logoBtn.onclick = toggleBogbonLogoPopup;
+            }
+
             const mainHeader = document.getElementById('mainHeader');
             if (mainHeader) {
                 const observer = new MutationObserver(() => fixTopNavbarLayout());
@@ -1118,9 +1160,6 @@
         window.addEventListener('load', () => {
             setTimeout(() => {
                 ensureCatalogAlwaysVisible();
-                if (typeof switchCatalogTab === 'function') {
-                    switchCatalogTab('fertilizers');
-                }
             }, 300);
         });
     </script>
