@@ -127,6 +127,11 @@ window.BogbonAuth = (function () {
         try {
             localStorage.removeItem('bogbon_auth_session');
             localStorage.removeItem('bogbon_user_profile_v1');
+            if (window.BogbonFavorites?.clearLocal) {
+                window.BogbonFavorites.clearLocal();
+            } else {
+                localStorage.removeItem('bogbon_favorites_v1');
+            }
         } catch (_) {}
         window.location.href = '/index.html';
     }
