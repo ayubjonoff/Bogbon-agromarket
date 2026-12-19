@@ -9,6 +9,7 @@ import {
   handleAdminNotifications,
   handleAccountNotifications,
 } from "../../lib/notifications.js";
+import { handleAccountSettings } from "../../lib/account-settings.js";
 
 const ADMIN_NOTIF_ACTIONS = [
   "list_notifications",
@@ -34,6 +35,11 @@ export default async function handler(req, res) {
   // Foydalanuvchi kabineti bildirishnomalari (o'z Bearer tokenini lib ichida tekshiradi)
   if (req.query?.route === "account_notifications") {
     return handleAccountNotifications(req, res);
+  }
+
+  // Foydalanuvchi kabineti sozlamalari (o'z Bearer tokenini lib ichida tekshiradi)
+  if (req.query?.route === "account_settings") {
+    return handleAccountSettings(req, res);
   }
 
   if (req.method === "GET" && req.query?.scope === "my") {
@@ -63,7 +69,6 @@ export default async function handler(req, res) {
 
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
   if (!supabaseUrl || !serviceRoleKey) {
     return res.status(503).json({
       error: "Serverda Supabase muhit o‘zgaruvchilari sozlanmagan.",
