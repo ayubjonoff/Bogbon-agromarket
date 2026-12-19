@@ -1,25 +1,3 @@
-async handleImageUpload(file) {
-  if (!file) return;
-  this._syncFormFromDom();
-  this.state.uploading = true;
-  this.state.error = null;
-  this.render();
-
-  try {
-    const compressedFile = await compressImageForUpload(file, { maxSide: 1200, quality: 0.82 });
-    const res = await global.BogbonAdmin.categoriesService.uploadCategoryImage(compressedFile);
-    if (!res.ok) {
-      this.state.error = res.error;
-    } else {
-      this.state.form.image_url = res.url;
-    }
-  } catch (err) {
-    this.state.error = err?.message || "Rasmni siqishda xatolik.";
-  } finally {
-    this.state.uploading = false;
-    this.render();
-  }
-}
 (function (global) {
   "use strict";
 
@@ -152,7 +130,6 @@ async handleImageUpload(file) {
       const all = this.state.allCategories || [];
       if (!editingId) return all;
 
-      // O'zini va o'zining avlod (ichki) kategoriyalarini ota kategoriya ro'yxatidan chiqarib tashlash
       const blocked = new Set([editingId]);
       let added = true;
       while (added) {
@@ -192,6 +169,7 @@ async handleImageUpload(file) {
         return;
       }
 
+      const isEdit = Boolean(this.state.editingCategory);
       this.state.saving = true;
       this.state.error = null;
       this.render();
@@ -207,7 +185,7 @@ async handleImageUpload(file) {
       };
 
       const service = global.BogbonAdmin.categoriesService;
-      const res = this.state.editingCategory
+      const res = isEdit
         ? await service.updateCategory(this.state.editingCategory.id, payload)
         : await service.createCategory(payload);
 
@@ -221,7 +199,7 @@ async handleImageUpload(file) {
 
       this.state.mode = "list";
       this.state.editingCategory = null;
-      this.state.notice = payload.id
+      this.state.notice = isEdit
         ? "Kategoriya ma'lumotlari yangilandi."
         : "Kategoriya muvaffaqiyatli saqlandi.";
       await this.loadCategories();
@@ -234,15 +212,19 @@ async handleImageUpload(file) {
       this.state.error = null;
       this.render();
 
-      const res = await global.BogbonAdmin.categoriesService.uploadCategoryImage(file);
-      this.state.uploading = false;
-
-      if (!res.ok) {
-        this.state.error = res.error;
-      } else {
-        this.state.form.image_url = res.url;
+      try {
+        const res = await global.BogbonAdmin.categoriesService.uploadCategoryImage(file);
+        if (!res.ok) {
+          this.state.error = res.error;
+        } else {
+          this.state.form.image_url = res.url;
+        }
+      } catch (err) {
+        this.state.error = err?.message || "Rasmni yuklashda xatolik.";
+      } finally {
+        this.state.uploading = false;
+        this.render();
       }
-      this.render();
     }
 
     async handleRemoveImage() {
@@ -647,7 +629,6 @@ async handleImageUpload(file) {
         });
       });
 
-      // Avtomatik slug shakllanishi
       const nameInput = root.querySelector("#catNameInput");
       const slugInput = root.querySelector("#catSlugInput");
       if (nameInput && slugInput) {
@@ -665,6 +646,7 @@ async handleImageUpload(file) {
 
       root.querySelector("#catImageFileInput")?.addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0];
+        e.target.value = "";
         this.handleImageUpload(file);
       });
 
