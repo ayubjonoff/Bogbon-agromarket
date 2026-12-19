@@ -113,9 +113,9 @@ window.handleBogbonCheckout = async function (mode = "telegram") {
       throw new Error(error?.message || "Buyurtmani saqlashda xatolik yuz berdi.");
     }
 
-    // 2. Agar "Telegram orqali" tanlangan bo'lsa — Vercel API orqali Telegramga yuborish
+    // 2. Agar "Telegram orqali" tanlangan bo'lsa — Vercel API (/api/admin/dashboard) orqali Telegramga yuborish
     if (mode === "telegram") {
-      await fetch("/api/admin/orders", {
+      const tgRes = await fetch("/api/admin/dashboard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -123,8 +123,17 @@ window.handleBogbonCheckout = async function (mode = "telegram") {
           order_id: createdOrder.id,
         }),
       });
+      const tgJson = await tgRes.json().catch(() => null);
+
       clearCart();
-      alert("Buyurtmangiz qabul qilindi va Telegram orqali yuborildi!");
+      if (tgRes.ok && tgJson?.ok) {
+        alert("Buyurtmangiz qabul qilindi va Telegram orqali yuborildi!");
+      } else {
+        alert(
+          "Buyurtmangiz bazaga saqlandi, lekin Telegramga xabar yuborishda muammo bo‘ldi: " +
+            (tgJson?.error || `HTTP ${tgRes.status}`)
+        );
+      }
       return;
     }
 
