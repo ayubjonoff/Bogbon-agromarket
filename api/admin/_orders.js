@@ -35,6 +35,25 @@ function normalizeText(val) {
     .replace(/\s+/g, " ");
 }
 
+function escapeHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function safeParseBody(rawBody) {
+  if (typeof rawBody === "string") {
+    try {
+      const parsed = JSON.parse(rawBody);
+      return typeof parsed === "object" && parsed !== null ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  return typeof rawBody === "object" && rawBody !== null ? rawBody : {};
+}
+
 async function fetchAllRows(supabaseUrl, headers, pathWithQuery) {
   const pageSize = 1000;
   let offset = 0;
@@ -69,67 +88,164 @@ async function parseError(res, fallback) {
 }
 
 export default async function handler(req, res) {
+  const body = safeParseBody(req.body);
+
   if (req.method === "GET" && req.query?.scope === "my") {
     return handleMyOrders(req, res);
   }
 
   // Mijoz saytdan buyurtma berganda Telegramga yuborish (admin login talab qilmaydi, bazadagi buyurtmani tekshiradi)
-  if (req.method === "POST" && req.body?.action === "notify_telegram") {
-    const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
-    const orderId = Number(req.body?.order_id);
+  if (req.method === "POST" && body.action === "notify_telegram") {
+    try {
+      const botToken = String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
+      const chatId = String(process.env.TELEGRAM_CHAT_ID || "").trim();
+      const rawOrderId = body.order_id;
+      const orderId =
+        rawOrderId !== undefined && rawOrderId !== null ? String(rawOrderId).trim() : "";
 
-    if (!botToken || !chatId) {
-      return res.status(200).json({ ok: false, skipped: true, error: "TELEGRAM_BOT_TOKEN yoki TELEGRAM_CHAT_ID sozlanmagan." });
+      if (!orderId) {
+        return res.status(400).json({ ok: false, error: "order_id yuborilmadi." });
+      }
+
+      if (!botToken || !chatId) {
+        return res.status(500).json({
+          ok: false,
+          skipped: true,
+          error: "TELEGRAM_BOT_TOKEN yoki TELEGRAM_CHAT_ID sozlanmagan.",
+        });
+      }
+
+      const supabaseUrl = String(
+        process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || ""
+      ).trim();
+      const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+
+      if (!supabaseUrl || !serviceRoleKey) {
+        return res.status(500).json({
+          ok: false,
+          error: "Serverda Supabase muhit o‘zgaruvchilari sozlanmagan.",
+        });
+      }
+
+      const srvHeaders = {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+      };
+
+      const ordRes = await fetch(
+        `${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`,
+        { headers: srvHeaders }
+      );
+
+      if (!ordRes.ok) {
+        const errText = await ordRes.text().catch(() => "");
+        return res.status(500).json({
+          ok: false,
+          error: `Buyurtmani bazadan o‘qib bo‘lmadi (${ordRes.status}): ${errText.slice(0, 160)}`,
+        });
+      }
+
+      const ordRows = await ordRes.json();
+      const ord = Array.isArray(ordRows) ? ordRows[0] : null;
+      if (!ord) {
+        return res.status(404).json({ ok: false, error: "Buyurtma topilmadi." });
+      }
+
+      let itemsList = [];
+      if (Array.isArray(ord.items)) {
+        itemsList = ord.items;
+      } else if (typeof ord.items === "string") {
+        try {
+          const parsedItems = JSON.parse(ord.items);
+          if (Array.isArray(parsedItems)) itemsList = parsedItems;
+        } catch (_) {}
+      }
+
+      // Agar orders.items bo'sh bo'lsa, order_items jadvalidan o'qib ko'rish
+      if (itemsList.length === 0) {
+        const itemsRes = await fetch(
+          `${supabaseUrl}/rest/v1/order_items?order_id=eq.${encodeURIComponent(orderId)}&select=product_name,quantity,unit,unit_price&order=id.asc`,
+          { headers: srvHeaders }
+        );
+        if (itemsRes.ok) {
+          const dbItems = await itemsRes.json();
+          if (Array.isArray(dbItems) && dbItems.length > 0) {
+            itemsList = dbItems.map((row) => ({
+              name: row.product_name || "Mahsulot",
+              quantity: row.quantity,
+              unit: row.unit,
+              price: row.unit_price,
+            }));
+          }
+        }
+      }
+
+      const lines = itemsList
+        .map((it, idx) => {
+          const itemName = escapeHtml(it.name || it.product_name || "Mahsulot");
+          const qtyVal = Number(it.quantity ?? it.qty ?? 1);
+          const qty = Number.isFinite(qtyVal) && qtyVal > 0 ? qtyVal : 1;
+          const unitPriceVal = Number(it.price ?? it.priceNum ?? it.unit_price ?? 0);
+          const unitPrice = Number.isFinite(unitPriceVal) && unitPriceVal > 0 ? unitPriceVal : 0;
+          const unitLabel = escapeHtml(it.unit || "dona");
+
+          if (unitPrice > 0) {
+            return `${idx + 1}. ${itemName} — ${qty} x ${unitPrice.toLocaleString("ru-RU")} so‘m`;
+          }
+          return `${idx + 1}. ${itemName} — ${qty} ${unitLabel} (Narxi kelishiladi)`;
+        })
+        .join("\n");
+
+      const totalVal = Number(ord.total_amount || 0);
+      const totalLabel =
+        Number.isFinite(totalVal) && totalVal > 0
+          ? `${totalVal.toLocaleString("ru-RU")} so‘m`
+          : "Kelishiladi";
+
+      const orderLabel = escapeHtml(ord.order_number || `#${ord.id}`);
+      const customerName = escapeHtml(ord.customer_name || "Ko‘rsatilmagan");
+      const customerPhone = escapeHtml(ord.customer_phone || "—");
+      const address = escapeHtml(ord.shipping_address || ord.delivery_address || ord.region || "Ko‘rsatilmagan");
+
+      const text = [
+        `🛒 <b>Yangi buyurtma: ${orderLabel}</b>`,
+        `👤 Mijoz: ${customerName}`,
+        `📞 Telefon: ${customerPhone}`,
+        `📍 Manzil: ${address}`,
+        ``,
+        `📦 <b>Mahsulotlar:</b>`,
+        lines || "—",
+        ``,
+        `💰 <b>Jami summa:</b> ${totalLabel}`,
+      ].join("\n");
+
+      const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          parse_mode: "HTML",
+        }),
+      });
+
+      const tgData = await tgRes.json().catch(() => ({}));
+      if (!tgRes.ok || !tgData?.ok) {
+        return res.status(502).json({
+          ok: false,
+          error: tgData?.description || `Telegram API xatosi (${tgRes.status})`,
+          telegram: tgData,
+        });
+      }
+
+      return res.status(200).json({ ok: true, telegram: tgData });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: String(err?.message || "Telegram xabar yuborishda server xatosi."),
+      });
     }
-
-    const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const srvHeaders = {
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      "Content-Type": "application/json",
-    };
-
-    const ordRes = await fetch(
-      `${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`,
-      { headers: srvHeaders }
-    );
-    const ordRows = ordRes.ok ? await ordRes.json() : [];
-    const ord = Array.isArray(ordRows) ? ordRows[0] : null;
-    if (!ord) {
-      return res.status(404).json({ ok: false, error: "Buyurtma topilmadi." });
-    }
-
-    const itemsList = Array.isArray(ord.items) ? ord.items : [];
-    const lines = itemsList
-      .map((it, idx) => `${idx + 1}. ${it.name || "Mahsulot"} — ${it.quantity || it.qty || 1} x ${Number(it.price || 0).toLocaleString("ru-RU")} so‘m`)
-      .join("\n");
-
-    const text = [
-      `🛒 <b>Yangi buyurtma: ${ord.order_number || `#${ord.id}`}</b>`,
-      `👤 Mijoz: ${ord.customer_name || "Ko‘rsatilmagan"}`,
-      `📞 Telefon: ${ord.customer_phone || "—"}`,
-      `📍 Manzil: ${ord.shipping_address || ord.region || "Ko‘rsatilmagan"}`,
-      ``,
-      `📦 <b>Mahsulotlar:</b>`,
-      lines || "—",
-      ``,
-      `💰 <b>Jami summa:</b> ${Number(ord.total_amount || 0).toLocaleString("ru-RU")} so‘m`,
-    ].join("\n");
-
-    const tgRes = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: "HTML",
-      }),
-    });
-
-    const tgData = await tgRes.json();
-    return res.status(200).json({ ok: Boolean(tgData?.ok), telegram: tgData });
   }
 
   const isWrite = req.method !== "GET";
@@ -356,7 +472,6 @@ export default async function handler(req, res) {
 
     // 2. POST / PATCH — BUYURTMA HOLATI, TO'LOV, IZOH VA YANGI BUYURTMA YARATISH
     if (req.method === "POST" || req.method === "PATCH") {
-      const body = req.body || {};
       const action = String(body.action || "transition_status").trim();
 
       // A. Buyurtma holatini atomar RPC orqali o'zgartirish (ombor integratsiyasi bilan)
