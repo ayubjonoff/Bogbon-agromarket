@@ -11,7 +11,12 @@ export default async function handler(req, res) {
   const resource =
     req.query?.resource ||
     (typeof req.body === "object" && req.body !== null ? req.body?.resource : null);
-
+if (req.method === "GET" && req.query?.scope === "my") {
+    return handleMyOrders(req, res);
+  }
+  if (req.method === "POST" && req.body?.action === "notify_telegram") {
+    return ordersHandler(req, res);
+  }
   // Ommaviy sayt (index.html) uchun faqat tasdiqlangan published konfiguratsiya
   if (resource === "homepage_config") {
     return handleHomepageBuilder(req, res);
