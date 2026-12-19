@@ -1,35 +1,22 @@
 // api/admin/upload-category-image.js
-// Bogbon Admin — Kategoriya rasmlarini Supabase Storage (category-images) ga yuklash va o'chirish
+// Bogbon Admin — Kategoriya rasmlari uchun Signed Upload URL va o'chirish
 
 import { verifyAdminRequest, writeAuditLog } from "./_auth.js";
 
 const BUCKET = "category-images";
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
-function detectImageType(buffer) {
-  if (!buffer || buffer.length < 12) return null;
-  // JPEG: FF D8 FF
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { ext: "jpg", mime: "image/jpeg" };
-  }
-  // PNG: 89 50 4E 47
-  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
-    return { ext: "png", mime: "image/png" };
-  }
-  // WebP: RIFF .... WEBP
-  if (
-    buffer[0] === 0x52 &&
-    buffer[1] === 0x49 &&
-    buffer[2] === 0x46 &&
-    buffer[3] === 0x46 &&
-    buffer[8] === 0x57 &&
-    buffer[9] === 0x45 &&
-    buffer[10] === 0x42 &&
-    buffer[11] === 0x50
-  ) {
-    return { ext: "webp", mime: "image/webp" };
-  }
-  return null;
+const ALLOWED_MIME_TO_EXT = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+function encodeStoragePath(path) {
+  return path
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
 }
 
 export default async function handler(req, res) {
@@ -42,11 +29,13 @@ export default async function handler(req, res) {
     return res.status(auth.status).json({ ok: false, error: auth.error });
   }
 
-  const { supabaseUrl, serviceRoleKey } = auth;
+  const supabaseUrl = String(auth.supabaseUrl || "").replace(/\/+$/, "");
+  const { serviceRoleKey } = auth;
 
   // Rasmni Storage'dan o'chirish (DELETE)
   if (req.method === "DELETE") {
-    const imageUrl = String(req.query?.url || req.body?.url || "").trim();
+    const bodyObj = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    const imageUrl = String(req.query?.url || bodyObj?.url || "").trim();
     const marker = `/storage/v1/object/public/${BUCKET}/`;
     const idx = imageUrl.indexOf(marker);
 
@@ -56,7 +45,7 @@ export default async function handler(req, res) {
 
     const objectPath = decodeURIComponent(imageUrl.slice(idx + marker.length));
     const delRes = await fetch(
-      `${supabaseUrl}/storage/v1/object/${BUCKET}/${objectPath}`,
+      `${supabaseUrl}/storage/v1/object/${BUCKET}/${encodeStoragePath(objectPath)}`,
       {
         method: "DELETE",
         headers: {
@@ -85,63 +74,74 @@ export default async function handler(req, res) {
   }
 
   try {
-    const body = req.body || {};
-    const base64Raw = String(body.base64 || body.data || "").replace(/^data:image\/[a-zA-Z+]+;base64,/, "");
-    if (!base64Raw) {
-      return res.status(400).json({ ok: false, error: "Rasm ma'lumoti yuborilmadi." });
-    }
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    const { fileName = "category", contentType = "image/webp" } = body;
 
-    const buffer = Buffer.from(base64Raw, "base64");
-    if (buffer.length === 0) {
-      return res.status(400).json({ ok: false, error: "Fayl bo‘sh." });
-    }
-    if (buffer.length > MAX_BYTES) {
-      return res.status(400).json({ ok: false, error: "Rasm hajmi 5 MB dan oshmasligi kerak." });
-    }
-
-    const detected = detectImageType(buffer);
-    if (!detected) {
+    const normalizedMime = String(contentType || "").toLowerCase().trim();
+    const ext = ALLOWED_MIME_TO_EXT[normalizedMime];
+    if (!ext) {
       return res.status(400).json({
         ok: false,
-        error: "Faqat JPG, PNG yoki WebP formatidagi haqiqiy rasmlar qabul qilinadi.",
+        error: "Faqat JPG, PNG yoki WebP formatidagi rasmlar qabul qilinadi.",
       });
     }
 
-    const fileName = `cat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${detected.ext}`;
-    const uploadUrl = `${supabaseUrl}/storage/v1/object/${BUCKET}/${fileName}`;
+    const safeSlug =
+      String(fileName)
+        .toLowerCase()
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^a-z0-9-_]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || "cat";
 
-    const upRes = await fetch(uploadUrl, {
+    const objectPath = `cat-${Date.now()}-${safeSlug}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const signUrl = `${supabaseUrl}/storage/v1/object/upload/sign/${BUCKET}/${encodeStoragePath(
+      objectPath
+    )}`;
+
+    const signRes = await fetch(signUrl, {
       method: "POST",
       headers: {
         apikey: serviceRoleKey,
         Authorization: `Bearer ${serviceRoleKey}`,
-        "Content-Type": detected.mime,
-        "x-upsert": "true",
+        "Content-Type": "application/json",
       },
-      body: buffer,
+      body: JSON.stringify({ upsert: true }),
     });
 
-    if (!upRes.ok) {
-      const errText = await upRes.text();
+    const signData = await signRes.json().catch(() => ({}));
+    if (!signRes.ok || !signData.url) {
       return res.status(400).json({
         ok: false,
-        error: `Storage yuklash xatosi: ${errText || upRes.statusText}`,
+        error:
+          signData.message ||
+          signData.error ||
+          "Signed URL yaratib bo‘lmadi. 'category-images' bucket mavjudligini tekshiring.",
       });
     }
 
-    const publicUrl = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${fileName}`;
+    const signedUrl = signData.url.startsWith("http")
+      ? signData.url
+      : `${supabaseUrl}/storage/v1${signData.url.startsWith("/") ? "" : "/"}${signData.url}`;
+
+    const publicUrl = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${encodeStoragePath(
+      objectPath
+    )}`;
 
     await writeAuditLog(auth, {
-      action: "upload_category_image",
+      action: "upload_category_image_sign_url",
       entityType: "storage",
-      entityId: fileName,
-      details: { bucket: BUCKET, size: buffer.length, mime: detected.mime },
+      entityId: objectPath,
+      details: { bucket: BUCKET, mime: normalizedMime },
     });
 
     return res.status(200).json({
       ok: true,
+      signedUrl,
       url: publicUrl,
-      data: { url: publicUrl, path: fileName },
+      path: objectPath,
+      bucket: BUCKET,
+      data: { url: publicUrl, path: objectPath },
     });
   } catch (err) {
     return res.status(500).json({
