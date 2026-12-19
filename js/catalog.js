@@ -1,5 +1,5 @@
 // =========================================================================
-// 3. MAHSULOTLAR BAZASI, SUPABASE SINXRONIZATSIYA, KATALOG, SAVAT VA SEVIMLILAR (js/catalog.js)
+// 3. MAHSULOTLAR BAZASI, SUPABASE SINXRONIZATSIYA, KATALOG VA SAVAT (js/catalog.js)
 // =========================================================================
 const SEEDS_DATA = [
     { id: "sd1", category: "Karam", name: "Aggressor F1", origin: "Syngenta", weight: "2500 urug‘", priceNum: 0, desc: "Fuzariozga chidamli, har qanday ob-havoda yuqori hosil beruvchi oqbosh karam." },
@@ -35,6 +35,7 @@ const AGROGOODS_DATA = [
     { id: "ag_3", category: "Purkagichlar va jihozlar", name: "Akkumulyatorli yelka purkagich (16 L / 20 L)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "O‘simliklarga dori va barg o‘g‘itlarini mayda tuman qilib sepuvchi zamonaviy purkagich." }
 ];
 
+// Global oynaga boshlang'ich ulash
 window.FERTILIZERS_DATA = FERTILIZERS_DATA;
 window.CHEMICALS_DATA   = CHEMICALS_DATA;
 window.SEEDS_DATA       = SEEDS_DATA;
@@ -42,27 +43,12 @@ window.IRRIGATION_DATA  = IRRIGATION_DATA;
 window.FLOWERS_DATA     = FLOWERS_DATA;
 window.AGROGOODS_DATA   = AGROGOODS_DATA;
 
-const FAVORITES_STORAGE_KEY = 'bogbon_favorites_v1';
-const CART_STORAGE_KEY      = 'bogbon_cart_v2';
-
 let catalogTab = 'fertilizers';
 let catalogCategory = 'Barchasi';
 let catalogSearch = '';
 let sortMode = 'default';
 let visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
-let cart = readStoredArray(CART_STORAGE_KEY);
-let activeCategoryIds = null;
-let inactiveCategoryNames = new Set();
-let deletedProductIds = new Set();
-
-function readStoredArray(key) {
-    try {
-        const parsed = JSON.parse(localStorage.getItem(key) || '[]');
-        return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-        return [];
-    }
-}
+let cart = JSON.parse(localStorage.getItem('bogbon_cart_v2') || '[]');
 
 function normalizeName(str) {
     return (str || '').toLowerCase().replace(/[^a-z0-9а-яёўқғҳ]+/gi, '');
@@ -80,244 +66,6 @@ function parseSupabaseRowPrice(row) {
     return 0;
 }
 
-function getAllCatalogGroups() {
-    return [
-        { tab: 'fertilizers', arr: FERTILIZERS_DATA },
-        { tab: 'chem',        arr: CHEMICALS_DATA },
-        { tab: 'seeds',       arr: SEEDS_DATA },
-        { tab: 'irrigation',  arr: IRRIGATION_DATA },
-        { tab: 'flowers',     arr: FLOWERS_DATA },
-        { tab: 'agrogoods',   arr: AGROGOODS_DATA }
-    ];
-}
-
-function findCatalogItem(id, type = catalogTab) {
-    const direct = getActiveDataSource(type).find(x => String(x.id) === String(id));
-    if (direct) return direct;
-
-    for (const group of getAllCatalogGroups()) {
-        const found = group.arr.find(x => String(x.id) === String(id));
-        if (found) return found;
-    }
-    return null;
-}
-
-// =========================================================================
-// SEVIMLILAR
-// =========================================================================
-function readCatalogFavorites() {
-    return readStoredArray(FAVORITES_STORAGE_KEY);
-}
-
-function writeCatalogFavorites(items) {
-    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(items));
-    window.dispatchEvent(new CustomEvent('bogbon:favorites-changed', { detail: items }));
-}
-
-function isCatalogFavorite(id) {
-    return readCatalogFavorites().some(x => String(x.id) === String(id));
-}
-
-function syncFavoriteHeartsUI() {
-    const favIds = new Set(readCatalogFavorites().map(x => String(x.id)));
-
-    document.querySelectorAll('[data-fav-product-id]').forEach(btn => {
-        const active = favIds.has(String(btn.dataset.favProductId));
-        btn.classList.toggle('text-rose-500', active);
-        btn.classList.toggle('text-rose-600', active);
-        btn.classList.toggle('border-rose-200', active);
-        btn.classList.toggle('border-rose-300', active);
-        btn.classList.toggle('bg-rose-50', active);
-        btn.classList.toggle('text-slate-500', !active);
-        btn.classList.toggle('text-slate-600', !active);
-
-        const icon = btn.querySelector('i');
-        if (icon) {
-            icon.classList.toggle('fa-solid', active);
-            icon.classList.toggle('fa-regular', !active);
-        }
-    });
-}
-
-async function toggleCatalogFavorite(id, type = catalogTab, btnEl = null) {
-    const item = findCatalogItem(id, type);
-    if (!item) return;
-
-    const payload = {
-        id: String(item.id),
-        name: getLocalizedItemName(item) || item.name,
-        price: Number(item.priceNum || item.price || 0),
-        unit: item.weight || item.unit || 'dona',
-        category: item.category || '',
-        image: item.image_url || item.image || '/images/hero-4.webp',
-        description: item.desc || item.description || ''
-    };
-
-    const current = readCatalogFavorites();
-    const exists = current.some(x => String(x.id) === payload.id);
-    const next = exists
-        ? current.filter(x => String(x.id) !== payload.id)
-        : [payload, ...current];
-
-    writeCatalogFavorites(next);
-    syncFavoriteHeartsUI();
-
-    if (window.BogbonFavorites && typeof window.BogbonFavorites.toggle === 'function') {
-        try {
-            await window.BogbonFavorites.toggle(payload);
-        } catch (err) {
-            console.warn('BogbonFavorites sync warning:', err);
-        }
-    }
-
-    if (typeof window.renderDashFavorites === 'function') {
-        try { window.renderDashFavorites(); } catch (_) {}
-    }
-
-    if (btnEl) {
-        btnEl.classList.add('scale-110');
-        setTimeout(() => btnEl.classList.remove('scale-110'), 180);
-    }
-
-    if (typeof showToast === 'function') {
-        showToast(exists ? 'Sevimlilardan olib tashlandi' : 'Sevimlilarga qo‘shildi');
-    }
-}
-
-window.toggleCatalogFavorite = toggleCatalogFavorite;
-window.syncFavoriteHeartsUI = syncFavoriteHeartsUI;
-window.addEventListener('bogbon:favorites-changed', syncFavoriteHeartsUI);
-window.addEventListener('storage', (e) => {
-    if (e.key === FAVORITES_STORAGE_KEY) syncFavoriteHeartsUI();
-    if (e.key === CART_STORAGE_KEY) {
-        cart = readStoredArray(CART_STORAGE_KEY);
-        syncCartBadges();
-    }
-});
-
-// =========================================================================
-// SUPABASE SINXRONIZATSIYA
-// =========================================================================
-function isRowHiddenByAdminState(row) {
-    if (!row) return true;
-    if (row.id !== undefined && deletedProductIds.has(String(row.id))) return true;
-    if (row.is_deleted === true || row.deleted === true) return true;
-    if (row.deleted_at || row.archived_at) return true;
-
-    const status = String(row.status || 'active').toLowerCase();
-    if (status === 'archived' || status === 'inactive' || status === 'deleted') return true;
-
-    if (row.is_active === false) return true;
-
-    if (activeCategoryIds && row.category_id && !activeCategoryIds.has(String(row.category_id))) {
-        return true;
-    }
-
-    const catNorm = normalizeName(row.category);
-    if (catNorm && inactiveCategoryNames.has(catNorm)) {
-        return true;
-    }
-
-    return false;
-}
-
-function mapSupabaseRowToCatalogItem(row) {
-    const dbId = String(row.id || '');
-    const dbName = String(row.name || row.title || '').trim();
-    const dbNameRu = String(row.name_ru || '').trim();
-    const dbNameEn = String(row.name_en || '').trim();
-    const dbPrice = parseSupabaseRowPrice(row);
-    const dbDesc = row.description || row.desc || '';
-    const dbDescRu = row.description_ru || '';
-    const dbDescEn = row.description_en || '';
-    const dbCat = String(row.category || 'Boshqa').trim();
-    const dbBrand = String(row.brand || row.origin || 'Bog‘bon').trim();
-    const dbImage = String(row.image_url || row.image || '').trim();
-    const dbComp = String(row.composition || row.active_ingredient || '').trim();
-    const dbUnit = String(row.unit || row.weight || '').trim();
-
-    return {
-        id: dbId || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        category: dbCat,
-        category_id: row.category_id || null,
-        status: row.status || 'active',
-        name: dbName,
-        name_ru: dbNameRu,
-        name_en: dbNameEn,
-        brand: dbBrand,
-        composition: dbComp,
-        weight: dbUnit,
-        priceNum: dbPrice,
-        price: dbPrice,
-        desc: dbDesc || "Bog‘bon Agromarketi mahsuloti.",
-        desc_ru: dbDescRu,
-        desc_en: dbDescEn,
-        image_url: dbImage
-    };
-}
-
-function resolveTargetCatalogArray(row, item) {
-    const dbId = String(row.id || '').toLowerCase();
-    const dbSection = String(row.section || '').toLowerCase();
-    const dbCat = String(item.category || '').toLowerCase();
-
-    if (dbSection.includes('seed') || dbId.startsWith('sd') || dbCat.includes('urug')) return SEEDS_DATA;
-    if (dbSection.includes('chem') || dbId.startsWith('ch') || dbCat.includes('gerb') || dbCat.includes('fung') || dbCat.includes('insek') || dbCat.includes('himoya')) return CHEMICALS_DATA;
-    if (dbSection.includes('irr') || dbId.startsWith('ir') || dbSection.includes('sug') || dbCat.includes('sug') || dbCat.includes('shlang') || dbCat.includes('lenta')) return IRRIGATION_DATA;
-    if (dbSection.includes('flow') || dbId.startsWith('fl') || dbCat.includes('gul')) return FLOWERS_DATA;
-    if (dbSection.includes('agro') || dbId.startsWith('ag') || dbCat.includes('jihoz') || dbCat.includes('q/x')) return AGROGOODS_DATA;
-    return FERTILIZERS_DATA;
-}
-
-function replaceCatalogArraysFromRows(rows) {
-    SEEDS_DATA.length = 0;
-    FERTILIZERS_DATA.length = 0;
-    CHEMICALS_DATA.length = 0;
-    IRRIGATION_DATA.length = 0;
-    FLOWERS_DATA.length = 0;
-    AGROGOODS_DATA.length = 0;
-
-    const seenIds = new Set();
-
-    rows.forEach(row => {
-        if (isRowHiddenByAdminState(row)) return;
-        const dbName = String(row.name || row.title || '').trim();
-        if (!dbName) return;
-
-        const item = mapSupabaseRowToCatalogItem(row);
-        if (seenIds.has(String(item.id))) return;
-        seenIds.add(String(item.id));
-
-        const targetArr = resolveTargetCatalogArray(row, item);
-        targetArr.push(item);
-    });
-
-    window.FERTILIZERS_DATA = FERTILIZERS_DATA;
-    window.CHEMICALS_DATA   = CHEMICALS_DATA;
-    window.SEEDS_DATA       = SEEDS_DATA;
-    window.IRRIGATION_DATA  = IRRIGATION_DATA;
-    window.FLOWERS_DATA     = FLOWERS_DATA;
-    window.AGROGOODS_DATA   = AGROGOODS_DATA;
-}
-
-async function syncCategoryStatesFromSupabase(sb) {
-    try {
-        const { data: cats, error } = await sb.from('categories').select('id,name,is_active');
-        if (error || !Array.isArray(cats) || cats.length === 0) {
-            activeCategoryIds = null;
-            inactiveCategoryNames = new Set();
-            return;
-        }
-        activeCategoryIds = new Set(cats.filter(c => c.is_active !== false).map(c => String(c.id)));
-        inactiveCategoryNames = new Set(
-            cats.filter(c => c.is_active === false).map(c => normalizeName(c.name)).filter(Boolean)
-        );
-    } catch (_) {
-        activeCategoryIds = null;
-        inactiveCategoryNames = new Set();
-    }
-}
-
 async function syncProductsFromSupabase(notify = false) {
     const badge = document.getElementById('dbSyncBadge');
     try {
@@ -325,21 +73,95 @@ async function syncProductsFromSupabase(notify = false) {
             throw new Error("Supabase ulanishi topilmadi (window.supabaseClient yo'q)");
         }
 
-        await syncCategoryStatesFromSupabase(window.supabaseClient);
-
         const { data, error } = await window.supabaseClient
             .from('products')
             .select('*');
 
         if (error) throw error;
 
-        if (Array.isArray(data)) {
-            const serverIds = new Set(data.map(r => String(r.id)));
-            for (const delId of Array.from(deletedProductIds)) {
-                if (!serverIds.has(delId)) deletedProductIds.delete(delId);
-            }
+        if (Array.isArray(data) && data.length > 0) {
+            const allLocalArrays = [
+                { key: 'fertilizers', arr: FERTILIZERS_DATA },
+                { key: 'chem', arr: CHEMICALS_DATA },
+                { key: 'seeds', arr: SEEDS_DATA },
+                { key: 'irrigation', arr: IRRIGATION_DATA },
+                { key: 'flowers', arr: FLOWERS_DATA },
+                { key: 'agrogoods', arr: AGROGOODS_DATA }
+            ];
 
-            replaceCatalogArraysFromRows(data);
+            data.forEach(row => {
+                const dbId = String(row.id || '');
+                const dbName = String(row.name || row.title || '').trim();
+                const dbNameRu = String(row.name_ru || '').trim();
+                const dbNameEn = String(row.name_en || '').trim();
+                const dbPrice = parseSupabaseRowPrice(row);
+                const dbDesc = row.description || row.desc || '';
+                const dbDescRu = row.description_ru || '';
+                const dbDescEn = row.description_en || '';
+                const dbCat = row.category || '';
+                const dbBrand = row.brand || row.origin || '';
+                const dbSection = String(row.section || '').toLowerCase();
+                const dbImage = String(row.image_url || row.image || '').trim();
+                const dbComp = String(row.composition || row.active_ingredient || '').trim();
+                const dbUnit = String(row.unit || row.weight || '').trim();
+
+                let matched = false;
+                for (const group of allLocalArrays) {
+                    const found = group.arr.find(item =>
+                        (dbId && String(item.id) === dbId) ||
+                        (dbName && normalizeName(item.name) === normalizeName(dbName))
+                    );
+                    if (found) {
+                        found.priceNum = dbPrice;
+                        found.price = dbPrice;
+                        if (dbNameRu) found.name_ru = dbNameRu;
+                        if (dbNameEn) found.name_en = dbNameEn;
+                        if (dbDesc) found.desc = dbDesc;
+                        if (dbDescRu) found.desc_ru = dbDescRu;
+                        if (dbDescEn) found.desc_en = dbDescEn;
+                        if (dbBrand) found.brand = dbBrand;
+                        if (dbCat) found.category = dbCat;
+                        if (dbImage) found.image_url = dbImage;
+                        if (dbComp) found.composition = dbComp;
+                        if (dbUnit) found.weight = dbUnit;
+                        matched = true;
+                    }
+                }
+
+                if (!matched && dbName) {
+                    let targetArr = FERTILIZERS_DATA;
+                    if (dbSection.includes('seed') || dbId.startsWith('sd') || dbCat.toLowerCase().includes('urug')) targetArr = SEEDS_DATA;
+                    else if (dbSection.includes('chem') || dbId.startsWith('ch') || dbCat.toLowerCase().includes('gerb') || dbCat.toLowerCase().includes('fung') || dbCat.toLowerCase().includes('insek')) targetArr = CHEMICALS_DATA;
+                    else if (dbSection.includes('irr') || dbId.startsWith('ir') || dbSection.includes('sug') || dbCat.toLowerCase().includes('sug')) targetArr = IRRIGATION_DATA;
+                    else if (dbSection.includes('flow') || dbId.startsWith('fl') || dbCat.toLowerCase().includes('gul')) targetArr = FLOWERS_DATA;
+                    else if (dbSection.includes('agro') || dbId.startsWith('ag') || dbCat.toLowerCase().includes('jihoz')) targetArr = AGROGOODS_DATA;
+
+                    targetArr.push({
+                        id: dbId || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        category: dbCat || "Boshqa",
+                        name: dbName,
+                        name_ru: dbNameRu,
+                        name_en: dbNameEn,
+                        brand: dbBrand || "Bog‘bon",
+                        composition: dbComp,
+                        weight: dbUnit,
+                        priceNum: dbPrice,
+                        price: dbPrice,
+                        desc: dbDesc || "Bog‘bon Agromarketi mahsuloti.",
+                        desc_ru: dbDescRu,
+                        desc_en: dbDescEn,
+                        image_url: dbImage
+                    });
+                }
+            });
+
+            // Global massivlarni qayta sinxronlash
+            window.FERTILIZERS_DATA = FERTILIZERS_DATA;
+            window.CHEMICALS_DATA   = CHEMICALS_DATA;
+            window.SEEDS_DATA       = SEEDS_DATA;
+            window.IRRIGATION_DATA  = IRRIGATION_DATA;
+            window.FLOWERS_DATA     = FLOWERS_DATA;
+            window.AGROGOODS_DATA   = AGROGOODS_DATA;
 
             const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { types_word: "xil" };
             const fertEl = document.getElementById('metricFertCount');
@@ -350,22 +172,20 @@ async function syncProductsFromSupabase(notify = false) {
             if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
 
             if (typeof window.injectCatalogProductSchema === 'function') {
-                window.injectCatalogProductSchema(data.filter(r => !isRowHiddenByAdminState(r)));
+                window.injectCatalogProductSchema(data);
             }
 
             renderCatalogCategories();
             renderCatalogGrid();
 
+            // 3D Spatial katalog oynasini darhol yangilash
             if (typeof window.refreshSpatialCatalogFromSupabase === 'function') {
-                window.refreshSpatialCatalogFromSupabase(data.filter(r => !isRowHiddenByAdminState(r)));
-            } else if (typeof window.refreshCatalogAfterAdminMutation === 'function' && window.__bogbonMutatingSync !== true) {
-                window.dispatchEvent(new CustomEvent('bogbon:catalog-synced', { detail: data }));
+                window.refreshSpatialCatalogFromSupabase();
             }
         }
 
         if (badge) {
-            const visibleCount = getAllCatalogGroups().reduce((sum, g) => sum + g.arr.length, 0);
-            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${visibleCount})`;
+            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${data ? data.length : 0})`;
         }
         if (notify && typeof showToast === 'function') showToast("Ma'lumotlar Supabase bazasidan yangilandi!");
     } catch (err) {
@@ -375,48 +195,6 @@ async function syncProductsFromSupabase(notify = false) {
         }
     }
 }
-
-window.syncProductsFromSupabase = syncProductsFromSupabase;
-
-window.refreshCatalogAfterAdminMutation = async function(affectedId = null, options = {}) {
-    window.__bogbonMutatingSync = true;
-    try {
-        if (affectedId !== null && affectedId !== undefined) {
-            const targetId = String(affectedId);
-            if (options.isDeleted !== false) {
-                deletedProductIds.add(targetId);
-            }
-            for (const group of getAllCatalogGroups()) {
-                for (let i = group.arr.length - 1; i >= 0; i--) {
-                    if (String(group.arr[i].id) === targetId) {
-                        group.arr.splice(i, 1);
-                    }
-                }
-            }
-            if (options.removeFromCart !== false) {
-                cart = cart.filter(c => String(c.id) !== targetId);
-                saveCart();
-                syncCartBadges();
-            }
-        }
-
-        if (options.categoryName) {
-            const normCat = normalizeName(options.categoryName);
-            for (const group of getAllCatalogGroups()) {
-                for (let i = group.arr.length - 1; i >= 0; i--) {
-                    if (normalizeName(group.arr[i].category) === normCat) {
-                        group.arr.splice(i, 1);
-                    }
-                }
-            }
-        }
-
-        await syncProductsFromSupabase(false);
-        window.dispatchEvent(new CustomEvent('bogbon:catalog-mutated', { detail: { affectedId, options } }));
-    } finally {
-        window.__bogbonMutatingSync = false;
-    }
-};
 
 function getActiveDataSource(tab = catalogTab) {
     const map = {
@@ -513,9 +291,7 @@ function clearSearch() {
 }
 
 function applySortFilter() {
-    const sel = document.getElementById('priceFilterSelect');
-    if (!sel) return;
-    sortMode = sel.value;
+    sortMode = document.getElementById('priceFilterSelect').value;
     renderCatalogGrid();
 }
 
@@ -546,7 +322,7 @@ function renderCatalogGrid() {
     const loadMoreWrap = document.getElementById('loadMoreWrapper');
     if (!grid) return;
 
-    const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { showing_text: "Ko‘rsatilmoqda", items_word: "ta", add_to_cart: "Savatga qo‘shish" };
+    const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { showing_text: "Ko‘rsatilmoqda", items_word: "ta", add_to_cart: "Savatga" };
     const source = getActiveDataSource();
     let filtered = source.filter(item => {
         const okCat = catalogCategory === 'Barchasi' || item.category === catalogCategory;
@@ -581,64 +357,43 @@ function renderCatalogGrid() {
     }
     if (empty) empty.classList.add('hidden');
 
-    const fallbackImg = "/images/hero-4.webp";
-    const favIds = new Set(readCatalogFavorites().map(x => String(x.id)));
-
-    grid.innerHTML = visibleItems.map((item, idx) => {
+    grid.innerHTML = visibleItems.map(item => {
         const displayName = getLocalizedItemName(item);
+        const displayDesc = getLocalizedItemDesc(item);
         const displayCat = typeof translateCategory === 'function' ? translateCategory(item.category) : item.category;
-        const displayPrice = item.priceNum > 0
-            ? `${item.priceNum.toLocaleString('uz-UZ')} so'm`
-            : 'Kelishiladi';
-        const imgSrc = item.image_url ? escapeHTML(item.image_url) : fallbackImg;
-        const ratingVal = (4.7 + ((idx % 3) * 0.1)).toFixed(1);
-        const reviewsCount = 120 + ((idx * 37) % 850);
-        const isFav = favIds.has(String(item.id));
-
+        const displayPrice = typeof getLocalizedPriceLabel === 'function' ? getLocalizedPriceLabel(item) : (item.priceNum > 0 ? `${item.priceNum.toLocaleString('uz-UZ')} so'm` : 'Kelishiladi');
+        const tgAskUrl = `https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti narxi va mavjudligi bo‘yicha ma'lumot bera olasizmi?`)}`;
+        const imageBlock = item.image_url ? `
+            <div class="relative h-44 w-full bg-white border-b border-slate-100 flex items-center justify-center p-1 overflow-hidden">
+                <img src="${escapeHTML(item.image_url)}"
+                     alt="${escapeHTML(displayName)}"
+                     loading="lazy"
+                     onerror="this.parentElement.style.display='none'"
+                     class="max-h-full max-w-full object-contain scale-125 group-hover:scale-135 transition duration-300">
+            </div>
+        ` : '';
         return `
-            <article class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-emerald-500 transition-all duration-300 overflow-hidden flex flex-col justify-between group">
-                <div onclick="openProductDetail('${escapeHTML(String(item.id))}', '${catalogTab}')" class="cursor-pointer">
-                    <div class="relative h-44 sm:h-48 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden">
-                        <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shadow-xs truncate max-w-[68%]">
-                            ${escapeHTML(displayCat)}
-                        </span>
-                        <button type="button"
-                                data-fav-product-id="${escapeHTML(String(item.id))}"
-                                onclick="event.stopPropagation(); toggleCatalogFavorite('${escapeHTML(String(item.id))}', '${catalogTab}', this)"
-                                aria-label="Sevimlilarga qo‘shish"
-                                class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full ${isFav ? 'bg-rose-50 text-rose-500 border-rose-200' : 'bg-white/95 text-slate-500 border-slate-200/80'} hover:bg-rose-50 hover:text-rose-500 border flex items-center justify-center shadow-xs transition">
-                            <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart text-xs"></i>
-                        </button>
-                        <img src="${imgSrc}"
-                             alt="${escapeHTML(displayName)}"
-                             loading="lazy"
-                             onerror="this.onerror=null;this.src='${fallbackImg}'"
-                             class="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300">
+            <article class="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-lg hover:border-[#FF6400] transition overflow-hidden flex flex-col justify-between group">
+                <div onclick="openProductDetail('${item.id}', '${catalogTab}')" class="cursor-pointer">
+                    <div class="h-11 bg-gradient-to-r from-[#B54708] to-[#FF6400] px-3.5 flex items-center justify-between text-white">
+                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-extrabold truncate max-w-[70%]">${escapeHTML(displayCat)}</span>
+                        <span class="text-[10px] font-semibold text-orange-100 truncate">${escapeHTML(item.brand || item.origin || '')}</span>
                     </div>
-
-                    <div class="p-3.5 pb-2 space-y-1.5">
-                        <h3 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 min-h-[2.4rem] group-hover:text-emerald-700 transition">
-                            ${escapeHTML(displayName)}
-                        </h3>
-                        <div class="flex items-center gap-1 text-[11px] font-bold text-slate-600">
-                            <i class="fa-solid fa-star text-amber-400"></i>
-                            <span class="text-slate-900 font-extrabold">${ratingVal}</span>
-                            <span class="text-slate-400">(${reviewsCount})</span>
-                        </div>
-                        <div class="pt-0.5">
-                            <span class="text-sm sm:text-base font-black ${item.priceNum > 0 ? 'text-slate-900' : 'text-[#FF6400]'}">
-                                ${escapeHTML(displayPrice)}
-                            </span>
-                        </div>
+                    ${imageBlock}
+                    <div class="p-4 space-y-1.5">
+                        <h3 class="font-extrabold text-slate-900 text-sm leading-snug group-hover:text-[#FF6400] transition">${escapeHTML(displayName)}</h3>
+                        ${item.composition ? `<div class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-100 text-[11px] font-bold text-[#7C2D12] truncate">${escapeHTML(item.composition)}</div>` : ''}
+                        <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${escapeHTML(displayDesc)}</p>
                     </div>
                 </div>
-
-                <div class="px-3.5 pb-3.5 pt-1">
-                    <button type="button" onclick="addItemToCart('${escapeHTML(String(item.id))}', '${catalogTab}')"
-                            class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow-xs">
-                        <i class="fa-solid fa-cart-shopping"></i>
-                        <span>${escapeHTML(dict.add_to_cart || "Savatga qo‘shish")}</span>
-                    </button>
+                <div class="px-4 pb-3.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                    <span class="text-xs font-extrabold ${item.priceNum > 0 ? 'text-[#D95500]' : 'text-slate-600'}">${escapeHTML(displayPrice)}</span>
+                    <div class="flex items-center gap-1.5">
+                        <a href="${tgAskUrl}" target="_blank" rel="noopener" title="Telegram" class="w-8 h-8 rounded-xl bg-sky-50 hover:bg-sky-500 text-sky-600 hover:text-white border border-sky-200 flex items-center justify-center transition"><i class="fa-brands fa-telegram text-xs"></i></a>
+                        <button type="button" onclick="addItemToCart('${item.id}', '${catalogTab}')" class="px-3 py-1.5 rounded-xl bg-[#FFF3E6] hover:bg-[#FF6400] text-[#9A3412] hover:text-white border border-[#FDBA74] text-xs font-extrabold transition flex items-center gap-1">
+                            <i class="fa-solid fa-cart-plus"></i> ${escapeHTML(dict.add_to_cart)}
+                        </button>
+                    </div>
                 </div>
             </article>
         `;
@@ -646,16 +401,13 @@ function renderCatalogGrid() {
 }
 
 function openProductDetail(id, type) {
-    const item = findCatalogItem(id, type);
+    const item = getActiveDataSource(type).find(x => x.id === id);
     if (!item) return;
-
     const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { comp_label: "Tarkibi:", price_label: "Narxi:", add_to_cart: "Savatga", ask_agronom: "Agronomdan so‘rash" };
     const displayName = getLocalizedItemName(item);
     const displayDesc = getLocalizedItemDesc(item);
     const displayCat = typeof translateCategory === 'function' ? translateCategory(item.category) : item.category;
     const displayPrice = typeof getLocalizedPriceLabel === 'function' ? getLocalizedPriceLabel(item) : (item.priceNum > 0 ? `${item.priceNum.toLocaleString('uz-UZ')} so'm` : 'Kelishiladi');
-    const isFav = isCatalogFavorite(item.id);
-
     const detailImage = item.image_url ? `
         <div class="w-full h-56 bg-white border-b border-slate-100 flex items-center justify-center p-2 overflow-hidden">
             <img src="${escapeHTML(item.image_url)}"
@@ -667,8 +419,6 @@ function openProductDetail(id, type) {
 
     const modal = document.getElementById('productDetailModal');
     const box = document.getElementById('productDetailContent');
-    if (!modal || !box) return;
-
     box.innerHTML = `
         <div class="h-20 bg-gradient-to-r from-[#7C2D12] to-[#FF6400] flex items-center justify-between px-6 text-white">
             <div>
@@ -686,55 +436,36 @@ function openProductDetail(id, type) {
                 <span class="text-xs font-bold text-slate-500">${escapeHTML(dict.price_label)}</span>
                 <span class="text-base font-extrabold text-[#D95500]">${escapeHTML(displayPrice)}</span>
             </div>
-            <div class="grid grid-cols-[1fr_1fr_auto] gap-2.5">
-                <button type="button" onclick="addItemToCart('${escapeHTML(String(item.id))}', '${type}'); closeProductDetail();" class="py-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="addItemToCart('${item.id}', '${type}'); closeProductDetail();" class="py-3 rounded-xl bg-[#FF6400] hover:bg-[#D95500] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-cart-plus"></i> ${escapeHTML(dict.add_to_cart)}
                 </button>
                 <a href="https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti bo‘yicha ma'lumot olmoqchi edim.`)}" target="_blank" rel="noopener" class="py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-brands fa-telegram"></i> ${escapeHTML(dict.ask_agronom)}
                 </a>
-                <button type="button"
-                        data-fav-product-id="${escapeHTML(String(item.id))}"
-                        onclick="toggleCatalogFavorite('${escapeHTML(String(item.id))}', '${type}', this)"
-                        aria-label="Sevimlilarga qo‘shish"
-                        class="px-3.5 py-3 rounded-xl border ${isFav ? 'border-rose-300 bg-rose-50 text-rose-600' : 'border-slate-200 bg-white text-slate-600'} hover:border-rose-300 hover:text-rose-600 flex items-center justify-center transition">
-                    <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
-                </button>
             </div>
         </div>
     `;
     modal.classList.remove('hidden');
 }
+function closeProductDetail() { document.getElementById('productDetailModal').classList.add('hidden'); }
 
-function closeProductDetail() {
-    const modal = document.getElementById('productDetailModal');
-    if (modal) modal.classList.add('hidden');
-}
-
-// =========================================================================
-// SAVAT
-// =========================================================================
-function saveCart() {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-}
-
+function saveCart() { localStorage.setItem('bogbon_cart_v2', JSON.stringify(cart)); }
 function addItemToCart(id, type) {
-    const item = findCatalogItem(id, type);
+    const item = getActiveDataSource(type).find(x => x.id === id);
     if (!item) return;
-    const existing = cart.find(c => String(c.id) === String(id));
+    const existing = cart.find(c => c.id === id);
     if (existing) existing.qty += 1;
     else cart.push({ ...item, qty: 1 });
     saveCart();
     syncCartBadges();
     if (typeof showToast === 'function') showToast(`"${getLocalizedItemName(item)}" +1`);
 }
-
 function syncCartBadges() {
-    const totalQty = cart.reduce((sum, x) => sum + (Number(x.qty) || 0), 0);
+    const totalQty = cart.reduce((sum, x) => sum + x.qty, 0);
     const countBadge = document.getElementById('cartCountBadge');
     if (countBadge) countBadge.textContent = totalQty;
 }
-
 function clearCart() { cart = []; saveCart(); syncCartBadges(); renderCartDrawer(); }
 function removeCartItem(idx) { cart.splice(idx, 1); saveCart(); syncCartBadges(); renderCartDrawer(); }
 function updateCartQty(idx, delta) {
@@ -742,7 +473,6 @@ function updateCartQty(idx, delta) {
     if (cart[idx].qty <= 0) cart.splice(idx, 1);
     saveCart(); syncCartBadges(); renderCartDrawer();
 }
-
 function renderCartDrawer() {
     const container = document.getElementById('cartItemsContainer');
     const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { cart_empty: "Savat bo‘sh" };
@@ -774,22 +504,20 @@ function renderCartDrawer() {
         </div>
     `).join('');
 }
-
 function checkoutTelegram() {
     if (cart.length === 0) return typeof showToast === 'function' ? showToast("Avval savatga mahsulot qo‘shing") : null;
-    const name = document.getElementById('custName')?.value.trim() || "Mijoz";
-    const phone = document.getElementById('custPhone')?.value.trim() || "Ko‘rsatilmagan";
+    const name = document.getElementById('custName').value.trim() || "Mijoz";
+    const phone = document.getElementById('custPhone').value.trim() || "Ko‘rsatilmagan";
     const itemsText = cart.map((x, i) => `${i + 1}. ${x.name} (${x.category}) — ${x.qty} dona`).join('\n');
     const msg = `Assalomu alaykum, Javlon Kamolov!\nBog‘bon Agromarket saytidan yangi buyurtma:\nMijoz: ${name}\nTelefon: ${phone}\n\nMahsulotlar:\n${itemsText}`;
     window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
 }
+function openCartModal() { renderCartDrawer(); document.getElementById('cartModal').classList.remove('hidden'); }
+function closeCartModal() { document.getElementById('cartModal').classList.add('hidden'); }
 
-function openCartModal() { renderCartDrawer(); document.getElementById('cartModal')?.classList.remove('hidden'); }
-function closeCartModal() { document.getElementById('cartModal')?.classList.add('hidden'); }
-
-// =========================================================================
-// AQLLI QIDIRUV
-// =========================================================================
+/* ==========================================================================
+   BOG'BON AGROMARKET — AQLLI QIDIRUV (KASALLIK, EKIN, KIRILL/LOTIN)
+   ========================================================================== */
 function normalizeSearchQuery(str) {
     if (!str) return '';
     const cyrToLat = {
@@ -826,16 +554,27 @@ window.smartMatchProduct = function(product, rawQuery) {
     if (!q) return true;
 
     const haystack = normalizeSearchQuery([
-        product.name, product.name_ru, product.name_en, product.category,
-        product.sub_category, product.composition, product.active_ingredient,
-        product.desc, product.desc_ru, product.description, product.brand, product.origin
+        product.name,
+        product.name_ru,
+        product.name_en,
+        product.category,
+        product.sub_category,
+        product.composition,
+        product.active_ingredient,
+        product.desc,
+        product.desc_ru,
+        product.description,
+        product.brand,
+        product.origin
     ].filter(Boolean).join(' '));
 
     if (haystack.includes(q)) return true;
 
     for (const [problemKey, relatedTerms] of Object.entries(AGRO_PROBLEM_SYNONYMS)) {
         if (q.includes(problemKey) || problemKey.includes(q)) {
-            if (relatedTerms.some(term => haystack.includes(term))) return true;
+            if (relatedTerms.some(term => haystack.includes(term))) {
+                return true;
+            }
         }
     }
 
@@ -853,9 +592,9 @@ window.smartMatchProduct = function(product, rawQuery) {
     return false;
 };
 
-// =========================================================================
-// GOOGLE PRODUCT STRUCTURED DATA (JSON-LD)
-// =========================================================================
+/* ==========================================================================
+   GOOGLE PRODUCT STRUCTURED DATA (JSON-LD) GENERATOR
+   ========================================================================== */
 window.injectCatalogProductSchema = function(products) {
     if (!Array.isArray(products) || products.length === 0) return;
 
@@ -896,8 +635,16 @@ window.injectCatalogProductSchema = function(products) {
     document.head.appendChild(schemaScript);
 };
 
+// Sahifa to'liq yuklanganda Supabase bilan sinxronlashni kafolatlash
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        if (typeof syncProductsFromSupabase === 'function') {
+            syncProductsFromSupabase(false);
+        }
+    }, 300);
+});
 // =========================================================================
-// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA AVTOMATIK ULASH
+// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA AVTOMATIK ULASH (UNIVERSAL)
 // =========================================================================
 function mergeExternalItemsToCart(items) {
     if (!Array.isArray(items) || items.length === 0) return;
@@ -936,6 +683,7 @@ function mergeExternalItemsToCart(items) {
 
 window.addFertilizerPlanToCart = mergeExternalItemsToCart;
 
+// Agar fertilizer-calc.js to'g'ridan-to'g'ri localStorage('bogbon_cart') ga yozsa, uni ham ushlab bogbon_cart_v2 ga o'tkazish:
 (function interceptLegacyCartWrites() {
     const origSetItem = localStorage.setItem.bind(localStorage);
     localStorage.setItem = function(key, value) {
@@ -947,17 +695,7 @@ window.addFertilizerPlanToCart = mergeExternalItemsToCart;
                     mergeExternalItemsToCart(parsed);
                     localStorage.removeItem(key);
                 }
-            } catch (_) {}
+            } catch (e) {}
         }
     };
 })();
-
-document.addEventListener('DOMContentLoaded', () => {
-    syncCartBadges();
-    syncFavoriteHeartsUI();
-    setTimeout(() => {
-        if (typeof syncProductsFromSupabase === 'function') {
-            syncProductsFromSupabase(false);
-        }
-    }, 300);
-});
