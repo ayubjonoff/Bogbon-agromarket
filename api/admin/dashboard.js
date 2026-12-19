@@ -6,13 +6,23 @@ import customersHandler from "./_customers.js";
 import analyticsHandler from "./_analytics.js";
 import { handleMyOrders } from "../../lib/orders/my-orders.js";
 
-const resource =
-    req.query?.resource ||
-    (typeof req.body === "object" && req.body !== null ? req.body?.resource : null);
-if (req.method === "GET" && req.query?.scope === "my") {
+export default async function handler(req, res) {
+  let parsedBody = req.body;
+  if (typeof parsedBody === "string") {
+    try {
+      parsedBody = JSON.parse(parsedBody);
+      req.body = parsedBody;
+    } catch (_) {
+      parsedBody = {};
+    }
+  }
+  const bodyObj = typeof parsedBody === "object" && parsedBody !== null ? parsedBody : {};
+  const resource = req.query?.resource || bodyObj.resource || null;
+
+  if (req.method === "GET" && req.query?.scope === "my") {
     return handleMyOrders(req, res);
   }
-  if (req.method === "POST" && req.body?.action === "notify_telegram") {
+  if (req.method === "POST" && bodyObj.action === "notify_telegram") {
     return ordersHandler(req, res);
   }
   // Ommaviy sayt (index.html) uchun faqat tasdiqlangan published konfiguratsiya
