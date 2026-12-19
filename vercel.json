@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/api/account/notifications", "destination": "/api/admin/dashboard?route=account_notifications" },
     { "source": "/api/admin/settings", "destination": "/api/admin/login?__route=settings" },
     { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/admin/:path*", "destination": "/admin/index.html" }
