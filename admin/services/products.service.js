@@ -86,19 +86,6 @@
     }
   }
 
-  function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || "");
-        const commaIdx = result.indexOf(",");
-        resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
-      };
-      reader.onerror = () => reject(new Error("Faylni o‘qishda xatolik."));
-      reader.readAsDataURL(file);
-    });
-  }
-
   const productsService = {
     validateProductForm(form) {
       const errors = [];
@@ -161,30 +148,43 @@
       });
     },
 
-    async uploadProductImage(file) {
+    async uploadProductImage(file, bucket = "product-images") {
       if (!file) return { ok: false, error: "Rasm tanlanmagan." };
-      if (file.size > 5 * 1024 * 1024) {
-        return { ok: false, error: "Rasm hajmi 5 MB dan oshmasligi kerak." };
+
+      const uploadSvc = global.BogbonAdmin?.uploadService;
+      if (!uploadSvc || typeof uploadSvc.uploadProductImage !== "function") {
+        return { ok: false, error: "upload.service.js ulanmagan." };
       }
 
-      const base64 = await fileToBase64(file);
-      const res = await requestJson("/api/admin/upload-product-image", {
-        method: "POST",
-        body: JSON.stringify({
-          fileName: file.name,
-          filename: file.name,
-          mimeType: file.type,
-          contentType: file.type,
-          base64,
-          data: base64,
-        }),
-      });
+      const authHeaders = getAuthHeaders(false);
+      const authToken = authHeaders.Authorization
+        ? String(authHeaders.Authorization).replace(/^Bearer\s+/i, "")
+        : "";
 
-      if (!res.ok) return res;
+      const res = await uploadSvc.uploadProductImage(file, bucket, { authToken });
+      if (!res || !res.ok || !res.url) {
+        return { ok: false, error: res?.error || "Mahsulot rasmini yuklab bo‘lmadi." };
+      }
+
       return {
         ok: true,
-        url: res.data?.url || res.data?.publicUrl || res.data,
+        url: res.url,
+        path: res.path,
+        bucket: res.bucket || bucket,
+        data: { url: res.url, path: res.path, bucket: res.bucket || bucket },
       };
+    },
+
+    async uploadProductGallery(files = [], bucket = "product-images") {
+      const urls = [];
+      for (const file of files) {
+        const res = await this.uploadProductImage(file, bucket);
+        if (!res.ok) {
+          return { ok: false, error: res.error, urls };
+        }
+        urls.push(res.url);
+      }
+      return { ok: true, urls };
     },
   };
 
