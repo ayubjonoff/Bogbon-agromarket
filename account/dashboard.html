@@ -15,8 +15,8 @@
     <!-- 1. ASOSIY CSS -->
     <style>
         /* ===============================================================
-         - BOGBON SMART FARMER — Premium Agro Technology Design System
-         - =============================================================== */
+- BOGBON SMART FARMER — Premium Agro Technology Design System
+- =============================================================== */
         :root {
             --sf-primary: #174C35;
             --sf-primary-hover: #113A28;
@@ -1580,6 +1580,91 @@
     </div>
 </div>
 
+<!-- SAVAT DRAWER (AKKAUNT ICHIDA) -->
+<div id="dashCartModal" class="fixed inset-0 z-[10030] hidden" role="dialog" aria-modal="true" aria-labelledby="dashCartTitle">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeAccountCartDrawer()"></div>
+    <aside class="relative ml-auto h-full w-full max-w-md bg-white shadow-2xl flex flex-col border-l border-[#1639A2]/15">
+        <div class="px-5 py-4 flex items-center justify-between gap-3 text-white shrink-0" style="background:linear-gradient(125deg,#1639A2,#21C44A);">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
+                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                </span>
+                <div class="min-w-0">
+                    <h2 id="dashCartTitle" class="text-base font-extrabold leading-tight">Savat va buyurtma</h2>
+                    <p id="dashCartSubtitle" class="text-[11.5px] font-semibold text-white/90">0 ta mahsulot</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btnDashCartClear" onclick="clearAccountCart()" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-extrabold transition hidden">
+                    Tozalash
+                </button>
+                <button type="button" onclick="closeAccountCartDrawer()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition" aria-label="Savatni yopish">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            <div id="dashCartItemsList" class="space-y-2.5"></div>
+
+            <form id="dashCartCheckoutForm" onsubmit="handleDashCartCheckout(event)" class="hidden pt-4 border-t border-slate-200 space-y-3 text-xs">
+                <div class="text-sm font-black text-[#1639A2]">Buyurtma ma’lumotlari</div>
+
+                <div>
+                    <label for="dashCartName" class="block font-bold text-slate-700 mb-1">Ism-familiya</label>
+                    <input id="dashCartName" type="text" required placeholder="To‘liq ismingiz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#1639A2] font-bold outline-none transition">
+                </div>
+
+                <div>
+                    <label for="dashCartPhone" class="block font-bold text-slate-700 mb-1">Telefon raqam</label>
+                    <input id="dashCartPhone" type="tel" required placeholder="+998 90 123 45 67" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#1639A2] font-bold outline-none transition">
+                </div>
+
+                <div id="dashCartAddrSelectWrap" class="hidden">
+                    <label for="dashCartAddrSelect" class="block font-bold text-slate-700 mb-1">Saqlangan manzildan tanlash</label>
+                    <select id="dashCartAddrSelect" onchange="applySelectedCartAddress(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#1639A2] font-bold outline-none transition"></select>
+                </div>
+
+                <div>
+                    <label for="dashCartAddress" class="block font-bold text-slate-700 mb-1">Yetkazib berish manzili</label>
+                    <input id="dashCartAddress" type="text" placeholder="Viloyat, tuman, qishloq / mo‘ljal" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#1639A2] font-bold outline-none transition">
+                </div>
+
+                <div>
+                    <label for="dashCartPayment" class="block font-bold text-slate-700 mb-1">To‘lov usuli</label>
+                    <select id="dashCartPayment" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#1639A2] font-bold outline-none transition">
+                        <option value="cash">Naqd pul (yetkazib berilganda)</option>
+                        <option value="transfer">Pul o‘tkazish</option>
+                        <option value="card">Karta / kelishuv asosida</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="dashCartNote" class="block font-bold text-slate-700 mb-1">Izoh (ixtiyoriy)</label>
+                    <textarea id="dashCartNote" rows="2" placeholder="Qo‘shimcha istak yoki yetkazish vaqti..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#1639A2] font-semibold outline-none transition resize-none"></textarea>
+                </div>
+            </form>
+        </div>
+
+        <div id="dashCartFooter" class="hidden p-4 sm:p-5 border-t border-slate-200 bg-[#F5F8FC] space-y-3 shrink-0">
+            <div class="space-y-1 text-xs">
+                <div class="flex items-center justify-between font-bold text-slate-600">
+                    <span>Narxi ko‘rsatilganlar jami:</span>
+                    <span id="dashCartTotalSum" class="text-base font-black text-[#1639A2]">0 so‘m</span>
+                </div>
+                <div id="dashCartNegRow" class="hidden items-center justify-between font-bold text-[#D95500]">
+                    <span>Narxi kelishiladigan mahsulotlar:</span>
+                    <span id="dashCartNegCount">0 ta</span>
+                </div>
+            </div>
+            <button id="btnDashCheckout" type="submit" form="dashCartCheckoutForm" class="w-full py-3.5 px-4 rounded-xl text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed" style="background:linear-gradient(125deg,#1639A2,#21C44A);">
+                <i class="fa-solid fa-check-circle"></i>
+                <span>Buyurtmani rasmiylashtirish</span>
+            </button>
+        </div>
+    </aside>
+</div>
+
 <!-- TOAST -->
 <div id="dashToast" class="fixed bottom-5 right-5 z-[10050] hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#174C35] text-white text-xs font-extrabold shadow-xl border border-[#2E7650]">
     <i class="fa-solid fa-circle-check text-emerald-300"></i>
@@ -1595,6 +1680,7 @@
     var FERTILIZERS_DATA = [];
     var CHEMICALS_DATA = [];
     var SEEDS_DATA = [];
+    var DASH_CART_KEYS = ['bogbon_cart_v2', 'bogbon_cart', 'cart', 'bogbonCart'];
 
     function safeParseArray(key) {
         try {
@@ -1603,6 +1689,41 @@
         } catch (_) {
             return [];
         }
+    }
+
+    function getDashCartItems() {
+        for (const key of DASH_CART_KEYS) {
+            const arr = safeParseArray(key);
+            if (arr.length > 0) return arr;
+        }
+        return [];
+    }
+
+    function saveDashCartItems(items) {
+        try {
+            localStorage.setItem('bogbon_cart_v2', JSON.stringify(Array.isArray(items) ? items : []));
+            ['bogbon_cart', 'cart', 'bogbonCart'].forEach(k => localStorage.removeItem(k));
+        } catch (_) {}
+    }
+
+    function parseCartItemPrice(item) {
+        const candidates = [item?.discount_price, item?.priceNum, item?.price];
+        for (const val of candidates) {
+            if (val === null || val === undefined || val === '') continue;
+            if (typeof val === 'number') {
+                if (Number.isFinite(val) && val > 0) return val;
+                continue;
+            }
+            const cleaned = String(val).replace(/\s+/g, '').replace(/[^\d.]/g, '');
+            const num = parseFloat(cleaned);
+            if (Number.isFinite(num) && num > 0) return num;
+        }
+        return 0;
+    }
+
+    function getCartItemQty(item) {
+        const raw = Number(item?.qty ?? item?.quantity ?? 1);
+        return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 1;
     }
 
     window.showToast = function (msg) {
@@ -1616,12 +1737,12 @@
         window._dashToastTimer = setTimeout(() => {
             box.classList.add('hidden');
             box.classList.remove('flex');
-        }, 3400);
+        }, 3800);
     };
 
     function syncCartBadges() {
-        const cart = safeParseArray('bogbon_cart');
-        const totalQty = cart.reduce((acc, item) => acc + (Number(item?.qty) || 1), 0);
+        const cart = getDashCartItems();
+        const totalQty = cart.reduce((acc, item) => acc + getCartItemQty(item), 0);
         const badge = document.getElementById('dashCartBadge');
         if (badge) {
             badge.textContent = totalQty;
@@ -1649,13 +1770,7 @@
 <script src="/js/agro-calendar.js?v=20261218"></script>
 <script src="/js/app.js?v=20261215"></script>
 <script src="/js/scanner-multi-camera.js"></script>
- <script type="module" src="/js/account/orders.js"></script>
-    <script type="module" src="/js/account/orders.js"></script>
-<script>
-  if (window.location.hash === "#orders") {
-    document.querySelector('[data-tab="orders"], [onclick*="orders"]')?.click?.();
-  }
-</script>
+<script type="module" src="/js/account/orders.js"></script>
 
 <script>
     const DASH_PROFILE_KEY = 'bogbon_user_profile_v1';
@@ -1899,14 +2014,341 @@
         document.getElementById('inpFieldName')?.focus();
     }
 
-    function openCartShortcut() {
-        window.location.href = '/?open=cart';
-    }
-
     function handleDashboardSearch(val) {
         sfSearchQuery = String(val || '').trim().toLowerCase();
         renderDashboardFields();
         renderDashboardOrders();
+    }
+
+    // ===============================================================
+    // AKKAUNT ICHIDAGI SAVAT VA BUYURTMA RASMIYLASHTIRISH
+    // ===============================================================
+    function openCartShortcut() {
+        openAccountCartDrawer();
+    }
+
+    function getDefaultFormattedAddress() {
+        if (Array.isArray(dbAddresses) && dbAddresses.length > 0) {
+            const def = dbAddresses.find(a => a.is_default) || dbAddresses[0];
+            return [def.region, def.district, def.address_line].filter(Boolean).join(', ');
+        }
+        return activeDbProfile?.region || getSavedProfile().region || '';
+    }
+
+    function renderDashCartAddressOptions() {
+        const wrap = document.getElementById('dashCartAddrSelectWrap');
+        const sel = document.getElementById('dashCartAddrSelect');
+        if (!wrap || !sel) return;
+        if (!Array.isArray(dbAddresses) || dbAddresses.length === 0) {
+            wrap.classList.add('hidden');
+            sel.innerHTML = '';
+            return;
+        }
+        wrap.classList.remove('hidden');
+        sel.innerHTML = `<option value="">— Saqlangan manzilni tanlang —</option>` + dbAddresses.map(a => {
+            const full = [a.region, a.district, a.address_line].filter(Boolean).join(', ');
+            const lbl = `${a.label || 'Manzil'}: ${full}`;
+            return `<option value="${esc(full)}" ${a.is_default ? 'selected' : ''}>${esc(lbl)}</option>`;
+        }).join('');
+    }
+
+    function applySelectedCartAddress(val) {
+        const addrInput = document.getElementById('dashCartAddress');
+        if (addrInput && val) addrInput.value = val;
+    }
+
+    function prefillDashCartForm(force = false) {
+        const prof = getSavedProfile();
+        const nameEl = document.getElementById('dashCartName');
+        const phoneEl = document.getElementById('dashCartPhone');
+        const addrEl = document.getElementById('dashCartAddress');
+
+        const bestName = activeDbProfile?.full_name || activeAuthUser?.user_metadata?.full_name || prof.name || '';
+        const bestPhone = activeDbProfile?.phone || activeAuthUser?.user_metadata?.phone || prof.phone || '';
+        const bestAddr = getDefaultFormattedAddress();
+
+        if (nameEl && (force || !nameEl.value.trim()) && bestName) nameEl.value = bestName;
+        if (phoneEl && (force || !phoneEl.value.trim()) && bestPhone) phoneEl.value = bestPhone;
+        if (addrEl && (force || !addrEl.value.trim()) && bestAddr) addrEl.value = bestAddr;
+        renderDashCartAddressOptions();
+    }
+
+    function renderAccountCartDrawer() {
+        const listEl = document.getElementById('dashCartItemsList');
+        const subEl = document.getElementById('dashCartSubtitle');
+        const formEl = document.getElementById('dashCartCheckoutForm');
+        const footerEl = document.getElementById('dashCartFooter');
+        const clearBtn = document.getElementById('btnDashCartClear');
+        const totalEl = document.getElementById('dashCartTotalSum');
+        const negRow = document.getElementById('dashCartNegRow');
+        const negCountEl = document.getElementById('dashCartNegCount');
+
+        const items = getDashCartItems();
+        const totalQty = items.reduce((s, it) => s + getCartItemQty(it), 0);
+
+        if (subEl) subEl.textContent = `${totalQty} ta mahsulot`;
+        if (clearBtn) clearBtn.classList.toggle('hidden', items.length === 0);
+        if (formEl) formEl.classList.toggle('hidden', items.length === 0);
+        if (footerEl) footerEl.classList.toggle('hidden', items.length === 0);
+
+        if (!listEl) return;
+
+        if (items.length === 0) {
+            listEl.innerHTML = `
+                <div class="sf-empty" style="margin:24px 0;">
+                    <span class="sf-empty-icon"><i data-lucide="shopping-cart"></i></span>
+                    <div style="font-size:15px;font-weight:800;color:#1639A2;">Savatingiz hozircha bo‘sh</div>
+                    <div style="font-size:12.5px;color:#586C61;">Katalogdan kerakli o‘g‘it, urug‘ yoki vositalarni qo‘shing.</div>
+                    <a href="/" class="sf-btn sf-btn-primary" style="margin-top:6px;">Katalogga o‘tish</a>
+                </div>
+            `;
+            refreshLucide();
+            return;
+        }
+
+        let pricedSum = 0;
+        let negCount = 0;
+
+        listEl.innerHTML = items.map((item, idx) => {
+            const qty = getCartItemQty(item);
+            const price = parseCartItemPrice(item);
+            const imgUrl = normalizeAssetUrl(item.image_url || item.img || '');
+            const unitLabel = item.unit || item.weight || 'dona';
+            const title = item.name || item.product_name || 'Mahsulot';
+            const cat = item.category || '';
+
+            if (price > 0) pricedSum += price * qty;
+            else negCount += qty;
+
+            const priceText = price > 0 ? formatMoney(price) : 'Kelishiladi';
+            const lineTotalText = price > 0 ? formatMoney(price * qty) : 'Kelishiladi';
+
+            return `
+                <div class="p-3 rounded-2xl bg-[#F5F8FC] border border-[#1639A2]/12 flex items-start gap-3">
+                    <div class="w-14 h-14 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                        ${imgUrl
+                            ? `<img src="${esc(imgUrl)}" alt="${esc(title)}" class="w-full h-full object-contain p-1" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><span style="display:none;" class="w-full h-full items-center justify-center text-[#21C44A]"><i class="fa-solid fa-seedling"></i></span>`
+                            : `<span class="text-[#21C44A]"><i class="fa-solid fa-seedling"></i></span>`
+                        }
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs font-black text-[#0F172A] leading-snug line-clamp-2">${esc(title)}</p>
+                                <p class="text-[11px] font-semibold text-slate-500 mt-0.5">${cat ? esc(cat) + ' • ' : ''}${esc(priceText)} / ${esc(unitLabel)}</p>
+                            </div>
+                            <button type="button" data-cart-del="${idx}" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-[11px]" title="O‘chirish">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between gap-2">
+                            <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
+                                <button type="button" data-cart-dec="${idx}" class="w-6 h-6 rounded-md hover:bg-slate-100 font-black text-xs text-[#1639A2]">-</button>
+                                <span class="w-6 text-center text-xs font-extrabold text-[#0F172A]">${qty}</span>
+                                <button type="button" data-cart-inc="${idx}" class="w-6 h-6 rounded-md hover:bg-slate-100 font-black text-xs text-[#1639A2]">+</button>
+                            </div>
+                            <span class="text-xs font-black ${price > 0 ? 'text-[#1639A2]' : 'text-[#D95500]'}">${esc(lineTotalText)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        if (totalEl) {
+            totalEl.textContent = (pricedSum === 0 && negCount > 0) ? 'Kelishiladi' : formatMoney(pricedSum);
+        }
+        if (negRow && negCountEl) {
+            negCountEl.textContent = `${negCount} ta`;
+            negRow.classList.toggle('hidden', negCount === 0);
+            negRow.classList.toggle('flex', negCount > 0);
+        }
+        refreshLucide();
+    }
+
+    function openAccountCartDrawer() {
+        toggleSfDrawer(false);
+        closeSfProfileMenu();
+        const modal = document.getElementById('dashCartModal');
+        if (!modal) return;
+        prefillDashCartForm(false);
+        renderAccountCartDrawer();
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        refreshLucide();
+    }
+
+    function closeAccountCartDrawer() {
+        const modal = document.getElementById('dashCartModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    function updateAccountCartQty(idx, delta) {
+        const items = getDashCartItems();
+        if (!items[idx]) return;
+        const nextQty = getCartItemQty(items[idx]) + delta;
+        if (nextQty <= 0) {
+            items.splice(idx, 1);
+        } else {
+            items[idx].qty = nextQty;
+            if ('quantity' in items[idx]) items[idx].quantity = nextQty;
+        }
+        saveDashCartItems(items);
+        syncCartBadges();
+        renderAccountCartDrawer();
+    }
+
+    function removeAccountCartItem(idx) {
+        const items = getDashCartItems();
+        if (!items[idx]) return;
+        items.splice(idx, 1);
+        saveDashCartItems(items);
+        syncCartBadges();
+        renderAccountCartDrawer();
+    }
+
+    function clearAccountCart() {
+        DASH_CART_KEYS.forEach(k => {
+            try { localStorage.removeItem(k); } catch (_) {}
+        });
+        syncCartBadges();
+        renderAccountCartDrawer();
+    }
+
+    async function handleDashCartCheckout(e) {
+        e.preventDefault();
+        const items = getDashCartItems();
+        if (items.length === 0) {
+            window.showToast('Savat bo‘sh. Avval mahsulot tanlang.');
+            return;
+        }
+
+        const name = (document.getElementById('dashCartName')?.value || '').trim();
+        const phone = (document.getElementById('dashCartPhone')?.value || '').trim();
+        const address = (document.getElementById('dashCartAddress')?.value || '').trim();
+        const note = (document.getElementById('dashCartNote')?.value || '').trim();
+        const paymentMethod = (document.getElementById('dashCartPayment')?.value || 'cash').trim();
+
+        if (name.length < 2) {
+            window.showToast('Iltimos, ismingizni kiriting.');
+            document.getElementById('dashCartName')?.focus();
+            return;
+        }
+        if (phone.replace(/\D/g, '').length < 9) {
+            window.showToast('Iltimos, telefon raqamingizni to‘liq kiriting.');
+            document.getElementById('dashCartPhone')?.focus();
+            return;
+        }
+
+        const sb = getSb() || window.supabaseClient || window.sb;
+        if (!sb) {
+            window.showToast('Tizim bilan aloqa (Supabase) topilmadi.');
+            return;
+        }
+
+        let user = activeAuthUser;
+        if (!user && sb.auth?.getSession) {
+            const { data } = await sb.auth.getSession();
+            user = data?.session?.user || null;
+        }
+        if (!user) {
+            try { localStorage.setItem('bogbon_open_cart', '1'); } catch (_) {}
+            window.location.href = '/account/login.html?redirect=/account/dashboard.html%23cart';
+            return;
+        }
+
+        const btn = document.getElementById('btnDashCheckout');
+        const btnSpan = btn ? btn.querySelector('span') : null;
+        if (btn) btn.disabled = true;
+        if (btnSpan) btnSpan.textContent = 'Yuborilmoqda...';
+
+        try {
+            const normalizedItems = items.map(it => {
+                const qty = getCartItemQty(it);
+                const price = parseCartItemPrice(it);
+                return {
+                    product_id: it.product_id || it.id || null,
+                    name: it.name || it.product_name || 'Mahsulot',
+                    quantity: qty,
+                    price,
+                    unit: it.unit || it.weight || 'dona',
+                    total_price: qty * price,
+                    image_url: it.image_url || it.img || null
+                };
+            });
+
+            const totalAmount = normalizedItems.reduce((s, x) => s + x.total_price, 0);
+
+            const { data: createdOrder, error } = await sb
+                .from('orders')
+                .insert({
+                    user_id: user.id,
+                    customer_name: name,
+                    customer_phone: phone,
+                    shipping_address: address || null,
+                    region: address || null,
+                    customer_note: note || null,
+                    notes: note || null,
+                    status: 'new',
+                    payment_status: 'pending',
+                    payment_method: paymentMethod,
+                    subtotal: totalAmount,
+                    total_amount: totalAmount,
+                    items: normalizedItems
+                })
+                .select('id, order_number, items, total_amount, status, payment_status, payment_method, region, delivery_address, shipping_address, customer_note, created_at')
+                .single();
+
+            if (error || !createdOrder?.id) {
+                throw error || new Error('Buyurtmani bazaga saqlab bo‘lmadi.');
+            }
+
+            let tgErrorMsg = '';
+            try {
+                const tgRes = await fetch('/api/admin/dashboard', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'notify_telegram',
+                        order_id: createdOrder.id
+                    })
+                });
+                const tgJson = await tgRes.json().catch(() => null);
+                if (!tgRes.ok || !tgJson?.ok) {
+                    tgErrorMsg = tgJson?.error || tgJson?.telegram?.description || `HTTP ${tgRes.status}`;
+                    console.warn('Telegram notify javobi:', tgRes.status, tgJson);
+                }
+            } catch (tgErr) {
+                tgErrorMsg = tgErr?.message || 'tarmoq xatosi';
+                console.error('Telegram bildirishnoma xatosi:', tgErr);
+            }
+
+            try { localStorage.removeItem('bogbon_open_cart'); } catch (_) {}
+            clearAccountCart();
+            const noteEl = document.getElementById('dashCartNote');
+            if (noteEl) noteEl.value = '';
+            closeAccountCartDrawer();
+
+            dbOrders.unshift(createdOrder);
+            _ordersLoadedFromDb = true;
+            renderDashboardOrders();
+            switchDashboardTab('orders');
+            window.dispatchEvent(new CustomEvent('bogbon:order-created', { detail: createdOrder }));
+
+            const ordLabel = createdOrder.order_number || ('#' + createdOrder.id);
+            if (tgErrorMsg) {
+                window.showToast(`Buyurtma saqlandi (${ordLabel}), lekin Telegramda xato: ${tgErrorMsg}`);
+            } else {
+                window.showToast(`Buyurtma qabul qilindi! (${ordLabel})`);
+            }
+        } catch (err) {
+            console.error('Account checkout xatosi:', err);
+            window.showToast('Buyurtmani yuborishda xato: ' + (err?.message || 'noma’lum xato'));
+        } finally {
+            if (btn) btn.disabled = false;
+            if (btnSpan) btnSpan.textContent = 'Buyurtmani rasmiylashtirish';
+        }
     }
 
     // Ob-havo widget
@@ -2360,6 +2802,7 @@
             e.target.reset();
             toggleInlineForm('dbAddressFormWrap');
             renderAddresses();
+            renderDashCartAddressOptions();
             window.showToast('Manzil saqlandi!');
         } catch (err) {
             window.showToast('Manzilni saqlashda xato: ' + (err?.message || 'noma’lum xato'));
@@ -2378,6 +2821,7 @@
             dbAddresses = dbAddresses.map(a => ({ ...a, is_default: String(a.id) === String(addrId) }))
                 .sort((a, b) => Number(b.is_default) - Number(a.is_default));
             renderAddresses();
+            renderDashCartAddressOptions();
             window.showToast('Asosiy manzil yangilandi.');
         } catch (err) {
             window.showToast('Xato: ' + (err?.message || 'noma’lum xato'));
@@ -2392,6 +2836,7 @@
             if (error) throw error;
             dbAddresses = dbAddresses.filter(a => String(a.id) !== String(addrId));
             renderAddresses();
+            renderDashCartAddressOptions();
             window.showToast('Manzil o‘chirildi.');
         } catch (err) {
             window.showToast('O‘chirishda xato: ' + (err?.message || 'noma’lum xato'));
@@ -2969,9 +3414,24 @@
         renderPaymentsHistory();
         renderRecommendedProducts();
         renderFavorites();
+        prefillDashCartForm(false);
+
+        try { localStorage.removeItem('bogbon_open_cart'); } catch (_) {}
+        if (window.location.hash === '#cart' && window.history?.replaceState) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
     }
 
     document.addEventListener('click', e => {
+        const cartDecBtn = e.target.closest('[data-cart-dec]');
+        if (cartDecBtn) { updateAccountCartQty(Number(cartDecBtn.getAttribute('data-cart-dec')), -1); return; }
+
+        const cartIncBtn = e.target.closest('[data-cart-inc]');
+        if (cartIncBtn) { updateAccountCartQty(Number(cartIncBtn.getAttribute('data-cart-inc')), 1); return; }
+
+        const cartDelBtn = e.target.closest('[data-cart-del]');
+        if (cartDelBtn) { removeAccountCartItem(Number(cartDelBtn.getAttribute('data-cart-del'))); return; }
+
         const favBtn = e.target.closest('[data-fav-toggle]');
         if (favBtn) { toggleFavoriteProduct(favBtn.getAttribute('data-fav-toggle')); return; }
 
@@ -2990,14 +3450,23 @@
     });
 
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { toggleSfDrawer(false); closeSfProfileMenu(); }
+        if (e.key === 'Escape') { toggleSfDrawer(false); closeSfProfileMenu(); closeAccountCartDrawer(); }
     });
 
     window.addEventListener('storage', e => {
         if (!e.key) return;
-        if (e.key === 'bogbon_cart') syncCartBadges();
+        if (DASH_CART_KEYS.includes(e.key)) {
+            syncCartBadges();
+            const cartModal = document.getElementById('dashCartModal');
+            if (cartModal && !cartModal.classList.contains('hidden')) renderAccountCartDrawer();
+        }
         if (e.key === 'bogbon_farmer_fields_v11' || e.key === 'bogbon_done_tasks_v11') renderDashboardFields();
         if (e.key === 'bogbon_orders' && !_ordersLoadedFromDb) renderDashboardOrders();
+    });
+
+    window.addEventListener('hashchange', () => {
+        if (window.location.hash === '#cart') openAccountCartDrawer();
+        else if (window.location.hash === '#orders') switchDashboardTab('orders');
     });
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -3018,6 +3487,16 @@
         renderFavorites();
         hookWeatherServiceToDashboard();
         refreshLucide();
+
+        let openCartNow = window.location.hash === '#cart';
+        try {
+            if (localStorage.getItem('bogbon_open_cart') === '1') openCartNow = true;
+        } catch (_) {}
+        if (openCartNow) {
+            openAccountCartDrawer();
+        } else if (window.location.hash === '#orders') {
+            switchDashboardTab('orders');
+        }
 
         bootstrapDashboardData();
 
