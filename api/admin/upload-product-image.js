@@ -26,16 +26,16 @@ function encodeStoragePath(path) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Faqat POST so‘roviga ruxsat etiladi." });
+    return res.status(405).json({ ok: false, error: "Faqat POST so‘roviga ruxsat etiladi." });
   }
 
   const auth = await verifyAdminRequest(req, { requireWrite: true });
   if (!auth.ok) {
-    return res.status(auth.status).json({ error: auth.error, code: auth.code });
+    return res.status(auth.status).json({ ok: false, error: auth.error, code: auth.code });
   }
 
   try {
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
     const {
       fileName = "product",
       contentType = "image/webp",
@@ -46,6 +46,7 @@ export default async function handler(req, res) {
     const ext = ALLOWED_MIME_TO_EXT[normalizedMime];
     if (!ext) {
       return res.status(400).json({
+        ok: false,
         error: "Faqat JPG, PNG yoki WebP formatdagi rasmlarga ruxsat etiladi.",
       });
     }
@@ -81,6 +82,7 @@ export default async function handler(req, res) {
     const signData = await signRes.json().catch(() => ({}));
     if (!signRes.ok || !signData.url) {
       return res.status(400).json({
+        ok: false,
         error:
           signData.message ||
           signData.error ||
@@ -104,12 +106,14 @@ export default async function handler(req, res) {
     });
 
     return res.status(200).json({
+      ok: true,
       signedUrl,
       url: publicUrl,
       path: objectPath,
       bucket: targetBucket,
+      data: { url: publicUrl, path: objectPath, bucket: targetBucket },
     });
   } catch (_) {
-    return res.status(500).json({ error: "Upload URL yaratishda server xatoligi yuz berdi." });
+    return res.status(500).json({ ok: false, error: "Upload URL yaratishda server xatoligi yuz berdi." });
   }
 }
