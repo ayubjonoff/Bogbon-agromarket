@@ -1,17 +1,22 @@
 // =========================================================================
 // 0. SUPABASE VA TO'LIQ 3 TILLI TARJIMA TIZIMI (UZ / RU / EN)
 // =========================================================================
-const SUPABASE_URL = "https://alacbszhbnddzfzwtbuy.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c";
+var SUPABASE_URL = window.SUPABASE_URL || "https://alacbszhbnddzfzwtbuy.supabase.co";
+var SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsYWNic3poYm5kZHpmend0YnV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODk4NTMsImV4cCI6MjExMDY2NTg1M30.3jxofoKuW8gYjKSo2NQTvy2_POvieY-aNMh_7Iv4I6c";
 
-window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-window.sb = window.supabaseClient;
+if (!window.supabaseClient && window.supabase && typeof window.supabase.createClient === "function") {
+    window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+if (window.supabaseClient && !window.sb) {
+    window.sb = window.supabaseClient;
+}
 
-const VERCEL_AI_ENDPOINT = "/api/diagnose";
-const PAGE_SIZE = 16;
-let currentLang = localStorage.getItem('bogbon_lang') || 'uz';
+var VERCEL_AI_ENDPOINT = window.VERCEL_AI_ENDPOINT || "/api/diagnose";
+var PAGE_SIZE = window.PAGE_SIZE || 16;
+var currentLang = window.currentLang || localStorage.getItem("bogbon_lang") || "uz";
+window.currentLang = currentLang;
 
-const I18N = {
+var I18N = window.I18N || {
     uz: {
         brand_sub: "Samarqand • Agrokompleks",
         nav_ai: "AI Agronom",
@@ -301,8 +306,9 @@ const I18N = {
         cart_empty: "Your cart is empty."
     }
 };
+window.I18N = I18N;
 
-const CAT_DICT = {
+var CAT_DICT = window.CAT_DICT || {
     "Barchasi": { uz: "Barchasi", ru: "Все", en: "All" },
     "Mineral o‘g‘itlar": { uz: "Mineral o‘g‘itlar", ru: "Минеральные удобрения", en: "Mineral Fertilizers" },
     "Mikroo‘g‘itlar": { uz: "Mikroo‘g‘itlar", ru: "Микроудобрения", en: "Micro-fertilizers" },
@@ -332,29 +338,38 @@ const CAT_DICT = {
     "Issiqxona materiallari": { uz: "Issiqxona materiallari", ru: "Тепличные материалы", en: "Greenhouse Materials" },
     "Boshqa": { uz: "Boshqa", ru: "Прочее", en: "Other" }
 };
+window.CAT_DICT = CAT_DICT;
 
 function translateCategory(cat) {
-    if (CAT_DICT[cat] && CAT_DICT[cat][currentLang]) return CAT_DICT[cat][currentLang];
+    var lang = window.currentLang || currentLang || "uz";
+    if (CAT_DICT[cat] && CAT_DICT[cat][lang]) return CAT_DICT[cat][lang];
     return cat;
 }
 
 function getLocalizedPriceLabel(item) {
-    if (item.priceNum > 0) {
-        const unit = currentLang === 'ru' ? 'сум' : (currentLang === 'en' ? 'UZS' : "so'm");
-        return `${item.priceNum.toLocaleString('ru-RU')} ${unit}`;
+    var lang = window.currentLang || currentLang || "uz";
+    if (item && item.priceNum > 0) {
+        var unit = lang === "ru" ? "сум" : (lang === "en" ? "UZS" : "so'm");
+        return item.priceNum.toLocaleString("ru-RU") + " " + unit;
     }
-    return I18N[currentLang]?.negotiable || "Narxi kelishiladi";
+    return (I18N[lang] && I18N[lang].negotiable) || "Narxi kelishiladi";
 }
 
 function escapeHTML(str) {
-    if (typeof str !== 'string') return '';
-    return str.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    if (typeof str !== "string") return "";
+    return str.replace(/[&<>"']/g, function (m) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m];
+    });
 }
 
 function showToast(msg) {
-    const t = document.getElementById('toast');
-    document.getElementById('toastMessage').textContent = msg;
-    t.classList.remove('hidden');
+    var t = document.getElementById("toast");
+    var label = document.getElementById("toastMessage");
+    if (!t || !label) return;
+    label.textContent = msg;
+    t.classList.remove("hidden");
     clearTimeout(window._tTimer);
-    window._tTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    window._tTimer = setTimeout(function () {
+        t.classList.add("hidden");
+    }, 2400);
 }
