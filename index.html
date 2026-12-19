@@ -130,28 +130,16 @@
             z-index: 99999 !important;
         }
 
-        /* 3. Katalog va Tavsiya etamiz qismi yashirinib qolmasligi uchun */
-        #catalogStageView,
-        #catalogStageView.hidden {
-            display: block !important;
-            visibility: visible !important;
-            opacity: 1 !important;
+        /* 3. Katalog va Tavsiya etamiz qismi ko'rinishi */
+        #catalogStageView {
+            display: block;
+            visibility: visible;
+            opacity: 1;
         }
-        #catalogProductGrid,
-        #catalogProductGrid.hidden {
-            display: grid !important;
-            visibility: visible !important;
-            opacity: 1 !important;
-        }
-
-        /* 4. Yashil Savatga qo'shish tugmalari */
-        #catalogProductGrid button[onclick*="addToCart"] {
-            background-color: #16a34a !important;
-            color: #ffffff !important;
-            border-radius: 12px !important;
-        }
-        #catalogProductGrid button[onclick*="addToCart"]:hover {
-            background-color: #15803d !important;
+        #catalogProductGrid {
+            display: grid;
+            visibility: visible;
+            opacity: 1;
         }
     </style>
 </head>
@@ -600,7 +588,7 @@
         </div>
 
         <!-- "TAVSIYA ETAMIZ" VA MAHSULOTLAR KATALOGI -->
-        <div id="catalogStageView" style="display:block !important;" class="page-panel is-visible max-w-7xl mx-auto px-3 sm:px-6 pt-5 pb-14 space-y-4">
+        <div id="catalogStageView" class="page-panel is-visible max-w-7xl mx-auto px-3 sm:px-6 pt-5 pb-14 space-y-4">
             
             <!-- Sarlavha qatori -->
             <div class="flex items-center justify-between">
@@ -687,10 +675,9 @@
                 <i class="fa-solid fa-cart-shopping text-base"></i>
                 <span class="text-[10px]">Savat</span>
             </button>
-           <button type="button" onclick="window.BogbonFavorites ? window.BogbonFavorites.openModal() : (window.location.href='/account/dashboard.html#favorites')">
-    <i class="fa-regular fa-heart text-base"></i>
-    <span class="text-[10px]">Istaklar</span>
-</button>
+            <button type="button" onclick="window.BogbonFavorites ? window.BogbonFavorites.openModal() : (window.location.href='/account/dashboard.html#favorites')" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-bold py-1 transition">
+                <i class="fa-regular fa-heart text-base"></i>
+                <span class="text-[10px]">Istaklar</span>
             </button>
             <a href="/account/dashboard.html" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-emerald-600 font-bold py-1 transition">
                 <i class="fa-regular fa-user text-base"></i>
@@ -1013,7 +1000,7 @@
 
   <!-- MODULLASHTIRILGAN JS FAYLLAR -->
 <script src="/js/config.js"></script>
-<script src="/js/catalog.js?v=20261215"></script>
+<script src="/js/catalog.js?v=20261219-1"></script>
 <script src="/js/ai-scanner.js"></script>
 <script src="/js/news.js"></script>
 <script src="/js/app.js?v=20261215"></script>
@@ -1061,20 +1048,13 @@
             if (btn) btn.setAttribute('aria-expanded', 'false');
         }
 
-        // Capture bosqichida logotip tugmasini boshqa skriptlar bloklamasligi uchun
+        // Tashqariga bosilganda logotip menyusini yopish
         document.addEventListener('click', (e) => {
-            const btn = e.target.closest('#bogbonLogoBtn');
             const wrap = document.getElementById('bogbonLogoMenuWrapper');
-            const popup = document.getElementById('bogbonLogoPopup');
-
-            if (btn && popup) {
-                toggleBogbonLogoPopup(e);
-                return;
-            }
             if (wrap && !wrap.contains(e.target)) {
                 closeBogbonLogoPopup();
             }
-        }, true);
+        });
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
@@ -1177,7 +1157,7 @@
             if (catView) {
                 catView.classList.remove('hidden');
                 catView.classList.add('is-visible');
-                catView.style.setProperty('display', 'block', 'important');
+                catView.style.display = 'block';
             }
             const grid = document.getElementById('catalogProductGrid');
             if (grid && grid.children.length === 0 && typeof switchCatalogTab === 'function') {
@@ -1189,14 +1169,6 @@
         window.addEventListener('DOMContentLoaded', () => {
             fixTopNavbarLayout();
             ensureCatalogAlwaysVisible();
-
-            const logoBtn = document.getElementById('bogbonLogoBtn');
-            if (logoBtn) {
-                logoBtn.style.pointerEvents = 'auto';
-                logoBtn.style.position = 'relative';
-                logoBtn.style.zIndex = '9998';
-                logoBtn.onclick = toggleBogbonLogoPopup;
-            }
 
             const mainHeader = document.getElementById('mainHeader');
             if (mainHeader) {
