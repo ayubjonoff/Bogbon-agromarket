@@ -5,7 +5,6 @@ import ordersHandler from "./_orders.js";
 import customersHandler from "./_customers.js";
 import analyticsHandler from "./_analytics.js";
 import { handleMyOrders } from "../../lib/orders/my-orders.js";
-import ordersHandler from "./_orders.js";
 
 export default async function handler(req, res) {
   const resource =
