@@ -7,8 +7,14 @@ import analyticsHandler from "./_analytics.js";
 import { handleMyOrders } from "../../lib/orders/my-orders.js";
 import {
   handleAdminNotifications,
-  handleAccountNotifications
-} from '../../lib/notifications.js';
+  handleAccountNotifications,
+} from "../../lib/notifications.js";
+
+const ADMIN_NOTIF_ACTIONS = [
+  "list_notifications",
+  "create_notification",
+  "delete_notification",
+];
 
 export default async function handler(req, res) {
   let parsedBody = req.body;
@@ -22,6 +28,13 @@ export default async function handler(req, res) {
   }
   const bodyObj = typeof parsedBody === "object" && parsedBody !== null ? parsedBody : {};
   const resource = req.query?.resource || bodyObj.resource || null;
+  const notifAction = bodyObj.action || req.query?.action || null;
+  const isAdminNotifRequest = ADMIN_NOTIF_ACTIONS.includes(notifAction);
+
+  // Foydalanuvchi kabineti bildirishnomalari (o'z tokenini lib ichida tekshiradi)
+  if (req.query?.route === "account_notifications") {
+    return handleAccountNotifications(req, res);
+  }
 
   if (req.method === "GET" && req.query?.scope === "my") {
     return handleMyOrders(req, res);
@@ -44,7 +57,7 @@ export default async function handler(req, res) {
     return analyticsHandler(req, res);
   }
 
-  if (req.method !== "GET" && resource !== "homepage_builder") {
+  if (req.method !== "GET" && resource !== "homepage_builder" && !isAdminNotifRequest) {
     return res.status(405).json({ error: "Faqat GET so‘roviga ruxsat etiladi." });
   }
 
@@ -116,14 +129,20 @@ export default async function handler(req, res) {
       });
     }
 
+    req.isAdminVerified = true;
+    req.adminUser = {
+      ...adminRows[0],
+      user_id: authUser.id,
+      email: authUser.email || "",
+    };
+
+    // Tasdiqlangan administratorni bildirishnomalar moduliga o'tkazish
+    if (isAdminNotifRequest) {
+      return handleAdminNotifications(req, res);
+    }
+
     // Tasdiqlangan administratorni Home Page Builder moduliga o‘tkazish
     if (resource === "homepage_builder") {
-      req.isAdminVerified = true;
-      req.adminUser = {
-        ...adminRows[0],
-        user_id: authUser.id,
-        email: authUser.email || "",
-      };
       return handleHomepageBuilder(req, res);
     }
 
