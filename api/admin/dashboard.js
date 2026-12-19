@@ -6,8 +6,7 @@ import customersHandler from "./_customers.js";
 import analyticsHandler from "./_analytics.js";
 import { handleMyOrders } from "../../lib/orders/my-orders.js";
 
-export default async function handler(req, res) {
-  const resource =
+const resource =
     req.query?.resource ||
     (typeof req.body === "object" && req.body !== null ? req.body?.resource : null);
 if (req.method === "GET" && req.query?.scope === "my") {
