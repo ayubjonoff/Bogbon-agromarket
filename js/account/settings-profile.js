@@ -9,23 +9,35 @@
   }
 
   function getInitials(name) {
-    const clean = String(name || 'JK').replace(/[^\p{L}\p{N}\s]/gu, '').trim();
+    const clean = String(name || 'F').replace(/[^\p{L}\p{N}\s]/gu, '').trim();
     const parts = clean.split(/\s+/).filter(Boolean);
-    const first = (parts[0]?.[0] || 'J').toUpperCase();
-    const second = (parts[1]?.[0] || parts[0]?.[1] || 'K').toUpperCase();
+    const first = (parts[0]?.[0] || 'F').toUpperCase();
+    const second = (parts[1]?.[0] || parts[0]?.[1] || '').toUpperCase();
     return first + second;
+  }
+
+  function formatPhone(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('998')) {
+      return `+${digits.slice(0, 3)} ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8, 10)} ${digits.slice(10, 12)}`;
+    }
+    return String(raw || '').trim() || '—';
   }
 
   function renderAvatar(profile) {
     const url = String(profile?.avatar_url || '').trim();
     const initials = getInitials(profile?.full_name);
     if (url && !url.includes('default-avatar.png')) {
-      return `<img id="setAvatarPreview" src="${esc(url)}" alt="" class="settings-avatar" onerror="this.outerHTML='<div id=\\'setAvatarPreview\\' class=\\'settings-avatar-fallback\\'>${initials}</div>'" />`;
+      return `<img id="setAvatarPreview" src="${esc(url)}" data-initials="${esc(initials)}" alt="" class="settings-avatar" />`;
     }
-    return `<div id="setAvatarPreview" class="settings-avatar-fallback">${initials}</div>`;
+    return `<div id="setAvatarPreview" class="settings-avatar-fallback">${esc(initials)}</div>`;
   }
 
   window.BogbonSettingsProfile = {
+    getInitials,
+    formatPhone,
+    renderAvatar,
+
     renderCard(profile = {}) {
       return `
         <article class="settings-card" data-card="profile">
@@ -40,7 +52,7 @@
             ${renderAvatar(profile)}
             <dl class="settings-kv">
               <div><dt>Ism va familiya</dt><dd id="setFullName">${esc(profile.full_name) || '—'}</dd></div>
-              <div><dt>Telefon raqami</dt><dd id="setPhone">${esc(profile.phone) || '—'}</dd></div>
+              <div><dt>Telefon raqami</dt><dd id="setPhone">${esc(formatPhone(profile.phone))}</dd></div>
               <div><dt>Email</dt><dd id="setEmail">${esc(profile.email) || 'Kiritilmagan'}</dd></div>
             </dl>
           </div>
@@ -55,16 +67,16 @@
       return `
         <div class="field">
           <span>Profil rasmi</span>
-          <div style="display:flex;align-items:center;gap:12px;">
-            <div id="modalAvatarBox" style="width:56px;height:56px;border-radius:14px;overflow:hidden;border:1px solid var(--sf-border-strong, rgba(23,76,53,0.18));background:var(--sf-light, #e6f0e8);display:grid;place-items:center;flex-shrink:0;">
+          <div class="modal-avatar-row">
+            <div id="modalAvatarBox" class="modal-avatar-box">
               ${hasImg
-                ? `<img id="modalAvatarImg" src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;" />`
-                : `<span id="modalAvatarInitials" style="font-weight:800;color:var(--sf-primary, #174c35);">${initials}</span>`
+                ? `<img id="modalAvatarImg" src="${esc(url)}" data-initials="${esc(initials)}" alt="" />`
+                : `<span id="modalAvatarInitials" class="modal-avatar-initials">${esc(initials)}</span>`
               }
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div class="modal-avatar-actions">
               <button type="button" id="btnPickAvatar" class="btn-secondary">Rasm tanlash</button>
-              <button type="button" id="btnClearAvatar" class="btn-danger-outline" style="height:38px;">O‘chirish</button>
+              <button type="button" id="btnClearAvatar" class="btn-danger-outline">O‘chirish</button>
             </div>
           </div>
           <input type="hidden" name="avatar_url" id="inpAvatarHidden" value="${esc(hasImg ? url : '')}" />
