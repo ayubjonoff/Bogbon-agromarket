@@ -194,8 +194,86 @@ window.addEventListener('storage', (e) => {
 });
 
 // =========================================================================
-// SUPABASE SINXRONIZATSIYA
+// SUPABASE SINXRONIZATSIYA (TO'LIQ QAYTA YIG'ILGAN — O'CHIRILGANLAR QOLMAYDI)
 // =========================================================================
+function mapSupabaseRowToCatalogItem(row) {
+    const dbId = String(row.id || '');
+    const dbName = String(row.name || row.title || '').trim();
+    const dbNameRu = String(row.name_ru || '').trim();
+    const dbNameEn = String(row.name_en || '').trim();
+    const dbPrice = parseSupabaseRowPrice(row);
+    const dbDesc = row.description || row.desc || '';
+    const dbDescRu = row.description_ru || '';
+    const dbDescEn = row.description_en || '';
+    const dbCat = String(row.category || 'Boshqa').trim();
+    const dbBrand = String(row.brand || row.origin || 'Bog‘bon').trim();
+    const dbImage = String(row.image_url || row.image || '').trim();
+    const dbComp = String(row.composition || row.active_ingredient || '').trim();
+    const dbUnit = String(row.unit || row.weight || '').trim();
+
+    return {
+        id: dbId || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        category: dbCat,
+        name: dbName,
+        name_ru: dbNameRu,
+        name_en: dbNameEn,
+        brand: dbBrand,
+        composition: dbComp,
+        weight: dbUnit,
+        priceNum: dbPrice,
+        price: dbPrice,
+        desc: dbDesc || "Bog‘bon Agromarketi mahsuloti.",
+        desc_ru: dbDescRu,
+        desc_en: dbDescEn,
+        image_url: dbImage
+    };
+}
+
+function resolveTargetCatalogArray(row, item) {
+    const dbId = String(row.id || '').toLowerCase();
+    const dbSection = String(row.section || '').toLowerCase();
+    const dbCat = String(item.category || '').toLowerCase();
+
+    if (dbSection.includes('seed') || dbId.startsWith('sd') || dbCat.includes('urug')) return SEEDS_DATA;
+    if (dbSection.includes('chem') || dbId.startsWith('ch') || dbCat.includes('gerb') || dbCat.includes('fung') || dbCat.includes('insek') || dbCat.includes('himoya')) return CHEMICALS_DATA;
+    if (dbSection.includes('irr') || dbId.startsWith('ir') || dbSection.includes('sug') || dbCat.includes('sug') || dbCat.includes('shlang') || dbCat.includes('lenta')) return IRRIGATION_DATA;
+    if (dbSection.includes('flow') || dbId.startsWith('fl') || dbCat.includes('gul')) return FLOWERS_DATA;
+    if (dbSection.includes('agro') || dbId.startsWith('ag') || dbCat.includes('jihoz') || dbCat.includes('q/x')) return AGROGOODS_DATA;
+    return FERTILIZERS_DATA;
+}
+
+function replaceCatalogArraysFromRows(rows) {
+    // Eski statik/lokal ro'yxatlarni to'liq tozalaymiz — Supabase'da o'chirilgan mahsulot qolmaydi
+    SEEDS_DATA.length = 0;
+    FERTILIZERS_DATA.length = 0;
+    CHEMICALS_DATA.length = 0;
+    IRRIGATION_DATA.length = 0;
+    FLOWERS_DATA.length = 0;
+    AGROGOODS_DATA.length = 0;
+
+    const seenIds = new Set();
+
+    rows.forEach(row => {
+        if (!row || row.is_deleted === true || row.deleted === true) return;
+        const dbName = String(row.name || row.title || '').trim();
+        if (!dbName) return;
+
+        const item = mapSupabaseRowToCatalogItem(row);
+        if (seenIds.has(String(item.id))) return;
+        seenIds.add(String(item.id));
+
+        const targetArr = resolveTargetCatalogArray(row, item);
+        targetArr.push(item);
+    });
+
+    window.FERTILIZERS_DATA = FERTILIZERS_DATA;
+    window.CHEMICALS_DATA   = CHEMICALS_DATA;
+    window.SEEDS_DATA       = SEEDS_DATA;
+    window.IRRIGATION_DATA  = IRRIGATION_DATA;
+    window.FLOWERS_DATA     = FLOWERS_DATA;
+    window.AGROGOODS_DATA   = AGROGOODS_DATA;
+}
+
 async function syncProductsFromSupabase(notify = false) {
     const badge = document.getElementById('dbSyncBadge');
     try {
@@ -209,81 +287,8 @@ async function syncProductsFromSupabase(notify = false) {
 
         if (error) throw error;
 
-        if (Array.isArray(data) && data.length > 0) {
-            const allLocalArrays = getAllCatalogGroups();
-
-            data.forEach(row => {
-                const dbId = String(row.id || '');
-                const dbName = String(row.name || row.title || '').trim();
-                const dbNameRu = String(row.name_ru || '').trim();
-                const dbNameEn = String(row.name_en || '').trim();
-                const dbPrice = parseSupabaseRowPrice(row);
-                const dbDesc = row.description || row.desc || '';
-                const dbDescRu = row.description_ru || '';
-                const dbDescEn = row.description_en || '';
-                const dbCat = row.category || '';
-                const dbBrand = row.brand || row.origin || '';
-                const dbSection = String(row.section || '').toLowerCase();
-                const dbImage = String(row.image_url || row.image || '').trim();
-                const dbComp = String(row.composition || row.active_ingredient || '').trim();
-                const dbUnit = String(row.unit || row.weight || '').trim();
-
-                let matched = false;
-                for (const group of allLocalArrays) {
-                    const found = group.arr.find(item =>
-                        (dbId && String(item.id) === dbId) ||
-                        (dbName && normalizeName(item.name) === normalizeName(dbName))
-                    );
-                    if (found) {
-                        found.priceNum = dbPrice;
-                        found.price = dbPrice;
-                        if (dbNameRu) found.name_ru = dbNameRu;
-                        if (dbNameEn) found.name_en = dbNameEn;
-                        if (dbDesc) found.desc = dbDesc;
-                        if (dbDescRu) found.desc_ru = dbDescRu;
-                        if (dbDescEn) found.desc_en = dbDescEn;
-                        if (dbBrand) found.brand = dbBrand;
-                        if (dbCat) found.category = dbCat;
-                        if (dbImage) found.image_url = dbImage;
-                        if (dbComp) found.composition = dbComp;
-                        if (dbUnit) found.weight = dbUnit;
-                        matched = true;
-                    }
-                }
-
-                if (!matched && dbName) {
-                    let targetArr = FERTILIZERS_DATA;
-                    if (dbSection.includes('seed') || dbId.startsWith('sd') || dbCat.toLowerCase().includes('urug')) targetArr = SEEDS_DATA;
-                    else if (dbSection.includes('chem') || dbId.startsWith('ch') || dbCat.toLowerCase().includes('gerb') || dbCat.toLowerCase().includes('fung') || dbCat.toLowerCase().includes('insek')) targetArr = CHEMICALS_DATA;
-                    else if (dbSection.includes('irr') || dbId.startsWith('ir') || dbSection.includes('sug') || dbCat.toLowerCase().includes('sug')) targetArr = IRRIGATION_DATA;
-                    else if (dbSection.includes('flow') || dbId.startsWith('fl') || dbCat.toLowerCase().includes('gul')) targetArr = FLOWERS_DATA;
-                    else if (dbSection.includes('agro') || dbId.startsWith('ag') || dbCat.toLowerCase().includes('jihoz')) targetArr = AGROGOODS_DATA;
-
-                    targetArr.push({
-                        id: dbId || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                        category: dbCat || "Boshqa",
-                        name: dbName,
-                        name_ru: dbNameRu,
-                        name_en: dbNameEn,
-                        brand: dbBrand || "Bog‘bon",
-                        composition: dbComp,
-                        weight: dbUnit,
-                        priceNum: dbPrice,
-                        price: dbPrice,
-                        desc: dbDesc || "Bog‘bon Agromarketi mahsuloti.",
-                        desc_ru: dbDescRu,
-                        desc_en: dbDescEn,
-                        image_url: dbImage
-                    });
-                }
-            });
-
-            window.FERTILIZERS_DATA = FERTILIZERS_DATA;
-            window.CHEMICALS_DATA   = CHEMICALS_DATA;
-            window.SEEDS_DATA       = SEEDS_DATA;
-            window.IRRIGATION_DATA  = IRRIGATION_DATA;
-            window.FLOWERS_DATA     = FLOWERS_DATA;
-            window.AGROGOODS_DATA   = AGROGOODS_DATA;
+        if (Array.isArray(data)) {
+            replaceCatalogArraysFromRows(data);
 
             const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { types_word: "xil" };
             const fertEl = document.getElementById('metricFertCount');
@@ -316,6 +321,27 @@ async function syncProductsFromSupabase(notify = false) {
         }
     }
 }
+
+window.syncProductsFromSupabase = syncProductsFromSupabase;
+
+// Admin panel o'chirish/tahrirlashdan keyin chaqirishi uchun yordamchi funksiya
+window.refreshCatalogAfterAdminMutation = async function(deletedId = null) {
+    if (deletedId !== null && deletedId !== undefined) {
+        const targetId = String(deletedId);
+        for (const group of getAllCatalogGroups()) {
+            for (let i = group.arr.length - 1; i >= 0; i--) {
+                if (String(group.arr[i].id) === targetId) {
+                    group.arr.splice(i, 1);
+                }
+            }
+        }
+        cart = cart.filter(c => String(c.id) !== targetId);
+        saveCart();
+        syncCartBadges();
+        renderCatalogGrid();
+    }
+    await syncProductsFromSupabase(false);
+};
 
 function getActiveDataSource(tab = catalogTab) {
     const map = {
