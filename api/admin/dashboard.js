@@ -31,7 +31,7 @@ export default async function handler(req, res) {
   const notifAction = bodyObj.action || req.query?.action || null;
   const isAdminNotifRequest = ADMIN_NOTIF_ACTIONS.includes(notifAction);
 
-  // Foydalanuvchi kabineti bildirishnomalari (o'z tokenini lib ichida tekshiradi)
+  // Foydalanuvchi kabineti bildirishnomalari (o'z Bearer tokenini lib ichida tekshiradi)
   if (req.query?.route === "account_notifications") {
     return handleAccountNotifications(req, res);
   }
@@ -89,7 +89,6 @@ export default async function handler(req, res) {
   };
 
   try {
-    // Foydalanuvchini Supabase Auth orqali tasdiqlash
     const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: {
         apikey: serviceRoleKey,
@@ -106,7 +105,6 @@ export default async function handler(req, res) {
 
     const authUser = await userRes.json();
 
-    // admin_users jadvalidan faol administrator ekanligini tekshirish
     const adminCheckRes = await fetch(
       `${supabaseUrl}/rest/v1/admin_users?user_id=eq.${encodeURIComponent(
         authUser.id
@@ -155,7 +153,6 @@ export default async function handler(req, res) {
           )}T23:59:59Z`
         : "";
 
-    // 3. Mavjud jadvallarni xavfsiz tekshirish (jadval yo'q bo'lsa xatoni ushlab qolish)
     async function safeQuery(path) {
       const r = await fetch(`${supabaseUrl}/rest/v1/${path}`, { headers });
       if (!r.ok) {
@@ -173,7 +170,6 @@ export default async function handler(req, res) {
       safeQuery("profiles?select=id,created_at"),
     ]);
 
-    // Mahsulotlar va ombor ustunlari tahlili
     const activeProducts = productsRes.exists
       ? productsRes.data.filter((p) => p.in_stock !== false && p.is_active !== false)
       : [];
@@ -188,7 +184,6 @@ export default async function handler(req, res) {
       ? productsRes.data.filter((p) => p.stock_quantity <= p.min_stock)
       : [];
 
-    // Buyurtmalar va savdo hisobi (faqat orders jadvali mavjud bo'lsa)
     let totalSales = null;
     let ordersCount = null;
     if (ordersRes.exists) {
