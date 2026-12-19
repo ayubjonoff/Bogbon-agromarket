@@ -35,7 +35,6 @@ const AGROGOODS_DATA = [
     { id: "ag_3", category: "Purkagichlar va jihozlar", name: "Akkumulyatorli yelka purkagich (16 L / 20 L)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "O‘simliklarga dori va barg o‘g‘itlarini mayda tuman qilib sepuvchi zamonaviy purkagich." }
 ];
 
-// Global oynaga boshlang'ich ulash
 window.FERTILIZERS_DATA = FERTILIZERS_DATA;
 window.CHEMICALS_DATA   = CHEMICALS_DATA;
 window.SEEDS_DATA       = SEEDS_DATA;
@@ -48,7 +47,14 @@ let catalogCategory = 'Barchasi';
 let catalogSearch = '';
 let sortMode = 'default';
 let visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
-let cart = JSON.parse(localStorage.getItem('bogbon_cart_v2') || '[]');
+let cart = (() => {
+    try {
+        const parsed = JSON.parse(localStorage.getItem('bogbon_cart_v2') || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return [];
+    }
+})();
 
 function normalizeName(str) {
     return (str || '').toLowerCase().replace(/[^a-z0-9а-яёўқғҳ]+/gi, '');
@@ -81,18 +87,18 @@ async function syncProductsFromSupabase(notify = false) {
         if (prodRes.error) throw prodRes.error;
         const data = Array.isArray(prodRes.data) ? prodRes.data : [];
 
-        // Faol kategoriyalar ro'yxati (agar categories jadvali mavjud bo'lsa)
-        const activeCategories = new Set();
-        const activeCategoryIds = new Set();
+        // Faqat aniq o'chirilgan / nofaol (is_active === false) kategoriyalarni chiqaramiz
+        const inactiveCategoryIds = new Set();
+        const inactiveCategoryNames = new Set();
         if (Array.isArray(catRes?.data) && catRes.data.length > 0) {
             catRes.data.forEach(c => {
-                if (c.is_active === false) return;
-                if (c.id) activeCategoryIds.add(String(c.id));
-                if (c.name) activeCategories.add(String(c.name).trim());
+                if (c.is_active === false) {
+                    if (c.id) inactiveCategoryIds.add(String(c.id));
+                    if (c.name) inactiveCategoryNames.add(String(c.name).trim().toLowerCase());
+                }
             });
         }
 
-        // Eski statik qoldiqlarni tozalash (faqat bazadagi haqiqiy mahsulotlar qoladi)
         const buckets = {
             fertilizers: [],
             chem: [],
@@ -112,14 +118,13 @@ async function syncProductsFromSupabase(notify = false) {
             if (!dbId && !dbName) return;
 
             const dbCat = String(row.category || '').trim();
+            const dbCatLower = dbCat.toLowerCase();
             const dbCatId = row.category_id ? String(row.category_id) : null;
 
-            // Agar categories jadvali yuklangan bo'lsa, o'chirilgan/nofaol kategoriyadagi mahsulotni o'tkazib yuboramiz
-            if (activeCategories.size > 0 || activeCategoryIds.size > 0) {
-                const matchById = dbCatId && activeCategoryIds.has(dbCatId);
-                const matchByName = dbCat && activeCategories.has(dbCat);
-                if (!matchById && !matchByName) return;
-            }
+            const isInactiveCat =
+                (dbCatId && inactiveCategoryIds.has(dbCatId)) ||
+                (dbCatLower && inactiveCategoryNames.has(dbCatLower));
+            if (isInactiveCat) return;
 
             const dbNameRu = String(row.name_ru || '').trim();
             const dbNameEn = String(row.name_en || '').trim();
@@ -134,11 +139,14 @@ async function syncProductsFromSupabase(notify = false) {
             const dbUnit = String(row.unit || row.weight || '').trim();
 
             let targetKey = 'fertilizers';
-            if (dbSection.includes('seed') || dbId.startsWith('sd') || dbCat.toLowerCase().includes('urug')) targetKey = 'seeds';
-            else if (dbSection.includes('chem') || dbId.startsWith('ch') || dbCat.toLowerCase().includes('gerb') || dbCat.toLowerCase().includes('fung') || dbCat.toLowerCase().includes('insek')) targetKey = 'chem';
-            else if (dbSection.includes('irr') || dbId.startsWith('ir') || dbSection.includes('sug') || dbCat.toLowerCase().includes('sug')) targetKey = 'irrigation';
-            else if (dbSection.includes('flow') || dbId.startsWith('fl') || dbCat.toLowerCase().includes('gul')) targetKey = 'flowers';
-            else if (dbSection.includes('agro') || dbId.startsWith('ag') || dbCat.toLowerCase().includes('jihoz')) targetKey = 'agrogoods';
+            if (dbSection.includes('seed') || dbId.startsWith('sd') || dbCatLower.includes('urug')) targetKey = 'seeds';
+            else if (dbSection.includes('chem') || dbId.startsWith('ch') || dbCatLower.includes('gerb') || dbCatLower.includes('fung') || dbCatLower.includes('insek')) targetKey = 'chem';
+            else if (
+                dbSection.includes('irr') || dbId.startsWith('ir') || dbSection.includes('sug') ||
+                dbCatLower.includes('sug') || dbCatLower.includes('pvc') || dbCatLower.includes('pvx') || dbCatLower.includes('quvur')
+            ) targetKey = 'irrigation';
+            else if (dbSection.includes('flow') || dbId.startsWith('fl') || dbCatLower.includes('gul')) targetKey = 'flowers';
+            else if (dbSection.includes('agro') || dbId.startsWith('ag') || dbCatLower.includes('jihoz')) targetKey = 'agrogoods';
 
             const itemId = dbId || `sb_${Math.random().toString(36).slice(2, 8)}`;
             validIds.add(itemId);
@@ -162,7 +170,6 @@ async function syncProductsFromSupabase(notify = false) {
             });
         });
 
-        // Massivlarni joyida (in-place) yangilash
         FERTILIZERS_DATA.splice(0, FERTILIZERS_DATA.length, ...buckets.fertilizers);
         CHEMICALS_DATA.splice(0, CHEMICALS_DATA.length, ...buckets.chem);
         SEEDS_DATA.splice(0, SEEDS_DATA.length, ...buckets.seeds);
@@ -177,17 +184,15 @@ async function syncProductsFromSupabase(notify = false) {
         window.FLOWERS_DATA     = FLOWERS_DATA;
         window.AGROGOODS_DATA   = AGROGOODS_DATA;
 
-        // Savatda bazadan o'chirilgan mahsulot qolmasligi uchun tozalash
         if (Array.isArray(cart) && cart.length > 0 && validIds.size > 0) {
             const beforeLen = cart.length;
             cart = cart.filter(c => validIds.has(String(c.id)) || String(c.id).startsWith('fert_'));
             if (cart.length !== beforeLen) {
                 saveCart();
-                syncCartBadges();
+                if (typeof syncCartBadges === 'function') syncCartBadges();
             }
         }
 
-        // Agar hozirgi kategoriya o'chirilgan bo'lsa, 'Barchasi' ga qaytarish
         const currentSource = getActiveDataSource();
         if (catalogCategory !== 'Barchasi' && !currentSource.some(x => x.category === catalogCategory)) {
             catalogCategory = 'Barchasi';
@@ -205,8 +210,8 @@ async function syncProductsFromSupabase(notify = false) {
             window.injectCatalogProductSchema(data);
         }
 
-        renderCatalogCategories();
-        renderCatalogGrid();
+        if (typeof renderCatalogCategories === 'function') renderCatalogCategories();
+        if (typeof renderCatalogGrid === 'function') renderCatalogGrid();
 
         if (typeof window.refreshSpatialCatalogFromSupabase === 'function') {
             window.refreshSpatialCatalogFromSupabase();
@@ -223,46 +228,19 @@ async function syncProductsFromSupabase(notify = false) {
         }
     }
 }
-            // Global massivlarni qayta sinxronlash
-            window.FERTILIZERS_DATA = FERTILIZERS_DATA;
-            window.CHEMICALS_DATA   = CHEMICALS_DATA;
-            window.SEEDS_DATA       = SEEDS_DATA;
-            window.IRRIGATION_DATA  = IRRIGATION_DATA;
-            window.FLOWERS_DATA     = FLOWERS_DATA;
-            window.AGROGOODS_DATA   = AGROGOODS_DATA;
 
-            const dict = (typeof I18N !== 'undefined' && I18N[currentLang]) ? I18N[currentLang] : { types_word: "xil" };
-            const fertEl = document.getElementById('metricFertCount');
-            const chemEl = document.getElementById('metricChemCount');
-            const seedsEl = document.getElementById('metricSeedsCount');
-            if (fertEl) fertEl.textContent = `${FERTILIZERS_DATA.length} ${dict.types_word}`;
-            if (chemEl) chemEl.textContent = `${CHEMICALS_DATA.length} ${dict.types_word}`;
-            if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
+async function notifyCatalogUpdated() {
+    try {
+        localStorage.removeItem('bogbon_catalog_cache');
+        localStorage.setItem('bogbon_catalog_version', String(Date.now()));
+    } catch (_) {}
 
-            if (typeof window.injectCatalogProductSchema === 'function') {
-                window.injectCatalogProductSchema(data);
-            }
-
-            renderCatalogCategories();
-            renderCatalogGrid();
-
-            // 3D Spatial katalog oynasini darhol yangilash
-            if (typeof window.refreshSpatialCatalogFromSupabase === 'function') {
-                window.refreshSpatialCatalogFromSupabase();
-            }
-        }
-
-        if (badge) {
-            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${data ? data.length : 0})`;
-        }
-        if (notify && typeof showToast === 'function') showToast("Ma'lumotlar Supabase bazasidan yangilandi!");
-    } catch (err) {
-        console.error("Supabase sync xatosi:", err);
-        if (badge) {
-            badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Lokal rejim`;
-        }
+    window.dispatchEvent(new Event('bogbon:catalog-updated'));
+    if (typeof syncProductsFromSupabase === 'function') {
+        await syncProductsFromSupabase(true);
     }
 }
+window.notifyCatalogUpdated = notifyCatalogUpdated;
 
 function getActiveDataSource(tab = catalogTab) {
     const map = {
@@ -487,6 +465,7 @@ function openProductDetail(id, type) {
 
     const modal = document.getElementById('productDetailModal');
     const box = document.getElementById('productDetailContent');
+    if (!modal || !box) return;
     box.innerHTML = `
         <div class="h-20 bg-gradient-to-r from-[#7C2D12] to-[#FF6400] flex items-center justify-between px-6 text-white">
             <div>
@@ -516,7 +495,7 @@ function openProductDetail(id, type) {
     `;
     modal.classList.remove('hidden');
 }
-function closeProductDetail() { document.getElementById('productDetailModal').classList.add('hidden'); }
+function closeProductDetail() { document.getElementById('productDetailModal')?.classList.add('hidden'); }
 
 function saveCart() { localStorage.setItem('bogbon_cart_v2', JSON.stringify(cart)); }
 function addItemToCart(id, type) {
@@ -530,13 +509,14 @@ function addItemToCart(id, type) {
     if (typeof showToast === 'function') showToast(`"${getLocalizedItemName(item)}" +1`);
 }
 function syncCartBadges() {
-    const totalQty = cart.reduce((sum, x) => sum + x.qty, 0);
+    const totalQty = cart.reduce((sum, x) => sum + (Number(x.qty) || 0), 0);
     const countBadge = document.getElementById('cartCountBadge');
     if (countBadge) countBadge.textContent = totalQty;
 }
 function clearCart() { cart = []; saveCart(); syncCartBadges(); renderCartDrawer(); }
 function removeCartItem(idx) { cart.splice(idx, 1); saveCart(); syncCartBadges(); renderCartDrawer(); }
 function updateCartQty(idx, delta) {
+    if (!cart[idx]) return;
     cart[idx].qty += delta;
     if (cart[idx].qty <= 0) cart.splice(idx, 1);
     saveCart(); syncCartBadges(); renderCartDrawer();
@@ -574,18 +554,20 @@ function renderCartDrawer() {
 }
 function checkoutTelegram() {
     if (cart.length === 0) return typeof showToast === 'function' ? showToast("Avval savatga mahsulot qo‘shing") : null;
-    const name = document.getElementById('custName').value.trim() || "Mijoz";
-    const phone = document.getElementById('custPhone').value.trim() || "Ko‘rsatilmagan";
+    const name = document.getElementById('custName')?.value.trim() || "Mijoz";
+    const phone = document.getElementById('custPhone')?.value.trim() || "Ko‘rsatilmagan";
     const itemsText = cart.map((x, i) => `${i + 1}. ${x.name} (${x.category}) — ${x.qty} dona`).join('\n');
     const msg = `Assalomu alaykum, Javlon Kamolov!\nBog‘bon Agromarket saytidan yangi buyurtma:\nMijoz: ${name}\nTelefon: ${phone}\n\nMahsulotlar:\n${itemsText}`;
     window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
 }
-function openCartModal() { renderCartDrawer(); document.getElementById('cartModal').classList.remove('hidden'); }
-function closeCartModal() { document.getElementById('cartModal').classList.add('hidden'); }
+function openCartModal() {
+    const modal = document.getElementById('cartModal');
+    if (!modal) return;
+    renderCartDrawer();
+    modal.classList.remove('hidden');
+}
+function closeCartModal() { document.getElementById('cartModal')?.classList.add('hidden'); }
 
-/* ==========================================================================
-   BOG'BON AGROMARKET — AQLLI QIDIRUV (KASALLIK, EKIN, KIRILL/LOTIN)
-   ========================================================================== */
 function normalizeSearchQuery(str) {
     if (!str) return '';
     const cyrToLat = {
@@ -622,27 +604,16 @@ window.smartMatchProduct = function(product, rawQuery) {
     if (!q) return true;
 
     const haystack = normalizeSearchQuery([
-        product.name,
-        product.name_ru,
-        product.name_en,
-        product.category,
-        product.sub_category,
-        product.composition,
-        product.active_ingredient,
-        product.desc,
-        product.desc_ru,
-        product.description,
-        product.brand,
-        product.origin
+        product.name, product.name_ru, product.name_en, product.category,
+        product.sub_category, product.composition, product.active_ingredient,
+        product.desc, product.desc_ru, product.description, product.brand, product.origin
     ].filter(Boolean).join(' '));
 
     if (haystack.includes(q)) return true;
 
     for (const [problemKey, relatedTerms] of Object.entries(AGRO_PROBLEM_SYNONYMS)) {
         if (q.includes(problemKey) || problemKey.includes(q)) {
-            if (relatedTerms.some(term => haystack.includes(term))) {
-                return true;
-            }
+            if (relatedTerms.some(term => haystack.includes(term))) return true;
         }
     }
 
@@ -656,13 +627,9 @@ window.smartMatchProduct = function(product, rawQuery) {
             return false;
         });
     }
-
     return false;
 };
 
-/* ==========================================================================
-   GOOGLE PRODUCT STRUCTURED DATA (JSON-LD) GENERATOR
-   ========================================================================== */
 window.injectCatalogProductSchema = function(products) {
     if (!Array.isArray(products) || products.length === 0) return;
 
@@ -682,10 +649,7 @@ window.injectCatalogProductSchema = function(products) {
                 "priceCurrency": "UZS",
                 "price": Number(p.price) > 0 ? Number(p.price) : 0,
                 "availability": "https://schema.org/InStock",
-                "seller": {
-                    "@type": "Organization",
-                    "name": "Bog‘bon Agromarketi"
-                }
+                "seller": { "@type": "Organization", "name": "Bog‘bon Agromarketi" }
             }
         }
     }));
@@ -699,71 +663,68 @@ window.injectCatalogProductSchema = function(products) {
         "name": "Bog‘bon Agromarketi Katalogi",
         "itemListElement": itemList
     });
-
     document.head.appendChild(schemaScript);
 };
 
-// Sahifa to'liq yuklanganda Supabase bilan sinxronlashni kafolatlash
+// =========================================================================
+// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA AVTOMATIK ULASH
+// =========================================================================
+let isMergingLegacyCart = false;
+function mergeExternalItemsToCart(items) {
+    if (!Array.isArray(items) || items.length === 0 || isMergingLegacyCart) return;
+    isMergingLegacyCart = true;
+    try {
+        items.forEach(item => {
+            const cleanName = String(item.name || item.title || item.fertilizer_name || "Mineral o‘g‘it").trim();
+            const bagsQty = Math.max(1, Math.round(Number(item.qty || item.bags || item.count || 1)));
+            const unitPrice = Number(item.priceNum || item.price || 0);
+            const itemId = item.id || ('fert_' + normalizeName(cleanName));
+
+            const catalogMatch = FERTILIZERS_DATA.find(f => normalizeName(f.name) === normalizeName(cleanName));
+            const finalPrice = unitPrice > 0 ? unitPrice : (catalogMatch ? catalogMatch.priceNum : 0);
+            const labelName = item.kg ? `${cleanName} (${bagsQty} qop / ${item.kg} kg)` : cleanName;
+
+            const existing = cart.find(c => c.id === itemId || normalizeName(c.name) === normalizeName(labelName));
+            if (existing) existing.qty += bagsQty;
+            else cart.push({ id: itemId, category: "Mineral o‘g‘itlar", name: labelName, priceNum: finalPrice, qty: bagsQty });
+        });
+
+        saveCart();
+        syncCartBadges();
+        if (document.getElementById('cartItemsContainer')) renderCartDrawer();
+    } finally {
+        isMergingLegacyCart = false;
+    }
+}
+window.addFertilizerPlanToCart = mergeExternalItemsToCart;
+
+(function interceptLegacyCartWrites() {
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function(key, value) {
+        origSetItem(key, value);
+        if (!isMergingLegacyCart && (key === 'bogbon_cart' || key === 'cart' || key === 'fertilizer_cart')) {
+            try {
+                const parsed = JSON.parse(value);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    mergeExternalItemsToCart(parsed);
+                    origSetItem(key, '[]');
+                }
+            } catch (_) {}
+        }
+    };
+})();
+
+window.addEventListener('storage', (e) => {
+    if (e.key === 'bogbon_catalog_version' && typeof syncProductsFromSupabase === 'function') {
+        syncProductsFromSupabase(false);
+    }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
+    syncCartBadges();
     setTimeout(() => {
         if (typeof syncProductsFromSupabase === 'function') {
             syncProductsFromSupabase(false);
         }
     }, 300);
 });
-// =========================================================================
-// O'G'IT KALKULYATORINI BOGBON_CART_V2 SAVATIGA AVTOMATIK ULASH (UNIVERSAL)
-// =========================================================================
-function mergeExternalItemsToCart(items) {
-    if (!Array.isArray(items) || items.length === 0) return;
-
-    items.forEach(item => {
-        const cleanName = String(item.name || item.title || item.fertilizer_name || "Mineral o‘g‘it").trim();
-        const bagsQty = Math.max(1, Math.round(Number(item.qty || item.bags || item.count || 1)));
-        const unitPrice = Number(item.priceNum || item.price || 0);
-        const itemId = item.id || ('fert_' + normalizeName(cleanName));
-
-        const catalogMatch = FERTILIZERS_DATA.find(f => normalizeName(f.name) === normalizeName(cleanName));
-        const finalPrice = unitPrice > 0 ? unitPrice : (catalogMatch ? catalogMatch.priceNum : 0);
-
-        const labelName = item.kg
-            ? `${cleanName} (${bagsQty} qop / ${item.kg} kg)`
-            : cleanName;
-
-        const existing = cart.find(c => c.id === itemId || normalizeName(c.name) === normalizeName(labelName));
-        if (existing) {
-            existing.qty += bagsQty;
-        } else {
-            cart.push({
-                id: itemId,
-                category: "Mineral o‘g‘itlar",
-                name: labelName,
-                priceNum: finalPrice,
-                qty: bagsQty
-            });
-        }
-    });
-
-    saveCart();
-    syncCartBadges();
-    renderCartDrawer();
-}
-
-window.addFertilizerPlanToCart = mergeExternalItemsToCart;
-
-// Agar fertilizer-calc.js to'g'ridan-to'g'ri localStorage('bogbon_cart') ga yozsa, uni ham ushlab bogbon_cart_v2 ga o'tkazish:
-(function interceptLegacyCartWrites() {
-    const origSetItem = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = function(key, value) {
-        origSetItem(key, value);
-        if (key === 'bogbon_cart' || key === 'cart' || key === 'fertilizer_cart') {
-            try {
-                const parsed = JSON.parse(value);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    mergeExternalItemsToCart(parsed);
-                    localStorage.removeItem(key);
-                }
-            } catch (e) {}
-        }
-    };
-})();
