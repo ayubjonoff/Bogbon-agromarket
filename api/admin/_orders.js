@@ -69,6 +69,10 @@ async function parseError(res, fallback) {
 }
 
 export default async function handler(req, res) {
+  export default async function handler(req, res) {
+  if (req.method === "GET" && req.query?.scope === "my") {
+    return handleMyOrders(req, res);
+  }
   // Mijoz saytdan buyurtma berganda Telegramga yuborish (admin login talab qilmaydi, bazadagi buyurtmani tekshiradi)
   if (req.method === "POST" && req.body?.action === "notify_telegram") {
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
