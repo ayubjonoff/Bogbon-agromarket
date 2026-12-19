@@ -28,6 +28,35 @@
     return `<div id="setAvatarPreview" class="settings-avatar-fallback">${initials}</div>`;
   }
 
+  function compressAvatarFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Rasmni o‘qib bo‘lmadi.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Yaroqsiz rasm fayli.'));
+        img.onload = () => {
+          const max = 320;
+          let { width, height } = img;
+          if (width > height && width > max) {
+            height = Math.round((height * max) / width);
+            width = max;
+          } else if (height > max) {
+            width = Math.round((width * max) / height);
+            height = max;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/webp', 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   function toast(msg, err = false) {
     const el = document.getElementById('settingsToast');
     if (!el) return;
@@ -58,20 +87,7 @@
     };
 
     host.innerHTML = `
-      <article class="settings-card" data-card="profile">
-        <div class="settings-card__head">
-          <div><h3>Shaxsiy ma'lumotlar</h3><p>Profil rasmi, ism-familiya, telefon va email</p></div>
-          <button type="button" class="btn-edit" data-open-modal="profile">Tahrirlash</button>
-        </div>
-        <div class="settings-profile-summary">
-          ${renderAvatar(profile)}
-          <dl class="settings-kv">
-            <div><dt>Ism va familiya</dt><dd id="setFullName">${escapeAttr(profile.full_name)}</dd></div>
-            <div><dt>Telefon raqami</dt><dd id="setPhone">${escapeAttr(profile.phone)}</dd></div>
-            <div><dt>Email</dt><dd id="setEmail">${escapeAttr(profile.email) || 'Kiritilmagan'}</dd></div>
-          </dl>
-        </div>
-      </article>
+      ${window.BogbonSettingsProfile.renderCard(profile)}
       ${window.BogbonSettingsSecurity.renderCard()}
       ${window.BogbonSettingsAppearance.renderCard()}
       ${window.BogbonSettingsAccount.renderCard()}
@@ -141,6 +157,32 @@
 
     modal?.addEventListener('click', (e) => {
       if (e.target.closest('[data-close-modal]')) modal.hidden = true;
+    });
+
+    form?.addEventListener('change', async (e) => {
+      const fileInput = e.target.closest('#inpAvatarFile');
+      if (!fileInput || !fileInput.files?.[0]) return;
+      try {
+        const dataUrl = await compressAvatarFile(fileInput.files[0]);
+        const hidden = document.getElementById('inpAvatarHidden');
+        const box = document.getElementById('modalAvatarBox');
+        if (hidden) hidden.value = dataUrl;
+        if (box) {
+          box.innerHTML = `<img id="modalAvatarImg" src="${dataUrl}" alt="" style="width:100%;height:100%;object-fit:cover;" />`;
+        }
+      } catch (err) {
+        toast(err.message || 'Rasm yuklashda xato.', true);
+      }
+    });
+
+    form?.addEventListener('click', (e) => {
+      if (!e.target.closest('#btnClearAvatar')) return;
+      const hidden = document.getElementById('inpAvatarHidden');
+      const box = document.getElementById('modalAvatarBox');
+      if (hidden) hidden.value = '';
+      if (box) {
+        box.innerHTML = `<span id="modalAvatarInitials" style="font-weight:800;color:var(--sf-primary, #174c35);">${getInitials(profile.full_name)}</span>`;
+      }
     });
 
     form?.addEventListener('submit', async (e) => {
