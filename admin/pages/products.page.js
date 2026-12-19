@@ -1,28 +1,3 @@
-async function compressImageForUpload(file, { maxSide = 1200, quality = 0.82 } = {}) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  if (typeof bitmap.close === "function") bitmap.close();
-
-  const blob = await new Promise((resolve) => {
-    canvas.toBlob((b) => resolve(b), "image/webp", quality);
-  });
-
-  if (!blob) {
-    throw new Error("Rasmni siqishda xatolik yuz berdi.");
-  }
-
-  const baseName = String(file.name || "image").replace(/\.[^.]+$/, "");
-  return new File([blob], `${baseName}.webp`, { type: "image/webp" });
-}
 (function (global) {
   "use strict";
 
@@ -51,6 +26,25 @@ async function compressImageForUpload(file, { maxSide = 1200, quality = 0.82 } =
   function formatPrice(val) {
     if (val === null || val === undefined || val === "") return "—";
     return `${Number(val).toLocaleString("uz-UZ")} so‘m`;
+  }
+
+  function resolveProductBucket(formData = {}) {
+    const raw = String(
+      formData.storage_bucket ||
+        formData.bucket ||
+        formData.category_slug ||
+        formData.category ||
+        ""
+    ).toLowerCase();
+
+    if (raw.includes("pvc")) return "pvc";
+    if (raw.includes("yomgir") || raw.includes("dojk") || raw.includes("yomg")) {
+      return "yomgirlatib sugorish";
+    }
+    if (raw.includes("irrig") || raw.includes("sugor") || raw.includes("sug‘or")) {
+      return "irrigetion system";
+    }
+    return "product-images";
   }
 
   function getStatusMeta(state) {
@@ -359,7 +353,8 @@ async function compressImageForUpload(file, { maxSide = 1200, quality = 0.82 } =
       this.render();
 
       try {
-        const res = await global.BogbonAdmin.productsService.uploadProductImage(file);
+        const bucket = resolveProductBucket(this.state.formData);
+        const res = await global.BogbonAdmin.productsService.uploadProductImage(file, bucket);
         this.state.uploadingImage = false;
         if (!res.ok) {
           this.state.error = res.error;
@@ -380,15 +375,24 @@ async function compressImageForUpload(file, { maxSide = 1200, quality = 0.82 } =
       this.state.error = null;
       this.render();
 
+      const uploaded = [];
       try {
-        for (const file of Array.from(files).slice(0, 5)) {
-          const res = await global.BogbonAdmin.productsService.uploadProductImage(file);
+        const bucket = resolveProductBucket(this.state.formData);
+        const remaining = Math.max(0, 5 - (this.state.formData.gallery_images?.length || 0));
+        for (const file of Array.from(files).slice(0, remaining)) {
+          const res = await global.BogbonAdmin.productsService.uploadProductImage(file, bucket);
           if (!res.ok) {
             this.state.error = res.error;
-            break;
+            this.state.uploadingImage = false;
+            this.render();
+            return;
           }
-          this.state.formData.gallery_images.push(res.url);
+          uploaded.push(res.url);
         }
+        this.state.formData.gallery_images = [
+          ...(this.state.formData.gallery_images || []),
+          ...uploaded,
+        ].slice(0, 5);
       } catch (err) {
         this.state.error = err.message || "Qo‘shimcha rasmni yuklashda xatolik.";
       }
@@ -1051,6 +1055,7 @@ async function compressImageForUpload(file, { maxSide = 1200, quality = 0.82 } =
 
       root.querySelector("#prdMainImageFile")?.addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0];
+        e.target.value = "";
         this.handleMainImageUpload(file);
       });
 
@@ -1061,7 +1066,9 @@ async function compressImageForUpload(file, { maxSide = 1200, quality = 0.82 } =
       });
 
       root.querySelector("#prdGalleryFiles")?.addEventListener("change", (e) => {
-        this.handleGalleryUpload(e.target.files);
+        const files = e.target.files;
+        e.target.value = "";
+        this.handleGalleryUpload(files);
       });
 
       root.querySelectorAll("[data-remove-gallery]").forEach((btn) => {
