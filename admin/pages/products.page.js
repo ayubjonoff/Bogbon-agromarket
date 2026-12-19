@@ -1,3 +1,28 @@
+async function compressImageForUpload(file, { maxSide = 1200, quality = 0.82 } = {}) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  if (typeof bitmap.close === "function") bitmap.close();
+
+  const blob = await new Promise((resolve) => {
+    canvas.toBlob((b) => resolve(b), "image/webp", quality);
+  });
+
+  if (!blob) {
+    throw new Error("Rasmni siqishda xatolik yuz berdi.");
+  }
+
+  const baseName = String(file.name || "image").replace(/\.[^.]+$/, "");
+  return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+}
 (function (global) {
   "use strict";
 
