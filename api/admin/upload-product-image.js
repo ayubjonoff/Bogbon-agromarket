@@ -1,48 +1,21 @@
 // api/admin/upload-product-image.js
-// Bogbon Agromarket — Rasm formatlari (JPG, PNG, WebP) va 5 MB cheklovini serverda tekshirish
+// Bog'bon Agromarket — 413 xatosini oldini olish uchun Signed Upload URL berish
 
 import { verifyAdminRequest, writeAuditLog } from "./_auth.js";
 
-const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_BUCKETS = new Set([
+  "product-images",
+  "pvc",
+  "irrigetion system",
+  "yomgirlatib sugorish",
+]);
 
-function detectRealImageFormat(buffer) {
-  if (!buffer || buffer.length < 12) return null;
-
-  // JPEG: FF D8 FF
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return { mimeType: "image/jpeg", ext: "jpg" };
-  }
-
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
-  ) {
-    return { mimeType: "image/png", ext: "png" };
-  }
-
-  // WebP: RIFF....WEBP
-  if (
-    buffer[0] === 0x52 &&
-    buffer[1] === 0x49 &&
-    buffer[2] === 0x46 &&
-    buffer[3] === 0x46 &&
-    buffer[8] === 0x57 &&
-    buffer[9] === 0x45 &&
-    buffer[10] === 0x42 &&
-    buffer[11] === 0x50
-  ) {
-    return { mimeType: "image/webp", ext: "webp" };
-  }
-
-  return null;
-}
+const ALLOWED_MIME_TO_EXT = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -56,28 +29,21 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
-    const { fileName = "product", base64Data = "" } = body;
+    const {
+      fileName = "product",
+      contentType = "image/webp",
+      bucket = "product-images",
+    } = body;
 
-    if (!base64Data || typeof base64Data !== "string") {
-      return res.status(400).json({ error: "Rasm fayli yuborilmadi." });
-    }
-
-    const cleanBase64 = base64Data.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, "");
-    if (cleanBase64.length > 7200000) {
-      return res.status(400).json({ error: "Rasm hajmi 5 MB limitidan katta." });
-    }
-
-    const buffer = Buffer.from(cleanBase64, "base64");
-    if (buffer.length === 0 || buffer.length > MAX_FILE_BYTES) {
-      return res.status(400).json({ error: "Rasm hajmi 5 MB dan oshmasligi kerak." });
-    }
-
-    const detected = detectRealImageFormat(buffer);
-    if (!detected) {
+    const normalizedMime = String(contentType).toLowerCase();
+    const ext = ALLOWED_MIME_TO_EXT[normalizedMime];
+    if (!ext) {
       return res.status(400).json({
-        error: "Fayl imzosi tasdiqlanmadi: faqat haqiqiy JPG, PNG yoki WebP rasmlarga ruxsat etiladi.",
+        error: "Faqat JPG, PNG yoki WebP formatdagi rasmlarga ruxsat etiladi.",
       });
     }
+
+    const targetBucket = ALLOWED_BUCKETS.has(bucket) ? bucket : "product-images";
 
     const safeSlug =
       String(fileName)
@@ -88,43 +54,52 @@ export default async function handler(req, res) {
         .slice(0, 40) || "item";
 
     const randomSuffix = Math.random().toString(36).slice(2, 10);
-    const objectPath = `catalog/${Date.now()}-${safeSlug}-${randomSuffix}.${detected.ext}`;
-    const bucket = "product-images";
+    const objectPath = `catalog/${Date.now()}-${safeSlug}-${randomSuffix}.${ext}`;
 
-    const uploadRes = await fetch(
-      `${auth.supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`,
+    // Supabase Storage Signed Upload URL yaratish
+    const signRes = await fetch(
+      `${auth.supabaseUrl}/storage/v1/object/upload/sign/${encodeURIComponent(targetBucket)}/${objectPath}`,
       {
         method: "POST",
         headers: {
           apikey: auth.serviceRoleKey,
           Authorization: `Bearer ${auth.serviceRoleKey}`,
-          "Content-Type": detected.mimeType,
-          "x-upsert": "false",
+          "Content-Type": "application/json",
         },
-        body: buffer,
+        body: JSON.stringify({ upsert: false }),
       }
     );
 
-    if (!uploadRes.ok) {
-      const errJson = await uploadRes.json().catch(() => ({}));
+    const signData = await signRes.json().catch(() => ({}));
+    if (!signRes.ok || !signData.url) {
       return res.status(400).json({
         error:
-          errJson.message ||
-          "Rasmni Supabase Storage'ga yuklab bo‘lmadi. 'product-images' bucket yaratilganini tekshiring.",
+          signData.message ||
+          `Signed URL yaratib bo‘lmadi. '${targetBucket}' bucket mavjudligini tekshiring.`,
       });
     }
 
-    const publicUrl = `${auth.supabaseUrl}/storage/v1/object/public/${bucket}/${objectPath}`;
+    // Ba'zi Supabase versiyalarida signData.url nisbiy (/object/upload/sign/...) qaytadi
+    const signedUrl = signData.url.startsWith("http")
+      ? signData.url
+      : `${auth.supabaseUrl}/storage/v1${signData.url.startsWith("/") ? "" : "/"}${signData.url}`;
+
+    const publicUrl = `${auth.supabaseUrl}/storage/v1/object/public/${targetBucket}/${objectPath}`;
 
     await writeAuditLog(auth, {
-      action: "product.image_upload",
+      action: "product.image_sign_url",
       entityType: "storage",
-      entityId: objectPath,
-      details: { mimeType: detected.mimeType, bytes: buffer.length },
+      entityId: `${targetBucket}/${objectPath}`,
+      details: { mimeType: normalizedMime, bucket: targetBucket },
     });
 
-    return res.status(200).json({ url: publicUrl, path: objectPath });
+    return res.status(200).json({
+      signedUrl,
+      url: publicUrl,
+      path: objectPath,
+      bucket: targetBucket,
+    });
   } catch (_) {
-    return res.status(500).json({ error: "Rasm yuklashda server xatoligi yuz berdi." });
+    return res.status(500).json({ error: "Upload URL yaratishda server xatoligi yuz berdi." });
   }
 }
