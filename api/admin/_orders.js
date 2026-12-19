@@ -1,4 +1,4 @@
-// api/admin/orders.js
+// api/admin/_orders.js
 // Bogbon Admin — Buyurtmalar boshqaruvi, tafsilotlar, holatlar tarixi, ombor va to'lovlar API (ESM)
 
 import { verifyAdminRequest, writeAuditLog } from "./_auth.js";
@@ -69,10 +69,10 @@ async function parseError(res, fallback) {
 }
 
 export default async function handler(req, res) {
-  export default async function handler(req, res) {
   if (req.method === "GET" && req.query?.scope === "my") {
     return handleMyOrders(req, res);
   }
+
   // Mijoz saytdan buyurtma berganda Telegramga yuborish (admin login talab qilmaydi, bazadagi buyurtmani tekshiradi)
   if (req.method === "POST" && req.body?.action === "notify_telegram") {
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
@@ -131,6 +131,7 @@ export default async function handler(req, res) {
     const tgData = await tgRes.json();
     return res.status(200).json({ ok: Boolean(tgData?.ok), telegram: tgData });
   }
+
   const isWrite = req.method !== "GET";
   const auth = await verifyAdminRequest(req, {
     requireWrite: isWrite,
