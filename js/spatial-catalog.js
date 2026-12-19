@@ -29,7 +29,8 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     function extractNumericPrice(item) {
@@ -69,17 +70,17 @@
         return CAT_META[s] ? s : null;
     }
 
-    async function ensureSupabaseProductsLoaded() {
-        if (isFetchingFromDb || cachedSupabaseItems.length > 0) return;
+    async function ensureSupabaseProductsLoaded(forceRefresh) {
+        if (isFetchingFromDb) return;
+        if (cachedSupabaseItems.length > 0 && !forceRefresh) return;
         isFetchingFromDb = true;
         try {
             const client = window.supabaseClient || window._supabase || window.sb;
             if (client && typeof client.from === 'function') {
                 const { data, error } = await client.from('products').select('*').order('id', { ascending: true });
-                if (!error && Array.isArray(data) && data.length) {
+                if (!error && Array.isArray(data)) {
                     cachedSupabaseItems = data;
                     renderSpatialCatalog();
-                    isFetchingFromDb = false;
                     return;
                 }
             }
@@ -91,7 +92,7 @@
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    if (Array.isArray(data) && data.length) {
+                    if (Array.isArray(data)) {
                         cachedSupabaseItems = data;
                         renderSpatialCatalog();
                     }
@@ -127,9 +128,9 @@
         let items = Array.isArray(map[catKey]) && map[catKey].length ? map[catKey] : [];
 
         if (!items.length) {
-            const unified = (window.allProducts && window.allProducts.length ? window.allProducts : null)
-                || (window.catalogProducts && window.catalogProducts.length ? window.catalogProducts : null)
-                || (window.productsData && window.productsData.length ? window.productsData : null)
+            const unified = (Array.isArray(window.allProducts) && window.allProducts.length ? window.allProducts : null)
+                || (Array.isArray(window.catalogProducts) && window.catalogProducts.length ? window.catalogProducts : null)
+                || (Array.isArray(window.productsData) && window.productsData.length ? window.productsData : null)
                 || cachedSupabaseItems;
 
             if (catKey === 'all') return unified;
@@ -141,16 +142,22 @@
         }
 
         if (!items.length && !cachedSupabaseItems.length) {
-            ensureSupabaseProductsLoaded();
+            ensureSupabaseProductsLoaded(false);
         }
         return items;
     }
 
     function getAllProductsFlat() {
         const all = [];
+        const seen = new Set();
         Object.entries(CAT_META).forEach(([k, meta]) => {
             const list = getAllItemsByCategory(k);
-            list.forEach(item => all.push({ ...item, _catKey: k, _catLabel: meta.label }));
+            list.forEach(item => {
+                const key = `${k}:${String(item.id)}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                all.push({ ...item, _catKey: k, _catLabel: meta.label });
+            });
         });
         return all;
     }
@@ -172,10 +179,9 @@
         spatialInitialized = true;
 
         stage.className = 'page-panel is-visible pt-4 pb-10 px-3 sm:px-6';
-        stage.style.setProperty('display', 'block', 'important');
+        stage.style.display = 'block';
         stage.innerHTML = `
             <div class="max-w-[1520px] mx-auto space-y-4">
-                <!-- 4-rasmdagidek yuqori kategoriya va qidiruv paneli -->
                 <div id="spatialTopToolbar" class="bg-white/95 backdrop-blur-md border border-[#EADCC5] rounded-full px-3 py-2 shadow-sm flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <button type="button" id="spatialBackHomeBtn" onclick="window.closeSpatialCatalogToHome()"
@@ -193,7 +199,6 @@
                     </div>
                 </div>
 
-                <!-- 3-rasmdagidek 50/50 split vitrina -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                     <section id="spatialLeftDetailStage" class="lg:col-span-6 bg-white rounded-[28px] border border-[#EADCC5] p-5 flex flex-col justify-between shadow-sm"></section>
 
@@ -226,17 +231,13 @@
         const stage = getOrCreateStage();
         stage.classList.remove('hidden');
         stage.classList.add('is-visible');
-        stage.style.setProperty('display', 'block', 'important');
+        stage.style.display = 'block';
 
         if (catKey === 'all' || (catKey && CAT_META[catKey])) {
             spatialCurrentCat = catKey;
         }
         spatialSubCategory = 'all';
-        if (productId !== undefined && productId !== null) {
-            spatialSelectedId = productId;
-        } else {
-            spatialSelectedId = null;
-        }
+        spatialSelectedId = (productId !== undefined && productId !== null) ? productId : null;
 
         renderSpatialCatalog();
         const rightGrid = document.getElementById('spatialRightGrid');
@@ -256,7 +257,6 @@
     function renderSpatialCatalog() {
         buildSpatialShell();
 
-        // 4-rasmdagidek "Barchasi" (yashil) + 6 ta bo'lim tugmalari
         const pillsBox = document.getElementById('spatialCatPills');
         if (pillsBox) {
             const allActive = spatialCurrentCat === 'all';
@@ -284,22 +284,27 @@
 
         const rawItems = getAllItemsByCategory(spatialCurrentCat);
 
-        // Ichki kichik guruhlar (Barchasi, Gerbitsid, Insektitsid, ...)
         const subGroups = ['all', ...new Set(rawItems.map(i => pickField(i, ['category', 'group', 'subcategory', 'category_uz', 'sub_category'], '')).filter(Boolean))];
         const subRow = document.getElementById('spatialSubFilterRow');
         if (subRow) {
             if (subGroups.length > 1) {
                 subRow.classList.remove('hidden');
-                subRow.innerHTML = subGroups.map(grp => {
+                subRow.innerHTML = subGroups.map((grp, idx) => {
                     const active = spatialSubCategory === grp;
                     const label = grp === 'all' ? 'Barchasi' : grp;
                     return `
-                        <button type="button" onclick="window.setSpatialSubCategory('${String(grp).replace(/'/g, "\\'")}')"
-                                class="shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold transition cursor-pointer ${active ? 'bg-emerald-700 text-white' : 'bg-[#FBF8F1] text-slate-700 hover:bg-[#FFF3E6] border border-[#EADCC5]'}">
+                        <button type="button" data-sub-idx="${idx}"
+                                class="spatial-sub-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold transition cursor-pointer ${active ? 'bg-emerald-700 text-white' : 'bg-[#FBF8F1] text-slate-700 hover:bg-[#FFF3E6] border border-[#EADCC5]'}">
                             ${escapeStr(label)}
                         </button>
                     `;
                 }).join('');
+
+                subRow.querySelectorAll('.spatial-sub-btn').forEach(btn => {
+                    const idx = Number(btn.dataset.subIdx);
+                    const grpVal = subGroups[idx] || 'all';
+                    btn.addEventListener('click', () => window.setSpatialSubCategory(grpVal));
+                });
             } else {
                 subRow.classList.add('hidden');
             }
@@ -343,13 +348,12 @@
             return;
         }
 
-        let selectedItem = filtered.find(i => String(i.id) === String(spatialSelectedId)) || filtered[0];
+        const selectedItem = filtered.find(i => String(i.id) === String(spatialSelectedId)) || filtered[0];
         spatialSelectedId = selectedItem.id;
 
         const activeCatForItem = selectedItem._catKey || (spatialCurrentCat === 'all' ? 'fertilizers' : spatialCurrentCat);
         const defaultUnit = activeCatForItem === 'irrigation' ? 'metr' : 'dona / qadoq';
 
-        // 3-rasmdagidek chap tarafdagi yaxlit mahsulot kartochkasi
         if (leftDetailEl) {
             const mainName = pickField(selectedItem, ['name', 'name_uz', 'title', 'product_name'], 'Mahsulot');
             const mainImg = pickField(selectedItem, ['image_url', 'image', 'img', 'photo'], FALLBACK_IMG);
@@ -373,7 +377,6 @@
 
             leftDetailEl.innerHTML = `
                 <div class="flex flex-col justify-between h-full gap-4">
-                    <!-- Rasm bloki -->
                     <div class="relative w-full h-[280px] sm:h-[310px] rounded-2xl bg-[#FBF8F1] border border-[#EADCC5]/80 p-4 flex items-center justify-center overflow-hidden">
                         <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#FF6400] text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-xs">
                             <i class="fa-solid fa-leaf text-[10px]"></i>
@@ -387,7 +390,6 @@
                              class="w-full h-full max-h-[260px] object-contain">
                     </div>
 
-                    <!-- Nomi, narxi va xususiyatlari -->
                     <div class="space-y-2.5">
                         <div class="flex flex-wrap items-baseline justify-between gap-2">
                             <h2 class="text-lg sm:text-xl font-black text-slate-900 leading-snug">${escapeStr(mainName)}</h2>
@@ -408,7 +410,6 @@
                         </div>
                     </div>
 
-                    <!-- Miqdor, To'q sariq Savatga qo'shish va Yurakcha -->
                     <div class="space-y-3 pt-1">
                         <div class="flex items-center gap-2.5">
                             <div class="flex items-center bg-[#FBF8F1] rounded-full border border-[#EADCC5] px-1.5 py-1">
@@ -423,13 +424,12 @@
                                 <span>Savatga qo‘shish</span>
                             </button>
 
-                            <button type="button" onclick="if(typeof showToast==='function') showToast('Istaklarga qo‘shildi')" aria-label="Istaklarga"
+                            <button type="button" id="spatialFavBtn" aria-label="Istaklarga"
                                     class="w-11 h-11 rounded-full bg-[#FBF8F1] hover:bg-rose-50 border border-[#EADCC5] text-slate-600 hover:text-rose-500 flex items-center justify-center transition cursor-pointer shrink-0">
                                 <i class="fa-regular fa-heart text-sm"></i>
                             </button>
                         </div>
 
-                        <!-- 3-rasm ostidagi 3 ta kafolat nishoni -->
                         <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#EADCC5]/80 text-[11px] font-bold text-slate-600">
                             <div class="flex items-center gap-1.5">
                                 <i class="fa-solid fa-shield-halved text-emerald-600"></i>
@@ -447,9 +447,19 @@
                     </div>
                 </div>
             `;
+
+            const favBtn = document.getElementById('spatialFavBtn');
+            if (favBtn) {
+                favBtn.addEventListener('click', () => {
+                    if (window.BogbonFavorites && typeof window.BogbonFavorites.toggle === 'function') {
+                        window.BogbonFavorites.toggle(selectedItem.id, activeCatForItem);
+                    } else if (typeof showToast === 'function') {
+                        showToast('Istaklarga qo‘shildi');
+                    }
+                });
+            }
         }
 
-        // O'ng tarafdagi 2 ustunli mahsulot kartochkalari
         if (rightGridEl) {
             const prevScroll = rightGridEl.scrollTop;
             rightGridEl.innerHTML = filtered.map(item => {
@@ -464,8 +474,8 @@
                 const subTxt = pickField(item, ['category', 'group', 'subcategory'], CAT_META[spatialCurrentCat]?.label || '');
 
                 return `
-                    <button type="button" onclick="window.selectSpatialProduct('${String(item.id).replace(/'/g, "\\'")}')"
-                            class="text-left p-3 rounded-2xl border-2 transition flex items-center gap-3 bg-white hover:bg-[#FFF3E6]/70 min-h-[112px] cursor-pointer ${isSel ? 'border-[#FF6400] bg-[#FFF3E6]/60 shadow-sm' : 'border-[#EADCC5]/80'}">
+                    <button type="button" data-prod-id="${escapeStr(item.id)}"
+                            class="spatial-prod-card text-left p-3 rounded-2xl border-2 transition flex items-center gap-3 bg-white hover:bg-[#FFF3E6]/70 min-h-[112px] cursor-pointer ${isSel ? 'border-[#FF6400] bg-[#FFF3E6]/60 shadow-sm' : 'border-[#EADCC5]/80'}">
                         <div class="w-20 h-20 rounded-xl bg-[#FBF8F1] border border-[#EADCC5]/60 p-1.5 flex items-center justify-center shrink-0">
                             <img src="${escapeStr(img)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${escapeStr(pName)}"
                                  class="w-full h-full object-contain">
@@ -478,6 +488,12 @@
                     </button>
                 `;
             }).join('');
+
+            rightGridEl.querySelectorAll('.spatial-prod-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    window.selectSpatialProduct(card.dataset.prodId);
+                });
+            });
             rightGridEl.scrollTop = prevScroll;
         }
     }
@@ -551,6 +567,13 @@
         if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
+    // Admin o'zgartirish/o'chirishdan keyin katalog va Supabase keshini yangilash
+    window.refreshCatalogAfterAdminMutation = async function () {
+        cachedSupabaseItems = [];
+        await ensureSupabaseProductsLoaded(true);
+        renderSpatialCatalog();
+    };
+
     // =========================================================================
     // TEPA QIDIRUV UCHUN QALQIB CHIQUVCHI (LIVE DROPDOWN) OYNA (1-HARFDAN)
     // =========================================================================
@@ -597,8 +620,8 @@
                 const priceText = numP > 0 ? `${numP.toLocaleString('uz-UZ')} so‘m` : 'Kelishiladi';
                 const img = it.image_url || FALLBACK_IMG;
                 return `
-                    <div class="live-search-row" data-cat="${it._catKey}" data-id="${escapeStr(it.id)}">
-                        <img src="${escapeStr(img)}" onerror="this.src='${FALLBACK_IMG}'" class="w-11 h-11 rounded-xl object-contain bg-[#FBF8F1] border border-[#EADCC5] p-1 shrink-0">
+                    <div class="live-search-row" data-cat="${escapeStr(it._catKey)}" data-id="${escapeStr(it.id)}">
+                        <img src="${escapeStr(img)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" class="w-11 h-11 rounded-xl object-contain bg-[#FBF8F1] border border-[#EADCC5] p-1 shrink-0">
                         <div class="min-w-0 flex-1">
                             <div class="text-xs font-extrabold text-slate-900 truncate">${escapeStr(it.name)}</div>
                             <div class="text-[11px] font-semibold text-slate-500 truncate">${escapeStr(it._catLabel)} • ${escapeStr(it.category || '')}</div>
@@ -637,11 +660,14 @@
             });
         });
 
-        document.addEventListener('click', (e) => {
-            if (!dropdown.contains(e.target) && !e.target.closest('#mainHeader')) {
-                dropdown.classList.add('hidden');
-            }
-        });
+        if (!document.body.dataset.liveSearchDocBound) {
+            document.body.dataset.liveSearchDocBound = '1';
+            document.addEventListener('click', (e) => {
+                if (!dropdown.contains(e.target) && !e.target.closest('#mainHeader')) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        }
     }
 
     function bootSpatialCatalog() {
@@ -654,5 +680,5 @@
     } else {
         bootSpatialCatalog();
     }
-    setInterval(initHeaderLiveSearchPopup, 1000);
+    setTimeout(initHeaderLiveSearchPopup, 800);
 })();
