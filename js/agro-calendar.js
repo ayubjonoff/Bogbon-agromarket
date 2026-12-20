@@ -17,14 +17,12 @@
     const WEEKDAYS_SHORT = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
     const WEEKDAYS_UZ_SHORT = ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"];
 
-    // Har bir agrotexnik tadbir va ekin turi uchun mos rasmlar to'plami
     const PHOTOS = {
         heroBanner: "images/calendar%20home.png",
         bottomBanner: "images/calendar%20ost.png",
         fallbackHero: "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1200&q=80",
         fallbackBottom: "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=1200&q=80",
 
-        // Agrotexnik tadbir rasmlari
         soilPrep: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=80",
         planting: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=80",
         seedlingCare: "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=700&q=80",
@@ -34,7 +32,6 @@
         flowering: "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=700&q=80",
         harvest: "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=700&q=80",
 
-        // Ekin turlari rasmlari
         wheat: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=600&q=80",
         tomato: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
         orchard: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=600&q=80",
@@ -140,7 +137,6 @@
         { id: "beda", name: "Beda (ko‘p yillik ozuqa)", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N40 P120 K100", cycleDays: 180, varieties: "Toshkent-1, Xiva, Boygul", tempOpt: "+18...+28°C", waterNorm: "5500–6500 m³/ga" }
     ];
 
-    // O'simlik sikli va tanlangan muhit (Issiqxona / Ochiq dala) asosida to'liq agrotexnik reja
     function buildIndividualCarePlan(crop, envMode = "Ochiq dala") {
         const isGreenhouse = envMode === "Issiqxona";
         const d = Math.round((crop.cycleDays || 120) * (isGreenhouse ? 0.90 : 1));
@@ -274,7 +270,7 @@
     });
 
     // =========================================================================
-    // 1. TUN/KUN (DAY/NIGHT) ANIQLASH, OB-HAVO IKONKALARI VA ANIMATSIYALAR
+    // 1. TUN/KUN ANIQLASH, OB-HAVO IKONKALARI VA ANIMATSIYALAR
     // =========================================================================
     function windDegToDirUz(deg) {
         const dirs = ["Shimol", "Shimoli-sharq", "Sharq", "Janubi-sharq", "Janub", "Janubi-g‘arb", "G‘arb", "Shimoli-g‘arb"];
@@ -298,72 +294,25 @@
     function mapPhraseAndCodeToMeta(condPhrase, wmoCode = 2, windSpeed = 0, isNight = false) {
         const p = (condPhrase || "").toLowerCase();
 
-        // 1. Qor / Yomg'ir aralash
         if (p.includes("qor") || p.includes("snow") || p.includes("sleet") || [71, 73, 75, 77, 85, 86].includes(wmoCode)) {
-            return {
-                text: condPhrase || "Qor / Yomg‘ir",
-                icon: "fa-snowflake",
-                color: "#38BDF8",
-                animType: isNight ? "night_snow" : "snow"
-            };
+            return { text: condPhrase || "Qor / Yomg‘ir", icon: "fa-snowflake", color: "#38BDF8", animType: isNight ? "night_snow" : "snow" };
         }
-
-        // 2. Yomg'ir / Momaqaldiroq / Jala
         if (p.includes("yomg") || p.includes("rain") || p.includes("shower") || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(wmoCode)) {
-            return {
-                text: condPhrase || "Yomg‘ir yog‘adi",
-                icon: isNight ? "fa-cloud-moon-rain" : "fa-cloud-sun-rain",
-                color: "#0EA5E9",
-                animType: isNight ? "night_rain" : "rain"
-            };
+            return { text: condPhrase || "Yomg‘ir yog‘adi", icon: isNight ? "fa-cloud-moon-rain" : "fa-cloud-sun-rain", color: "#0EA5E9", animType: isNight ? "night_rain" : "rain" };
         }
-
-        // 3. Shamol
         if (windSpeed >= 20 || p.includes("shamol") || p.includes("wind")) {
-            return {
-                text: condPhrase || "Shamolli havo",
-                icon: "fa-wind",
-                color: "#0D9488",
-                animType: isNight ? "night_wind" : "wind"
-            };
+            return { text: condPhrase || "Shamolli havo", icon: "fa-wind", color: "#0D9488", animType: isNight ? "night_wind" : "wind" };
         }
-
-        // 4. Qisman bulutli
         if (p.includes("qisman") || p.includes("partly") || p.includes("kam bulut") || p.includes("mostly sunny") || p.includes("mostly clear") || [1, 2].includes(wmoCode)) {
-            return {
-                text: condPhrase || "Qisman bulutli",
-                icon: isNight ? "fa-cloud-moon" : "fa-cloud-sun",
-                color: isNight ? "#93C5FD" : "#F59E0B",
-                animType: isNight ? "night_partly" : "partly_cloudy"
-            };
+            return { text: condPhrase || "Qisman bulutli", icon: isNight ? "fa-cloud-moon" : "fa-cloud-sun", color: isNight ? "#93C5FD" : "#F59E0B", animType: isNight ? "night_partly" : "partly_cloudy" };
         }
-
-        // 5. To'liq bulutli
         if (p.includes("bulut") || p.includes("cloud") || p.includes("overcast") || wmoCode === 3) {
-            return {
-                text: condPhrase || "Bulutli",
-                icon: "fa-cloud",
-                color: isNight ? "#94A3B8" : "#64748B",
-                animType: isNight ? "night_cloudy" : "cloudy"
-            };
+            return { text: condPhrase || "Bulutli", icon: "fa-cloud", color: isNight ? "#94A3B8" : "#64748B", animType: isNight ? "night_cloudy" : "cloudy" };
         }
-
-        // 6. Ochiq osmon (Tun / Kun)
         if (isNight) {
-            return {
-                text: condPhrase && !/quyosh/i.test(condPhrase) ? condPhrase : "Ochiq tungi osmon",
-                icon: "fa-moon",
-                color: "#FDE047",
-                animType: "night_clear"
-            };
+            return { text: condPhrase && !/quyosh/i.test(condPhrase) ? condPhrase : "Ochiq tungi osmon", icon: "fa-moon", color: "#FDE047", animType: "night_clear" };
         }
-
-        return {
-            text: condPhrase || "Quyoshli",
-            icon: "fa-sun",
-            color: "#F59E0B",
-            animType: "sun"
-        };
+        return { text: condPhrase || "Quyoshli", icon: "fa-sun", color: "#F59E0B", animType: "sun" };
     }
 
     function renderLiveWeatherAnimationLayer(animType) {
@@ -384,7 +333,6 @@
                 }).join('');
                 return `<div class="bac-live-fx">${stars}<div class="bac-cloud-puff dark c1"></div>${drops}</div>`;
             }
-
             if (animType === 'night_snow') {
                 const flakes = Array.from({ length: 16 }, (_, i) => {
                     const left = (i * 6 + 3) % 95;
@@ -393,24 +341,10 @@
                 }).join('');
                 return `<div class="bac-live-fx">${stars}${flakes}</div>`;
             }
-
             if (animType === 'night_partly' || animType === 'night_cloudy') {
-                return `
-                    <div class="bac-live-fx">
-                        ${stars}
-                        <div class="bac-moon-orb"></div>
-                        <div class="bac-cloud-puff dark c1"></div>
-                        <div class="bac-cloud-puff dark c2"></div>
-                    </div>
-                `;
+                return `<div class="bac-live-fx">${stars}<div class="bac-moon-orb"></div><div class="bac-cloud-puff dark c1"></div><div class="bac-cloud-puff dark c2"></div></div>`;
             }
-
-            return `
-                <div class="bac-live-fx">
-                    ${stars}
-                    <div class="bac-moon-orb"></div>
-                </div>
-            `;
+            return `<div class="bac-live-fx">${stars}<div class="bac-moon-orb"></div></div>`;
         }
 
         if (animType === 'rain') {
@@ -420,13 +354,7 @@
                 const dur = 0.65 + (i % 4) * 0.12;
                 return `<span class="bac-rain-drop" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s;"></span>`;
             }).join('');
-            return `
-                <div class="bac-live-fx bac-fx-rain">
-                    <div class="bac-cloud-puff c1"></div>
-                    <div class="bac-cloud-puff c2"></div>
-                    ${drops}
-                </div>
-            `;
+            return `<div class="bac-live-fx bac-fx-rain"><div class="bac-cloud-puff c1"></div><div class="bac-cloud-puff c2"></div>${drops}</div>`;
         }
         if (animType === 'snow') {
             const flakes = Array.from({ length: 18 }, (_, i) => {
@@ -438,37 +366,15 @@
             return `<div class="bac-live-fx bac-fx-snow">${flakes}</div>`;
         }
         if (animType === 'sun') {
-            return `
-                <div class="bac-live-fx bac-fx-sun">
-                    <div class="bac-sun-glow"></div>
-                    <div class="bac-sun-rays"></div>
-                </div>
-            `;
+            return `<div class="bac-live-fx bac-fx-sun"><div class="bac-sun-glow"></div><div class="bac-sun-rays"></div></div>`;
         }
         if (animType === 'wind') {
-            return `
-                <div class="bac-live-fx bac-fx-wind">
-                    <span class="bac-wind-line w1"></span>
-                    <span class="bac-wind-line w2"></span>
-                    <span class="bac-wind-line w3"></span>
-                </div>
-            `;
+            return `<div class="bac-live-fx bac-fx-wind"><span class="bac-wind-line w1"></span><span class="bac-wind-line w2"></span><span class="bac-wind-line w3"></span></div>`;
         }
         if (animType === 'partly_cloudy') {
-            return `
-                <div class="bac-live-fx bac-fx-partly">
-                    <div class="bac-sun-glow" style="opacity:0.7;"></div>
-                    <div class="bac-cloud-puff c1"></div>
-                    <div class="bac-cloud-puff c2"></div>
-                </div>
-            `;
+            return `<div class="bac-live-fx bac-fx-partly"><div class="bac-sun-glow" style="opacity:0.7;"></div><div class="bac-cloud-puff c1"></div><div class="bac-cloud-puff c2"></div></div>`;
         }
-        return `
-            <div class="bac-live-fx bac-fx-cloudy">
-                <div class="bac-cloud-puff c1"></div>
-                <div class="bac-cloud-puff c2"></div>
-            </div>
-        `;
+        return `<div class="bac-live-fx bac-fx-cloudy"><div class="bac-cloud-puff c1"></div><div class="bac-cloud-puff c2"></div></div>`;
     }
 
     function generateStrictMax3WeatherAlerts(forecastDays) {
@@ -528,7 +434,7 @@
     }
 
     // =========================================================================
-    // 2. WEATHER.COM (/tenday) + TUN/KUN LIVE OB-HAVO XIZMATI
+    // 2. WEATHER SERVICE + O'NG TOMONDAGI "OB-HAVO" BANNERINI SINXRONLASH
     // =========================================================================
     const WeatherService = {
         state: {
@@ -566,7 +472,43 @@
                     this.state.sourceLabel = cached.sourceLabel || "Weather.com";
                 }
             } catch (_) {}
-            this.arrangeHeaderLogoFirstThenWeather();
+            this.removeHeaderMiniWeather();
+            this.syncHomepageWeatherCard();
+        },
+
+        // Tepadagi eski ob-havo mini vidjetini olib tashlash
+        removeHeaderMiniWeather() {
+            const mini = document.getElementById('bogbonHeaderAgroWeatherBtn');
+            if (mini) mini.remove();
+        },
+
+        // Bosh sahifadagi o'ng tomon "Ob-havo" kartasini jonli ma'lumot bilan yangilash
+        syncHomepageWeatherCard() {
+            const cur = this.state.current;
+            if (cur.temp === null || cur.temp === undefined) return;
+
+            const tempStr = `${cur.temp > 0 ? '+' : ''}${cur.temp}°C`;
+            const html = `<strong style="color:#0F172A">${tempStr}</strong> · ${cur.condText} · ${cur.humidity}% · ${cur.windSpeed} km/s`;
+
+            // 1. index.html dagi aniq ID bo'yicha
+            const targetById = document.getElementById('rightWeatherLiveText');
+            if (targetById) {
+                targetById.innerHTML = html;
+                return;
+            }
+
+            // 2. Zaxira: "Ob-havo" kartasini matn bo'yicha topish
+            const cards = Array.from(document.querySelectorAll('a, button, div'));
+            const weatherCard = cards.find((el) => {
+                if (el.closest('#bogbonAgroPopupBackdrop')) return false;
+                if (el.children.length > 6) return false;
+                const t = (el.textContent || '').trim();
+                return t.includes('Ob-havo') && (t.includes('prognoz') || t.includes('kunlik') || t.includes('°C') || t.includes('Bulutli') || t.includes('Ochiq'));
+            });
+            if (weatherCard) {
+                const subEl = weatherCard.querySelector('p, small, .text-xs, .text-\\[11px\\]');
+                if (subEl) subEl.innerHTML = html;
+            }
         },
 
         getActiveDisplayWeather() {
@@ -655,14 +597,14 @@
             const now = Date.now();
             const cacheKey = `${this.state.region}_${this.state.lat.toFixed(3)}_${this.state.lon.toFixed(3)}`;
             if (!forceRefresh && this.state.cacheKey === cacheKey && (now - this.state.updatedAt) < CACHE_TTL_MS && this.state.days10.length >= 10) {
-                this.arrangeHeaderLogoFirstThenWeather();
+                this.removeHeaderMiniWeather();
+                this.syncHomepageWeatherCard();
                 return this.state;
             }
 
             let weatherComObj = null;
             let omData = null;
 
-            // 1. Vercel /api/weather orqali weather.com ma'lumotlarini olish
             try {
                 const apiUrl = `/api/weather?region=${encodeURIComponent(this.state.region)}&lat=${this.state.lat}&lon=${this.state.lon}`;
                 const res = await fetch(apiUrl, { cache: 'no-store' });
@@ -675,10 +617,9 @@
                 console.warn("/api/weather ulanish xatosi:", e);
             }
 
-            // 2. Agar /api/weather ishlamasa, to'g'ridan-to'g'ri Open-Meteo zaxira oqimi
             if (!omData) {
                 try {
-                    const directUrl = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=auto&models=best_match`;
+                    const directUrl = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=Asia%2FTashkent&models=best_match`;
                     const r2 = await fetch(directUrl, { cache: 'no-store' });
                     if (r2.ok) omData = await r2.json();
                 } catch (_) {}
@@ -696,7 +637,6 @@
                     const d = new Date(iso + 'T00:00:00');
                     const wcItem = wcDaily[idx] || null;
 
-                    // Weather.com ma'lumoti bo'lsa ustuvorlik beriladi
                     const tMax = (wcItem && wcItem.tMax !== null && wcItem.tMax !== undefined)
                         ? Math.round(wcItem.tMax)
                         : Math.round(omData?.daily?.temperature_2m_max?.[idx] ?? 0);
@@ -822,7 +762,7 @@
                         }));
                         await this.fetchWeatherUnified(true);
                         doneSpin();
-                        if (typeof window.showToast === 'function') window.showToast(`Weather.com yangilandi: ${nearest.district}`);
+                        if (typeof window.showToast === 'function') window.showToast(`Ob-havo yangilandi: ${nearest.district}`);
                     },
                     async () => {
                         await this.fetchWeatherUnified(true);
@@ -833,70 +773,14 @@
             } else {
                 await this.fetchWeatherUnified(true);
                 doneSpin();
-                if (typeof window.showToast === 'function') window.showToast(`Weather.com yangilandi: ${this.state.district}`);
+                if (typeof window.showToast === 'function') window.showToast(`Ob-havo yangilandi: ${this.state.district}`);
             }
         },
 
+        // Eski chaqiruvlar uzilmasligi uchun saqlanadi — endi header vidjetini olib tashlab, o'ng kartani yangilaydi
         arrangeHeaderLogoFirstThenWeather() {
-            injectIsolatedStyles();
-            const disp = this.getActiveDisplayWeather();
-            const tempStr = disp.temp !== null ? `${disp.temp > 0 ? '+' : ''}${disp.temp}°` : '...';
-            const iconCls = disp.icon || (disp.isNight ? 'fa-moon' : 'fa-cloud-sun');
-            const iconClr = disp.color || '#F59E0B';
-
-            const targetDateObj = disp.isForecastPreview && this.state.selectedForecastDateStr
-                ? new Date(this.state.selectedForecastDateStr + 'T00:00:00')
-                : new Date();
-            const shortDateStr = `${targetDateObj.getDate()}-${MONTHS_SHORT[targetDateObj.getMonth()]}`;
-
-            let pill = document.getElementById('bogbonHeaderAgroWeatherBtn');
-            if (!pill) {
-                const oldWeatherEl = document.getElementById('headerWeatherBtn')
-                    || document.getElementById('weatherWidget')
-                    || document.getElementById('headerWeatherTemp')?.closest('button, div, a')
-                    || document.querySelector('[data-weather-widget], .weather-widget, .header-weather');
-
-                pill = document.createElement('button');
-                pill.id = 'bogbonHeaderAgroWeatherBtn';
-                pill.type = 'button';
-                pill.onclick = () => window.openAgroCalendarPopup();
-                pill.title = "Agro-kalendar va Live Ob-havo oynasini ochish";
-
-                if (oldWeatherEl) oldWeatherEl.remove();
-
-                const headerEl = document.querySelector('header, nav');
-                if (headerEl) {
-                    const logoEl = headerEl.querySelector('a[href="/"], a[href="#"], .logo, [data-logo]')
-                        || Array.from(headerEl.querySelectorAll('a, div, button')).find(el => /BOG.?BON/i.test(el.textContent || '') && el.offsetWidth > 50 && el.offsetWidth < 360);
-
-                    if (logoEl && logoEl.parentNode) {
-                        logoEl.insertAdjacentElement('afterend', pill);
-                    } else {
-                        const container = headerEl.querySelector('.flex') || headerEl;
-                        container.insertBefore(pill, container.children[1] || null);
-                    }
-                }
-            }
-
-            if (pill) {
-                const alerts = generateStrictMax3WeatherAlerts(this.state.days10);
-                const hasDanger = alerts.some(a => a.type === 'frost' || a.type === 'rain' || a.type === 'wind');
-
-                pill.removeAttribute('style');
-                pill.innerHTML = `
-                    <span class="bhaw-weather-part">
-                        <span class="bhaw-icon-wrap" style="background:${disp.isNight ? '#1E293B' : '#F0FDF4'};">
-                            <i class="fa-solid ${iconCls}" style="color:${iconClr};font-size:13px;"></i>
-                            ${hasDanger ? `<span style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#DC2626;color:#fff;font-size:7.5px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;">!</span>` : ''}
-                        </span>
-                        <span class="bhaw-temp-val" style="font-size:12px;font-weight:900;color:#0F172A;">${tempStr}</span>
-                    </span>
-                    <span class="bhaw-date-part">
-                        <i class="fa-regular fa-calendar-days" style="font-size:11.5px;"></i>
-                        <span>${shortDateStr}</span>
-                    </span>
-                `;
-            }
+            this.removeHeaderMiniWeather();
+            this.syncHomepageWeatherCard();
         }
     };
 
@@ -987,60 +871,13 @@
     }
 
     // =========================================================================
-    // 4. POPUP MODAL VA TUN/KUN LIVE OB-HAVO ANIMATSIYA CSS USLUBLARI
+    // 4. POPUP MODAL VA TUN/KUN LIVE OB-HAVO ANIMATSIYA CSS
     // =========================================================================
     function injectIsolatedStyles() {
         if (document.getElementById('bogbonAgroPopupStyles')) return;
         const style = document.createElement('style');
         style.id = 'bogbonAgroPopupStyles';
         style.textContent = `
-            #bogbonHeaderAgroWeatherBtn {
-                display: inline-flex !important;
-                align-items: center;
-                gap: 7px;
-                padding: 4px 10px;
-                margin-left: 8px;
-                border-radius: 999px;
-                background: rgba(255, 255, 255, 0.95);
-                border: 1px solid #BBF7D0;
-                cursor: pointer;
-                transition: all 0.2s ease;
-                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
-                flex-shrink: 0;
-                z-index: 30;
-            }
-            #bogbonHeaderAgroWeatherBtn:hover {
-                transform: translateY(-1px);
-                background: #FFFFFF;
-                box-shadow: 0 4px 12px rgba(22, 128, 60, 0.2);
-            }
-            #bogbonHeaderAgroWeatherBtn .bhaw-weather-part {
-                display: inline-flex;
-                align-items: center;
-                gap: 5px;
-                padding-right: 7px;
-                border-right: 1px solid #E2E8F0;
-            }
-            #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap {
-                position: relative;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                width: 24px;
-                height: 24px;
-                border-radius: 50%;
-                flex-shrink: 0;
-            }
-            #bogbonHeaderAgroWeatherBtn .bhaw-date-part {
-                display: inline-flex;
-                align-items: center;
-                gap: 4px;
-                font-size: 11.5px;
-                font-weight: 800;
-                color: #16803C;
-                white-space: nowrap;
-            }
-
             #bogbonAgroPopupBackdrop {
                 position: fixed;
                 inset: 0;
@@ -1070,381 +907,79 @@
             }
             #bogbonAgroCalRoot * { box-sizing: border-box; max-width: 100%; }
 
-            .bac-top-grid {
-                display: grid;
-                grid-template-columns: 1.45fr 1fr;
-                gap: 14px;
-                margin-bottom: 14px;
-            }
-            .bac-bottom-grid {
-                display: grid;
-                grid-template-columns: 1.05fr 1.2fr;
-                gap: 14px;
-                align-items: stretch;
-                margin-bottom: 14px;
-            }
-            @media (max-width: 960px) {
-                .bac-top-grid, .bac-bottom-grid { grid-template-columns: 1fr; }
-            }
-            .bac-card {
-                background: #FFFFFF;
-                border: 1px solid #DCEAD9;
-                border-radius: 20px;
-                padding: 15px;
-                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-                min-width: 0;
-            }
-            .bac-hero-card {
-                position: relative;
-                border-radius: 20px;
-                overflow: hidden;
-                min-height: 225px;
-                padding: 24px;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-                background-size: cover;
-                background-position: center right;
-                border: 1px solid #C8E6C9;
-                min-width: 0;
-            }
-            .bac-hero-overlay {
-                position: absolute;
-                inset: 0;
-                background: linear-gradient(95deg, rgba(244,250,242,0.96) 0%, rgba(244,250,242,0.82) 48%, rgba(244,250,242,0.12) 100%);
-            }
-            .bac-btn-green {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                gap: 7px;
-                background: #16803C;
-                color: #FFFFFF !important;
-                font-weight: 800;
-                font-size: 13px;
-                padding: 10px 18px;
-                border-radius: 999px;
-                border: none;
-                cursor: pointer;
-                box-shadow: 0 4px 12px rgba(22, 128, 60, 0.25);
-                transition: all 0.2s;
-                width: fit-content;
-            }
+            .bac-top-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; margin-bottom: 14px; }
+            .bac-bottom-grid { display: grid; grid-template-columns: 1.05fr 1.2fr; gap: 14px; align-items: stretch; margin-bottom: 14px; }
+            @media (max-width: 960px) { .bac-top-grid, .bac-bottom-grid { grid-template-columns: 1fr; } }
+
+            .bac-card { background: #FFFFFF; border: 1px solid #DCEAD9; border-radius: 20px; padding: 15px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); min-width: 0; }
+            .bac-hero-card { position: relative; border-radius: 20px; overflow: hidden; min-height: 225px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; background-size: cover; background-position: center right; border: 1px solid #C8E6C9; min-width: 0; }
+            .bac-hero-overlay { position: absolute; inset: 0; background: linear-gradient(95deg, rgba(244,250,242,0.96) 0%, rgba(244,250,242,0.82) 48%, rgba(244,250,242,0.12) 100%); }
+            .bac-btn-green { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: #16803C; color: #FFFFFF !important; font-weight: 800; font-size: 13px; padding: 10px 18px; border-radius: 999px; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(22, 128, 60, 0.25); transition: all 0.2s; width: fit-content; }
             .bac-btn-green:hover { background: #116530; transform: translateY(-1px); }
-            .bac-btn-soft {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                gap: 5px;
-                background: #EEF7EE;
-                color: #16803C !important;
-                font-weight: 800;
-                font-size: 11px;
-                padding: 6px 11px;
-                border-radius: 999px;
-                border: 1px solid #C8E6C9;
-                cursor: pointer;
-                transition: all 0.2s;
-            }
+            .bac-btn-soft { display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: #EEF7EE; color: #16803C !important; font-weight: 800; font-size: 11px; padding: 6px 11px; border-radius: 999px; border: 1px solid #C8E6C9; cursor: pointer; transition: all 0.2s; }
             .bac-btn-soft:hover { background: #16803C; color: #FFFFFF !important; }
 
-            /* OB-HAVO KARTASI (KUNDUZGI VA TUNGI TEMALAR) */
-            .bac-live-weather-card {
-                position: relative;
-                overflow: hidden;
-                border-radius: 20px;
-                padding: 16px;
-                border: 1px solid #BAE6FD;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-                gap: 10px;
-                transition: all 0.4s ease;
-                min-width: 0;
-            }
+            .bac-live-weather-card { position: relative; overflow: hidden; border-radius: 20px; padding: 16px; border: 1px solid #BAE6FD; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; transition: all 0.4s ease; min-width: 0; }
             .bac-live-weather-card.theme-sun { background: linear-gradient(145deg, #FEF9C3 0%, #FFFBEB 55%, #FFFFFF 100%); border-color: #FDE68A; }
             .bac-live-weather-card.theme-partly_cloudy { background: linear-gradient(145deg, #FEF3C7 0%, #F0F9FF 60%, #FFFFFF 100%); border-color: #BAE6FD; }
             .bac-live-weather-card.theme-rain { background: linear-gradient(145deg, #E0F2FE 0%, #EFF6FF 60%, #FFFFFF 100%); border-color: #93C5FD; }
             .bac-live-weather-card.theme-snow { background: linear-gradient(145deg, #E0F2FE 0%, #F8FAFC 65%, #FFFFFF 100%); border-color: #BAE6FD; }
             .bac-live-weather-card.theme-wind { background: linear-gradient(145deg, #CCFBF1 0%, #F0FDFA 60%, #FFFFFF 100%); border-color: #99F6E4; }
             .bac-live-weather-card.theme-cloudy { background: linear-gradient(145deg, #F1F5F9 0%, #F8FAFC 65%, #FFFFFF 100%); border-color: #CBD5E1; }
-
-            /* TUNGI OSOMON TEMASI */
-            .bac-live-weather-card.theme-night {
-                background: linear-gradient(145deg, #0F172A 0%, #1E293B 58%, #0F172A 100%);
-                border-color: #334155;
-                color: #F8FAFC;
-            }
+            .bac-live-weather-card.theme-night { background: linear-gradient(145deg, #0F172A 0%, #1E293B 58%, #0F172A 100%); border-color: #334155; color: #F8FAFC; }
             .bac-live-weather-card.theme-night select { color: #F8FAFC !important; }
             .bac-live-weather-card.theme-night option { color: #0F172A !important; background: #FFFFFF !important; }
 
-            .bac-live-fx {
-                position: absolute;
-                inset: 0;
-                pointer-events: none;
-                overflow: hidden;
-                z-index: 1;
-            }
-            .bac-night-star {
-                position: absolute;
-                border-radius: 50%;
-                background: #FFFFFF;
-                box-shadow: 0 0 6px #FDE047;
-                animation: bacStarTwinkle 2.4s ease-in-out infinite alternate;
-            }
-            @keyframes bacStarTwinkle {
-                0% { opacity: 0.25; transform: scale(0.8); }
-                100% { opacity: 1; transform: scale(1.25); }
-            }
-            .bac-moon-orb {
-                position: absolute;
-                top: 16px;
-                right: 26px;
-                width: 58px;
-                height: 58px;
-                border-radius: 50%;
-                background: radial-gradient(circle at 35% 35%, #FEF9C3, #FDE047 65%, rgba(253,224,71,0.1));
-                box-shadow: 0 0 28px rgba(253, 224, 71, 0.45);
-                opacity: 0.45;
-            }
-            .bac-rain-drop {
-                position: absolute;
-                top: -18px;
-                width: 2px;
-                height: 15px;
-                background: linear-gradient(to bottom, rgba(14,165,233,0.1), rgba(2,132,199,0.75));
-                border-radius: 99px;
-                animation: bacRainFall linear infinite;
-            }
-            @keyframes bacRainFall {
-                0% { transform: translateY(-10px) translateX(0); opacity: 0; }
-                20% { opacity: 1; }
-                100% { transform: translateY(240px) translateX(-18px); opacity: 0.2; }
-            }
-            .bac-snow-flake {
-                position: absolute;
-                top: -20px;
-                color: #38BDF8;
-                font-size: 13px;
-                animation: bacSnowFall ease-in-out infinite;
-            }
-            @keyframes bacSnowFall {
-                0% { transform: translateY(-10px) translateX(0) rotate(0deg); opacity: 0; }
-                20% { opacity: 0.9; }
-                50% { transform: translateY(115px) translateX(12px) rotate(180deg); }
-                100% { transform: translateY(235px) translateX(-8px) rotate(360deg); opacity: 0.2; }
-            }
-            .bac-sun-glow {
-                position: absolute;
-                top: -35px;
-                right: -35px;
-                width: 145px;
-                height: 145px;
-                border-radius: 50%;
-                background: radial-gradient(circle, rgba(251,191,36,0.45) 0%, rgba(251,191,36,0) 70%);
-                animation: bacSunPulse 3.5s ease-in-out infinite;
-            }
-            .bac-sun-rays {
-                position: absolute;
-                top: -25px;
-                right: -25px;
-                width: 125px;
-                height: 125px;
-                border-radius: 50%;
-                border: 2px dashed rgba(245,158,11,0.35);
-                animation: bacSunSpin 18s linear infinite;
-            }
+            .bac-live-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+            .bac-night-star { position: absolute; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 6px #FDE047; animation: bacStarTwinkle 2.4s ease-in-out infinite alternate; }
+            @keyframes bacStarTwinkle { 0% { opacity: 0.25; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.25); } }
+            .bac-moon-orb { position: absolute; top: 16px; right: 26px; width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FEF9C3, #FDE047 65%, rgba(253,224,71,0.1)); box-shadow: 0 0 28px rgba(253, 224, 71, 0.45); opacity: 0.45; }
+            .bac-rain-drop { position: absolute; top: -18px; width: 2px; height: 15px; background: linear-gradient(to bottom, rgba(14,165,233,0.1), rgba(2,132,199,0.75)); border-radius: 99px; animation: bacRainFall linear infinite; }
+            @keyframes bacRainFall { 0% { transform: translateY(-10px) translateX(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(240px) translateX(-18px); opacity: 0.2; } }
+            .bac-snow-flake { position: absolute; top: -20px; color: #38BDF8; font-size: 13px; animation: bacSnowFall ease-in-out infinite; }
+            @keyframes bacSnowFall { 0% { transform: translateY(-10px) translateX(0) rotate(0deg); opacity: 0; } 20% { opacity: 0.9; } 50% { transform: translateY(115px) translateX(12px) rotate(180deg); } 100% { transform: translateY(235px) translateX(-8px) rotate(360deg); opacity: 0.2; } }
+            .bac-sun-glow { position: absolute; top: -35px; right: -35px; width: 145px; height: 145px; border-radius: 50%; background: radial-gradient(circle, rgba(251,191,36,0.45) 0%, rgba(251,191,36,0) 70%); animation: bacSunPulse 3.5s ease-in-out infinite; }
+            .bac-sun-rays { position: absolute; top: -25px; right: -25px; width: 125px; height: 125px; border-radius: 50%; border: 2px dashed rgba(245,158,11,0.35); animation: bacSunSpin 18s linear infinite; }
             @keyframes bacSunPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
             @keyframes bacSunSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-            .bac-cloud-puff {
-                position: absolute;
-                background: rgba(255, 255, 255, 0.72);
-                border-radius: 999px;
-                filter: blur(2px);
-            }
+            .bac-cloud-puff { position: absolute; background: rgba(255, 255, 255, 0.72); border-radius: 999px; filter: blur(2px); }
             .bac-cloud-puff.dark { background: rgba(148, 163, 184, 0.28); }
             .bac-cloud-puff.c1 { width: 95px; height: 28px; top: 18px; right: 24px; animation: bacCloudDrift 7s ease-in-out infinite alternate; }
             .bac-cloud-puff.c2 { width: 70px; height: 22px; top: 44px; right: 65px; animation: bacCloudDrift 9s ease-in-out infinite alternate-reverse; }
             @keyframes bacCloudDrift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
-
-            .bac-wind-line {
-                position: absolute;
-                height: 2px;
-                border-radius: 99px;
-                background: linear-gradient(90deg, rgba(20,184,166,0), rgba(13,148,136,0.55), rgba(20,184,166,0));
-                animation: bacWindBlow 2.2s linear infinite;
-            }
+            .bac-wind-line { position: absolute; height: 2px; border-radius: 99px; background: linear-gradient(90deg, rgba(20,184,166,0), rgba(13,148,136,0.55), rgba(20,184,166,0)); animation: bacWindBlow 2.2s linear infinite; }
             .bac-wind-line.w1 { width: 110px; top: 38px; animation-delay: 0s; }
             .bac-wind-line.w2 { width: 140px; top: 82px; animation-delay: 0.7s; }
             .bac-wind-line.w3 { width: 95px; top: 126px; animation-delay: 1.3s; }
-            @keyframes bacWindBlow {
-                0% { left: -140px; opacity: 0; }
-                30% { opacity: 1; }
-                100% { left: 105%; opacity: 0; }
-            }
+            @keyframes bacWindBlow { 0% { left: -140px; opacity: 0; } 30% { opacity: 1; } 100% { left: 105%; opacity: 0; } }
 
-            .bac-10day-strip {
-                display: flex;
-                gap: 6px;
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
-                padding-bottom: 6px;
-                width: 100%;
-            }
-            .bac-day-pill {
-                flex: 0 0 64px;
-                min-width: 64px;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                padding: 8px 4px;
-                border-radius: 14px;
-                border: 1px solid #E2E8F0;
-                background: #F8FBF8;
-                cursor: pointer;
-                transition: all 0.15s;
-            }
+            .bac-10day-strip { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; width: 100%; }
+            .bac-day-pill { flex: 0 0 64px; min-width: 64px; display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 14px; border: 1px solid #E2E8F0; background: #F8FBF8; cursor: pointer; transition: all 0.15s; }
             .bac-day-pill:hover { border-color: #16803C; background: #F0FDF4; }
-            .bac-day-pill.active {
-                background: #DCFCE7;
-                border: 1.5px solid #16803C;
-                box-shadow: 0 3px 8px rgba(22, 128, 60, 0.15);
-            }
+            .bac-day-pill.active { background: #DCFCE7; border: 1.5px solid #16803C; box-shadow: 0 3px 8px rgba(22, 128, 60, 0.15); }
 
-            .bac-cal-colorful-box {
-                background: linear-gradient(180deg, #F0FDF4 0%, #EFF6FF 100%);
-                border: 1px solid #BBF7D0;
-                border-radius: 20px;
-                padding: 15px;
-                min-width: 0;
-            }
-            .bac-cal-grid {
-                display: grid;
-                grid-template-columns: repeat(7, minmax(0, 1fr));
-                gap: 5px;
-                width: 100%;
-            }
-            .bac-cal-day {
-                position: relative;
-                height: 36px;
-                min-width: 0;
-                padding: 0;
-                border-radius: 10px;
-                border: 1px solid rgba(226, 232, 240, 0.85);
-                background: #FFFFFF;
-                font-size: 12px;
-                font-weight: 800;
-                color: #1E293B;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                cursor: pointer;
-                transition: all 0.15s;
-            }
+            .bac-cal-colorful-box { background: linear-gradient(180deg, #F0FDF4 0%, #EFF6FF 100%); border: 1px solid #BBF7D0; border-radius: 20px; padding: 15px; min-width: 0; }
+            .bac-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; width: 100%; }
+            .bac-cal-day { position: relative; height: 36px; min-width: 0; padding: 0; border-radius: 10px; border: 1px solid rgba(226, 232, 240, 0.85); background: #FFFFFF; font-size: 12px; font-weight: 800; color: #1E293B; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; }
             .bac-cal-day:hover { border-color: #16803C; }
             .bac-cal-day.selected { background: #16803C !important; color: #FFFFFF !important; border-color: #16803C !important; }
             .bac-cal-day.frost-day { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
             .bac-cal-day.rain-day { background: #EFF6FF; border-color: #BFDBFE; color: #1E40AF; }
             .bac-cal-day.wind-day { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
             .bac-cal-day.task-day { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
-            .bac-cal-badge-mini {
-                position: absolute;
-                top: -4px;
-                right: -3px;
-                width: 13px;
-                height: 13px;
-                border-radius: 50%;
-                font-size: 8px;
-                font-weight: 900;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                color: #FFFFFF;
-                border: 1.5px solid #FFFFFF;
-            }
+            .bac-cal-badge-mini { position: absolute; top: -4px; right: -3px; width: 13px; height: 13px; border-radius: 50%; font-size: 8px; font-weight: 900; display: flex; align-items: center; justify-content: center; color: #FFFFFF; border: 1.5px solid #FFFFFF; }
 
-            .bac-alerts-box {
-                background: linear-gradient(180deg, #FFF5F5 0%, #FFFFFF 100%);
-                border: 1.5px solid #FECACA;
-                border-radius: 20px;
-                padding: 15px;
-                min-width: 0;
-            }
-            .bac-red-alert-item {
-                display: flex;
-                align-items: flex-start;
-                gap: 10px;
-                padding: 10px 12px;
-                border-radius: 14px;
-                background: #FFFFFF;
-                border: 1px solid #FECACA;
-                margin-bottom: 8px;
-            }
+            .bac-alerts-box { background: linear-gradient(180deg, #FFF5F5 0%, #FFFFFF 100%); border: 1.5px solid #FECACA; border-radius: 20px; padding: 15px; min-width: 0; }
+            .bac-red-alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #FFFFFF; border: 1px solid #FECACA; margin-bottom: 8px; }
             .bac-red-alert-item:last-child { margin-bottom: 0; }
-            .bac-red-excl-badge {
-                width: 30px;
-                height: 30px;
-                border-radius: 10px;
-                background: #DC2626;
-                color: #FFFFFF;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 16px;
-                font-weight: 900;
-                flex-shrink: 0;
-                box-shadow: 0 3px 8px rgba(220, 38, 38, 0.28);
-            }
+            .bac-red-excl-badge { width: 30px; height: 30px; border-radius: 10px; background: #DC2626; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; flex-shrink: 0; box-shadow: 0 3px 8px rgba(220, 38, 38, 0.28); }
 
-            .bac-full-bottom-banner {
-                position: relative;
-                border-radius: 20px;
-                overflow: hidden;
-                min-height: 112px;
-                padding: 18px 26px;
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 16px;
-                background-size: cover;
-                background-position: center;
-                border: 1px solid #C8E6C9;
-                min-width: 0;
-            }
-            .bac-bottom-banner-overlay {
-                position: absolute;
-                inset: 0;
-                background: linear-gradient(90deg, rgba(246,251,244,0.95) 0%, rgba(246,251,244,0.75) 45%, rgba(246,251,244,0.12) 100%);
-            }
+            .bac-full-bottom-banner { position: relative; border-radius: 20px; overflow: hidden; min-height: 112px; padding: 18px 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background-size: cover; background-position: center; border: 1px solid #C8E6C9; min-width: 0; }
+            .bac-bottom-banner-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(246,251,244,0.95) 0%, rgba(246,251,244,0.75) 45%, rgba(246,251,244,0.12) 100%); }
 
-            /* DALALARIM TADBIR KARTOCHKASI */
-            .bac-task-card {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 12px;
-                padding: 11px 14px;
-                border-radius: 16px;
-                border: 1px solid #DCEAD9;
-                background: #FFFFFF;
-                transition: all 0.2s ease;
-                cursor: pointer;
-            }
-            .bac-task-card:hover {
-                border-color: #16803C;
-                background: #F4FBF5;
-                transform: translateY(-1px);
-                box-shadow: 0 6px 16px rgba(22, 128, 60, 0.1);
-            }
-            .bac-task-thumb {
-                width: 62px;
-                height: 62px;
-                border-radius: 12px;
-                object-fit: cover;
-                flex-shrink: 0;
-                border: 1px solid #E2E8F0;
-            }
+            .bac-task-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border-radius: 16px; border: 1px solid #DCEAD9; background: #FFFFFF; transition: all 0.2s ease; cursor: pointer; }
+            .bac-task-card:hover { border-color: #16803C; background: #F4FBF5; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(22, 128, 60, 0.1); }
+            .bac-task-thumb { width: 62px; height: 62px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid #E2E8F0; }
 
             @media (max-width: 640px) {
                 #bogbonAgroPopupBackdrop { align-items: flex-start; padding: 6px; }
@@ -1466,7 +1001,7 @@
     // 5. POPUP OYNANI OCHISH / YOPISH VA RENDER QILISH
     // =========================================================================
     window.openAgroCalendarPopup = function (viewName = 'dashboard') {
-        calState.activeView = viewName;
+        calState.activeView = (viewName === 'my_fields') ? 'my_fields' : 'dashboard';
         injectIsolatedStyles();
         let backdrop = document.getElementById('bogbonAgroPopupBackdrop');
         if (!backdrop) {
@@ -1498,7 +1033,6 @@
         const regOpts = Object.keys(UZ_LOCATIONS).map(r => `<option value="${r}" ${r === w.region ? 'selected' : ''}>${r}</option>`).join('');
         const distOpts = Object.keys((UZ_LOCATIONS[w.region] || UZ_LOCATIONS["Samarqand viloyati"]).districts).map(d => `<option value="${d}" ${d === w.district ? 'selected' : ''}>${d}</option>`).join('');
 
-        // 10 KUNLIK PROGNOZ — HAR BIR KUNDA YOG'INGARCHILIK FOIZI (%) VA HARORAT
         const activeDateIso = w.selectedForecastDateStr || w.days10[0]?.dateStr || calState.selectedDateStr;
         const forecastStripHtml = w.days10.length > 0
             ? w.days10.map(d => `
@@ -1615,7 +1149,7 @@
                                             <span>Live (Bugun)</span>
                                         </button>
                                     ` : ''}
-                                    <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(false)" class="bac-btn-soft" title="Weather.com ma'lumotlarini yangilash">
+                                    <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(false)" class="bac-btn-soft" title="Ob-havoni yangilash">
                                         <i id="bacRefreshIcon" class="fa-solid fa-arrows-rotate"></i>
                                         <span>Yangilash</span>
                                     </button>
@@ -1771,7 +1305,7 @@
     }
 
     // =========================================================================
-    // 6. "DALALARIM" BO'LIMI — MUHIT (ISSIQXONA / OCHIQ DALA), EKISH SANASI VA TADBIRLAR
+    // 6. "DALALARIM" BO'LIMI
     // =========================================================================
     function renderMyFieldsSubView() {
         const activeField = calState.fields.find(f => f.id === calState.activeFieldId) || calState.fields[0] || null;
@@ -1811,7 +1345,6 @@
                     <button type="button" onclick="window.openAddFieldModal()" class="bac-btn-green">+ Yangi dala</button>
                 </div>
 
-                <!-- TEZKOR PARAMETRLAR PANELI: O'SIMLIK + MUHIT (ISSIQXONA / OCHIQ DALA) + EKILGAN SANA -->
                 <div style="background:#F4F9F4;border:1px solid #C8E6C9;border-radius:16px;padding:14px;margin-bottom:14px;">
                     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));gap:10px;align-items:end;">
                         <div>
@@ -1872,7 +1405,7 @@
     }
 
     // =========================================================================
-    // 7. HAR BIR AGROTEXNIK TADBIR UCHUN QALQIB CHIQUVCHI BATAFSIL OYNA
+    // 7. HAR BIR AGROTEXNIK TADBIR UCHUN BATAFSIL MODAL
     // =========================================================================
     window.openAgroTaskDetailModal = function (taskId) {
         const allEvents = buildAllAgroEvents();
@@ -1948,7 +1481,7 @@
     };
 
     // =========================================================================
-    // 8. YANGI DALA QO'SHISH MODALI (O'SIMLIK + ISSIQXONA/OCHIQ DALA + SANA)
+    // 8. YANGI DALA QO'SHISH MODALI
     // =========================================================================
     window.openAddFieldModal = function (_, preselectedCropId) {
         let modal = document.getElementById('addFarmerFieldModal');
@@ -2041,7 +1574,8 @@
     };
 
     function rerenderAll() {
-        WeatherService.arrangeHeaderLogoFirstThenWeather();
+        WeatherService.removeHeaderMiniWeather();
+        WeatherService.syncHomepageWeatherCard();
         renderAgroCalendarPopup();
     }
 
@@ -2090,68 +1624,9 @@
         loadCalendarStorage();
         WeatherService.init();
         await WeatherService.autoDetectLocationOnStartup();
+        setInterval(() => WeatherService.fetchWeatherUnified(true), CACHE_TTL_MS);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUnifiedSystem);
     else initUnifiedSystem();
-})();
-// Tepadagi ob-havo mini vidjetini olib tashlash + o'ng tomondagi "Ob-havo" banneriga bugungi LIVE ma'lumot chiqarish
-(function initLiveWeatherBanner() {
-  const JOMBOY_LAT = 39.6989;
-  const JOMBOY_LON = 67.0933;
-
-  function wmoText(code) {
-    if (code === 0) return "Ochiq havo";
-    if ([1, 2, 3].includes(code)) return "Bulutli";
-    if ([45, 48].includes(code)) return "Tuman";
-    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return "Yomg'ir";
-    if ([71, 73, 75, 77, 85, 86].includes(code)) return "Qor";
-    if ([95, 96, 99].includes(code)) return "Momaqaldiroq";
-    return "Barqaror";
-  }
-
-  function removeHeaderMiniWeather() {
-    const mini = document.getElementById("bogbonHeaderAgroWeatherBtn");
-    if (mini) mini.remove();
-  }
-
-  async function updateRightWeatherBanner() {
-    removeHeaderMiniWeather();
-
-    // O'ng tomondagi "Ob-havo" kartasini topamiz
-    const cards = Array.from(document.querySelectorAll("a, button, div"));
-    const weatherCard = cards.find((el) => {
-      if (el.children.length > 6) return false;
-      const t = (el.textContent || "").trim();
-      return t.includes("Ob-havo") && (t.includes("progn") || t.includes("kunlik") || t.includes("daha") || t.includes("dala"));
-    });
-    if (!weatherCard) return;
-
-    try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${JOMBOY_LAT}&longitude=${JOMBOY_LON}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FTashkent`;
-      const res = await fetch(url);
-      const data = await res.json();
-      const cur = data && data.current;
-      if (!cur) return;
-
-      const temp = Math.round(cur.temperature_2m);
-      const hum = Math.round(cur.relative_humidity_2m);
-      const wind = Math.round(cur.wind_speed_10m);
-      const desc = wmoText(cur.weather_code);
-
-      const subEl = weatherCard.querySelector("p, small, .text-xs, .text-\\[11px\\]");
-      if (subEl) {
-        subEl.innerHTML = `<strong style="color:#0F172A">${temp > 0 ? "+" + temp : temp}°C</strong> · ${desc} · Namlik ${hum}% · Shamol ${wind} km/s`;
-      }
-    } catch (e) {
-      console.warn("[LiveWeatherBanner] xatolik:", e);
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", updateRightWeatherBanner);
-  } else {
-    updateRightWeatherBanner();
-  }
-  setInterval(updateRightWeatherBanner, 10 * 60 * 1000);
 })();
