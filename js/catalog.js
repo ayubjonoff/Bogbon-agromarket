@@ -1,57 +1,33 @@
 // =========================================================================
-// 3. MAHSULOTLAR BAZASI, SUPABASE SINXRONIZATSIYA, KATALOG VA SAVAT (js/catalog.js)
+// 3. SUPABASE-ONLY KATALOG VA SAVAT (js/catalog.js)
 // =========================================================================
-const SEEDS_DATA = [
-    { id: "sd1", category: "Karam", name: "Aggressor F1", origin: "Syngenta", weight: "2500 urug‘", priceNum: 0, desc: "Fuzariozga chidamli, har qanday ob-havoda yuqori hosil beruvchi oqbosh karam." },
-    { id: "sd18", category: "Pomidor", name: "Madera / Modera (Uniseed)", origin: "Uniseed", weight: "100 gr banka", priceNum: 250000, desc: "Yumaloq-qizil, zich etli, uzoq masofaga tashishga chidamli pomidor navi." },
-    { id: "sd45", category: "Piyoz", name: "Champion (Bioseeds)", origin: "Italiya", weight: "1 kg", priceNum: 1450000, desc: "Italiya gibrid piyoz urug‘i, unuvchanligi 85%, tozaligi 99%." },
-    { id: "sd89", category: "Bug‘doy va don", name: "Graf (Elita kuzgi bug‘doy)", origin: "Rossiya (Krasnodar)", weight: "Elita urug‘", priceNum: 0, desc: "Yuqori kleykovinali kuchli bug‘doy, hosildorligi 80-95 s/ga." },
-    { id: "sd90", category: "Bug‘doy va don", name: "Alekseyvich (Elita kuzgi bug‘doy)", origin: "Rossiya (Lukyanenko)", weight: "Elita urug‘", priceNum: 0, desc: "Qurg‘oqchilik va sovuqqa o‘ta chidamli, 90-100 s/ga gacha hosil beruvchi nav." },
-    { id: "sd91", category: "Bug‘doy va don", name: "Yelanchik (Elita kuzgi bug‘doy)", origin: "Rossiya (Elita)", weight: "Elita urug‘", priceNum: 0, desc: "Yuqori don sifati va unuvchanlikka ega elita kuzgi bug‘doy." },
-    { id: "sd92", category: "Bug‘doy va don", name: "Timiryazevka 150 (Elita kuzgi bug‘doy)", origin: "Rossiya (Krasnodar)", weight: "Elita urug‘", priceNum: 0, desc: "Erta-o‘rta pishar, yuqori oqsil va kleykovinali intensiv elita bug‘doy navi." }
-];
-
-const FERTILIZERS_DATA = [
-    { id: "ft_min_1", category: "Mineral o‘g‘itlar", name: "Ammofos", composition: "11% N + 52% P₂O₅", brand: "Mineral o‘g‘it", priceNum: 0, desc: "Ildiz tizimi va dastlabki o‘sishni rivojlantiruvchi azot-fosforli o‘g‘it." },
-    { id: "ft_min_3", category: "Mineral o‘g‘itlar", name: "Monokaliy fosfat (MKP)", composition: "0-52-34 (N-P₂O₅-K₂O)", brand: "Suvda eruvchan", priceNum: 0, desc: "Gullash, meva tugish va hosil sifatini oshiruvchi suvda eruvchan o‘g‘it." },
-    { id: "ft_min_4", category: "Mineral o‘g‘itlar", name: "Monoammoniy fosfat (MAP)", composition: "12% N + 61% P₂O₅", brand: "Suvda eruvchan", priceNum: 0, desc: "Tomchilatib sug‘orish va ildiz oziqlanishi uchun yuqori konsentratsiyali fosforli o‘g‘it." },
-    { id: "ft_liq_1", category: "Suyuq o‘g‘itlar", name: "IZABION (Syngenta, 5 litr)", composition: "62,5% aminokislotalar va peptidlar", brand: "Syngenta", priceNum: 0, desc: "O‘simlikning fiziologik faolligi va stressdan tiklanishini tezlashtiruvchi biostimulyator." }
-];
-
-const CHEMICALS_DATA = [
-    { id: "ch_granat_main", name: "Granat VDG (750 g/kg)", category: "Gerbitsid", brand: "Shchelkovo Agrohim", priceNum: 574000, desc: "Kuzgi bug‘doydagi keng bargli begona o‘tlarga qarshi samarali gerbitsid." },
-    { id: "ch_fego_main", name: "Fego 15%", category: "Insektitsid", brand: "Shchelkovo Agrohim", priceNum: 700000, desc: "Zararli hasharotlarga qarshi yuqori samarali insektitsid preparati." }
-];
-
-const IRRIGATION_DATA = [];
-
-const FLOWERS_DATA = [
-    { id: "fl_1", category: "Xona va manzarali gullar", name: "Orxideya Phalaenopsis (Elita nav)", brand: "Bog‘bon Gullari", priceNum: 0, desc: "Uzoq muddat gullab turuvchi nafis va chidamli xona guli." },
-    { id: "fl_3", category: "Ko‘chatlar va butalar", name: "Gollandiya atirgullari (Turli ranglar)", brand: "Bog‘bon Gullari", priceNum: 0, desc: "Hovli va gulzorlar uchun xushbo‘y va sovuqqa chidamli atirgul ko‘chatlari." }
-];
-
-const AGROGOODS_DATA = [
-    { id: "ag_1", category: "Bog‘dorchilik asboblari", name: "Professional bog‘ sekatori (Po‘lat tig‘li)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "Mevali daraxt va uzum novdalarini tekis kesish uchun ergonomik sekator." },
-    { id: "ag_3", category: "Purkagichlar va jihozlar", name: "Akkumulyatorli yelka purkagich (16 L / 20 L)", brand: "Bog‘bon Agro-jihoz", priceNum: 0, desc: "O‘simliklarga dori va barg o‘g‘itlarini mayda tuman qilib sepuvchi zamonaviy purkagich." }
-];
-
-// Global oynaga boshlang'ich ulash
-window.FERTILIZERS_DATA = FERTILIZERS_DATA;
-window.CHEMICALS_DATA   = CHEMICALS_DATA;
-window.SEEDS_DATA       = SEEDS_DATA;
-window.IRRIGATION_DATA  = IRRIGATION_DATA;
-window.FLOWERS_DATA     = FLOWERS_DATA;
-window.AGROGOODS_DATA   = AGROGOODS_DATA;
-
 let catalogTab = 'fertilizers';
 let DB_CATEGORIES = [];
-window.DB_CATEGORIES = DB_CATEGORIES;
-
+let DB_PRODUCTS = [];
 let catalogCategory = 'Barchasi';
 let catalogSearch = '';
 let sortMode = 'default';
 let visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
 let cart = JSON.parse(localStorage.getItem('bogbon_cart_v2') || '[]');
+
+// Boshqa modullar mosligini saqlash uchun bo'sh/sinxron havolalar
+const CATALOG_BUCKETS = {
+    fertilizers: [],
+    chem: [],
+    seeds: [],
+    irrigation: [],
+    flowers: [],
+    agrogoods: []
+};
+
+window.DB_CATEGORIES = DB_CATEGORIES;
+window.DB_PRODUCTS = DB_PRODUCTS;
+window.FERTILIZERS_DATA = CATALOG_BUCKETS.fertilizers;
+window.CHEMICALS_DATA   = CATALOG_BUCKETS.chem;
+window.SEEDS_DATA       = CATALOG_BUCKETS.seeds;
+window.IRRIGATION_DATA  = CATALOG_BUCKETS.irrigation;
+window.FLOWERS_DATA     = CATALOG_BUCKETS.flowers;
+window.AGROGOODS_DATA   = CATALOG_BUCKETS.agrogoods;
 
 function normalizeName(str) {
     return (str || '').toLowerCase().replace(/[^a-z0-9а-яёўқғҳ]+/gi, '');
@@ -85,14 +61,94 @@ function parseSupabaseRowPrice(row) {
     return 0;
 }
 
-function mapCategoryToTab(cat) {
-    const text = normalizeName([cat.name, cat.slug, cat.description].filter(Boolean).join(' '));
+function mapCategoryToTab(catOrText) {
+    const raw = typeof catOrText === 'string'
+        ? catOrText
+        : [catOrText?.name, catOrText?.slug, catOrText?.description].filter(Boolean).join(' ');
+    const text = normalizeName(raw);
     if (text.includes('sugor') || text.includes('irrig') || text.includes('pvc') || text.includes('quvur') || text.includes('lenta') || text.includes('mandal')) return 'irrigation';
     if (text.includes('urug') || text.includes('seed') || text.includes('bugdoy') || text.includes('sabzavot')) return 'seeds';
     if (text.includes('gerb') || text.includes('fung') || text.includes('insek') || text.includes('himoya') || text.includes('dori')) return 'chem';
     if (text.includes('gul') || text.includes('kochat') || text.includes('flow')) return 'flowers';
     if (text.includes('jihoz') || text.includes('asbob') || text.includes('purkagich') || text.includes('agro')) return 'agrogoods';
     return 'fertilizers';
+}
+
+function resolveProductTab(row, categoryMapById) {
+    const section = String(row.section || '').toLowerCase();
+    if (section.includes('seed')) return 'seeds';
+    if (section.includes('chem')) return 'chem';
+    if (section.includes('irr') || section.includes('sug')) return 'irrigation';
+    if (section.includes('flow') || section.includes('gul')) return 'flowers';
+    if (section.includes('agro') || section.includes('jihoz')) return 'agrogoods';
+    if (section.includes('fert') || section.includes('og')) return 'fertilizers';
+
+    if (row.category_id && categoryMapById.has(String(row.category_id))) {
+        const cat = categoryMapById.get(String(row.category_id));
+        const parent = cat.parent_id ? categoryMapById.get(String(cat.parent_id)) : null;
+        return mapCategoryToTab(parent || cat);
+    }
+
+    return mapCategoryToTab([row.category, row.sub_category].filter(Boolean).join(' '));
+}
+
+function rebuildBucketsFromSupabase(products, categories) {
+    Object.keys(CATALOG_BUCKETS).forEach(k => { CATALOG_BUCKETS[k] = []; });
+
+    const catById = new Map((categories || []).map(c => [String(c.id), c]));
+    const normalizedProducts = [];
+
+    (products || []).forEach((row, idx) => {
+        if (row.is_active === false) return;
+        const name = String(row.name || row.title || '').trim();
+        if (!name) return;
+
+        const catObj = row.category_id ? catById.get(String(row.category_id)) : null;
+        const categoryName = String(row.category || catObj?.name || 'Boshqa').trim();
+        const tab = resolveProductTab(row, catById);
+        const priceNum = parseSupabaseRowPrice(row);
+
+        const item = {
+            id: String(row.id ?? `sb_${idx}`),
+            _tab: tab,
+            category: categoryName,
+            sub_category: row.sub_category || '',
+            name,
+            name_ru: String(row.name_ru || '').trim(),
+            name_en: String(row.name_en || '').trim(),
+            brand: String(row.brand || row.origin || '').trim(),
+            composition: String(row.composition || row.active_ingredient || '').trim(),
+            weight: String(row.unit || row.weight || '').trim(),
+            priceNum,
+            price: priceNum,
+            desc: row.description || row.desc || '',
+            desc_ru: row.description_ru || '',
+            desc_en: row.description_en || '',
+            image_url: String(row.image_url || row.image || '').trim()
+        };
+
+        CATALOG_BUCKETS[tab].push(item);
+        normalizedProducts.push(item);
+    });
+
+    DB_PRODUCTS = normalizedProducts;
+    window.DB_PRODUCTS = DB_PRODUCTS;
+    window.FERTILIZERS_DATA = CATALOG_BUCKETS.fertilizers;
+    window.CHEMICALS_DATA   = CATALOG_BUCKETS.chem;
+    window.SEEDS_DATA       = CATALOG_BUCKETS.seeds;
+    window.IRRIGATION_DATA  = CATALOG_BUCKETS.irrigation;
+    window.FLOWERS_DATA     = CATALOG_BUCKETS.flowers;
+    window.AGROGOODS_DATA   = CATALOG_BUCKETS.agrogoods;
+
+    const dict = (typeof I18N !== 'undefined' && typeof currentLang !== 'undefined' && I18N[currentLang])
+        ? I18N[currentLang]
+        : { types_word: "xil" };
+    const fertEl = document.getElementById('metricFertCount');
+    const chemEl = document.getElementById('metricChemCount');
+    const seedsEl = document.getElementById('metricSeedsCount');
+    if (fertEl) fertEl.textContent = `${CATALOG_BUCKETS.fertilizers.length} ${dict.types_word}`;
+    if (chemEl) chemEl.textContent = `${CATALOG_BUCKETS.chem.length} ${dict.types_word}`;
+    if (seedsEl) seedsEl.textContent = `${CATALOG_BUCKETS.seeds.length} ${dict.types_word}`;
 }
 
 async function syncProductsFromSupabase(notify = false) {
@@ -102,118 +158,22 @@ async function syncProductsFromSupabase(notify = false) {
             throw new Error("Supabase ulanishi topilmadi (window.supabaseClient yo'q)");
         }
 
-        const { data, error } = await window.supabaseClient
-            .from('products')
-            .select('*');
+        const [{ data: prodRows, error: prodError }, { data: catRows, error: catError }] = await Promise.all([
+            window.supabaseClient.from('products').select('*'),
+            window.supabaseClient.from('categories').select('*').order('sort_order', { ascending: true })
+        ]);
 
-        if (error) throw error;
+        if (prodError) throw prodError;
 
-        const { data: catRows, error: catError } = await window.supabaseClient
-            .from('categories')
-            .select('*')
-            .order('sort_order', { ascending: true });
+        DB_CATEGORIES = (!catError && Array.isArray(catRows))
+            ? catRows.filter(c => c.is_active !== false)
+            : [];
+        window.DB_CATEGORIES = DB_CATEGORIES;
 
-        if (!catError && Array.isArray(catRows)) {
-            DB_CATEGORIES = catRows.filter(c => c.is_active !== false);
-            window.DB_CATEGORIES = DB_CATEGORIES;
-        }
+        rebuildBucketsFromSupabase(Array.isArray(prodRows) ? prodRows : [], DB_CATEGORIES);
 
-        if (Array.isArray(data) && data.length > 0) {
-            const allLocalArrays = [
-                { key: 'fertilizers', arr: FERTILIZERS_DATA },
-                { key: 'chem', arr: CHEMICALS_DATA },
-                { key: 'seeds', arr: SEEDS_DATA },
-                { key: 'irrigation', arr: IRRIGATION_DATA },
-                { key: 'flowers', arr: FLOWERS_DATA },
-                { key: 'agrogoods', arr: AGROGOODS_DATA }
-            ];
-
-            data.forEach(row => {
-                const dbId = String(row.id || '');
-                const dbName = String(row.name || row.title || '').trim();
-                const dbNameRu = String(row.name_ru || '').trim();
-                const dbNameEn = String(row.name_en || '').trim();
-                const dbPrice = parseSupabaseRowPrice(row);
-                const dbDesc = row.description || row.desc || '';
-                const dbDescRu = row.description_ru || '';
-                const dbDescEn = row.description_en || '';
-                const dbCat = row.category || '';
-                const dbBrand = row.brand || row.origin || '';
-                const dbSection = String(row.section || '').toLowerCase();
-                const dbImage = String(row.image_url || row.image || '').trim();
-                const dbComp = String(row.composition || row.active_ingredient || '').trim();
-                const dbUnit = String(row.unit || row.weight || '').trim();
-
-                let matched = false;
-                for (const group of allLocalArrays) {
-                    const found = group.arr.find(item =>
-                        (dbId && String(item.id) === dbId) ||
-                        (dbName && normalizeName(item.name) === normalizeName(dbName))
-                    );
-                    if (found) {
-                        found.priceNum = dbPrice;
-                        found.price = dbPrice;
-                        if (dbNameRu) found.name_ru = dbNameRu;
-                        if (dbNameEn) found.name_en = dbNameEn;
-                        if (dbDesc) found.desc = dbDesc;
-                        if (dbDescRu) found.desc_ru = dbDescRu;
-                        if (dbDescEn) found.desc_en = dbDescEn;
-                        if (dbBrand) found.brand = dbBrand;
-                        if (dbCat) found.category = dbCat;
-                        if (dbImage) found.image_url = dbImage;
-                        if (dbComp) found.composition = dbComp;
-                        if (dbUnit) found.weight = dbUnit;
-                        matched = true;
-                    }
-                }
-
-                if (!matched && dbName) {
-                    let targetArr = FERTILIZERS_DATA;
-                    if (dbSection.includes('seed') || dbId.startsWith('sd') || dbCat.toLowerCase().includes('urug')) targetArr = SEEDS_DATA;
-                    else if (dbSection.includes('chem') || dbId.startsWith('ch') || dbCat.toLowerCase().includes('gerb') || dbCat.toLowerCase().includes('fung') || dbCat.toLowerCase().includes('insek')) targetArr = CHEMICALS_DATA;
-                    else if (dbSection.includes('irr') || dbId.startsWith('ir') || dbSection.includes('sug') || dbCat.toLowerCase().includes('sug') || dbCat.toLowerCase().includes('mandal')) targetArr = IRRIGATION_DATA;
-                    else if (dbSection.includes('flow') || dbId.startsWith('fl') || dbCat.toLowerCase().includes('gul')) targetArr = FLOWERS_DATA;
-                    else if (dbSection.includes('agro') || dbId.startsWith('ag') || dbCat.toLowerCase().includes('jihoz')) targetArr = AGROGOODS_DATA;
-
-                    targetArr.push({
-                        id: dbId || `sb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                        category: dbCat || "Boshqa",
-                        name: dbName,
-                        name_ru: dbNameRu,
-                        name_en: dbNameEn,
-                        brand: dbBrand || "Bog‘bon",
-                        composition: dbComp,
-                        weight: dbUnit,
-                        priceNum: dbPrice,
-                        price: dbPrice,
-                        desc: dbDesc || "Bog‘bon Agromarketi mahsuloti.",
-                        desc_ru: dbDescRu,
-                        desc_en: dbDescEn,
-                        image_url: dbImage
-                    });
-                }
-            });
-
-            window.FERTILIZERS_DATA = FERTILIZERS_DATA;
-            window.CHEMICALS_DATA   = CHEMICALS_DATA;
-            window.SEEDS_DATA       = SEEDS_DATA;
-            window.IRRIGATION_DATA  = IRRIGATION_DATA;
-            window.FLOWERS_DATA     = FLOWERS_DATA;
-            window.AGROGOODS_DATA   = AGROGOODS_DATA;
-
-            const dict = (typeof I18N !== 'undefined' && typeof currentLang !== 'undefined' && I18N[currentLang])
-                ? I18N[currentLang]
-                : { types_word: "xil" };
-            const fertEl = document.getElementById('metricFertCount');
-            const chemEl = document.getElementById('metricChemCount');
-            const seedsEl = document.getElementById('metricSeedsCount');
-            if (fertEl) fertEl.textContent = `${FERTILIZERS_DATA.length} ${dict.types_word}`;
-            if (chemEl) chemEl.textContent = `${CHEMICALS_DATA.length} ${dict.types_word}`;
-            if (seedsEl) seedsEl.textContent = `${SEEDS_DATA.length} ${dict.types_word}`;
-
-            if (typeof window.injectCatalogProductSchema === 'function') {
-                window.injectCatalogProductSchema(data);
-            }
+        if (typeof window.injectCatalogProductSchema === 'function') {
+            window.injectCatalogProductSchema(DB_PRODUCTS);
         }
 
         renderCatalogCategories();
@@ -224,13 +184,14 @@ async function syncProductsFromSupabase(notify = false) {
         }
 
         if (badge) {
-            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${data ? data.length : 0})`;
+            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${DB_PRODUCTS.length})`;
         }
         if (notify && typeof showToast === 'function') showToast("Ma'lumotlar Supabase bazasidan yangilandi!");
     } catch (err) {
         console.error("Supabase sync xatosi:", err);
+        rebuildBucketsFromSupabase([], []);
         if (badge) {
-            badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Lokal rejim`;
+            badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Baza ulanmadi`;
         }
         renderCatalogCategories();
         renderCatalogGrid();
@@ -238,15 +199,7 @@ async function syncProductsFromSupabase(notify = false) {
 }
 
 function getActiveDataSource(tab = catalogTab) {
-    const map = {
-        fertilizers: window.FERTILIZERS_DATA || FERTILIZERS_DATA,
-        chem: window.CHEMICALS_DATA || CHEMICALS_DATA,
-        seeds: window.SEEDS_DATA || SEEDS_DATA,
-        irrigation: window.IRRIGATION_DATA || IRRIGATION_DATA,
-        flowers: window.FLOWERS_DATA || FLOWERS_DATA,
-        agrogoods: window.AGROGOODS_DATA || AGROGOODS_DATA
-    };
-    return map[tab] || FERTILIZERS_DATA;
+    return CATALOG_BUCKETS[tab] || [];
 }
 
 function getLocalizedItemName(item) {
@@ -299,35 +252,27 @@ function renderCatalogCategories() {
 
     const source = getActiveDataSource();
     const counts = {};
-    const normalizedExisting = new Set();
+    const labelsByNorm = new Map();
 
     source.forEach(item => {
-        const key = item.category || 'Boshqa';
-        counts[key] = (counts[key] || 0) + 1;
-        normalizedExisting.add(normalizeName(key));
+        const catName = item.category || 'Boshqa';
+        const norm = normalizeName(catName);
+        if (!norm) return;
+        if (!labelsByNorm.has(norm)) labelsByNorm.set(norm, catName);
+        const canonical = labelsByNorm.get(norm);
+        counts[canonical] = (counts[canonical] || 0) + 1;
     });
 
-    // Dublikat (apostrof/bo'shliq farqli) kategoriyalarni qo'shmaslik
-    const extraCats = [];
-    const seenExtraNorm = new Set();
-    if (Array.isArray(DB_CATEGORIES) && DB_CATEGORIES.length > 0) {
-        const byId = new Map(DB_CATEGORIES.map(c => [String(c.id), c]));
-        DB_CATEGORIES.forEach(cat => {
-            if (!cat.name) return;
-            const norm = normalizeName(cat.name);
-            if (!norm || normalizedExisting.has(norm) || seenExtraNorm.has(norm)) return;
-            const parent = cat.parent_id ? byId.get(String(cat.parent_id)) : null;
-            if (mapCategoryToTab(parent || cat) === catalogTab) {
-                seenExtraNorm.add(norm);
-                extraCats.push(cat.name);
-            }
-        });
+    // Faqat Supabase mahsulotlarida mavjud (count > 0) kategoriyalar
+    const cats = ['Barchasi', ...Object.keys(counts).filter(k => counts[k] > 0)];
+
+    if (catalogCategory !== 'Barchasi' && !cats.some(c => normalizeName(c) === normalizeName(catalogCategory))) {
+        catalogCategory = 'Barchasi';
     }
 
-    const cats = ['Barchasi', ...Object.keys(counts), ...extraCats];
     bar.innerHTML = cats.map(cat => {
         const count = cat === 'Barchasi' ? source.length : (counts[cat] || 0);
-        const active = catalogCategory === cat;
+        const active = normalizeName(catalogCategory) === normalizeName(cat);
         const label = typeof translateCategory === 'function' ? translateCategory(cat) : cat;
         return `
             <button type="button" data-cat="${safeEscapeHTML(cat)}" onclick="selectCatalogCategory(this.dataset.cat)"
@@ -743,7 +688,7 @@ function mergeExternalItemsToCart(items) {
         const unitPrice = Number(item.priceNum || item.price || 0);
         const itemId = item.id || ('fert_' + normalizeName(cleanName));
 
-        const catalogMatch = FERTILIZERS_DATA.find(f => normalizeName(f.name) === normalizeName(cleanName));
+        const catalogMatch = CATALOG_BUCKETS.fertilizers.find(f => normalizeName(f.name) === normalizeName(cleanName));
         const finalPrice = unitPrice > 0 ? unitPrice : (catalogMatch ? Number(catalogMatch.priceNum || 0) : 0);
 
         const labelName = item.kg ? `${cleanName} (${bagsQty} qop / ${item.kg} kg)` : cleanName;
