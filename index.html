@@ -1177,7 +1177,7 @@
         });
     </script>
 
-    <!-- Bog‘bon Agromarket — Supabase-only katalog skriptlari -->
+  <!-- Bog‘bon Agromarket — Supabase-only katalog skriptlari -->
     <script src="/js/catalog.js?v=20261220-3"></script>
     <script>
     (() => {
@@ -1186,13 +1186,14 @@
         mobile: document.getElementById('mobileNavbarSearchInput'),
         catalog: document.getElementById('catalogSearchInput'),
         clearBtn: document.getElementById('clearSearchBtn'),
-        stage: document.getElementById('catalogStageView')
+        stage: document.getElementById('catalogStageView'),
+        titleEl: document.getElementById('catalogViewTitle')
       });
 
       function applyBogbonSearch(rawValue, { scroll = false } = {}) {
         const query = String(rawValue ?? '');
         const trimmed = query.trim();
-        const { top, mobile, catalog, clearBtn, stage } = getSearchEls();
+        const { top, mobile, catalog, clearBtn, stage, titleEl } = getSearchEls();
 
         [top, mobile, catalog].forEach((el) => {
           if (el && el.value !== query) el.value = query;
@@ -1200,18 +1201,43 @@
 
         if (clearBtn) clearBtn.classList.toggle('hidden', !trimmed);
 
+        const prev = window.BOGBON_FILTER_STATE || { parent: 'fertilizers', search: '' };
+        if (trimmed && !prev.savedParent) {
+          prev.savedParent = prev.parent || 'fertilizers';
+        }
+
+        const nextParent = trimmed
+          ? 'all'
+          : (prev.savedParent || prev.parent || 'fertilizers');
+
+        if (!trimmed) {
+          delete prev.savedParent;
+        }
+
         window.BOGBON_FILTER_STATE = {
-          ...(window.BOGBON_FILTER_STATE || {}),
-          search: trimmed
+          ...prev,
+          parent: nextParent,
+          search: trimmed,
+          globalSearch: Boolean(trimmed)
         };
 
+        if (titleEl) {
+          titleEl.textContent = trimmed
+            ? `Qidiruv natijalari: "${trimmed}"`
+            : 'Tavsiya etilgan mahsulotlar';
+        }
+
         if (typeof window.setBogbonCatalogSearch === 'function') {
-          window.setBogbonCatalogSearch(trimmed);
+          window.setBogbonCatalogSearch(trimmed, { searchAllCategories: Boolean(trimmed) });
         } else {
           try {
             if (typeof catalogSearch !== 'undefined') catalogSearch = trimmed;
+            if (typeof activeCategory !== 'undefined' && trimmed) activeCategory = 'all';
+            if (typeof currentParentTab !== 'undefined' && trimmed) currentParentTab = 'all';
           } catch (_) {}
+
           window.catalogSearch = trimmed;
+          window.BOGBON_SEARCH_ALL_CATEGORIES = Boolean(trimmed);
 
           if (typeof PAGE_SIZE !== 'undefined' && typeof visibleLimit !== 'undefined') {
             visibleLimit = PAGE_SIZE;
@@ -1264,7 +1290,8 @@
         });
 
         if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
-        if (typeof window.syncProductsFromSupabase === 'function') {
+        if (typeof window.syncProductsFromSupabase === 'function' && !window.__bogbonSbSyncedOnce) {
+          window.__bogbonSbSyncedOnce = true;
           window.syncProductsFromSupabase(false);
         }
       });
