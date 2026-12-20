@@ -90,8 +90,10 @@
     <link rel="stylesheet" href="/css/responsive.css?v=20261220">
 
     <style>
-        /* Headerda ikkita account tugmasidan faqat odamcha shaklidagisi qolsin */
-        #headerUserCabinetWrap {
+        /* Headerda ortiqcha Kabinet va mini ob-havo vidjetini yashirish */
+        #headerUserCabinetWrap,
+        #headerCabinetLink,
+        #bogbonHeaderAgroWeatherBtn {
             display: none !important;
         }
 
@@ -110,6 +112,18 @@
         }
         .hero-agro-overlay {
             background: linear-gradient(90deg, rgba(12, 59, 36, 0.90) 0%, rgba(18, 107, 67, 0.65) 55%, rgba(18, 107, 67, 0.20) 100%);
+        }
+        .hero-slide-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 0.9s ease-in-out;
+        }
+        .hero-slide-img.is-active {
+            opacity: 1;
         }
 
         /* 4 ta Agro Smart Modul kartochkalari */
@@ -221,9 +235,10 @@
                            class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-[#F7F9F7] hover:bg-[#EFF3EF] focus:bg-white border border-[#E2E8E2] focus:border-[#198754] text-sm font-medium text-[#202820] placeholder-[#758075] outline-none transition">
                 </div>
 
-                <!-- O‘NG TARAF: Hudud, Ob-havo slot, Profil (faqat odamcha), Sevimlilar, Savat -->
+                <!-- O‘NG TARAF: Hudud, Profil (faqat odamcha), Sevimlilar, Savat -->
                 <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                    <div id="headerWeatherSlot" class="hidden xl:flex items-center">
+                    <!-- Mini ob-havo slotini yashirib qo'ydik, DOM bog'liqligi uzilmasligi uchun saqlanadi -->
+                    <div id="headerWeatherSlot" class="hidden">
                         <span id="dbSyncBadge" class="hidden"></span>
                     </div>
 
@@ -238,7 +253,7 @@
                         <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#758075] hover:text-[#202820] transition">EN</button>
                     </div>
 
-                    <a href="/account/dashboard.html" class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-[#F7F9F7] text-[#202820] transition">
+                    <a id="headerLoginBtn" href="/account/dashboard.html" class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-[#F7F9F7] text-[#202820] transition">
                         <i class="fa-regular fa-user text-base"></i>
                         <span class="text-[10px] font-semibold mt-0.5">Kirish</span>
                     </a>
@@ -249,7 +264,7 @@
                         <span class="text-[10px] font-semibold mt-0.5">Sevimlilar</span>
                     </button>
 
-                    <button type="button" onclick="openCartModal()" class="spring-btn relative flex items-center gap-2 px-3 py-2 rounded-xl bg-[#198754] hover:bg-[#126B43] text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                    <button id="headerCartBtn" type="button" onclick="openCartModal()" class="spring-btn relative flex items-center gap-2 px-3 py-2 rounded-xl bg-[#198754] hover:bg-[#126B43] text-white text-xs sm:text-sm font-bold shadow-sm transition">
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span class="hidden sm:inline" data-i18n="nav_cart">Savat</span>
                         <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-white text-[#126B43] font-black leading-none">0</span>
@@ -287,13 +302,13 @@
             <section class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-5 pb-4">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
-                    <!-- CHAP: Hero Banner (66% desktop) -->
-                    <div class="lg:col-span-8 hero-agro-card flex items-center shadow-sm">
-                        <img src="images/hero-banner.webp"
-                             alt="Bog‘bon Agromarket — zamonaviy qishloq xo‘jaligi"
-                             onerror="this.style.display='none';"
-                             class="absolute inset-0 w-full h-full object-cover" loading="eager">
-                        <div class="hero-agro-overlay absolute inset-0"></div>
+                    <!-- CHAP: Hero Banner (66% desktop) — 4 ta silliq o'tuvchi rasm -->
+                    <div class="lg:col-span-8 hero-agro-card flex items-center shadow-sm" id="heroBannerSlider">
+                        <img src="images/hero-banner.webp" alt="Bog‘bon Agromarket 1" class="hero-slide-img is-active" onerror="this.style.display='none';" loading="eager">
+                        <img src="images/banner2.webp" alt="Bog‘bon Agromarket 2" class="hero-slide-img" onerror="this.style.display='none';" loading="lazy">
+                        <img src="images/banner3.webp" alt="Bog‘bon Agromarket 3" class="hero-slide-img" onerror="this.style.display='none';" loading="lazy">
+                        <img src="images/banner4.webp" alt="Bog‘bon Agromarket 4" class="hero-slide-img" onerror="this.style.display='none';" loading="lazy">
+                        <div class="hero-agro-overlay absolute inset-0 z-[1]"></div>
 
                         <div class="relative z-10 p-6 sm:p-10 max-w-xl space-y-3 sm:space-y-4">
                             <h1 class="text-2xl sm:text-4xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">
@@ -344,13 +359,13 @@
                             </div>
                         </button>
 
-                        <button type="button" onclick="openWeatherSmart()" class="agro-module-card">
+                        <button type="button" id="rightWeatherBannerBtn" onclick="openWeatherSmart()" class="agro-module-card">
                             <img src="images/weather.webp" alt="Ob-havo" loading="lazy"
                                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23E9F5EE%22/%3E%3Ctext x=%2232%22 y=%2240%22 font-size=%2228%22 text-anchor=%22middle%22%3E%E2%9B%85%3C/text%3E%3C/svg%3E';"
                                  class="agro-module-img">
                             <div class="min-w-0">
                                 <h3 class="text-xs sm:text-sm font-extrabold text-[#202820] leading-snug">Ob-havo</h3>
-                                <p class="text-[11px] text-[#758075] mt-0.5 line-clamp-2">10 kunlik prognoz va dala ma’lumotlari</p>
+                                <p id="rightWeatherLiveText" class="text-[11px] text-[#758075] mt-0.5 line-clamp-2">Bugungi ma’lumot yuklanmoqda...</p>
                             </div>
                         </button>
                     </div>
@@ -500,8 +515,8 @@
                 </button>
             </div>
 
-            <!-- Katalog tablari -->
-            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+            <!-- Katalog tablari: yuqoridagi 6 ta katta rasmli banner bo'lgani uchun takroriy mayda qator yashirilgan (JS bog'liqligi uchun DOMda saqlangan) -->
+            <div class="hidden items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1" aria-hidden="true">
                 <button type="button" id="tabBtnFert" onclick="switchCatalogTab('fertilizers')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-[#198754] text-white transition" data-i18n="tab_fert">Mineral o‘g‘itlar</button>
                 <button type="button" id="tabBtnChem" onclick="switchCatalogTab('chem')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-white border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_chem">Himoya vositalari</button>
                 <button type="button" id="tabBtnSeeds" onclick="switchCatalogTab('seeds')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-white border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_seeds">Elita urug‘lar</button>
@@ -529,7 +544,7 @@
                             <option value="price_desc" data-i18n="sort_desc">Narxi: Qimmatdan arzonga</option>
                         </select>
                     </div>
-                    <div id="catalogCategoryBar" class="md:col-span-12 flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-1"></div>
+                    <div id="catalogCategoryBar" class="hidden md:col-span-12 items-center gap-1.5 overflow-x-auto hide-scrollbar pt-1"></div>
                 </div>
             </div>
 
@@ -824,7 +839,7 @@
         <span id="toastMessage">Bajarildi</span>
     </div>
 
-    <!-- MODULLASHTIRILGAN JS FAYLLAR -->
+    <!-- MODULLASHTIRILGAN JS FAYLLAR (Hech bir ulanish uzilmagan) -->
     <script src="/js/config.js"></script>
     <script src="/js/shared/category-renderer.js?v=20261219-1"></script>
     <script src="/js/catalog.js?v=20261215"></script>
@@ -841,9 +856,6 @@
     <script src="/js/agro-calendar.js?v=202612"></script>
     <script src="/js/account/auth.js?v=20261219-3"></script>
     <script src="/js/favorites.js?v=20261219-3"></script>
-    <!-- Eski 2-ustunli katalog o'rniga 5 ustunli grid chiqishi uchun vaqtincha o'chirilgan:
-    <script src="/js/spatial-catalog.js?v=20261219-3"></script>
-    -->
     <script src="/js/cart-checkout.js?v=20261219-3"></script>
 
     <script>
@@ -948,13 +960,70 @@
             movedSectionsState = [];
         }
 
+        // 1-harfdan darhol qidiruvni katalog bilan sinxronlash
         function syncTopSearchToCatalog(val) {
             const catInput = document.getElementById('catalogSearchInput');
             if (catInput) {
                 catInput.value = val;
                 catInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
+            const grid = document.getElementById('catalogProductGrid');
+            if (!grid) return;
+            const q = String(val || '').trim().toLowerCase();
+            if (!q) {
+                Array.from(grid.children).forEach(card => card.style.display = '');
+                return;
+            }
+            Array.from(grid.children).forEach(card => {
+                const txt = (card.textContent || '').toLowerCase();
+                card.style.display = txt.includes(q) ? '' : 'none';
+            });
         }
+
+        // Hero Banner 4 ta rasm silliq cross-fade slayderi
+        (function initHeroBannerSlider() {
+            const slides = Array.from(document.querySelectorAll('#heroBannerSlider .hero-slide-img'));
+            if (slides.length <= 1) return;
+            let idx = 0;
+            setInterval(() => {
+                slides[idx].classList.remove('is-active');
+                idx = (idx + 1) % slides.length;
+                slides[idx].classList.add('is-active');
+            }, 4500);
+        })();
+
+        // O'ng tomondagi "Ob-havo" banneriga Jomboy bo'yicha bugungi LIVE ma'lumot
+        (function initRightWeatherLive() {
+            const target = document.getElementById('rightWeatherLiveText');
+            if (!target) return;
+
+            function wmoDesc(code) {
+                if (code === 0) return 'Ochiq';
+                if ([1, 2, 3].includes(code)) return 'Bulutli';
+                if ([45, 48].includes(code)) return 'Tuman';
+                if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return 'Yomg‘ir';
+                if ([71, 73, 75, 77, 85, 86].includes(code)) return 'Qor';
+                if ([95, 96, 99].includes(code)) return 'Momaqaldiroq';
+                return 'Barqaror';
+            }
+
+            async function loadWeather() {
+                try {
+                    const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=39.6989&longitude=67.0933&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FTashkent');
+                    const data = await res.json();
+                    const cur = data && data.current;
+                    if (!cur) return;
+                    const t = Math.round(cur.temperature_2m);
+                    const h = Math.round(cur.relative_humidity_2m);
+                    const w = Math.round(cur.wind_speed_10m);
+                    target.innerHTML = `<strong style="color:#0F172A">${t > 0 ? '+' + t : t}°C</strong> · ${wmoDesc(cur.weather_code)} · ${h}% · ${w} km/s`;
+                } catch (e) {
+                    target.textContent = 'Jomboy — ob-havo ma’lumoti';
+                }
+            }
+            loadWeather();
+            setInterval(loadWeather, 10 * 60 * 1000);
+        })();
 
         window.addEventListener('load', () => {
             setTimeout(() => {
