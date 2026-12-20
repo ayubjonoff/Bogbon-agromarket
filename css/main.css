@@ -75,14 +75,59 @@
     align-items: stretch;
 }
 
-.hero-banner-wrapper {
+.hero-banner-wrapper,
+.hero-agro-card {
     position: relative;
     min-height: 360px;
     border-radius: 22px;
     overflow: hidden;
-    background: var(--green-900);
-    border: 1px solid var(--border-soft);
+    background: #0F172A;
+    border: 1px solid rgba(186, 230, 253, 0.85);
     box-shadow: var(--shadow-card);
+}
+
+/* Yashil tuman olib tashlandi; faqat chap matn ortida yengil o‘qish soyasi */
+.hero-agro-overlay {
+    background: linear-gradient(
+        90deg,
+        rgba(15, 23, 42, 0.42) 0%,
+        rgba(15, 23, 42, 0.14) 45%,
+        rgba(15, 23, 42, 0) 100%
+    ) !important;
+    pointer-events: none;
+}
+
+.hero-slide-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.04);
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+}
+
+.hero-slide-img.is-active {
+    opacity: 1;
+    transform: scale(1);
+}
+
+@keyframes heroTextFade {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero-text-anim {
+    animation: heroTextFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .agro-modules-2x2 {
@@ -92,27 +137,30 @@
 }
 
 .agro-module-card {
-    background: var(--bg-white);
-    border: 1px solid var(--border-soft);
+    background: linear-gradient(135deg, rgba(224, 242, 254, 0.72) 0%, rgba(226, 232, 240, 0.68) 100%) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(186, 230, 253, 0.85) !important;
     border-radius: var(--radius-card);
     padding: 16px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 10px;
-    box-shadow: var(--shadow-card);
-    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
 }
 
 .agro-module-card:hover {
+    background: linear-gradient(135deg, rgba(224, 242, 254, 0.92) 0%, rgba(241, 245, 249, 0.92) 100%) !important;
     transform: translateY(-2px);
-    border-color: var(--orange-500);
-    box-shadow: var(--shadow-orange);
+    border-color: var(--orange-500) !important;
+    box-shadow: 0 10px 22px rgba(255, 100, 0, 0.14);
 }
 
 .agro-module-card.is-accent {
-    background: linear-gradient(160deg, #FFFFFF 0%, var(--orange-50) 100%);
-    border-color: rgba(255, 100, 0, 0.35);
+    background: linear-gradient(160deg, rgba(224, 242, 254, 0.82) 0%, var(--orange-50) 100%) !important;
+    border-color: rgba(255, 100, 0, 0.35) !important;
 }
 
 .agro-module-img {
@@ -120,8 +168,15 @@
     height: 52px;
     border-radius: 14px;
     object-fit: cover;
-    background: var(--green-50);
-    border: 1px solid var(--border-soft);
+    background: rgba(255, 255, 255, 0.65) !important;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 8px 16px rgba(15, 23, 42, 0.12);
+    transform: perspective(500px) rotateY(-8deg) rotateX(4deg);
+    transition: transform 0.25s ease;
+}
+
+.agro-module-card:hover .agro-module-img {
+    transform: perspective(500px) rotateY(0deg) rotateX(0deg) scale(1.06);
 }
 
 /* 3. 6 TA OTA KATALOG */
@@ -373,7 +428,8 @@
 }
 
 @media (max-width: 639px) {
-    .hero-banner-wrapper {
+    .hero-banner-wrapper,
+    .hero-agro-card {
         min-height: 235px;
         border-radius: 18px;
     }
