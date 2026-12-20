@@ -98,14 +98,14 @@
             display: none !important;
         }
 
-        /* Ixcham Hero Banner (4 modul bilan bir xil balandlikda moslangan) */
+        /* Ixcham Hero Banner — yashil fonsiz, tabiiy rasm ko'rinishi bilan */
         .hero-agro-card {
             position: relative;
             overflow: hidden;
             border-radius: 1.25rem;
             min-height: 215px;
             height: 100%;
-            background: linear-gradient(135deg, #0C3B24 0%, #198754 100%);
+            background: #18181B;
         }
         @media (min-width: 1024px) {
             .hero-agro-card {
@@ -113,7 +113,7 @@
             }
         }
         .hero-agro-overlay {
-            background: linear-gradient(90deg, rgba(12, 59, 36, 0.92) 0%, rgba(18, 107, 67, 0.68) 60%, rgba(18, 107, 67, 0.22) 100%);
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.30) 55%, rgba(0, 0, 0, 0.06) 100%);
         }
         .hero-slide-img {
             position: absolute;
@@ -1024,8 +1024,8 @@
             Array.from(wrapper.children).forEach((img, i) => img.classList.toggle('is-active', i === heroIndex));
 
             textBox.innerHTML = `
-                <h1 class="text-xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight">${slide.title}</h1>
-                <p class="text-xs sm:text-sm text-white/95 font-medium">${slide.desc}</p>
+                <h1 class="text-xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">${slide.title}</h1>
+                <p class="text-xs sm:text-sm text-white/95 font-medium drop-shadow-sm">${slide.desc}</p>
                 <div class="pt-0.5">
                     <button type="button" onclick="selectParentCategory('${slide.tab}', true)"
                             class="spring-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFEDD5] text-[#126B43] text-xs sm:text-sm font-extrabold shadow-md transition">
