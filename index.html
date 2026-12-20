@@ -106,23 +106,25 @@
             min-height: 215px;
             height: 100%;
             background: #0F172A;
-            border: 1px solid rgba(186, 230, 253, 0.85);
+            border: 1px solid rgba(186, 230, 253, 0.6);
         }
         @media (min-width: 1024px) {
             .hero-agro-card {
                 min-height: 248px;
             }
         }
-        /* Yashil tuman olib tashlandi; faqat chap matn ortida yengil o‘qish soyasi */
+        /* Faqat chap matn ortida yengil neytral soya (yashil tumansiz) */
         .hero-agro-overlay {
-            background: linear-gradient(90deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.14) 45%, rgba(15, 23, 42, 0) 100%);
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.52) 0%, rgba(15, 23, 42, 0.18) 48%, rgba(15, 23, 42, 0) 100%) !important;
             pointer-events: none;
         }
         .hero-slide-img {
             position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
+            inset: -2px;
+            width: calc(100% + 4px);
+            height: calc(100% + 4px);
             object-fit: cover;
             opacity: 0;
             transform: scale(1.04);
@@ -209,116 +211,116 @@
 </head>
 <body class="min-h-screen flex flex-col bg-[#F7F9F7] text-[#202820] antialiased selection:bg-[#198754] selection:text-white">
 
-   <!-- 1. ZAMONAVIY MARKETPLACE HEADER (Sticky — Havorang + Och yashil, Apelsin matn/belgilar) -->
-    <header id="mainHeader" class="sticky top-0 left-0 right-0 z-40 bg-gradient-to-r from-[#E0F2FE] via-[#E6FBF3] to-[#DCFCE7] border-b border-sky-200/90 shadow-sm">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6">
-            <div class="flex items-center justify-between gap-3 py-2.5 sm:py-3">
-                <div class="relative flex items-center gap-2 shrink-0" id="bogbonLogoMenuWrapper">
-                    <button type="button" onclick="toggleBogbonLogoPopup(event)" aria-expanded="false" id="bogbonLogoBtn"
-                            class="spring-btn flex items-center gap-2.5 text-left focus:outline-none">
-                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FF6400] flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-                            <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <rect width="100" height="100" fill="#FF6400"/>
-                                <path d="M31 27H53C62.2 27 68 32 68 39.6C68 44.6 65.2 48.3 60.8 50C66.2 51.7 69.5 56 69.5 61.8C69.5 70 63.2 75 53.5 75H31V27Z" stroke="#FFFFFF" stroke-width="5.2" stroke-linejoin="miter"/>
-                                <path d="M40.5 35.5H51.5C55.8 35.5 58.5 37.8 58.5 41.2C58.5 44.6 55.8 46.8 51.5 46.8H40.5V35.5Z" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="miter"/>
-                                <path d="M40.5 54H52.5C57.2 54 60 56.4 60 60.2C60 64 57.2 66.5 52.5 66.5H40.5V54Z" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="miter"/>
-                            </svg>
-                        </div>
-                        <div class="leading-tight">
-                            <span class="block text-sm sm:text-base font-black tracking-tight text-[#EA5800]">Bog‘bon</span>
-                            <span class="block text-[9px] sm:text-[10px] font-extrabold text-[#FF6400] tracking-[0.14em]">AGROMARKET</span>
-                        </div>
-                    </button>
-
-                    <div id="bogbonLogoPopup" class="hidden absolute left-0 top-full mt-2 w-64 rounded-2xl bg-gradient-to-b from-[#F0F9FF] to-[#ECFDF5] border border-sky-200 shadow-xl p-2 z-[99999] space-y-1">
-                        <a href="/account/dashboard.html" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition">
-                            <span class="w-7 h-7 rounded-lg bg-white text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-regular fa-user"></i></span>
-                            <span>Shaxsiy kabinet</span>
-                        </a>
-                        <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('about');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                            <span class="w-7 h-7 rounded-lg bg-white text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></span>
-                            <span data-i18n="nav_about">Biz haqimizda</span>
-                        </button>
-                        <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('trust');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                            <span class="w-7 h-7 rounded-lg bg-white text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-certificate"></i></span>
-                            <span>Sertifikat va ishonch</span>
-                        </button>
-                        <button type="button" onclick="closeBogbonLogoPopup(); openNewsListModal(event);" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                            <span class="w-7 h-7 rounded-lg bg-white text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-newspaper"></i></span>
-                            <span data-i18n="nav_news">Yangiliklar</span>
-                        </button>
-                        <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('map');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                            <span class="w-7 h-7 rounded-lg bg-white text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></span>
-                            <span data-i18n="nav_location">Manzil</span>
-                        </button>
-                        <button type="button" onclick="closeBogbonLogoPopup(); openAgronomModal();" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                            <span class="w-7 h-7 rounded-lg bg-white text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-headset"></i></span>
-                            <span data-i18n="nav_contact">Aloqa</span>
-                        </button>
+   <!-- 1. ZAMONAVIY MARKETPLACE HEADER (Sticky — Light Blue Glass, Apelsin matn/belgilar) -->
+<header id="mainHeader" class="bogbon-header-glass sticky top-0 left-0 right-0 z-40 border-b border-sky-200/80 shadow-[0_8px_30px_rgba(14,165,233,0.08)]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6">
+        <div class="flex items-center justify-between gap-3 py-2.5 sm:py-3">
+            <div class="relative flex items-center gap-2 shrink-0" id="bogbonLogoMenuWrapper">
+                <button type="button" onclick="toggleBogbonLogoPopup(event)" aria-expanded="false" id="bogbonLogoBtn"
+                        class="spring-btn flex items-center gap-2.5 text-left focus:outline-none">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FF6400] flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+                        <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="100" height="100" fill="#FF6400"/>
+                            <path d="M31 27H53C62.2 27 68 32 68 39.6C68 44.6 65.2 48.3 60.8 50C66.2 51.7 69.5 56 69.5 61.8C69.5 70 63.2 75 53.5 75H31V27Z" stroke="#FFFFFF" stroke-width="5.2" stroke-linejoin="miter"/>
+                            <path d="M40.5 35.5H51.5C55.8 35.5 58.5 37.8 58.5 41.2C58.5 44.6 55.8 46.8 51.5 46.8H40.5V35.5Z" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="miter"/>
+                            <path d="M40.5 54H52.5C57.2 54 60 56.4 60 60.2C60 64 57.2 66.5 52.5 66.5H40.5V54Z" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="miter"/>
+                        </svg>
                     </div>
-                </div>
-
-                <div class="hidden md:flex flex-1 max-w-xl mx-3 relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#FF6400] text-sm"></i>
-                    <input type="text" id="topNavbarSearchInput" oninput="syncTopSearchToCatalog(this.value)"
-                           placeholder="Mahsulot va kataloglarni qidiring..."
-                           class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white/90 hover:bg-white focus:bg-white border border-sky-200 focus:border-[#FF6400] text-sm font-semibold text-[#EA5800] placeholder-[#EA5800]/65 outline-none transition">
-                </div>
-
-                <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                    <div id="headerWeatherSlot" class="hidden" aria-hidden="true">
-                        <span id="dbSyncBadge" class="hidden"></span>
+                    <div class="leading-tight">
+                        <span class="block text-sm sm:text-base font-black tracking-tight text-[#EA5800]">Bog‘bon</span>
+                        <span class="block text-[9px] sm:text-[10px] font-extrabold text-[#FF6400] tracking-[0.14em]">AGROMARKET</span>
                     </div>
-
-                    <button type="button" onclick="openInfoPopupModal('map')" class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/75 hover:bg-white border border-sky-200/80 text-xs font-bold text-[#EA5800] transition">
-                        <i class="fa-solid fa-location-dot text-[#FF6400]"></i>
-                        <span>Jomboy, Samarqand</span>
-                    </button>
-
-                    <div class="hidden sm:flex items-center bg-white/80 rounded-xl p-0.5 border border-sky-200/80">
-                        <button type="button" id="langBtnUz" onclick="setLanguage('uz')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FF6400] text-white transition">UZ</button>
-                        <button type="button" id="langBtnRu" onclick="setLanguage('ru')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#EA5800] hover:bg-sky-50 transition">RU</button>
-                        <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#EA5800] hover:bg-sky-50 transition">EN</button>
-                    </div>
-
-                    <a id="headerLoginBtn" href="/account/dashboard.html" class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl bg-white/70 hover:bg-white border border-sky-200/70 text-[#EA5800] transition">
-                        <i class="fa-regular fa-user text-base text-[#FF6400]"></i>
-                        <span class="text-[10px] font-bold mt-0.5">Kirish</span>
-                    </a>
-
-                    <button type="button" onclick="window.BogbonFavorites ? window.BogbonFavorites.openModal() : (window.location.href='/account/dashboard.html#favorites')"
-                            class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl bg-white/70 hover:bg-white border border-sky-200/70 text-[#EA5800] transition">
-                        <i class="fa-regular fa-heart text-base text-[#FF6400]"></i>
-                        <span class="text-[10px] font-bold mt-0.5">Sevimlilar</span>
-                    </button>
-
-                    <button id="headerCartBtn" type="button" onclick="openCartModal()" class="spring-btn relative flex items-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-orange-50 text-[#EA5800] border border-[#FF6400]/40 text-xs sm:text-sm font-extrabold shadow-sm transition">
-                        <i class="fa-solid fa-cart-shopping text-[#FF6400]"></i>
-                        <span class="hidden sm:inline" data-i18n="nav_cart">Savat</span>
-                        <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-[#FF6400] text-white font-black leading-none">0</span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="md:hidden pb-2.5">
-                <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#FF6400] text-xs"></i>
-                    <input type="text" id="mobileNavbarSearchInput" oninput="syncTopSearchToCatalog(this.value)"
-                           placeholder="Mahsulot va kataloglarni qidiring..."
-                           class="w-full pl-9 pr-4 py-2 rounded-xl bg-white/90 border border-sky-200 focus:border-[#FF6400] text-xs font-semibold text-[#EA5800] placeholder-[#EA5800]/65 outline-none">
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2 py-2 border-t border-emerald-200/80 overflow-x-auto hide-scrollbar">
-                <button type="button" onclick="document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'})"
-                        class="shrink-0 flex items-center gap-2 px-4 py-1.5 rounded-xl bg-white hover:bg-orange-50 text-[#EA5800] border border-[#FF6400]/40 text-xs font-extrabold transition">
-                    <i class="fa-solid fa-bars text-[#FF6400]"></i>
-                    <span>Katalog</span>
                 </button>
-                <div id="headerCategoriesMenu" class="flex items-center gap-1 overflow-x-auto hide-scrollbar text-[#EA5800] font-bold text-xs"></div>
+
+                <div id="bogbonLogoPopup" class="hidden absolute left-0 top-full mt-2 w-64 rounded-2xl border border-sky-200/90 shadow-xl p-2 z-[99999] space-y-1">
+                    <a href="/account/dashboard.html" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition">
+                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-regular fa-user"></i></span>
+                        <span>Shaxsiy kabinet</span>
+                    </a>
+                    <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('about');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></span>
+                        <span data-i18n="nav_about">Biz haqimizda</span>
+                    </button>
+                    <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('trust');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-certificate"></i></span>
+                        <span>Sertifikat va ishonch</span>
+                    </button>
+                    <button type="button" onclick="closeBogbonLogoPopup(); openNewsListModal(event);" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-newspaper"></i></span>
+                        <span data-i18n="nav_news">Yangiliklar</span>
+                    </button>
+                    <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('map');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></span>
+                        <span data-i18n="nav_location">Manzil</span>
+                    </button>
+                    <button type="button" onclick="closeBogbonLogoPopup(); openAgronomModal();" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-headset"></i></span>
+                        <span data-i18n="nav_contact">Aloqa</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="hidden md:flex flex-1 max-w-xl mx-3 relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#FF6400] text-sm"></i>
+                <input type="text" id="topNavbarSearchInput" oninput="syncTopSearchToCatalog(this.value)"
+                       placeholder="Mahsulot va kataloglarni qidiring..."
+                       class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white/75 hover:bg-white/90 focus:bg-white border border-sky-200/90 focus:border-[#FF6400] text-sm font-semibold text-[#EA5800] placeholder-[#EA5800]/65 outline-none transition">
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <div id="headerWeatherSlot" class="hidden" aria-hidden="true">
+                    <span id="dbSyncBadge" class="hidden"></span>
+                </div>
+
+                <button type="button" onclick="openInfoPopupModal('map')" class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/70 hover:bg-white/95 border border-sky-200/80 text-xs font-bold text-[#EA5800] transition">
+                    <i class="fa-solid fa-location-dot text-[#FF6400]"></i>
+                    <span>Jomboy, Samarqand</span>
+                </button>
+
+                <div class="hidden sm:flex items-center bg-white/75 rounded-xl p-0.5 border border-sky-200/80">
+                    <button type="button" id="langBtnUz" onclick="setLanguage('uz')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FF6400] text-white transition">UZ</button>
+                    <button type="button" id="langBtnRu" onclick="setLanguage('ru')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#EA5800] hover:bg-sky-50 transition">RU</button>
+                    <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#EA5800] hover:bg-sky-50 transition">EN</button>
+                </div>
+
+                <a id="headerLoginBtn" href="/account/dashboard.html" class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl bg-white/65 hover:bg-white/95 border border-sky-200/75 text-[#EA5800] transition">
+                    <i class="fa-regular fa-user text-base text-[#FF6400]"></i>
+                    <span class="text-[10px] font-bold mt-0.5">Kirish</span>
+                </a>
+
+                <button type="button" onclick="window.BogbonFavorites ? window.BogbonFavorites.openModal() : (window.location.href='/account/dashboard.html#favorites')"
+                        class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl bg-white/65 hover:bg-white/95 border border-sky-200/75 text-[#EA5800] transition">
+                    <i class="fa-regular fa-heart text-base text-[#FF6400]"></i>
+                    <span class="text-[10px] font-bold mt-0.5">Sevimlilar</span>
+                </button>
+
+                <button id="headerCartBtn" type="button" onclick="openCartModal()" class="spring-btn relative flex items-center gap-2 px-3 py-2 rounded-xl bg-white/85 hover:bg-white text-[#EA5800] border border-[#FF6400]/40 text-xs sm:text-sm font-extrabold shadow-sm transition">
+                    <i class="fa-solid fa-cart-shopping text-[#FF6400]"></i>
+                    <span class="hidden sm:inline" data-i18n="nav_cart">Savat</span>
+                    <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-[#FF6400] text-white font-black leading-none">0</span>
+                </button>
             </div>
         </div>
-    </header>
+
+        <div class="md:hidden pb-2.5">
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#FF6400] text-xs"></i>
+                <input type="text" id="mobileNavbarSearchInput" oninput="syncTopSearchToCatalog(this.value)"
+                       placeholder="Mahsulot va kataloglarni qidiring..."
+                       class="w-full pl-9 pr-4 py-2 rounded-xl bg-white/75 border border-sky-200/90 focus:border-[#FF6400] text-xs font-semibold text-[#EA5800] placeholder-[#EA5800]/65 outline-none">
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 py-2 border-t border-sky-200/75 overflow-x-auto hide-scrollbar">
+            <button type="button" onclick="document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'})"
+                    class="shrink-0 flex items-center gap-2 px-4 py-1.5 rounded-xl bg-white/85 hover:bg-white text-[#EA5800] border border-[#FF6400]/40 text-xs font-extrabold transition">
+                <i class="fa-solid fa-bars text-[#FF6400]"></i>
+                <span>Katalog</span>
+            </button>
+            <div id="headerCategoriesMenu" class="flex items-center gap-1 overflow-x-auto hide-scrollbar text-[#EA5800] font-bold text-xs"></div>
+        </div>
+    </div>
+</header>
     <!-- 2. ASOSIY KONTENT -->
     <main class="flex-1">
         <div id="homeStageView" class="page-panel is-visible w-full">
