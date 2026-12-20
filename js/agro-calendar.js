@@ -2095,3 +2095,63 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUnifiedSystem);
     else initUnifiedSystem();
 })();
+// Tepadagi ob-havo mini vidjetini olib tashlash + o'ng tomondagi "Ob-havo" banneriga bugungi LIVE ma'lumot chiqarish
+(function initLiveWeatherBanner() {
+  const JOMBOY_LAT = 39.6989;
+  const JOMBOY_LON = 67.0933;
+
+  function wmoText(code) {
+    if (code === 0) return "Ochiq havo";
+    if ([1, 2, 3].includes(code)) return "Bulutli";
+    if ([45, 48].includes(code)) return "Tuman";
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return "Yomg'ir";
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return "Qor";
+    if ([95, 96, 99].includes(code)) return "Momaqaldiroq";
+    return "Barqaror";
+  }
+
+  function removeHeaderMiniWeather() {
+    const mini = document.getElementById("bogbonHeaderAgroWeatherBtn");
+    if (mini) mini.remove();
+  }
+
+  async function updateRightWeatherBanner() {
+    removeHeaderMiniWeather();
+
+    // O'ng tomondagi "Ob-havo" kartasini topamiz
+    const cards = Array.from(document.querySelectorAll("a, button, div"));
+    const weatherCard = cards.find((el) => {
+      if (el.children.length > 6) return false;
+      const t = (el.textContent || "").trim();
+      return t.includes("Ob-havo") && (t.includes("progn") || t.includes("kunlik") || t.includes("daha") || t.includes("dala"));
+    });
+    if (!weatherCard) return;
+
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${JOMBOY_LAT}&longitude=${JOMBOY_LON}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FTashkent`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const cur = data && data.current;
+      if (!cur) return;
+
+      const temp = Math.round(cur.temperature_2m);
+      const hum = Math.round(cur.relative_humidity_2m);
+      const wind = Math.round(cur.wind_speed_10m);
+      const desc = wmoText(cur.weather_code);
+
+      const subEl = weatherCard.querySelector("p, small, .text-xs, .text-\\[11px\\]");
+      if (subEl) {
+        subEl.innerHTML = `<strong style="color:#0F172A">${temp > 0 ? "+" + temp : temp}°C</strong> · ${desc} · Namlik ${hum}% · Shamol ${wind} km/s`;
+      }
+    } catch (e) {
+      console.warn("[LiveWeatherBanner] xatolik:", e);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", updateRightWeatherBanner);
+  } else {
+    updateRightWeatherBanner();
+  }
+  setInterval(updateRightWeatherBanner, 10 * 60 * 1000);
+})();
