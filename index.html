@@ -90,74 +90,50 @@
     <link rel="stylesheet" href="/css/responsive.css?v=20261220">
 
     <style>
-        /* Headerda ortiqcha Kabinet va mini ob-havo vidjetini yashirish */
-        #headerUserCabinetWrap,
-        #headerCabinetLink,
-        #bogbonHeaderAgroWeatherBtn,
-        #headerWeatherSlot {
+        /* Headerda ikkita account tugmasidan faqat odamcha shaklidagisi qolsin */
+        #headerUserCabinetWrap {
             display: none !important;
         }
 
-        /* Ixcham Hero Banner — yashil fonsiz, tabiiy rasm ko'rinishi bilan */
+        /* Hero Banner aniq ko'rinish kafolati */
         .hero-agro-card {
             position: relative;
             overflow: hidden;
-            border-radius: 1.25rem;
-            min-height: 215px;
-            height: 100%;
-            background: #18181B;
+            border-radius: 1.5rem;
+            min-height: 260px;
+            background: linear-gradient(135deg, #0C3B24 0%, #198754 100%);
         }
-        @media (min-width: 1024px) {
+        @media (min-width: 640px) {
             .hero-agro-card {
-                min-height: 248px;
+                min-height: 330px;
             }
         }
         .hero-agro-overlay {
-            background: linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.30) 55%, rgba(0, 0, 0, 0.06) 100%);
-        }
-        .hero-slide-img {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            opacity: 0;
-            transition: opacity 0.7s ease-in-out;
-        }
-        .hero-slide-img.is-active {
-            opacity: 1;
+            background: linear-gradient(90deg, rgba(12, 59, 36, 0.90) 0%, rgba(18, 107, 67, 0.65) 55%, rgba(18, 107, 67, 0.20) 100%);
         }
 
-        /* 4 ta Agro Smart Modul — Hero balandligiga moslashtirilgan 2x2 grid */
-        .agro-modules-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0.625rem;
-            height: 100%;
-        }
+        /* 4 ta Agro Smart Modul kartochkalari */
         .agro-module-card {
             display: flex;
             align-items: center;
-            gap: 0.625rem;
-            padding: 0.7rem 0.75rem;
-            border-radius: 1.1rem;
+            gap: 0.75rem;
+            padding: 0.875rem;
+            border-radius: 1.25rem;
             background: #ffffff;
             border: 1px solid #E2E8E2;
             text-align: left;
-            height: 100%;
-            min-height: 104px;
             transition: all 0.2s ease;
             box-shadow: 0 2px 8px rgba(32, 40, 32, 0.04);
         }
         .agro-module-card:hover {
             border-color: #FF6400;
-            box-shadow: 0 8px 18px rgba(255, 100, 0, 0.12);
-            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(255, 100, 0, 0.12);
+            transform: translateY(-2px);
         }
         .agro-module-img {
-            width: 44px;
-            height: 44px;
-            border-radius: 0.75rem;
+            width: 52px;
+            height: 52px;
+            border-radius: 0.875rem;
             object-fit: cover;
             flex-shrink: 0;
             background: #E9F5EE;
@@ -166,31 +142,13 @@
             .agro-module-card {
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 0.35rem;
-                min-height: 92px;
-                padding: 0.625rem;
+                gap: 0.5rem;
+                padding: 0.75rem;
             }
             .agro-module-img {
-                width: 36px;
-                height: 36px;
+                width: 44px;
+                height: 44px;
             }
-        }
-
-        /* Sub-kategoriya chiplari */
-        .sub-cat-chip {
-            padding: 0.35rem 0.75rem;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            border: 1px solid #DCE5DC;
-            background: #F7F9F7;
-            color: #202820;
-            transition: all 0.15s ease;
-        }
-        .sub-cat-chip.is-active {
-            background: #126B43;
-            color: #ffffff;
-            border-color: #126B43;
         }
 
         /* 6 ta katalog kartochkasi hover */
@@ -205,7 +163,10 @@
     <!-- 1. ZAMONAVIY MARKETPLACE HEADER (Sticky) -->
     <header id="mainHeader" class="sticky top-0 left-0 right-0 z-40 bg-white border-b border-[#E2E8E2]">
         <div class="max-w-7xl mx-auto px-3 sm:px-6">
+            <!-- Yuqori qator -->
             <div class="flex items-center justify-between gap-3 py-2.5 sm:py-3">
+
+                <!-- CHAP TARAF: Original Bog'bon Logotipi va Brend nomi -->
                 <div class="relative flex items-center gap-2 shrink-0" id="bogbonLogoMenuWrapper">
                     <button type="button" onclick="toggleBogbonLogoPopup(event)" aria-expanded="false" id="bogbonLogoBtn"
                             class="spring-btn flex items-center gap-2.5 text-left focus:outline-none">
@@ -223,6 +184,7 @@
                         </div>
                     </button>
 
+                    <!-- Logotip popup menyusi -->
                     <div id="bogbonLogoPopup" class="hidden absolute left-0 top-full mt-2 w-64 rounded-2xl bg-white border border-[#E2E8E2] shadow-xl p-2 z-[99999] space-y-1">
                         <a href="/account/dashboard.html" class="w-full px-3 py-2.5 rounded-xl hover:bg-[#E9F5EE] text-[#202820] text-xs font-bold flex items-center gap-2.5 transition">
                             <span class="w-7 h-7 rounded-lg bg-[#E9F5EE] text-[#198754] flex items-center justify-center"><i class="fa-regular fa-user"></i></span>
@@ -251,6 +213,7 @@
                     </div>
                 </div>
 
+                <!-- MARKAZ: Keng qidiruv maydoni (Desktop/Planshet) -->
                 <div class="hidden md:flex flex-1 max-w-xl mx-3 relative">
                     <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#758075] text-sm"></i>
                     <input type="text" id="topNavbarSearchInput" oninput="syncTopSearchToCatalog(this.value)"
@@ -258,8 +221,9 @@
                            class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-[#F7F9F7] hover:bg-[#EFF3EF] focus:bg-white border border-[#E2E8E2] focus:border-[#198754] text-sm font-medium text-[#202820] placeholder-[#758075] outline-none transition">
                 </div>
 
+                <!-- O‘NG TARAF: Hudud, Ob-havo slot, Profil (faqat odamcha), Sevimlilar, Savat -->
                 <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                    <div id="headerWeatherSlot" class="hidden" aria-hidden="true">
+                    <div id="headerWeatherSlot" class="hidden xl:flex items-center">
                         <span id="dbSyncBadge" class="hidden"></span>
                     </div>
 
@@ -274,7 +238,7 @@
                         <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#758075] hover:text-[#202820] transition">EN</button>
                     </div>
 
-                    <a id="headerLoginBtn" href="/account/dashboard.html" class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-[#F7F9F7] text-[#202820] transition">
+                    <a href="/account/dashboard.html" class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl hover:bg-[#F7F9F7] text-[#202820] transition">
                         <i class="fa-regular fa-user text-base"></i>
                         <span class="text-[10px] font-semibold mt-0.5">Kirish</span>
                     </a>
@@ -285,7 +249,7 @@
                         <span class="text-[10px] font-semibold mt-0.5">Sevimlilar</span>
                     </button>
 
-                    <button id="headerCartBtn" type="button" onclick="openCartModal()" class="spring-btn relative flex items-center gap-2 px-3 py-2 rounded-xl bg-[#198754] hover:bg-[#126B43] text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                    <button type="button" onclick="openCartModal()" class="spring-btn relative flex items-center gap-2 px-3 py-2 rounded-xl bg-[#198754] hover:bg-[#126B43] text-white text-xs sm:text-sm font-bold shadow-sm transition">
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span class="hidden sm:inline" data-i18n="nav_cart">Savat</span>
                         <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-white text-[#126B43] font-black leading-none">0</span>
@@ -293,6 +257,7 @@
                 </div>
             </div>
 
+            <!-- Mobil qidiruv satri -->
             <div class="md:hidden pb-2.5">
                 <div class="relative">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#758075] text-xs"></i>
@@ -302,6 +267,7 @@
                 </div>
             </div>
 
+            <!-- Pastki navigatsiya: Katalog tugmasi va Dinamik kategoriyalar -->
             <div class="flex items-center gap-2 py-2 border-t border-[#E2E8E2] overflow-x-auto hide-scrollbar">
                 <button type="button" onclick="document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'})"
                         class="shrink-0 flex items-center gap-2 px-4 py-1.5 rounded-xl bg-[#198754] hover:bg-[#126B43] text-white text-xs font-bold transition">
@@ -317,41 +283,44 @@
     <main class="flex-1">
         <div id="homeStageView" class="page-panel is-visible w-full">
 
-            <!-- IXCHAM HERO BANNER + 4 TA AGRO SMART MODUL -->
-            <section class="max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 pb-3">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <!-- HERO BANNER + 4 TA AGRO SMART MODUL -->
+            <section class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-5 pb-4">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
-                    <div class="lg:col-span-7 hero-agro-card flex flex-col justify-between shadow-sm" id="heroBannerSlider">
-                        <div id="heroSlidesWrapper" class="absolute inset-0 z-0 overflow-hidden"></div>
-                        <div class="hero-agro-overlay absolute inset-0 z-[1]"></div>
+                    <!-- CHAP: Hero Banner (66% desktop) -->
+                    <div class="lg:col-span-8 hero-agro-card flex items-center shadow-sm">
+                        <img src="images/hero-banner.webp"
+                             alt="Bog‘bon Agromarket — zamonaviy qishloq xo‘jaligi"
+                             onerror="this.style.display='none';"
+                             class="absolute inset-0 w-full h-full object-cover" loading="eager">
+                        <div class="hero-agro-overlay absolute inset-0"></div>
 
-                        <div class="relative z-10 flex-1 flex items-center p-5 sm:p-7">
-                            <div id="heroTextContainer" class="max-w-xl space-y-2"></div>
-                        </div>
-
-                        <div class="relative z-10 px-5 sm:px-7 pb-3.5 flex items-center justify-between gap-3">
-                            <div id="heroDots" class="flex items-center gap-1.5"></div>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="prevSlide()" aria-label="Oldingi slayd"
-                                        class="spring-btn w-8 h-8 rounded-full bg-white/20 hover:bg-white/35 border border-white/30 text-white flex items-center justify-center transition">
-                                    <i class="fa-solid fa-chevron-left text-xs"></i>
-                                </button>
-                                <button type="button" onclick="nextSlide()" aria-label="Keyingi slayd"
-                                        class="spring-btn w-8 h-8 rounded-full bg-white/20 hover:bg-white/35 border border-white/30 text-white flex items-center justify-center transition">
-                                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                        <div class="relative z-10 p-6 sm:p-10 max-w-xl space-y-3 sm:space-y-4">
+                            <h1 class="text-2xl sm:text-4xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">
+                                Hosilingiz uchun kerakli barcha mahsulotlar bir joyda
+                            </h1>
+                            <p class="text-xs sm:text-base text-white/95 font-medium leading-relaxed">
+                                O‘g‘itlar, urug‘lar, ko‘chatlar va zamonaviy agrotexnologiyalar.
+                            </p>
+                            <div class="pt-1">
+                                <button type="button" onclick="document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'})"
+                                        class="spring-btn inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-[#FFEDD5] text-[#126B43] text-sm font-extrabold shadow-md transition">
+                                    <span>Xarid qilish</span>
+                                    <i class="fa-solid fa-arrow-right text-xs text-[#FF6400]"></i>
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    <div class="lg:col-span-5 agro-modules-grid">
+                    <!-- O‘NG: 4 ta Agro Smart Modul (2×2 grid) -->
+                    <div class="lg:col-span-4 grid grid-cols-2 gap-3">
                         <button type="button" onclick="openAgroAssistantHub()" class="agro-module-card">
                             <img src="images/ai-agronom.webp" alt="AI Agronom" loading="lazy"
                                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23E9F5EE%22/%3E%3Ctext x=%2232%22 y=%2240%22 font-size=%2228%22 text-anchor=%22middle%22%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E';"
                                  class="agro-module-img">
                             <div class="min-w-0">
-                                <h3 class="text-xs sm:text-[13px] font-extrabold text-[#202820] leading-snug">AI Agronom</h3>
-                                <p class="text-[10.5px] text-[#758075] mt-0.5 line-clamp-2">Kasallik diagnostikasi va maslahat</p>
+                                <h3 class="text-xs sm:text-sm font-extrabold text-[#202820] leading-snug">AI Agronom</h3>
+                                <p class="text-[11px] text-[#758075] mt-0.5 line-clamp-2">Ekin kasalliklari va parvarish bo‘yicha maslahat</p>
                             </div>
                         </button>
 
@@ -360,8 +329,8 @@
                                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23E9F5EE%22/%3E%3Ctext x=%2232%22 y=%2240%22 font-size=%2228%22 text-anchor=%22middle%22%3E%F0%9F%A7%AE%3C/text%3E%3C/svg%3E';"
                                  class="agro-module-img">
                             <div class="min-w-0">
-                                <h3 class="text-xs sm:text-[13px] font-extrabold text-[#202820] leading-snug">O‘g‘it kalkulyatori</h3>
-                                <p class="text-[10.5px] text-[#758075] mt-0.5 line-clamp-2">NPK me’yori va qop hisobi</p>
+                                <h3 class="text-xs sm:text-sm font-extrabold text-[#202820] leading-snug">O‘g‘it kalkulyatori</h3>
+                                <p class="text-[11px] text-[#758075] mt-0.5 line-clamp-2">Ekin turi bo‘yicha o‘g‘it me’yorini hisoblash</p>
                             </div>
                         </button>
 
@@ -370,18 +339,18 @@
                                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23E9F5EE%22/%3E%3Ctext x=%2232%22 y=%2240%22 font-size=%2228%22 text-anchor=%22middle%22%3E%F0%9F%93%85%3C/text%3E%3C/svg%3E';"
                                  class="agro-module-img">
                             <div class="min-w-0">
-                                <h3 class="text-xs sm:text-[13px] font-extrabold text-[#202820] leading-snug">Agro kalendar</h3>
-                                <p class="text-[10.5px] text-[#758075] mt-0.5 line-clamp-2">Mavsumiy ishlar va eslatmalar</p>
+                                <h3 class="text-xs sm:text-sm font-extrabold text-[#202820] leading-snug">Agro kalendar</h3>
+                                <p class="text-[11px] text-[#758075] mt-0.5 line-clamp-2">Mavsumiy agrotexnik ishlar va eslatmalar</p>
                             </div>
                         </button>
 
-                        <button type="button" id="rightWeatherBannerBtn" onclick="openWeatherSmart()" class="agro-module-card">
+                        <button type="button" onclick="openWeatherSmart()" class="agro-module-card">
                             <img src="images/weather.webp" alt="Ob-havo" loading="lazy"
                                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23E9F5EE%22/%3E%3Ctext x=%2232%22 y=%2240%22 font-size=%2228%22 text-anchor=%22middle%22%3E%E2%9B%85%3C/text%3E%3C/svg%3E';"
                                  class="agro-module-img">
                             <div class="min-w-0">
-                                <h3 class="text-xs sm:text-[13px] font-extrabold text-[#202820] leading-snug">Ob-havo</h3>
-                                <p id="rightWeatherLiveText" class="text-[10.5px] text-[#758075] mt-0.5 line-clamp-2">Yuklanmoqda...</p>
+                                <h3 class="text-xs sm:text-sm font-extrabold text-[#202820] leading-snug">Ob-havo</h3>
+                                <p class="text-[11px] text-[#758075] mt-0.5 line-clamp-2">10 kunlik prognoz va dala ma’lumotlari</p>
                             </div>
                         </button>
                     </div>
@@ -409,61 +378,61 @@
                 </div>
             </section>
 
-            <!-- 6 TA RASMLI OTA KATALOG -->
-            <section class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
-                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3">
-                    <button type="button" onclick="selectParentCategory('fertilizers', true)"
-                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-1.5">
+            <!-- 6 TA RASMLI KATALOG (To'rtburchak shaklda) -->
+            <section class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3.5">
+                    <button type="button" onclick="switchCatalogTab('fertilizers'); document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'});"
+                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-2">
                         <div class="w-full aspect-square rounded-xl bg-white overflow-hidden flex items-center justify-center p-1">
                             <img src="images/cat-fertilizers.webp" alt="Mineral o‘g‘itlar" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition">
                         </div>
                         <span class="text-[11px] sm:text-xs font-extrabold text-[#202820] leading-tight">Mineral o‘g‘itlar</span>
                     </button>
 
-                    <button type="button" onclick="selectParentCategory('chem', true)"
-                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-1.5">
+                    <button type="button" onclick="switchCatalogTab('chem'); document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'});"
+                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-2">
                         <div class="w-full aspect-square rounded-xl bg-white overflow-hidden flex items-center justify-center p-1">
                             <img src="images/cat-chem.webp" alt="Himoya vositalari" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition">
                         </div>
                         <span class="text-[11px] sm:text-xs font-extrabold text-[#202820] leading-tight">Himoya vositalari</span>
                     </button>
 
-                    <button type="button" onclick="selectParentCategory('seeds', true)"
-                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-1.5">
+                    <button type="button" onclick="switchCatalogTab('seeds'); document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'});"
+                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-2">
                         <div class="w-full aspect-square rounded-xl bg-white overflow-hidden flex items-center justify-center p-1">
                             <img src="images/cat-seeds.webp" alt="Elita urug‘lar" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition">
                         </div>
                         <span class="text-[11px] sm:text-xs font-extrabold text-[#202820] leading-tight">Elita urug‘lar</span>
                     </button>
 
-                    <button type="button" onclick="selectParentCategory('irrigation', true)"
-                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-1.5">
+                    <button type="button" onclick="switchCatalogTab('irrigation'); document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'});"
+                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-2">
                         <div class="w-full aspect-square rounded-xl bg-white overflow-hidden flex items-center justify-center p-1">
                             <img src="images/cat-irrigation.webp" alt="Sug‘orish" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition">
                         </div>
                         <span class="text-[11px] sm:text-xs font-extrabold text-[#202820] leading-tight">Sug‘orish</span>
                     </button>
 
-                    <button type="button" onclick="selectParentCategory('flowers', true)"
-                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-1.5">
+                    <button type="button" onclick="switchCatalogTab('flowers'); document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'});"
+                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-2">
                         <div class="w-full aspect-square rounded-xl bg-white overflow-hidden flex items-center justify-center p-1">
                             <img src="images/cat-flowers.webp" alt="Bog‘bon gullari" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition">
                         </div>
                         <span class="text-[11px] sm:text-xs font-extrabold text-[#202820] leading-tight">Bog‘bon gullari</span>
                     </button>
 
-                    <button type="button" onclick="selectParentCategory('agrogoods', true)"
-                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-1.5">
+                    <button type="button" onclick="switchCatalogTab('agrogoods'); document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'});"
+                            class="agro-cat-card group bg-white border border-[#E2E8E2] rounded-2xl p-2.5 text-center shadow-sm transition flex flex-col items-center gap-2">
                         <div class="w-full aspect-square rounded-xl bg-white overflow-hidden flex items-center justify-center p-1">
                             <img src="images/cat-agrogoods.webp" alt="Q/X tovarlari" loading="lazy" class="w-full h-full object-contain group-hover:scale-105 transition">
                         </div>
                         <span class="text-[11px] sm:text-xs font-extrabold text-[#202820] leading-tight">Q/X tovarlari</span>
                     </button>
                 </div>
-                <div id="homepageCategoriesBlock" class="mt-2.5 overflow-x-auto hide-scrollbar"></div>
+                <div id="homepageCategoriesBlock" class="mt-3 overflow-x-auto hide-scrollbar"></div>
             </section>
 
-            <!-- YASHIRIN MA'LUMOT BO'LIMLARI -->
+            <!-- YASHIRIN MA'LUMOT BO'LIMLARI (Popup modal uchun saqlangan) -->
             <section id="biz-haqimizda-section" class="hidden max-w-7xl mx-auto px-2 sm:px-4 pt-4 pb-6 space-y-6">
                 <div class="bg-white rounded-3xl border border-[#E2E8E2] p-6 sm:p-8 shadow-sm grid lg:grid-cols-12 gap-7 items-center">
                     <div class="lg:col-span-7 space-y-4">
@@ -516,54 +485,52 @@
             </section>
         </div>
 
-        <!-- 3. MAHSULOTLAR KATALOGI -->
-        <div id="catalogStageView" class="page-panel is-visible max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-10 space-y-3.5">
+        <!-- 3. MAHSULOTLAR KATALOGI (Mobil: 2 | Planshet: 3 | Desktop: 5 ustun) -->
+        <div id="catalogStageView" class="page-panel is-visible max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-10 space-y-4">
 
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                     <span class="w-1.5 h-6 rounded-full bg-[#FF6400]"></span>
                     <h2 id="catalogViewTitle" class="text-lg sm:text-2xl font-extrabold text-[#202820]">Tavsiya etilgan mahsulotlar</h2>
                 </div>
-                <button type="button" onclick="toggleCatalogFilterDrawer()"
+                <button type="button" onclick="document.getElementById('catalogFilterDrawer').classList.toggle('hidden')"
                         class="spring-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#E9F5EE] text-[#202820] border border-[#E2E8E2] text-xs font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-sliders text-[#198754]"></i>
                     <span>Filtr</span>
                 </button>
             </div>
 
-            <!-- QIDIRUV VA SARALASH -->
-            <div class="bg-white p-3 rounded-2xl border border-[#E2E8E2] flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
-                <div class="relative flex-1">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#758075] text-xs"></i>
-                    <input type="text" id="catalogSearchInput" oninput="syncSearchFromCatalogInput(this.value)"
-                           placeholder="Mahsulot nomi, tarkibi yoki ekin turini qidiring..."
-                           class="w-full pl-9 pr-9 py-2 bg-[#F7F9F7] border border-[#E2E8E2] rounded-xl text-xs font-semibold focus:border-[#198754] outline-none transition">
-                    <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#758075] hover:text-[#202820]">
-                        <i class="fa-solid fa-circle-xmark"></i>
-                    </button>
-                </div>
-                <select id="priceFilterSelect" onchange="applySortFilter()" class="sm:w-64 py-2 px-3 bg-[#F7F9F7] border border-[#E2E8E2] rounded-xl text-xs font-bold text-[#202820] outline-none focus:border-[#198754]">
-                    <option value="default" data-i18n="sort_all">Saralash: Barcha mahsulotlar</option>
-                    <option value="priced_only" data-i18n="sort_priced">Faqat narxi ko‘rsatilganlar</option>
-                    <option value="price_asc" data-i18n="sort_asc">Narxi: Arzondan qimmatga</option>
-                    <option value="price_desc" data-i18n="sort_desc">Narxi: Qimmatdan arzonga</option>
-                </select>
+            <!-- Katalog tablari -->
+            <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+                <button type="button" id="tabBtnFert" onclick="switchCatalogTab('fertilizers')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-[#198754] text-white transition" data-i18n="tab_fert">Mineral o‘g‘itlar</button>
+                <button type="button" id="tabBtnChem" onclick="switchCatalogTab('chem')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-white border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_chem">Himoya vositalari</button>
+                <button type="button" id="tabBtnSeeds" onclick="switchCatalogTab('seeds')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-white border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_seeds">Elita urug‘lar</button>
+                <button type="button" id="tabBtnIrr" onclick="switchCatalogTab('irrigation')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-white border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_irr">Sug‘orish</button>
+                <button type="button" id="tabBtnFlow" onclick="switchCatalogTab('flowers')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-white border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_flow">Bog‘bon gullari</button>
+                <button type="button" id="tabBtnGoods" onclick="switchCatalogTab('agrogoods')" class="spring-btn px-4 py-2 rounded-xl text-xs font-bold shrink-0 bg-white border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_goods">Q/X tovarlari</button>
             </div>
 
-            <!-- FILTR PANELI: 6 OTA KATEGORIYA + MAYDA KATEGORIYALAR -->
+            <!-- Filtr paneli -->
             <div id="catalogFilterDrawer" class="hidden space-y-2.5 bg-white p-3.5 rounded-2xl border border-[#E2E8E2]">
-                <div class="text-[11px] font-extrabold text-[#758075] uppercase tracking-wider">Asosiy katalog bo‘limlari</div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                    <button type="button" id="tabBtnFert" data-parent-tab="fertilizers" onclick="selectParentCategory('fertilizers', false)" class="spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[#198754] text-white transition" data-i18n="tab_fert">Mineral o‘g‘itlar</button>
-                    <button type="button" id="tabBtnChem" data-parent-tab="chem" onclick="selectParentCategory('chem', false)" class="spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[#F7F9F7] border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_chem">Himoya vositalari</button>
-                    <button type="button" id="tabBtnSeeds" data-parent-tab="seeds" onclick="selectParentCategory('seeds', false)" class="spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[#F7F9F7] border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_seeds">Elita urug‘lar</button>
-                    <button type="button" id="tabBtnIrr" data-parent-tab="irrigation" onclick="selectParentCategory('irrigation', false)" class="spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[#F7F9F7] border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_irr">Sug‘orish</button>
-                    <button type="button" id="tabBtnFlow" data-parent-tab="flowers" onclick="selectParentCategory('flowers', false)" class="spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[#F7F9F7] border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_flow">Bog‘bon gullari</button>
-                    <button type="button" id="tabBtnGoods" data-parent-tab="agrogoods" onclick="selectParentCategory('agrogoods', false)" class="spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[#F7F9F7] border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition" data-i18n="tab_goods">Q/X tovarlari</button>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                    <div class="md:col-span-8 relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#758075] text-xs"></i>
+                        <input type="text" id="catalogSearchInput" placeholder="Mahsulot nomi, tarkibi yoki ekin turini qidiring..."
+                               class="w-full pl-9 pr-9 py-2 bg-[#F7F9F7] border border-[#E2E8E2] rounded-xl text-xs font-semibold focus:border-[#198754] outline-none transition">
+                        <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#758075] hover:text-[#202820]">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="md:col-span-4">
+                        <select id="priceFilterSelect" onchange="applySortFilter()" class="w-full py-2 px-3 bg-[#F7F9F7] border border-[#E2E8E2] rounded-xl text-xs font-bold text-[#202820] outline-none focus:border-[#198754]">
+                            <option value="default" data-i18n="sort_all">Saralash: Barcha mahsulotlar</option>
+                            <option value="priced_only" data-i18n="sort_priced">Faqat narxi ko‘rsatilganlar</option>
+                            <option value="price_asc" data-i18n="sort_asc">Narxi: Arzondan qimmatga</option>
+                            <option value="price_desc" data-i18n="sort_desc">Narxi: Qimmatdan arzonga</option>
+                        </select>
+                    </div>
+                    <div id="catalogCategoryBar" class="md:col-span-12 flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-1"></div>
                 </div>
-
-                <div id="catalogSubCategoryBar" class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[#F0F4F0]"></div>
-                <div id="catalogCategoryBar" class="flex items-center gap-1.5 flex-wrap pt-1"></div>
             </div>
 
             <div class="flex items-center justify-between px-1">
@@ -573,6 +540,7 @@
                 </button>
             </div>
 
+            <!-- MAHSULOT KARTOCHKALARI GRID (Mobil 2, Planshet 3, Desktop 5) -->
             <div id="catalogProductGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4"></div>
 
             <div id="loadMoreWrapper" class="hidden text-center pt-4">
@@ -648,7 +616,7 @@
         </div>
     </nav>
 
-    <!-- 5. FOOTER -->
+    <!-- 5. PROFESSIONAL TO‘Q YASHIL + APELSIN FOOTER -->
     <footer class="bg-gradient-to-br from-[#0C3B24] via-[#125133] to-[#0A2E1C] text-white border-t-4 border-[#FF6400] py-10 px-4 sm:px-6 mt-auto">
         <div class="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
             <div class="space-y-3">
@@ -661,6 +629,7 @@
                 </div>
                 <p class="text-white/80 leading-relaxed">Elita urug‘lar, mineral va suyuq o‘g‘itlar, himoya vositalari hamda zamonaviy sug‘orish tizimlari.</p>
             </div>
+
             <div class="space-y-2">
                 <h4 class="font-extrabold text-[#FB923C] text-sm mb-2">Bog‘bon haqida</h4>
                 <button type="button" onclick="openInfoPopupModal('about')" class="block text-white/85 hover:text-[#FB923C] transition">Biz haqimizda</button>
@@ -668,12 +637,14 @@
                 <button type="button" onclick="openNewsListModal(event)" class="block text-white/85 hover:text-[#FB923C] transition">Yangiliklar</button>
                 <button type="button" onclick="openInfoPopupModal('map')" class="block text-white/85 hover:text-[#FB923C] transition">Manzil va xarita</button>
             </div>
+
             <div class="space-y-2">
                 <h4 class="font-extrabold text-[#FB923C] text-sm mb-2">Xaridorlarga</h4>
                 <button type="button" onclick="openAgroAssistantHub()" class="block text-white/85 hover:text-[#FB923C] transition">AI Agronom yordami</button>
                 <button type="button" onclick="openCalculatorSection()" class="block text-white/85 hover:text-[#FB923C] transition">O‘g‘it kalkulyatori</button>
                 <a href="/privacy.html" class="block text-white/85 hover:text-[#FB923C] transition">Maxfiylik siyosati</a>
             </div>
+
             <div class="space-y-2">
                 <h4 class="font-extrabold text-[#FB923C] text-sm mb-2">Aloqa</h4>
                 <a href="tel:+998915582323" class="block font-bold text-white hover:text-[#FB923C]">+998 91 558 23 23</a>
@@ -699,7 +670,7 @@
                 <button type="button" onclick="closeIrrigationHubModal()" class="w-9 h-9 rounded-xl bg-[#F7F9F7] text-[#202820] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button type="button" onclick="closeIrrigationHubModal(); selectParentCategory('irrigation', true);" class="text-left bg-[#F7F9F7] hover:bg-[#E9F5EE] border border-[#E2E8E2] rounded-2xl p-5 transition">
+                <button type="button" onclick="closeIrrigationHubModal(); switchCatalogTab('irrigation'); document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'});" class="text-left bg-[#F7F9F7] hover:bg-[#E9F5EE] border border-[#E2E8E2] rounded-2xl p-5 transition">
                     <h4 class="font-extrabold text-[#202820]">Sug‘orish mahsulotlari</h4>
                     <p class="text-xs text-[#758075] mt-1">Layflat shlanglar, lentalar, kranlar va filtrlar.</p>
                 </button>
@@ -870,277 +841,12 @@
     <script src="/js/agro-calendar.js?v=202612"></script>
     <script src="/js/account/auth.js?v=20261219-3"></script>
     <script src="/js/favorites.js?v=20261219-3"></script>
+    <!-- Eski 2-ustunli katalog o'rniga 5 ustunli grid chiqishi uchun vaqtincha o'chirilgan:
+    <script src="/js/spatial-catalog.js?v=20261219-3"></script>
+    -->
     <script src="/js/cart-checkout.js?v=20261219-3"></script>
 
     <script>
-        // 1. BIRLASHGAN AGRO HUB (Ob-havo + Agro-Kalendar + Header tozalash)
-        window.BogbonAgroHub = (() => {
-            const state = { weatherText: 'Jomboy — ob-havo ma’lumoti', tempC: null };
-
-            function purgeHeaderWidget() {
-                document.querySelectorAll('#bogbonHeaderAgroWeatherBtn, #headerWeatherSlot button, #headerWeatherSlot a').forEach(el => el.remove());
-            }
-
-            function wmoDesc(code) {
-                if (code === 0) return 'Ochiq';
-                if ([1, 2, 3].includes(code)) return 'Bulutli';
-                if ([45, 48].includes(code)) return 'Tuman';
-                if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return 'Yomg‘ir';
-                if ([71, 73, 75, 77, 85, 86].includes(code)) return 'Qor';
-                if ([95, 96, 99].includes(code)) return 'Momaqaldiroq';
-                return 'Barqaror';
-            }
-
-            async function loadWeather() {
-                const target = document.getElementById('rightWeatherLiveText');
-                if (!target) return;
-                try {
-                    const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=39.6989&longitude=67.0933&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Asia%2FTashkent');
-                    const data = await res.json();
-                    const cur = data?.current;
-                    if (!cur) return;
-                    const t = Math.round(cur.temperature_2m);
-                    const h = Math.round(cur.relative_humidity_2m);
-                    const w = Math.round(cur.wind_speed_10m);
-                    state.tempC = t;
-                    state.weatherText = `${t > 0 ? '+' + t : t}°C · ${wmoDesc(cur.weather_code)} · ${h}% · ${w} km/s`;
-                    target.innerHTML = `<strong style="color:#0F172A">${t > 0 ? '+' + t : t}°C</strong> · ${wmoDesc(cur.weather_code)} · ${h}% · ${w} km/s`;
-                } catch (_) {
-                    target.textContent = state.weatherText;
-                }
-            }
-
-            function openCalendar() {
-                const fns = [window.openAgroCalendarModal, window.openAgroCalendarPopup, window.openAgroCalendar, window.openCalendarModal, window.showAgroCalendar];
-                for (const fn of fns) {
-                    if (typeof fn === 'function') {
-                        try {
-                            fn();
-                            const opened = document.querySelector('#agroCalendarModal:not(.hidden), #calendarModal:not(.hidden), #agro-calendar-modal:not(.hidden)');
-                            if (opened) return;
-                        } catch (_) {}
-                    }
-                }
-                let modal = document.getElementById('bogbonQuickCalendarModal');
-                if (!modal) {
-                    modal = document.createElement('div');
-                    modal.id = 'bogbonQuickCalendarModal';
-                    modal.className = 'fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4';
-                    modal.innerHTML = `
-                        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E2E8E2] space-y-4">
-                            <div class="flex items-center justify-between border-b border-[#E2E8E2] pb-3">
-                                <h3 class="font-extrabold text-[#202820] text-base">Agro kalendar — Dekabr</h3>
-                                <button type="button" onclick="this.closest('#bogbonQuickCalendarModal').remove()" class="w-8 h-8 rounded-xl bg-[#F7F9F7] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                            <ul class="space-y-2 text-xs text-[#202820]">
-                                <li class="p-3 rounded-xl bg-[#E9F5EE]"><strong>Kuzgi bug‘doy:</strong> Namlikni nazorat qilish, zararkunandalarga qarshi ko‘rik.</li>
-                                <li class="p-3 rounded-xl bg-[#F7F9F7]"><strong>Bog‘ va ko‘chatlar:</strong> Tanalarni oqlash, tomchilatish tizimini qishga tayyorlash.</li>
-                                <li class="p-3 rounded-xl bg-[#F7F9F7]"><strong>Tuproq tahlili:</strong> Bahorgi NPK rejasini tuzish.</li>
-                            </ul>
-                        </div>`;
-                    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
-                    document.body.appendChild(modal);
-                }
-            }
-
-            function openWeather() {
-                const fns = [window.openWeatherModal, window.openWeatherWidget, window.showWeatherModal];
-                for (const fn of fns) {
-                    if (typeof fn === 'function') {
-                        try {
-                            fn();
-                            const opened = document.querySelector('#weatherModal:not(.hidden), #weather-modal:not(.hidden)');
-                            if (opened) return;
-                        } catch (_) {}
-                    }
-                }
-                let modal = document.getElementById('bogbonQuickWeatherModal');
-                if (!modal) {
-                    modal = document.createElement('div');
-                    modal.id = 'bogbonQuickWeatherModal';
-                    modal.className = 'fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4';
-                    modal.innerHTML = `
-                        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E2E8E2] space-y-4">
-                            <div class="flex items-center justify-between border-b border-[#E2E8E2] pb-3">
-                                <h3 class="font-extrabold text-[#202820] text-base">Ob-havo — Jomboy, Samarqand</h3>
-                                <button type="button" onclick="this.closest('#bogbonQuickWeatherModal').remove()" class="w-8 h-8 rounded-xl bg-[#F7F9F7] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                            <p class="text-sm font-bold text-[#126B43] bg-[#E9F5EE] p-4 rounded-2xl">${state.weatherText}</p>
-                            <p class="text-xs text-[#758075]">Purkash va bargdan oziqlantirish uchun shamol tezligi past bo‘lgan paytni tanlang.</p>
-                        </div>`;
-                    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
-                    document.body.appendChild(modal);
-                }
-            }
-
-            function init() {
-                purgeHeaderWidget();
-                const obs = new MutationObserver(purgeHeaderWidget);
-                obs.observe(document.documentElement, { childList: true, subtree: true });
-                setTimeout(() => obs.disconnect(), 10000);
-                loadWeather();
-                setInterval(loadWeather, 10 * 60 * 1000);
-            }
-
-            return { init, openCalendar, openWeather };
-        })();
-
-        const openAgroCalendarSmart = () => window.BogbonAgroHub.openCalendar();
-        const openWeatherSmart = () => window.BogbonAgroHub.openWeather();
-
-        // 2. HERO BANNER (Guard bilan dublikat xatosining oldi olingan)
-        window.BOGBON_HERO_SLIDES = window.BOGBON_HERO_SLIDES || [
-            { img: 'images/hero-banner.webp', title: 'Hosilingiz uchun barcha mahsulotlar bir joyda', desc: 'O‘g‘itlar, urug‘lar, ko‘chatlar va agrotexnologiyalar.', cta: 'Xarid qilish', tab: 'fertilizers' },
-            { img: 'images/banner2.webp', title: 'Sertifikatlangan elita bug‘doy va sabzavot urug‘lari', desc: 'Timiryazevka 150, Yelanchik, Alekseyvich va Graf.', cta: 'Urug‘larni ko‘rish', tab: 'seeds' },
-            { img: 'images/banner3.webp', title: 'Tomchilatib va yomg‘irlatib sug‘orish tizimlari', desc: 'Layflat shlanglar, filtrlar va tayyor smeta.', cta: 'Sug‘orish bo‘limi', tab: 'irrigation' },
-            { img: 'images/banner4.webp', title: 'O‘simliklarni himoya qilish va AI Agronom', desc: 'Kasallik aniqlash va mutaxassis maslahati.', cta: 'Himoya vositalari', tab: 'chem' }
-        ];
-
-        let heroIndex = 0;
-        let heroTimer = null;
-
-        function renderHeroSlide(index) {
-            const slides = window.BOGBON_HERO_SLIDES;
-            const wrapper = document.getElementById('heroSlidesWrapper');
-            const textBox = document.getElementById('heroTextContainer');
-            const dotsBox = document.getElementById('heroDots');
-            if (!wrapper || !textBox || !dotsBox || !slides.length) return;
-
-            heroIndex = ((index % slides.length) + slides.length) % slides.length;
-            const slide = slides[heroIndex];
-
-            if (!wrapper.children.length) {
-                slides.forEach((item, i) => {
-                    const img = document.createElement('img');
-                    img.src = item.img;
-                    img.alt = item.title;
-                    img.loading = i === 0 ? 'eager' : 'lazy';
-                    img.className = `hero-slide-img ${i === 0 ? 'is-active' : ''}`;
-                    img.onerror = function () { this.style.display = 'none'; };
-                    wrapper.appendChild(img);
-                });
-            }
-
-            Array.from(wrapper.children).forEach((img, i) => img.classList.toggle('is-active', i === heroIndex));
-
-            textBox.innerHTML = `
-                <h1 class="text-xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight drop-shadow-sm">${slide.title}</h1>
-                <p class="text-xs sm:text-sm text-white/95 font-medium drop-shadow-sm">${slide.desc}</p>
-                <div class="pt-0.5">
-                    <button type="button" onclick="selectParentCategory('${slide.tab}', true)"
-                            class="spring-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFEDD5] text-[#126B43] text-xs sm:text-sm font-extrabold shadow-md transition">
-                        <span>${slide.cta}</span>
-                        <i class="fa-solid fa-arrow-right text-xs text-[#FF6400]"></i>
-                    </button>
-                </div>
-            `;
-
-            dotsBox.innerHTML = slides.map((_, i) => `
-                <button type="button" onclick="goToHeroSlide(${i})" aria-label="Slayd ${i + 1}"
-                        class="h-2 rounded-full transition-all ${i === heroIndex ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'}"></button>
-            `).join('');
-        }
-
-        function goToHeroSlide(i) { renderHeroSlide(i); restartHeroTimer(); }
-        function nextSlide() { goToHeroSlide(heroIndex + 1); }
-        function prevSlide() { goToHeroSlide(heroIndex - 1); }
-        function restartHeroTimer() {
-            clearInterval(heroTimer);
-            heroTimer = setInterval(() => renderHeroSlide(heroIndex + 1), 5000);
-        }
-
-        // 3. 6 TA OTA KATEGORIYA + MAYDA KATEGORIYALAR FILTRI
-        const BOGBON_SUBCATEGORIES = {
-            fertilizers: ['Barchasi', 'Azotli', 'Fosforli', 'Kaliy', 'NPK kompleks', 'Mikroelementlar', 'Suyuq / fertigatsiya'],
-            chem: ['Barchasi', 'Fungitsidlar', 'Insektoakaritsidlar', 'Gerbitsidlar', 'Adjuvant'],
-            seeds: ['Barchasi', 'Bug‘doy (Elita)', 'Sabzavot', 'Poliz', 'Ko‘katlar'],
-            irrigation: ['Barchasi', 'Tomchilatish lentasi', 'Layflat shlang', 'Filtrlar', 'Jo‘mrak va fitting'],
-            flowers: ['Barchasi', 'Xona gullari', 'Bog‘ ko‘chatlari', 'Substrat / tuproq'],
-            agrogoods: ['Barchasi', 'Purkagichlar', 'Bog‘ qaychilari', 'Qop va taralar']
-        };
-
-        window.BOGBON_FILTER_STATE = { parent: 'fertilizers', sub: 'Barchasi', search: '' };
-
-        function syncParentTabButtons(activeTab) {
-            document.querySelectorAll('[data-parent-tab]').forEach(btn => {
-                const active = btn.dataset.parentTab === activeTab;
-                btn.className = active
-                    ? 'spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[#198754] text-white transition'
-                    : 'spring-btn px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[#F7F9F7] border border-[#E2E8E2] text-[#202820] hover:border-[#198754] transition';
-            });
-        }
-
-        function renderSubCategories(parentKey) {
-            const bar = document.getElementById('catalogSubCategoryBar');
-            if (!bar) return;
-            const list = BOGBON_SUBCATEGORIES[parentKey] || ['Barchasi'];
-            bar.innerHTML = list.map(sub => `
-                <button type="button" onclick="selectSubCategory('${sub.replace(/'/g, "\\'")}')"
-                        class="sub-cat-chip ${window.BOGBON_FILTER_STATE.sub === sub ? 'is-active' : ''}">${sub}</button>
-            `).join('');
-        }
-
-        function selectParentCategory(parentKey, scrollToCatalog = false) {
-            window.BOGBON_FILTER_STATE.parent = parentKey;
-            window.BOGBON_FILTER_STATE.sub = 'Barchasi';
-            syncParentTabButtons(parentKey);
-            renderSubCategories(parentKey);
-
-            if (typeof window.switchCatalogTab === 'function') {
-                window.switchCatalogTab(parentKey);
-            }
-            const drawer = document.getElementById('catalogFilterDrawer');
-            if (drawer) drawer.classList.remove('hidden');
-
-            if (scrollToCatalog) {
-                document.getElementById('catalogStageView')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        }
-
-        function selectSubCategory(subLabel) {
-            window.BOGBON_FILTER_STATE.sub = subLabel;
-            renderSubCategories(window.BOGBON_FILTER_STATE.parent);
-
-            const catInput = document.getElementById('catalogSearchInput');
-            const query = subLabel === 'Barchasi' ? window.BOGBON_FILTER_STATE.search : subLabel;
-            if (catInput && subLabel !== 'Barchasi') {
-                catInput.value = subLabel;
-                catInput.dispatchEvent(new Event('input', { bubbles: true }));
-            } else if (catInput && subLabel === 'Barchasi') {
-                catInput.value = window.BOGBON_FILTER_STATE.search;
-                catInput.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-            if (typeof window.filterBySubCategory === 'function') {
-                window.filterBySubCategory(window.BOGBON_FILTER_STATE.parent, subLabel, query);
-            }
-        }
-
-        function toggleCatalogFilterDrawer() {
-            const drawer = document.getElementById('catalogFilterDrawer');
-            if (!drawer) return;
-            drawer.classList.toggle('hidden');
-            if (!drawer.classList.contains('hidden')) {
-                syncParentTabButtons(window.BOGBON_FILTER_STATE.parent);
-                renderSubCategories(window.BOGBON_FILTER_STATE.parent);
-            }
-        }
-
-        function syncTopSearchToCatalog(val) {
-            window.BOGBON_FILTER_STATE.search = val || '';
-            const catInput = document.getElementById('catalogSearchInput');
-            if (catInput && catInput.value !== val) {
-                catInput.value = val;
-                catInput.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-        }
-
-        function syncSearchFromCatalogInput(val) {
-            window.BOGBON_FILTER_STATE.search = val || '';
-            const clearBtn = document.getElementById('clearSearchBtn');
-            if (clearBtn) clearBtn.classList.toggle('hidden', !val);
-        }
-
-        // 4. LOGOTIP MENYU VA POPUPLAR
         function toggleBogbonLogoPopup(e) {
             if (e) { e.preventDefault(); e.stopPropagation(); }
             const popup = document.getElementById('bogbonLogoPopup');
@@ -1150,17 +856,57 @@
             popup.classList.toggle('hidden', !isHidden);
             if (btn) btn.setAttribute('aria-expanded', String(isHidden));
         }
+
         function closeBogbonLogoPopup() {
-            document.getElementById('bogbonLogoPopup')?.classList.add('hidden');
-            document.getElementById('bogbonLogoBtn')?.setAttribute('aria-expanded', 'false');
+            const popup = document.getElementById('bogbonLogoPopup');
+            const btn = document.getElementById('bogbonLogoBtn');
+            if (popup) popup.classList.add('hidden');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
         }
+
         document.addEventListener('click', (e) => {
             const wrap = document.getElementById('bogbonLogoMenuWrapper');
             if (wrap && !wrap.contains(e.target)) closeBogbonLogoPopup();
         });
+
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') { closeBogbonLogoPopup(); closeInfoPopupModal(); }
         });
+
+        function openAgroCalendarSmart() {
+            if (typeof window.openAgroCalendarModal === 'function') return window.openAgroCalendarModal();
+            if (typeof window.openAgroCalendar === 'function') return window.openAgroCalendar();
+            if (typeof window.openCalendarModal === 'function') return window.openCalendarModal();
+            if (typeof window.showAgroCalendar === 'function') return window.showAgroCalendar();
+            if (typeof window.initAgroCalendar === 'function') return window.initAgroCalendar();
+
+            const calModal = document.querySelector('#agroCalendarModal, #calendarModal, #agro-calendar-modal');
+            if (calModal) {
+                calModal.classList.remove('hidden');
+                calModal.style.display = 'flex';
+                return;
+            }
+            if (typeof showToast === 'function') showToast('Agro kalendar moduli yuklanmoqda...');
+        }
+
+        function openWeatherSmart() {
+            if (typeof window.openWeatherModal === 'function') return window.openWeatherModal();
+            if (typeof window.openWeatherWidget === 'function') return window.openWeatherWidget();
+            if (typeof window.showWeatherModal === 'function') return window.showWeatherModal();
+
+            const wb = document.querySelector('#headerWeatherSlot button, [onclick*="Weather"], [onclick*="weather"], #weatherBtn');
+            if (wb) {
+                wb.click();
+                return;
+            }
+            const wModal = document.querySelector('#weatherModal, #weather-modal');
+            if (wModal) {
+                wModal.classList.remove('hidden');
+                wModal.style.display = 'flex';
+                return;
+            }
+            if (typeof showToast === 'function') showToast('Ob-havo vidjeti yuklanmoqda...');
+        }
 
         let movedSectionsState = [];
         function openInfoPopupModal(type) {
@@ -1184,14 +930,16 @@
                 movedSectionsState.push({ sec, placeholder });
             });
             overlay.classList.remove('hidden');
-            if (sectionIds.includes('manzil-section') && window.bogbonMap?.invalidateSize) {
+            if (sectionIds.includes('manzil-section') && window.bogbonMap && typeof window.bogbonMap.invalidateSize === 'function') {
                 setTimeout(() => window.bogbonMap.invalidateSize(), 180);
             }
         }
+
         function closeInfoPopupModal() {
-            document.getElementById('sectionPopupOverlay')?.classList.add('hidden');
+            const overlay = document.getElementById('sectionPopupOverlay');
+            if (overlay) overlay.classList.add('hidden');
             movedSectionsState.forEach(({ sec, placeholder }) => {
-                if (placeholder?.parentNode) {
+                if (placeholder && placeholder.parentNode) {
                     sec.classList.add('hidden');
                     placeholder.parentNode.insertBefore(sec, placeholder);
                     placeholder.remove();
@@ -1200,13 +948,13 @@
             movedSectionsState = [];
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            window.BogbonAgroHub.init();
-            renderHeroSlide(0);
-            restartHeroTimer();
-            syncParentTabButtons(window.BOGBON_FILTER_STATE.parent);
-            renderSubCategories(window.BOGBON_FILTER_STATE.parent);
-        });
+        function syncTopSearchToCatalog(val) {
+            const catInput = document.getElementById('catalogSearchInput');
+            if (catInput) {
+                catInput.value = val;
+                catInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
 
         window.addEventListener('load', () => {
             setTimeout(() => {
