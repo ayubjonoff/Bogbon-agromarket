@@ -2,6 +2,8 @@
 // 3. SUPABASE-ONLY KATALOG VA SAVAT (js/catalog.js)
 // =========================================================================
 let catalogTab = 'fertilizers';
+let savedCatalogTab = 'fertilizers';
+let catalogSearchAll = false;
 let DB_CATEGORIES = [];
 let DB_PRODUCTS = [];
 let catalogCategory = 'Barchasi';
@@ -227,7 +229,16 @@ async function syncProductsFromSupabase(notify = false) {
 }
 
 function getActiveDataSource(tab = catalogTab) {
+    if (tab === 'all') return DB_PRODUCTS;
     return CATALOG_BUCKETS[tab] || [];
+}
+
+function findProductByIdAndTab(id, type) {
+    const strId = String(id);
+    const list = getActiveDataSource(type);
+    return list.find(x => String(x.id) === strId)
+        || DB_PRODUCTS.find(x => String(x.id) === strId)
+        || null;
 }
 
 function getLocalizedItemName(item) {
@@ -247,9 +258,21 @@ function getLocalizedItemDesc(item) {
 }
 
 function switchCatalogTab(tab, subCategory = 'Barchasi') {
+    catalogSearchAll = false;
+    catalogSearch = '';
     catalogTab = tab;
+    savedCatalogTab = tab;
     catalogCategory = subCategory;
     visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
+
+    const topInput = document.getElementById('topNavbarSearchInput');
+    const mobileInput = document.getElementById('mobileNavbarSearchInput');
+    const catInput = document.getElementById('catalogSearchInput');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    if (topInput) topInput.value = '';
+    if (mobileInput) mobileInput.value = '';
+    if (catInput) catInput.value = '';
+    if (clearBtn) clearBtn.classList.add('hidden');
 
     const dict = (typeof I18N !== 'undefined' && typeof currentLang !== 'undefined' && I18N[currentLang])
         ? I18N[currentLang]
@@ -273,12 +296,31 @@ function switchCatalogTab(tab, subCategory = 'Barchasi') {
     renderCatalogGrid();
 }
 
+window.setBogbonCatalogSearch = function (query, { searchAllCategories = true } = {}) {
+    const trimmed = String(query ?? '').trim();
+    catalogSearch = trimmed;
+
+    if (trimmed) {
+        if (!catalogSearchAll) savedCatalogTab = catalogTab;
+        catalogSearchAll = searchAllCategories !== false;
+        catalogCategory = 'Barchasi';
+    } else {
+        catalogSearchAll = false;
+        catalogTab = savedCatalogTab || 'fertilizers';
+        catalogCategory = 'Barchasi';
+    }
+
+    visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
+    renderCatalogCategories();
+    renderCatalogGrid();
+};
+
 function renderCatalogCategories() {
     const bar = document.getElementById('catalogCategoryBar');
     if (!bar) return;
     bar.className = "flex flex-wrap items-center gap-1.5 pt-1";
 
-    const source = getActiveDataSource();
+    const source = (catalogSearch && catalogSearchAll) ? DB_PRODUCTS : getActiveDataSource();
     const counts = {};
     const labelsByNorm = new Map();
 
@@ -322,12 +364,23 @@ function selectCatalogCategory(cat) {
 
 function clearSearch() {
     catalogSearch = '';
+    catalogSearchAll = false;
+    catalogTab = savedCatalogTab || 'fertilizers';
+    catalogCategory = 'Barchasi';
+
     const input = document.getElementById('catalogSearchInput');
     const topInput = document.getElementById('topNavbarSearchInput');
+    const mobileInput = document.getElementById('mobileNavbarSearchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
+    const titleEl = document.getElementById('catalogViewTitle');
+
     if (input) input.value = '';
     if (topInput) topInput.value = '';
+    if (mobileInput) mobileInput.value = '';
     if (clearBtn) clearBtn.classList.add('hidden');
+    if (titleEl) titleEl.textContent = 'Tavsiya etilgan mahsulotlar';
+
+    renderCatalogCategories();
     renderCatalogGrid();
 }
 
@@ -340,15 +393,25 @@ function applySortFilter() {
 function resetCatalogFilters() {
     catalogCategory = 'Barchasi';
     catalogSearch = '';
+    catalogSearchAll = false;
+    catalogTab = 'fertilizers';
+    savedCatalogTab = 'fertilizers';
     sortMode = 'default';
+
     const input = document.getElementById('catalogSearchInput');
     const topInput = document.getElementById('topNavbarSearchInput');
+    const mobileInput = document.getElementById('mobileNavbarSearchInput');
     const priceSel = document.getElementById('priceFilterSelect');
     const clearBtn = document.getElementById('clearSearchBtn');
+    const titleEl = document.getElementById('catalogViewTitle');
+
     if (input) input.value = '';
     if (topInput) topInput.value = '';
+    if (mobileInput) mobileInput.value = '';
     if (priceSel) priceSel.value = 'default';
     if (clearBtn) clearBtn.classList.add('hidden');
+    if (titleEl) titleEl.textContent = 'Tavsiya etilgan mahsulotlar';
+
     renderCatalogCategories();
     renderCatalogGrid();
 }
@@ -370,11 +433,12 @@ function renderCatalogGrid() {
         ? I18N[currentLang]
         : { showing_text: "Ko‘rsatilmoqda", items_word: "ta" };
 
-    const source = getActiveDataSource();
+    const isGlobalSearch = Boolean(catalogSearch && catalogSearchAll);
+    const source = isGlobalSearch ? DB_PRODUCTS : getActiveDataSource();
     const catNorm = normalizeName(catalogCategory);
 
     let filtered = source.filter(item => {
-        const okCat = catalogCategory === 'Barchasi' || normalizeName(item.category) === catNorm;
+        const okCat = isGlobalSearch || catalogCategory === 'Barchasi' || normalizeName(item.category) === catNorm;
         const okSearch = !catalogSearch || (typeof window.smartMatchProduct === 'function' ? window.smartMatchProduct(item, catalogSearch) : true);
         const okPrice = sortMode !== 'priced_only' || Number(item.priceNum || 0) > 0;
         return okCat && okSearch && okPrice;
@@ -416,10 +480,11 @@ function renderCatalogGrid() {
         const imgSrc = item.image_url ? safeEscapeHTML(item.image_url) : fallbackImg;
         const ratingVal = (4.7 + ((idx % 3) * 0.1)).toFixed(1);
         const reviewsCount = 120 + ((idx * 37) % 850);
+        const itemTab = item._tab || catalogTab;
 
         return `
             <article class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-emerald-500 transition-all duration-300 overflow-hidden flex flex-col justify-between group">
-                <div onclick="openProductDetail('${safeEscapeHTML(item.id)}', '${catalogTab}')" class="cursor-pointer">
+                <div onclick="openProductDetail('${safeEscapeHTML(item.id)}', '${itemTab}')" class="cursor-pointer">
                     <div class="relative h-44 sm:h-48 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden">
                         <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shadow-xs truncate max-w-[68%]">
                             ${safeEscapeHTML(displayCat)}
@@ -453,7 +518,7 @@ function renderCatalogGrid() {
                 </div>
 
                 <div class="px-3.5 pb-3.5 pt-1">
-                    <button type="button" onclick="addItemToCart('${safeEscapeHTML(item.id)}', '${catalogTab}')"
+                    <button type="button" onclick="addItemToCart('${safeEscapeHTML(item.id)}', '${itemTab}')"
                             class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow-xs">
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span>Savatga qo‘shish</span>
@@ -465,8 +530,9 @@ function renderCatalogGrid() {
 }
 
 function openProductDetail(id, type) {
-    const item = getActiveDataSource(type).find(x => String(x.id) === String(id));
+    const item = findProductByIdAndTab(id, type);
     if (!item) return;
+    const resolvedTab = item._tab || type || catalogTab;
     const dict = (typeof I18N !== 'undefined' && typeof currentLang !== 'undefined' && I18N[currentLang])
         ? I18N[currentLang]
         : { comp_label: "Tarkibi:", price_label: "Narxi:", add_to_cart: "Savatga", ask_agronom: "Agronomdan so‘rash" };
@@ -504,7 +570,7 @@ function openProductDetail(id, type) {
                 <span class="text-base font-extrabold text-[#16A34A]">${safeEscapeHTML(displayPrice)}</span>
             </div>
             <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="addItemToCart('${safeEscapeHTML(item.id)}', '${type}'); closeProductDetail();" class="py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+                <button type="button" onclick="addItemToCart('${safeEscapeHTML(item.id)}', '${resolvedTab}'); closeProductDetail();" class="py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-cart-plus"></i> ${safeEscapeHTML(dict.add_to_cart)}
                 </button>
                 <a href="https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti bo‘yicha ma'lumot olmoqchi edim.`)}" target="_blank" rel="noopener" class="py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
@@ -519,11 +585,12 @@ function closeProductDetail() { document.getElementById('productDetailModal')?.c
 
 function saveCart() { localStorage.setItem('bogbon_cart_v2', JSON.stringify(cart)); }
 function addItemToCart(id, type) {
-    const item = getActiveDataSource(type).find(x => String(x.id) === String(id));
+    const item = findProductByIdAndTab(id, type);
     if (!item) return;
-    const existing = cart.find(c => String(c.id) === String(id) && (c._tab || '') === (type || ''));
+    const resolvedTab = item._tab || type || '';
+    const existing = cart.find(c => String(c.id) === String(id) && (c._tab || '') === resolvedTab);
     if (existing) existing.qty += 1;
-    else cart.push({ ...item, _tab: type || '', priceNum: Number(item.priceNum || item.price || 0), qty: 1 });
+    else cart.push({ ...item, _tab: resolvedTab, priceNum: Number(item.priceNum || item.price || 0), qty: 1 });
     saveCart();
     syncCartBadges();
     if (typeof showToast === 'function') showToast(`"${getLocalizedItemName(item)}" +1`);
