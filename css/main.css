@@ -363,3 +363,13 @@ footer.bogbon-footer {
   color: var(--bogbon-text);
   border-top: 1px solid var(--bogbon-border);
 }
+/* Headerda ikkita account tugmasidan faqat odamcha shaklidagisi qolsin */
+#headerUserCabinetWrap {
+  display: none !important;
+}
+
+/* Yangi katalog kartochkalari hover aksenti */
+.agro-cat-card:hover {
+  border-color: #FF6400 !important;
+  box-shadow: 0 8px 20px rgba(255, 100, 0, 0.12) !important;
+}
