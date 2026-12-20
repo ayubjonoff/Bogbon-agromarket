@@ -136,7 +136,7 @@ window.BogbonAuth = (function () {
         window.location.href = '/index.html';
     }
 
-  function safeAvatarValue(val) {
+    function safeAvatarValue(val) {
         if (val === null || val === '') return null;
         const s = String(val).trim();
         if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s) && s.length <= 200000) return s;
@@ -223,7 +223,6 @@ window.toggleBogbonLogoPopup = function (e) {
 };
 
 (async function initAccountNavigation() {
-    const isAccountPage = /^\/account(\/|$)/.test(window.location.pathname);
     let targetHref = '/account/login.html';
     let userFirstName = null;
 
@@ -240,37 +239,38 @@ window.toggleBogbonLogoPopup = function (e) {
     }
 
     function bindElements() {
-        if (!isAccountPage && !document.getElementById('headerCabinetLink')) {
-            const allButtons = Array.from(document.querySelectorAll('header button, header a, nav button, nav a, button, a'));
-            const cartBtn = document.getElementById('headerCartBtn') ||
-                            allButtons.find(el => (el.textContent || '').trim().toLowerCase().startsWith('savat'));
+        // 1. Alohida "Kabinet" tugmasini olib tashlaymiz (agar oldin qo'shilgan bo'lsa)
+        const oldCabBtn = document.getElementById('headerCabinetLink');
+        if (oldCabBtn) oldCabBtn.remove();
 
-            if (cartBtn && cartBtn.parentElement) {
-                const link = document.createElement('a');
-                link.id = 'headerCabinetLink';
-                link.href = targetHref;
-                link.className = 'h-9 sm:h-10 px-3 rounded-full bg-white hover:bg-[#FFF3E6] border border-[#EADCC5] text-[#431407] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-2xs transition shrink-0 cursor-pointer';
+        // 2. Mavjud odamcha ("Kirish") ikonkasini topamiz va accountga biriktiramiz
+        const headerBtns = Array.from(document.querySelectorAll('header a, header button, nav a, nav button'));
+        const loginIconBtn =
+            document.getElementById('headerLoginBtn') ||
+            headerBtns.find(el => {
+                const txt = (el.textContent || '').trim().toLowerCase();
+                return txt === 'kirish' || txt === 'profil' || el.querySelector('.fa-user, [data-icon="user"]');
+            });
 
-                const badge = document.createElement('span');
-                const label = document.createElement('span');
-                label.className = 'hidden sm:inline';
-
-                if (userFirstName) {
-                    badge.className = 'w-5 h-5 rounded-full bg-[#FF6400] text-white flex items-center justify-center text-[10px] font-black shrink-0';
-                    badge.textContent = userFirstName.charAt(0).toUpperCase();
-                    label.textContent = userFirstName;
-                } else {
-                    badge.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0';
-                    badge.innerHTML = '<i class="fa-solid fa-user"></i>';
-                    label.textContent = 'Kabinet';
-                }
-
-                link.appendChild(badge);
-                link.appendChild(label);
-                cartBtn.insertAdjacentElement('afterend', link);
+        if (loginIconBtn) {
+            loginIconBtn.style.cursor = 'pointer';
+            if (loginIconBtn.tagName === 'A') {
+                loginIconBtn.setAttribute('href', targetHref);
             }
+            if (userFirstName) {
+                const labelSpan = Array.from(loginIconBtn.querySelectorAll('span')).find(s =>
+                    /kirish|profil/i.test((s.textContent || '').trim())
+                );
+                if (labelSpan) labelSpan.textContent = userFirstName;
+            }
+            loginIconBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                window.location.href = targetHref;
+            }, true);
         }
 
+        // 3. Logo bosilganda bosh sahifaga qaytish
         document.querySelectorAll('[onclick*="toggleBogbonLogoPopup"], .bogbon-logo, #bogbonLogo').forEach(el => {
             el.style.cursor = 'pointer';
             el.addEventListener('click', window.toggleBogbonLogoPopup);
