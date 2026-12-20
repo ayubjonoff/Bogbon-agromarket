@@ -17,69 +17,14 @@
     const WEEKDAYS_SHORT = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
     const WEEKDAYS_UZ_SHORT = ["Yak", "Dush", "Sesh", "Chor", "Pay", "Jum", "Shan"];
 
-    function toLocalISODate(dateObj = new Date()) {
-        const d = (dateObj instanceof Date) ? dateObj : new Date(dateObj);
-        if (isNaN(d.getTime())) return toLocalISODate(new Date());
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
-    }
-
-    function extractClockHHMM(raw, fallback = "07:40") {
-        if (typeof raw !== 'string' || !raw.trim()) return fallback;
-        const part = raw.includes('T') ? raw.split('T')[1] : raw;
-        const match = part.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-        if (!match) return fallback;
-        let h = Number(match[1]);
-        const m = match[2];
-        const mer = (match[3] || '').toUpperCase();
-        if (mer === 'PM' && h < 12) h += 12;
-        if (mer === 'AM' && h === 12) h = 0;
-        if (isNaN(h)) return fallback;
-        return `${String(h).padStart(2, '0')}:${m}`;
-    }
-
-    function parseClockToMinutes(val, fallbackMins) {
-        if (typeof val !== 'string' || !val.trim()) return fallbackMins;
-        const raw = val.includes('T') ? val.split('T')[1] : val;
-        const match = raw.trim().match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-        if (!match) return fallbackMins;
-        let h = Number(match[1]);
-        const m = Number(match[2]);
-        const mer = (match[3] || '').toUpperCase();
-        if (mer === 'PM' && h < 12) h += 12;
-        if (mer === 'AM' && h === 12) h = 0;
-        if (isNaN(h) || isNaN(m)) return fallbackMins;
-        return h * 60 + m;
-    }
-
-    function escHtml(val) {
-        return String(val ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
-
-    function goToMarketCatalog() {
-        window.closeAgroCalendarPopup();
-        if (typeof window.selectParentCategory === 'function') {
-            window.selectParentCategory('fertilizers', true);
-        } else if (typeof window.switchMainView === 'function') {
-            window.switchMainView('fertilizers');
-        } else if (typeof window.switchCatalogTab === 'function') {
-            window.switchCatalogTab('fertilizers');
-            document.getElementById('catalogStageView')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    }
-
+    // Har bir agrotexnik tadbir va ekin turi uchun mos rasmlar to'plami
     const PHOTOS = {
         heroBanner: "images/calendar%20home.png",
         bottomBanner: "images/calendar%20ost.png",
         fallbackHero: "https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1200&q=80",
         fallbackBottom: "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=1200&q=80",
 
+        // Agrotexnik tadbir rasmlari
         soilPrep: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=80",
         planting: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=80",
         seedlingCare: "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=700&q=80",
@@ -89,6 +34,7 @@
         flowering: "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=700&q=80",
         harvest: "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=700&q=80",
 
+        // Ekin turlari rasmlari
         wheat: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=600&q=80",
         tomato: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80",
         orchard: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=600&q=80",
@@ -158,7 +104,7 @@
         { id: "soya", name: "Soya", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N60 P90 K60", cycleDays: 115, varieties: "Do‘stlik, Orzu, Nafis", tempOpt: "+22...+30°C", waterNorm: "3800–4500 m³/ga" },
         { id: "goza", name: "G‘o‘za (Paxta)", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N200 P140 K100", cycleDays: 145, varieties: "S-6524, Buxoro-102, Andijon-36, Porloq-4", tempOpt: "+25...+32°C", waterNorm: "5000–6000 m³/ga" },
         { id: "kungaboqar", name: "Kungaboqar", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.flowering, npk: "N100 P80 K80", cycleDays: 110, varieties: "Jahongir, Rodnik", tempOpt: "+20...+28°C", waterNorm: "3200–3800 m³/ga" },
-        { id: "qand_lavlagi", name: "Qand lavlagi", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N180 P120 K140", cycleDays: 150, varieties: "Yaltushkovskaya", tempOpt: "+18...+25°C", waterNorm: "4500–5200 m³/ga" },
+        { id: "qand_lavlagi", name: "Qand lavlagi", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.planting, npk: "N180 P120 K140", cycleDays: 150, varieties: "Bordo, Yaltushkovskaya", tempOpt: "+18...+25°C", waterNorm: "4500–5200 m³/ga" },
         { id: "tamaki", name: "Tamaki", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.seedlingCare, npk: "N110 P90 K120", cycleDays: 130, varieties: "Dyubek, Izmir", tempOpt: "+22...+30°C", waterNorm: "3600–4200 m³/ga" },
         { id: "raps", name: "Raps (moyli)", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.flowering, npk: "N150 P80 K70", cycleDays: 220, varieties: "Neman, Loris", tempOpt: "+15...+24°C", waterNorm: "3000–3600 m³/ga" },
         { id: "kunjut", name: "Kunjut", group: "texnik", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N70 P60 K50", cycleDays: 100, varieties: "Toshkent-122, Qora-shahzoda", tempOpt: "+24...+32°C", waterNorm: "2600–3100 m³/ga" },
@@ -187,13 +133,14 @@
         { id: "olxori", name: "Olxo‘ri (Vengerka domashnaya)", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N150 P90 K160", cycleDays: 165, varieties: "Vengerka domashnaya, Stenli, Ispolinskaya", tempOpt: "+18...+26°C", waterNorm: "4200–5000 m³/ga (tomchilatib)" },
         { id: "olma", name: "Olma (intensiv va an’anaviy)", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N160 P90 K180", cycleDays: 180, varieties: "Golden Delishes, Semerenko, Fuji, Gala", tempOpt: "+18...+25°C", waterNorm: "4500–5500 m³/ga" },
         { id: "nok", name: "Nok", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N140 P85 K150", cycleDays: 175, varieties: "Lesnaya krasavitsa, Konferens", tempOpt: "+18...+26°C", waterNorm: "4200–5000 m³/ga" },
-        { id: "gilos", name: "Gilos va Olcha", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N140 P80 K150", cycleDays: 110, varieties: "Volovye serdtse, Bahor, Revershon", tempOpt: "+18...+25°C", waterNorm: "3800–4500 m³/ga" },
+        { id: "gilos", name: "Gilos va Olcha", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N140 P80 K150", cycleDays: 110, varieties: "Valovye serdtse, Bahor, Revershon", tempOpt: "+18...+25°C", waterNorm: "3800–4500 m³/ga" },
         { id: "shaftoli_orik", name: "Shaftoli va O‘rik", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N150 P85 K160", cycleDays: 135, varieties: "Subxoni, Arzami, Elberta, Nektarin", tempOpt: "+20...+28°C", waterNorm: "4000–4800 m³/ga" },
         { id: "uzum", name: "Uzum (tokzor)", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N140 P100 K180", cycleDays: 160, varieties: "Kishmish qora, Husayni, Toyfi, Rizamat", tempOpt: "+22...+30°C", waterNorm: "4000–4800 m³/ga" },
         { id: "yongoq_bodom", name: "Yong‘oq va Bodom", group: "bog", defaultEnv: "Ochiq dala", img: PHOTOS.orchard, npk: "N160 P100 K140", cycleDays: 180, varieties: "Chandler, Ideal, Bo‘stonliq", tempOpt: "+20...+28°C", waterNorm: "4500–5200 m³/ga" },
         { id: "beda", name: "Beda (ko‘p yillik ozuqa)", group: "don", defaultEnv: "Ochiq dala", img: PHOTOS.wheat, npk: "N40 P120 K100", cycleDays: 180, varieties: "Toshkent-1, Xiva, Boygul", tempOpt: "+18...+28°C", waterNorm: "5500–6500 m³/ga" }
     ];
 
+    // O'simlik sikli va tanlangan muhit (Issiqxona / Ochiq dala) asosida to'liq agrotexnik reja
     function buildIndividualCarePlan(crop, envMode = "Ochiq dala") {
         const isGreenhouse = envMode === "Issiqxona";
         const d = Math.round((crop.cycleDays || 120) * (isGreenhouse ? 0.90 : 1));
@@ -327,7 +274,7 @@
     });
 
     // =========================================================================
-    // 1. TUN/KUN ANIQLASH, OB-HAVO IKONKALARI VA ANIMATSIYALAR
+    // 1. TUN/KUN (DAY/NIGHT) ANIQLASH, OB-HAVO IKONKALARI VA ANIMATSIYALAR
     // =========================================================================
     function windDegToDirUz(deg) {
         const dirs = ["Shimol", "Shimoli-sharq", "Sharq", "Janubi-sharq", "Janub", "Janubi-g‘arb", "G‘arb", "Shimoli-g‘arb"];
@@ -335,13 +282,15 @@
     }
 
     function detectIsNightTime(sunriseStr = "07:40", sunsetStr = "17:10", apiDayOrNight = null) {
-        if (apiDayOrNight === "N" || apiDayOrNight === 0 || apiDayOrNight === false) return true;
-        if (apiDayOrNight === "D" || apiDayOrNight === 1 || apiDayOrNight === true) return false;
+        if (apiDayOrNight === "N" || apiDayOrNight === 0) return true;
+        if (apiDayOrNight === "D" || apiDayOrNight === 1) return false;
 
         const now = new Date();
         const curMins = now.getHours() * 60 + now.getMinutes();
-        const srTotal = parseClockToMinutes(sunriseStr, 7 * 60 + 40);
-        const ssTotal = parseClockToMinutes(sunsetStr, 17 * 60 + 10);
+        const [srH, srM] = (sunriseStr || "07:40").split(':').map(Number);
+        const [ssH, ssM] = (sunsetStr || "17:10").split(':').map(Number);
+        const srTotal = (srH || 7) * 60 + (srM || 40);
+        const ssTotal = (ssH || 17) * 60 + (ssM || 10);
 
         return curMins < srTotal || curMins >= ssTotal;
     }
@@ -349,25 +298,72 @@
     function mapPhraseAndCodeToMeta(condPhrase, wmoCode = 2, windSpeed = 0, isNight = false) {
         const p = (condPhrase || "").toLowerCase();
 
+        // 1. Qor / Yomg'ir aralash
         if (p.includes("qor") || p.includes("snow") || p.includes("sleet") || [71, 73, 75, 77, 85, 86].includes(wmoCode)) {
-            return { text: condPhrase || "Qor / Yomg‘ir", icon: "fa-snowflake", color: "#38BDF8", animType: isNight ? "night_snow" : "snow" };
+            return {
+                text: condPhrase || "Qor / Yomg‘ir",
+                icon: "fa-snowflake",
+                color: "#38BDF8",
+                animType: isNight ? "night_snow" : "snow"
+            };
         }
+
+        // 2. Yomg'ir / Momaqaldiroq / Jala
         if (p.includes("yomg") || p.includes("rain") || p.includes("shower") || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(wmoCode)) {
-            return { text: condPhrase || "Yomg‘ir yog‘adi", icon: isNight ? "fa-cloud-moon-rain" : "fa-cloud-sun-rain", color: "#0EA5E9", animType: isNight ? "night_rain" : "rain" };
+            return {
+                text: condPhrase || "Yomg‘ir yog‘adi",
+                icon: isNight ? "fa-cloud-moon-rain" : "fa-cloud-sun-rain",
+                color: "#0EA5E9",
+                animType: isNight ? "night_rain" : "rain"
+            };
         }
+
+        // 3. Shamol
         if (windSpeed >= 20 || p.includes("shamol") || p.includes("wind")) {
-            return { text: condPhrase || "Shamolli havo", icon: "fa-wind", color: "#0D9488", animType: isNight ? "night_wind" : "wind" };
+            return {
+                text: condPhrase || "Shamolli havo",
+                icon: "fa-wind",
+                color: "#0D9488",
+                animType: isNight ? "night_wind" : "wind"
+            };
         }
+
+        // 4. Qisman bulutli
         if (p.includes("qisman") || p.includes("partly") || p.includes("kam bulut") || p.includes("mostly sunny") || p.includes("mostly clear") || [1, 2].includes(wmoCode)) {
-            return { text: condPhrase || "Qisman bulutli", icon: isNight ? "fa-cloud-moon" : "fa-cloud-sun", color: isNight ? "#93C5FD" : "#F59E0B", animType: isNight ? "night_partly" : "partly_cloudy" };
+            return {
+                text: condPhrase || "Qisman bulutli",
+                icon: isNight ? "fa-cloud-moon" : "fa-cloud-sun",
+                color: isNight ? "#93C5FD" : "#F59E0B",
+                animType: isNight ? "night_partly" : "partly_cloudy"
+            };
         }
+
+        // 5. To'liq bulutli
         if (p.includes("bulut") || p.includes("cloud") || p.includes("overcast") || wmoCode === 3) {
-            return { text: condPhrase || "Bulutli", icon: "fa-cloud", color: isNight ? "#94A3B8" : "#64748B", animType: isNight ? "night_cloudy" : "cloudy" };
+            return {
+                text: condPhrase || "Bulutli",
+                icon: "fa-cloud",
+                color: isNight ? "#94A3B8" : "#64748B",
+                animType: isNight ? "night_cloudy" : "cloudy"
+            };
         }
+
+        // 6. Ochiq osmon (Tun / Kun)
         if (isNight) {
-            return { text: condPhrase && !/quyosh/i.test(condPhrase) ? condPhrase : "Ochiq tungi osmon", icon: "fa-moon", color: "#FDE047", animType: "night_clear" };
+            return {
+                text: condPhrase && !/quyosh/i.test(condPhrase) ? condPhrase : "Ochiq tungi osmon",
+                icon: "fa-moon",
+                color: "#FDE047",
+                animType: "night_clear"
+            };
         }
-        return { text: condPhrase || "Quyoshli", icon: "fa-sun", color: "#F59E0B", animType: "sun" };
+
+        return {
+            text: condPhrase || "Quyoshli",
+            icon: "fa-sun",
+            color: "#F59E0B",
+            animType: "sun"
+        };
     }
 
     function renderLiveWeatherAnimationLayer(animType) {
@@ -388,6 +384,7 @@
                 }).join('');
                 return `<div class="bac-live-fx">${stars}<div class="bac-cloud-puff dark c1"></div>${drops}</div>`;
             }
+
             if (animType === 'night_snow') {
                 const flakes = Array.from({ length: 16 }, (_, i) => {
                     const left = (i * 6 + 3) % 95;
@@ -396,10 +393,24 @@
                 }).join('');
                 return `<div class="bac-live-fx">${stars}${flakes}</div>`;
             }
+
             if (animType === 'night_partly' || animType === 'night_cloudy') {
-                return `<div class="bac-live-fx">${stars}<div class="bac-moon-orb"></div><div class="bac-cloud-puff dark c1"></div><div class="bac-cloud-puff dark c2"></div></div>`;
+                return `
+                    <div class="bac-live-fx">
+                        ${stars}
+                        <div class="bac-moon-orb"></div>
+                        <div class="bac-cloud-puff dark c1"></div>
+                        <div class="bac-cloud-puff dark c2"></div>
+                    </div>
+                `;
             }
-            return `<div class="bac-live-fx">${stars}<div class="bac-moon-orb"></div></div>`;
+
+            return `
+                <div class="bac-live-fx">
+                    ${stars}
+                    <div class="bac-moon-orb"></div>
+                </div>
+            `;
         }
 
         if (animType === 'rain') {
@@ -409,7 +420,13 @@
                 const dur = 0.65 + (i % 4) * 0.12;
                 return `<span class="bac-rain-drop" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s;"></span>`;
             }).join('');
-            return `<div class="bac-live-fx bac-fx-rain"><div class="bac-cloud-puff c1"></div><div class="bac-cloud-puff c2"></div>${drops}</div>`;
+            return `
+                <div class="bac-live-fx bac-fx-rain">
+                    <div class="bac-cloud-puff c1"></div>
+                    <div class="bac-cloud-puff c2"></div>
+                    ${drops}
+                </div>
+            `;
         }
         if (animType === 'snow') {
             const flakes = Array.from({ length: 18 }, (_, i) => {
@@ -421,19 +438,41 @@
             return `<div class="bac-live-fx bac-fx-snow">${flakes}</div>`;
         }
         if (animType === 'sun') {
-            return `<div class="bac-live-fx bac-fx-sun"><div class="bac-sun-glow"></div><div class="bac-sun-rays"></div></div>`;
+            return `
+                <div class="bac-live-fx bac-fx-sun">
+                    <div class="bac-sun-glow"></div>
+                    <div class="bac-sun-rays"></div>
+                </div>
+            `;
         }
         if (animType === 'wind') {
-            return `<div class="bac-live-fx bac-fx-wind"><span class="bac-wind-line w1"></span><span class="bac-wind-line w2"></span><span class="bac-wind-line w3"></span></div>`;
+            return `
+                <div class="bac-live-fx bac-fx-wind">
+                    <span class="bac-wind-line w1"></span>
+                    <span class="bac-wind-line w2"></span>
+                    <span class="bac-wind-line w3"></span>
+                </div>
+            `;
         }
         if (animType === 'partly_cloudy') {
-            return `<div class="bac-live-fx bac-fx-partly"><div class="bac-sun-glow" style="opacity:0.7;"></div><div class="bac-cloud-puff c1"></div><div class="bac-cloud-puff c2"></div></div>`;
+            return `
+                <div class="bac-live-fx bac-fx-partly">
+                    <div class="bac-sun-glow" style="opacity:0.7;"></div>
+                    <div class="bac-cloud-puff c1"></div>
+                    <div class="bac-cloud-puff c2"></div>
+                </div>
+            `;
         }
-        return `<div class="bac-live-fx bac-fx-cloudy"><div class="bac-cloud-puff c1"></div><div class="bac-cloud-puff c2"></div></div>`;
+        return `
+            <div class="bac-live-fx bac-fx-cloudy">
+                <div class="bac-cloud-puff c1"></div>
+                <div class="bac-cloud-puff c2"></div>
+            </div>
+        `;
     }
 
     function generateStrictMax3WeatherAlerts(forecastDays) {
-        const days = (forecastDays || []).slice(0, 10);
+        const days = (forecastDays || []).slice(0, 7);
         const list = [];
 
         const minusDay = days.find(d => d.tMin < 0);
@@ -489,7 +528,7 @@
     }
 
     // =========================================================================
-    // 2. WEATHER SERVICE + O'NG TOMONDAGI "OB-HAVO" BANNERINI SINXRONLASH
+    // 2. WEATHER.COM (/tenday) + TUN/KUN LIVE OB-HAVO XIZMATI
     // =========================================================================
     const WeatherService = {
         state: {
@@ -497,13 +536,12 @@
             district: "Jomboy tumani",
             lat: 39.6989,
             lon: 67.0933,
-            cacheKey: "",
             sourceLabel: "Weather.com",
             selectedForecastDateStr: null,
             current: {
                 temp: null, tMax: null, tMin: null,
                 condText: "Yuklanmoqda...", icon: "fa-cloud-sun", color: "#F59E0B",
-                animType: "partly_cloudy", isNight: false, isDayFlag: null,
+                animType: "partly_cloudy", isNight: false,
                 humidity: "--", windSpeed: "--", windDir: "", precipProb: 0, precipMm: 0,
                 sunrise: "07:40", sunset: "17:10"
             },
@@ -525,36 +563,10 @@
                     this.state.current = cached.current;
                     this.state.days10 = cached.days10;
                     this.state.updatedAt = cached.updatedAt || 0;
-                    this.state.cacheKey = cached.cacheKey || "";
                     this.state.sourceLabel = cached.sourceLabel || "Weather.com";
                 }
             } catch (_) {}
-            this.removeHeaderMiniWeather();
-            this.syncHomepageWeatherCard();
-        },
-
-        removeHeaderMiniWeather() {
-            const mini = document.getElementById('bogbonHeaderAgroWeatherBtn');
-            if (mini) mini.remove();
-        },
-
-        syncHomepageWeatherCard() {
-            const targetById = document.getElementById('rightWeatherLiveText');
-            if (!targetById) return;
-
-            const cur = this.state.current;
-            if (cur.temp === null || cur.temp === undefined) {
-                if (cur.condText) targetById.textContent = cur.condText;
-                return;
-            }
-
-            const tempStr = `${cur.temp > 0 ? '+' : ''}${cur.temp}°C`;
-            const shortDist = (this.state.district || '').replace(/\s+(tumani|shahri)$/i, '');
-            targetById.innerHTML =
-                `<i class="fa-solid ${escHtml(cur.icon)}" style="color:${escHtml(cur.color)};margin-right:3px;"></i>` +
-                `<strong style="color:#0F172A">${tempStr}</strong> · ${escHtml(cur.condText)}` +
-                (shortDist ? ` · ${escHtml(shortDist)}` : '') +
-                ` · ${cur.humidity}% · ${cur.windSpeed} km/s`;
+            this.arrangeHeaderLogoFirstThenWeather();
         },
 
         getActiveDisplayWeather() {
@@ -583,12 +595,7 @@
                     };
                 }
             }
-            const isFreshFlag = (Date.now() - this.state.updatedAt) < CACHE_TTL_MS;
-            const isNightNow = detectIsNightTime(
-                this.state.current.sunrise,
-                this.state.current.sunset,
-                isFreshFlag ? this.state.current.isDayFlag : null
-            );
+            const isNightNow = detectIsNightTime(this.state.current.sunrise, this.state.current.sunset);
             return {
                 isForecastPreview: false,
                 dateBadge: isNightNow ? "Hozir • Tun" : "Hozir • Kunduz",
@@ -598,7 +605,7 @@
         },
 
         async autoDetectLocationOnStartup() {
-            await this.fetchWeatherUnified(false);
+            await this.fetchWeatherUnified(true);
             if (!localStorage.getItem(STORE_KEYS.LOCATION)) {
                 if (navigator.geolocation) {
                     navigator.geolocation.getCurrentPosition(
@@ -648,14 +655,14 @@
             const now = Date.now();
             const cacheKey = `${this.state.region}_${this.state.lat.toFixed(3)}_${this.state.lon.toFixed(3)}`;
             if (!forceRefresh && this.state.cacheKey === cacheKey && (now - this.state.updatedAt) < CACHE_TTL_MS && this.state.days10.length >= 10) {
-                this.removeHeaderMiniWeather();
-                this.syncHomepageWeatherCard();
+                this.arrangeHeaderLogoFirstThenWeather();
                 return this.state;
             }
 
             let weatherComObj = null;
             let omData = null;
 
+            // 1. Vercel /api/weather orqali weather.com ma'lumotlarini olish
             try {
                 const apiUrl = `/api/weather?region=${encodeURIComponent(this.state.region)}&lat=${this.state.lat}&lon=${this.state.lon}`;
                 const res = await fetch(apiUrl, { cache: 'no-store' });
@@ -668,9 +675,10 @@
                 console.warn("/api/weather ulanish xatosi:", e);
             }
 
+            // 2. Agar /api/weather ishlamasa, to'g'ridan-to'g'ri Open-Meteo zaxira oqimi
             if (!omData) {
                 try {
-                    const directUrl = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=Asia%2FTashkent&models=best_match`;
+                    const directUrl = `https://api.open-meteo.com/v1/forecast?latitude=${this.state.lat}&longitude=${this.state.lon}&current=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean,sunrise,sunset&forecast_days=10&timezone=auto&models=best_match`;
                     const r2 = await fetch(directUrl, { cache: 'no-store' });
                     if (r2.ok) omData = await r2.json();
                 } catch (_) {}
@@ -681,13 +689,14 @@
                 const timeArr = omData?.daily?.time || Array.from({ length: 10 }, (_, idx) => {
                     const dt = new Date();
                     dt.setDate(dt.getDate() + idx);
-                    return toLocalISODate(dt);
+                    return dt.toISOString().slice(0, 10);
                 });
 
                 const days10 = timeArr.map((iso, idx) => {
                     const d = new Date(iso + 'T00:00:00');
                     const wcItem = wcDaily[idx] || null;
 
+                    // Weather.com ma'lumoti bo'lsa ustuvorlik beriladi
                     const tMax = (wcItem && wcItem.tMax !== null && wcItem.tMax !== undefined)
                         ? Math.round(wcItem.tMax)
                         : Math.round(omData?.daily?.temperature_2m_max?.[idx] ?? 0);
@@ -710,7 +719,7 @@
                     let alertLevel = null;
                     if (tMin < 0) alertLevel = 'frost';
                     else if (precipProb >= 35 || precipMm >= 1) alertLevel = 'rain';
-                    else if (windMax >= 15) alertLevel = 'wind';
+                    else if (windMax >= 16) alertLevel = 'wind';
 
                     return {
                         dateStr: iso,
@@ -721,16 +730,15 @@
                         windDir: windDegToDirUz(omData?.daily?.wind_direction_10m_dominant?.[idx] ?? 0),
                         humidity: Math.round(omData?.daily?.relative_humidity_2m_mean?.[idx] ?? omData?.current?.relative_humidity_2m ?? 65),
                         condText: m.text, icon: m.icon, color: m.color, animType: m.animType,
-                        sunrise: extractClockHHMM(omData?.daily?.sunrise?.[idx], "07:40"),
-                        sunset: extractClockHHMM(omData?.daily?.sunset?.[idx], "17:10"),
+                        sunrise: (omData?.daily?.sunrise?.[idx] || "T07:40").split('T')[1] || "07:40",
+                        sunset: (omData?.daily?.sunset?.[idx] || "T17:10").split('T')[1] || "17:10",
                         alertLevel
                     };
                 });
 
-                const sunriseToday = extractClockHHMM(weatherComObj?.sunrise, days10[0]?.sunrise || "07:40");
-                const sunsetToday = extractClockHHMM(weatherComObj?.sunset, days10[0]?.sunset || "17:10");
-                const apiDayFlag = weatherComObj?.dayOrNight ?? omData?.current?.is_day ?? null;
-                const isNightNow = detectIsNightTime(sunriseToday, sunsetToday, apiDayFlag);
+                const sunriseToday = weatherComObj?.sunrise || days10[0]?.sunrise || "07:40";
+                const sunsetToday = weatherComObj?.sunset || days10[0]?.sunset || "17:10";
+                const isNightNow = detectIsNightTime(sunriseToday, sunsetToday, weatherComObj?.dayOrNight ?? omData?.current?.is_day);
 
                 const curWind = Math.round(omData?.current?.wind_speed_10m ?? 0);
                 const curPhrase = weatherComObj?.currentPhrase || days10[0]?.condText || "";
@@ -756,7 +764,6 @@
                         color: curMeta.color,
                         animType: curMeta.animType,
                         isNight: isNightNow,
-                        isDayFlag: apiDayFlag,
                         humidity: Math.round(omData?.current?.relative_humidity_2m ?? 65),
                         windSpeed: curWind,
                         windDir: windDegToDirUz(omData?.current?.wind_direction_10m ?? 0),
@@ -768,11 +775,7 @@
                     days10
                 };
 
-                try {
-                    localStorage.setItem(STORE_KEYS.WEATHER_CACHE, JSON.stringify(this.state));
-                } catch (_) {}
-            } else if (this.state.current.temp === null) {
-                this.state.current.condText = "Aloqa yo‘q";
+                localStorage.setItem(STORE_KEYS.WEATHER_CACHE, JSON.stringify(this.state));
             }
 
             rerenderAll();
@@ -819,7 +822,7 @@
                         }));
                         await this.fetchWeatherUnified(true);
                         doneSpin();
-                        if (typeof window.showToast === 'function') window.showToast(`Ob-havo yangilandi: ${nearest.district}`);
+                        if (typeof window.showToast === 'function') window.showToast(`Weather.com yangilandi: ${nearest.district}`);
                     },
                     async () => {
                         await this.fetchWeatherUnified(true);
@@ -830,13 +833,70 @@
             } else {
                 await this.fetchWeatherUnified(true);
                 doneSpin();
-                if (typeof window.showToast === 'function') window.showToast(`Ob-havo yangilandi: ${this.state.district}`);
+                if (typeof window.showToast === 'function') window.showToast(`Weather.com yangilandi: ${this.state.district}`);
             }
         },
 
         arrangeHeaderLogoFirstThenWeather() {
-            this.removeHeaderMiniWeather();
-            this.syncHomepageWeatherCard();
+            injectIsolatedStyles();
+            const disp = this.getActiveDisplayWeather();
+            const tempStr = disp.temp !== null ? `${disp.temp > 0 ? '+' : ''}${disp.temp}°` : '...';
+            const iconCls = disp.icon || (disp.isNight ? 'fa-moon' : 'fa-cloud-sun');
+            const iconClr = disp.color || '#F59E0B';
+
+            const targetDateObj = disp.isForecastPreview && this.state.selectedForecastDateStr
+                ? new Date(this.state.selectedForecastDateStr + 'T00:00:00')
+                : new Date();
+            const shortDateStr = `${targetDateObj.getDate()}-${MONTHS_SHORT[targetDateObj.getMonth()]}`;
+
+            let pill = document.getElementById('bogbonHeaderAgroWeatherBtn');
+            if (!pill) {
+                const oldWeatherEl = document.getElementById('headerWeatherBtn')
+                    || document.getElementById('weatherWidget')
+                    || document.getElementById('headerWeatherTemp')?.closest('button, div, a')
+                    || document.querySelector('[data-weather-widget], .weather-widget, .header-weather');
+
+                pill = document.createElement('button');
+                pill.id = 'bogbonHeaderAgroWeatherBtn';
+                pill.type = 'button';
+                pill.onclick = () => window.openAgroCalendarPopup();
+                pill.title = "Agro-kalendar va Live Ob-havo oynasini ochish";
+
+                if (oldWeatherEl) oldWeatherEl.remove();
+
+                const headerEl = document.querySelector('header, nav');
+                if (headerEl) {
+                    const logoEl = headerEl.querySelector('a[href="/"], a[href="#"], .logo, [data-logo]')
+                        || Array.from(headerEl.querySelectorAll('a, div, button')).find(el => /BOG.?BON/i.test(el.textContent || '') && el.offsetWidth > 50 && el.offsetWidth < 360);
+
+                    if (logoEl && logoEl.parentNode) {
+                        logoEl.insertAdjacentElement('afterend', pill);
+                    } else {
+                        const container = headerEl.querySelector('.flex') || headerEl;
+                        container.insertBefore(pill, container.children[1] || null);
+                    }
+                }
+            }
+
+            if (pill) {
+                const alerts = generateStrictMax3WeatherAlerts(this.state.days10);
+                const hasDanger = alerts.some(a => a.type === 'frost' || a.type === 'rain' || a.type === 'wind');
+
+                pill.removeAttribute('style');
+                pill.innerHTML = `
+                    <span class="bhaw-weather-part">
+                        <span class="bhaw-icon-wrap" style="background:${disp.isNight ? '#1E293B' : '#F0FDF4'};">
+                            <i class="fa-solid ${iconCls}" style="color:${iconClr};font-size:13px;"></i>
+                            ${hasDanger ? `<span style="position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#DC2626;color:#fff;font-size:7.5px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;">!</span>` : ''}
+                        </span>
+                        <span class="bhaw-temp-val" style="font-size:12px;font-weight:900;color:#0F172A;">${tempStr}</span>
+                    </span>
+                    <span class="bhaw-date-part">
+                        <i class="fa-regular fa-calendar-days" style="font-size:11.5px;"></i>
+                        <span>${shortDateStr}</span>
+                    </span>
+                `;
+            }
         }
     };
 
@@ -845,15 +905,14 @@
     // =========================================================================
     // 3. AGRO-KALENDAR HOLATI VA SAQLASH
     // =========================================================================
-    const todayInit = new Date();
     let calState = {
         activeView: 'dashboard',
         selectedCropId: 'kuzgi_bugdoy',
         activeFieldId: null,
-        viewYear: todayInit.getFullYear(),
-        viewMonth: todayInit.getMonth(),
-        selectedDayNum: todayInit.getDate(),
-        selectedDateStr: toLocalISODate(todayInit),
+        viewYear: new Date().getFullYear(),
+        viewMonth: new Date().getMonth(),
+        selectedDayNum: new Date().getDate(),
+        selectedDateStr: new Date().toISOString().slice(0, 10),
         fields: [],
         customEvents: [],
         doneTaskIds: []
@@ -908,7 +967,7 @@
                     envMode,
                     area: field.area,
                     dateObj,
-                    dateStr: toLocalISODate(dateObj),
+                    dateStr: dateObj.toISOString().slice(0, 10),
                     dayBadge: item.dayBadge,
                     stageName: item.stageName,
                     diffDays,
@@ -928,13 +987,60 @@
     }
 
     // =========================================================================
-    // 4. POPUP MODAL VA TUN/KUN LIVE OB-HAVO ANIMATSIYA CSS
+    // 4. POPUP MODAL VA TUN/KUN LIVE OB-HAVO ANIMATSIYA CSS USLUBLARI
     // =========================================================================
     function injectIsolatedStyles() {
         if (document.getElementById('bogbonAgroPopupStyles')) return;
         const style = document.createElement('style');
         style.id = 'bogbonAgroPopupStyles';
         style.textContent = `
+            #bogbonHeaderAgroWeatherBtn {
+                display: inline-flex !important;
+                align-items: center;
+                gap: 7px;
+                padding: 4px 10px;
+                margin-left: 8px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.95);
+                border: 1px solid #BBF7D0;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+                flex-shrink: 0;
+                z-index: 30;
+            }
+            #bogbonHeaderAgroWeatherBtn:hover {
+                transform: translateY(-1px);
+                background: #FFFFFF;
+                box-shadow: 0 4px 12px rgba(22, 128, 60, 0.2);
+            }
+            #bogbonHeaderAgroWeatherBtn .bhaw-weather-part {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding-right: 7px;
+                border-right: 1px solid #E2E8F0;
+            }
+            #bogbonHeaderAgroWeatherBtn .bhaw-icon-wrap {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;
+                height: 24px;
+                border-radius: 50%;
+                flex-shrink: 0;
+            }
+            #bogbonHeaderAgroWeatherBtn .bhaw-date-part {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                font-size: 11.5px;
+                font-weight: 800;
+                color: #16803C;
+                white-space: nowrap;
+            }
+
             #bogbonAgroPopupBackdrop {
                 position: fixed;
                 inset: 0;
@@ -964,79 +1070,381 @@
             }
             #bogbonAgroCalRoot * { box-sizing: border-box; max-width: 100%; }
 
-            .bac-top-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; margin-bottom: 14px; }
-            .bac-bottom-grid { display: grid; grid-template-columns: 1.05fr 1.2fr; gap: 14px; align-items: stretch; margin-bottom: 14px; }
-            @media (max-width: 960px) { .bac-top-grid, .bac-bottom-grid { grid-template-columns: 1fr; } }
-
-            .bac-card { background: #FFFFFF; border: 1px solid #DCEAD9; border-radius: 20px; padding: 15px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); min-width: 0; }
-            .bac-hero-card { position: relative; border-radius: 20px; overflow: hidden; min-height: 225px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; background-size: cover; background-position: center right; border: 1px solid #C8E6C9; min-width: 0; }
-            .bac-hero-overlay { position: absolute; inset: 0; background: linear-gradient(95deg, rgba(244,250,242,0.96) 0%, rgba(244,250,242,0.82) 48%, rgba(244,250,242,0.12) 100%); }
-            .bac-btn-green { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: #16803C; color: #FFFFFF !important; font-weight: 800; font-size: 13px; padding: 10px 18px; border-radius: 999px; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(22, 128, 60, 0.25); transition: all 0.2s; width: fit-content; }
+            .bac-top-grid {
+                display: grid;
+                grid-template-columns: 1.45fr 1fr;
+                gap: 14px;
+                margin-bottom: 14px;
+            }
+            .bac-bottom-grid {
+                display: grid;
+                grid-template-columns: 1.05fr 1.2fr;
+                gap: 14px;
+                align-items: stretch;
+                margin-bottom: 14px;
+            }
+            @media (max-width: 960px) {
+                .bac-top-grid, .bac-bottom-grid { grid-template-columns: 1fr; }
+            }
+            .bac-card {
+                background: #FFFFFF;
+                border: 1px solid #DCEAD9;
+                border-radius: 20px;
+                padding: 15px;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+                min-width: 0;
+            }
+            .bac-hero-card {
+                position: relative;
+                border-radius: 20px;
+                overflow: hidden;
+                min-height: 225px;
+                padding: 24px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                background-size: cover;
+                background-position: center right;
+                border: 1px solid #C8E6C9;
+                min-width: 0;
+            }
+            .bac-hero-overlay {
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(95deg, rgba(244,250,242,0.96) 0%, rgba(244,250,242,0.82) 48%, rgba(244,250,242,0.12) 100%);
+            }
+            .bac-btn-green {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                background: #16803C;
+                color: #FFFFFF !important;
+                font-weight: 800;
+                font-size: 13px;
+                padding: 10px 18px;
+                border-radius: 999px;
+                border: none;
+                cursor: pointer;
+                box-shadow: 0 4px 12px rgba(22, 128, 60, 0.25);
+                transition: all 0.2s;
+                width: fit-content;
+            }
             .bac-btn-green:hover { background: #116530; transform: translateY(-1px); }
-            .bac-btn-soft { display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: #EEF7EE; color: #16803C !important; font-weight: 800; font-size: 11px; padding: 6px 11px; border-radius: 999px; border: 1px solid #C8E6C9; cursor: pointer; transition: all 0.2s; }
+            .bac-btn-soft {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                background: #EEF7EE;
+                color: #16803C !important;
+                font-weight: 800;
+                font-size: 11px;
+                padding: 6px 11px;
+                border-radius: 999px;
+                border: 1px solid #C8E6C9;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
             .bac-btn-soft:hover { background: #16803C; color: #FFFFFF !important; }
 
-            .bac-live-weather-card { position: relative; overflow: hidden; border-radius: 20px; padding: 16px; border: 1px solid #BAE6FD; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; transition: all 0.4s ease; min-width: 0; }
+            /* OB-HAVO KARTASI (KUNDUZGI VA TUNGI TEMALAR) */
+            .bac-live-weather-card {
+                position: relative;
+                overflow: hidden;
+                border-radius: 20px;
+                padding: 16px;
+                border: 1px solid #BAE6FD;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                gap: 10px;
+                transition: all 0.4s ease;
+                min-width: 0;
+            }
             .bac-live-weather-card.theme-sun { background: linear-gradient(145deg, #FEF9C3 0%, #FFFBEB 55%, #FFFFFF 100%); border-color: #FDE68A; }
             .bac-live-weather-card.theme-partly_cloudy { background: linear-gradient(145deg, #FEF3C7 0%, #F0F9FF 60%, #FFFFFF 100%); border-color: #BAE6FD; }
             .bac-live-weather-card.theme-rain { background: linear-gradient(145deg, #E0F2FE 0%, #EFF6FF 60%, #FFFFFF 100%); border-color: #93C5FD; }
             .bac-live-weather-card.theme-snow { background: linear-gradient(145deg, #E0F2FE 0%, #F8FAFC 65%, #FFFFFF 100%); border-color: #BAE6FD; }
             .bac-live-weather-card.theme-wind { background: linear-gradient(145deg, #CCFBF1 0%, #F0FDFA 60%, #FFFFFF 100%); border-color: #99F6E4; }
             .bac-live-weather-card.theme-cloudy { background: linear-gradient(145deg, #F1F5F9 0%, #F8FAFC 65%, #FFFFFF 100%); border-color: #CBD5E1; }
-            .bac-live-weather-card.theme-night { background: linear-gradient(145deg, #0F172A 0%, #1E293B 58%, #0F172A 100%); border-color: #334155; color: #F8FAFC; }
+
+            /* TUNGI OSOMON TEMASI */
+            .bac-live-weather-card.theme-night {
+                background: linear-gradient(145deg, #0F172A 0%, #1E293B 58%, #0F172A 100%);
+                border-color: #334155;
+                color: #F8FAFC;
+            }
             .bac-live-weather-card.theme-night select { color: #F8FAFC !important; }
             .bac-live-weather-card.theme-night option { color: #0F172A !important; background: #FFFFFF !important; }
 
-            .bac-live-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
-            .bac-night-star { position: absolute; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 6px #FDE047; animation: bacStarTwinkle 2.4s ease-in-out infinite alternate; }
-            @keyframes bacStarTwinkle { 0% { opacity: 0.25; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.25); } }
-            .bac-moon-orb { position: absolute; top: 16px; right: 26px; width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FEF9C3, #FDE047 65%, rgba(253,224,71,0.1)); box-shadow: 0 0 28px rgba(253, 224, 71, 0.45); opacity: 0.45; }
-            .bac-rain-drop { position: absolute; top: -18px; width: 2px; height: 15px; background: linear-gradient(to bottom, rgba(14,165,233,0.1), rgba(2,132,199,0.75)); border-radius: 99px; animation: bacRainFall linear infinite; }
-            @keyframes bacRainFall { 0% { transform: translateY(-10px) translateX(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(240px) translateX(-18px); opacity: 0.2; } }
-            .bac-snow-flake { position: absolute; top: -20px; color: #38BDF8; font-size: 13px; animation: bacSnowFall ease-in-out infinite; }
-            @keyframes bacSnowFall { 0% { transform: translateY(-10px) translateX(0) rotate(0deg); opacity: 0; } 20% { opacity: 0.9; } 50% { transform: translateY(115px) translateX(12px) rotate(180deg); } 100% { transform: translateY(235px) translateX(-8px) rotate(360deg); opacity: 0.2; } }
-            .bac-sun-glow { position: absolute; top: -35px; right: -35px; width: 145px; height: 145px; border-radius: 50%; background: radial-gradient(circle, rgba(251,191,36,0.45) 0%, rgba(251,191,36,0) 70%); animation: bacSunPulse 3.5s ease-in-out infinite; }
-            .bac-sun-rays { position: absolute; top: -25px; right: -25px; width: 125px; height: 125px; border-radius: 50%; border: 2px dashed rgba(245,158,11,0.35); animation: bacSunSpin 18s linear infinite; }
+            .bac-live-fx {
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+                overflow: hidden;
+                z-index: 1;
+            }
+            .bac-night-star {
+                position: absolute;
+                border-radius: 50%;
+                background: #FFFFFF;
+                box-shadow: 0 0 6px #FDE047;
+                animation: bacStarTwinkle 2.4s ease-in-out infinite alternate;
+            }
+            @keyframes bacStarTwinkle {
+                0% { opacity: 0.25; transform: scale(0.8); }
+                100% { opacity: 1; transform: scale(1.25); }
+            }
+            .bac-moon-orb {
+                position: absolute;
+                top: 16px;
+                right: 26px;
+                width: 58px;
+                height: 58px;
+                border-radius: 50%;
+                background: radial-gradient(circle at 35% 35%, #FEF9C3, #FDE047 65%, rgba(253,224,71,0.1));
+                box-shadow: 0 0 28px rgba(253, 224, 71, 0.45);
+                opacity: 0.45;
+            }
+            .bac-rain-drop {
+                position: absolute;
+                top: -18px;
+                width: 2px;
+                height: 15px;
+                background: linear-gradient(to bottom, rgba(14,165,233,0.1), rgba(2,132,199,0.75));
+                border-radius: 99px;
+                animation: bacRainFall linear infinite;
+            }
+            @keyframes bacRainFall {
+                0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+                20% { opacity: 1; }
+                100% { transform: translateY(240px) translateX(-18px); opacity: 0.2; }
+            }
+            .bac-snow-flake {
+                position: absolute;
+                top: -20px;
+                color: #38BDF8;
+                font-size: 13px;
+                animation: bacSnowFall ease-in-out infinite;
+            }
+            @keyframes bacSnowFall {
+                0% { transform: translateY(-10px) translateX(0) rotate(0deg); opacity: 0; }
+                20% { opacity: 0.9; }
+                50% { transform: translateY(115px) translateX(12px) rotate(180deg); }
+                100% { transform: translateY(235px) translateX(-8px) rotate(360deg); opacity: 0.2; }
+            }
+            .bac-sun-glow {
+                position: absolute;
+                top: -35px;
+                right: -35px;
+                width: 145px;
+                height: 145px;
+                border-radius: 50%;
+                background: radial-gradient(circle, rgba(251,191,36,0.45) 0%, rgba(251,191,36,0) 70%);
+                animation: bacSunPulse 3.5s ease-in-out infinite;
+            }
+            .bac-sun-rays {
+                position: absolute;
+                top: -25px;
+                right: -25px;
+                width: 125px;
+                height: 125px;
+                border-radius: 50%;
+                border: 2px dashed rgba(245,158,11,0.35);
+                animation: bacSunSpin 18s linear infinite;
+            }
             @keyframes bacSunPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
             @keyframes bacSunSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-            .bac-cloud-puff { position: absolute; background: rgba(255, 255, 255, 0.72); border-radius: 999px; filter: blur(2px); }
+
+            .bac-cloud-puff {
+                position: absolute;
+                background: rgba(255, 255, 255, 0.72);
+                border-radius: 999px;
+                filter: blur(2px);
+            }
             .bac-cloud-puff.dark { background: rgba(148, 163, 184, 0.28); }
             .bac-cloud-puff.c1 { width: 95px; height: 28px; top: 18px; right: 24px; animation: bacCloudDrift 7s ease-in-out infinite alternate; }
             .bac-cloud-puff.c2 { width: 70px; height: 22px; top: 44px; right: 65px; animation: bacCloudDrift 9s ease-in-out infinite alternate-reverse; }
             @keyframes bacCloudDrift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
-            .bac-wind-line { position: absolute; height: 2px; border-radius: 99px; background: linear-gradient(90deg, rgba(20,184,166,0), rgba(13,148,136,0.55), rgba(20,184,166,0)); animation: bacWindBlow 2.2s linear infinite; }
+
+            .bac-wind-line {
+                position: absolute;
+                height: 2px;
+                border-radius: 99px;
+                background: linear-gradient(90deg, rgba(20,184,166,0), rgba(13,148,136,0.55), rgba(20,184,166,0));
+                animation: bacWindBlow 2.2s linear infinite;
+            }
             .bac-wind-line.w1 { width: 110px; top: 38px; animation-delay: 0s; }
             .bac-wind-line.w2 { width: 140px; top: 82px; animation-delay: 0.7s; }
             .bac-wind-line.w3 { width: 95px; top: 126px; animation-delay: 1.3s; }
-            @keyframes bacWindBlow { 0% { left: -140px; opacity: 0; } 30% { opacity: 1; } 100% { left: 105%; opacity: 0; } }
+            @keyframes bacWindBlow {
+                0% { left: -140px; opacity: 0; }
+                30% { opacity: 1; }
+                100% { left: 105%; opacity: 0; }
+            }
 
-            .bac-10day-strip { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; width: 100%; }
-            .bac-day-pill { flex: 0 0 64px; min-width: 64px; display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 14px; border: 1px solid #E2E8F0; background: #F8FBF8; cursor: pointer; transition: all 0.15s; }
+            .bac-10day-strip {
+                display: flex;
+                gap: 6px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                padding-bottom: 6px;
+                width: 100%;
+            }
+            .bac-day-pill {
+                flex: 0 0 64px;
+                min-width: 64px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                padding: 8px 4px;
+                border-radius: 14px;
+                border: 1px solid #E2E8F0;
+                background: #F8FBF8;
+                cursor: pointer;
+                transition: all 0.15s;
+            }
             .bac-day-pill:hover { border-color: #16803C; background: #F0FDF4; }
-            .bac-day-pill.active { background: #DCFCE7; border: 1.5px solid #16803C; box-shadow: 0 3px 8px rgba(22, 128, 60, 0.15); }
+            .bac-day-pill.active {
+                background: #DCFCE7;
+                border: 1.5px solid #16803C;
+                box-shadow: 0 3px 8px rgba(22, 128, 60, 0.15);
+            }
 
-            .bac-cal-colorful-box { background: linear-gradient(180deg, #F0FDF4 0%, #EFF6FF 100%); border: 1px solid #BBF7D0; border-radius: 20px; padding: 15px; min-width: 0; }
-            .bac-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; width: 100%; }
-            .bac-cal-day { position: relative; height: 36px; min-width: 0; padding: 0; border-radius: 10px; border: 1px solid rgba(226, 232, 240, 0.85); background: #FFFFFF; font-size: 12px; font-weight: 800; color: #1E293B; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; }
+            .bac-cal-colorful-box {
+                background: linear-gradient(180deg, #F0FDF4 0%, #EFF6FF 100%);
+                border: 1px solid #BBF7D0;
+                border-radius: 20px;
+                padding: 15px;
+                min-width: 0;
+            }
+            .bac-cal-grid {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                gap: 5px;
+                width: 100%;
+            }
+            .bac-cal-day {
+                position: relative;
+                height: 36px;
+                min-width: 0;
+                padding: 0;
+                border-radius: 10px;
+                border: 1px solid rgba(226, 232, 240, 0.85);
+                background: #FFFFFF;
+                font-size: 12px;
+                font-weight: 800;
+                color: #1E293B;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition: all 0.15s;
+            }
             .bac-cal-day:hover { border-color: #16803C; }
             .bac-cal-day.selected { background: #16803C !important; color: #FFFFFF !important; border-color: #16803C !important; }
             .bac-cal-day.frost-day { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
             .bac-cal-day.rain-day { background: #EFF6FF; border-color: #BFDBFE; color: #1E40AF; }
             .bac-cal-day.wind-day { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
             .bac-cal-day.task-day { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
-            .bac-cal-badge-mini { position: absolute; top: -4px; right: -3px; width: 13px; height: 13px; border-radius: 50%; font-size: 8px; font-weight: 900; display: flex; align-items: center; justify-content: center; color: #FFFFFF; border: 1.5px solid #FFFFFF; }
+            .bac-cal-badge-mini {
+                position: absolute;
+                top: -4px;
+                right: -3px;
+                width: 13px;
+                height: 13px;
+                border-radius: 50%;
+                font-size: 8px;
+                font-weight: 900;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #FFFFFF;
+                border: 1.5px solid #FFFFFF;
+            }
 
-            .bac-alerts-box { background: linear-gradient(180deg, #FFF5F5 0%, #FFFFFF 100%); border: 1.5px solid #FECACA; border-radius: 20px; padding: 15px; min-width: 0; }
-            .bac-red-alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #FFFFFF; border: 1px solid #FECACA; margin-bottom: 8px; }
+            .bac-alerts-box {
+                background: linear-gradient(180deg, #FFF5F5 0%, #FFFFFF 100%);
+                border: 1.5px solid #FECACA;
+                border-radius: 20px;
+                padding: 15px;
+                min-width: 0;
+            }
+            .bac-red-alert-item {
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+                padding: 10px 12px;
+                border-radius: 14px;
+                background: #FFFFFF;
+                border: 1px solid #FECACA;
+                margin-bottom: 8px;
+            }
             .bac-red-alert-item:last-child { margin-bottom: 0; }
-            .bac-red-excl-badge { width: 30px; height: 30px; border-radius: 10px; background: #DC2626; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; flex-shrink: 0; box-shadow: 0 3px 8px rgba(220, 38, 38, 0.28); }
+            .bac-red-excl-badge {
+                width: 30px;
+                height: 30px;
+                border-radius: 10px;
+                background: #DC2626;
+                color: #FFFFFF;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+                font-weight: 900;
+                flex-shrink: 0;
+                box-shadow: 0 3px 8px rgba(220, 38, 38, 0.28);
+            }
 
-            .bac-full-bottom-banner { position: relative; border-radius: 20px; overflow: hidden; min-height: 112px; padding: 18px 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background-size: cover; background-position: center; border: 1px solid #C8E6C9; min-width: 0; }
-            .bac-bottom-banner-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(246,251,244,0.95) 0%, rgba(246,251,244,0.75) 45%, rgba(246,251,244,0.12) 100%); }
+            .bac-full-bottom-banner {
+                position: relative;
+                border-radius: 20px;
+                overflow: hidden;
+                min-height: 112px;
+                padding: 18px 26px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                background-size: cover;
+                background-position: center;
+                border: 1px solid #C8E6C9;
+                min-width: 0;
+            }
+            .bac-bottom-banner-overlay {
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(90deg, rgba(246,251,244,0.95) 0%, rgba(246,251,244,0.75) 45%, rgba(246,251,244,0.12) 100%);
+            }
 
-            .bac-task-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border-radius: 16px; border: 1px solid #DCEAD9; background: #FFFFFF; transition: all 0.2s ease; cursor: pointer; }
-            .bac-task-card:hover { border-color: #16803C; background: #F4FBF5; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(22, 128, 60, 0.1); }
-            .bac-task-thumb { width: 62px; height: 62px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid #E2E8F0; }
+            /* DALALARIM TADBIR KARTOCHKASI */
+            .bac-task-card {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 11px 14px;
+                border-radius: 16px;
+                border: 1px solid #DCEAD9;
+                background: #FFFFFF;
+                transition: all 0.2s ease;
+                cursor: pointer;
+            }
+            .bac-task-card:hover {
+                border-color: #16803C;
+                background: #F4FBF5;
+                transform: translateY(-1px);
+                box-shadow: 0 6px 16px rgba(22, 128, 60, 0.1);
+            }
+            .bac-task-thumb {
+                width: 62px;
+                height: 62px;
+                border-radius: 12px;
+                object-fit: cover;
+                flex-shrink: 0;
+                border: 1px solid #E2E8F0;
+            }
 
             @media (max-width: 640px) {
                 #bogbonAgroPopupBackdrop { align-items: flex-start; padding: 6px; }
@@ -1058,7 +1466,7 @@
     // 5. POPUP OYNANI OCHISH / YOPISH VA RENDER QILISH
     // =========================================================================
     window.openAgroCalendarPopup = function (viewName = 'dashboard') {
-        calState.activeView = (viewName === 'my_fields') ? 'my_fields' : 'dashboard';
+        calState.activeView = viewName;
         injectIsolatedStyles();
         let backdrop = document.getElementById('bogbonAgroPopupBackdrop');
         if (!backdrop) {
@@ -1072,39 +1480,11 @@
         renderAgroCalendarPopup();
     };
 
-    window.openAgroCalendarModal = () => window.openAgroCalendarPopup('dashboard');
-
-    window.openWeatherPopup = function () {
-        window.openAgroCalendarPopup('dashboard');
-        setTimeout(() => {
-            const card = document.querySelector('#bogbonAgroPopupBackdrop .bac-live-weather-card');
-            if (!card) return;
-            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            card.style.boxShadow = '0 0 0 3px #16803C, 0 12px 30px rgba(22,128,60,0.22)';
-            setTimeout(() => { card.style.boxShadow = ''; }, 1600);
-        }, 70);
-    };
-
-    window.openWeatherModal = () => window.openWeatherPopup();
-    window.openWeatherWidget = () => window.openWeatherPopup();
-    window.showWeatherModal = () => window.openWeatherPopup();
-    window.goToAgroMarketFromCalendar = goToMarketCatalog;
-
     window.closeAgroCalendarPopup = function () {
         const backdrop = document.getElementById('bogbonAgroPopupBackdrop');
         if (backdrop) backdrop.style.display = 'none';
         document.body.style.overflow = '';
     };
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        const detail = document.getElementById('agroTaskDetailModal');
-        const addM = document.getElementById('addFarmerFieldModal');
-        const main = document.getElementById('bogbonAgroPopupBackdrop');
-        if (detail && detail.style.display !== 'none') detail.style.display = 'none';
-        else if (addM && addM.style.display !== 'none') addM.style.display = 'none';
-        else if (main && main.style.display !== 'none') window.closeAgroCalendarPopup();
-    });
 
     function renderAgroCalendarPopup() {
         const backdrop = document.getElementById('bogbonAgroPopupBackdrop');
@@ -1115,16 +1495,17 @@
         const weatherAlertsMax3 = generateStrictMax3WeatherAlerts(w.days10);
         const allEvents = buildAllAgroEvents();
 
-        const regOpts = Object.keys(UZ_LOCATIONS).map(r => `<option value="${escHtml(r)}" ${r === w.region ? 'selected' : ''}>${escHtml(r)}</option>`).join('');
-        const distOpts = Object.keys((UZ_LOCATIONS[w.region] || UZ_LOCATIONS["Samarqand viloyati"]).districts).map(d => `<option value="${escHtml(d)}" ${d === w.district ? 'selected' : ''}>${escHtml(d)}</option>`).join('');
+        const regOpts = Object.keys(UZ_LOCATIONS).map(r => `<option value="${r}" ${r === w.region ? 'selected' : ''}>${r}</option>`).join('');
+        const distOpts = Object.keys((UZ_LOCATIONS[w.region] || UZ_LOCATIONS["Samarqand viloyati"]).districts).map(d => `<option value="${d}" ${d === w.district ? 'selected' : ''}>${d}</option>`).join('');
 
+        // 10 KUNLIK PROGNOZ — HAR BIR KUNDA YOG'INGARCHILIK FOIZI (%) VA HARORAT
         const activeDateIso = w.selectedForecastDateStr || w.days10[0]?.dateStr || calState.selectedDateStr;
         const forecastStripHtml = w.days10.length > 0
             ? w.days10.map(d => `
                 <button type="button" onclick="window.selectForecastDay('${d.dateStr}')" class="bac-day-pill ${activeDateIso === d.dateStr ? 'active' : ''}">
-                    <span style="font-size:11px;font-weight:800;color:#0F172A;">${escHtml(d.label)}</span>
-                    <span style="font-size:9px;color:#64748B;">${escHtml(d.dateLabel)}</span>
-                    <i class="fa-solid ${escHtml(d.icon)}" style="color:${escHtml(d.color)};font-size:16px;margin:5px 0 3px;"></i>
+                    <span style="font-size:11px;font-weight:800;color:#0F172A;">${d.label}</span>
+                    <span style="font-size:9px;color:#64748B;">${d.dateLabel}</span>
+                    <i class="fa-solid ${d.icon}" style="color:${d.color};font-size:16px;margin:5px 0 3px;"></i>
                     <span style="font-size:10px;font-weight:900;color:#0284C7;margin-bottom:3px;">💧 ${d.precipProb}%</span>
                     <span style="font-size:11px;font-weight:900;color:#0F172A;">${d.tMax > 0 ? '+' : ''}${d.tMax}°</span>
                     <span style="font-size:10px;font-weight:800;color:${d.tMin < 0 ? '#DC2626' : '#64748B'};">${d.tMin > 0 ? '+' : ''}${d.tMin}°</span>
@@ -1170,7 +1551,6 @@
         const weatherCardThemeClass = disp.isNight ? 'theme-night' : `theme-${disp.animType || 'partly_cloudy'}`;
         const primaryTextColor = disp.isNight ? '#F8FAFC' : '#0F172A';
         const subTextColor = disp.isNight ? '#CBD5E1' : '#334155';
-        const minTempColor = (disp.tMin ?? 0) < 0 ? (disp.isNight ? '#F87171' : '#DC2626') : primaryTextColor;
 
         backdrop.innerHTML = `
             <div id="bogbonAgroCalRoot">
@@ -1181,7 +1561,7 @@
                         </span>
                         <div>
                             <div style="font-size:16px;font-weight:900;color:#0F172A;">Bog‘bon Agro-kalendar</div>
-                            <div style="font-size:11px;color:#64748B;">${escHtml(w.sourceLabel)} • ${escHtml(w.district)}, ${escHtml(w.region)}</div>
+                            <div style="font-size:11px;color:#64748B;">${w.sourceLabel} • ${w.district}, ${w.region}</div>
                         </div>
                         <div style="display:flex;gap:6px;margin-left:6px;">
                             <button type="button" onclick="window.switchAgroPopupView('dashboard')" style="padding:6px 14px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid #C8E6C9;background:${calState.activeView === 'dashboard' ? '#16803C' : '#fff'};color:${calState.activeView === 'dashboard' ? '#fff' : '#0F172A'};">Asosiy oyna</button>
@@ -1224,7 +1604,7 @@
                                         <select onchange="window.BogbonWeatherService.setRegionAndDistrict(this.value)" style="font-size:12.5px;font-weight:900;color:${primaryTextColor};border:none;background:transparent;cursor:pointer;padding:0;display:block;">
                                             ${regOpts}
                                         </select>
-                                        <select data-region="${escHtml(w.region)}" onchange="window.BogbonWeatherService.setRegionAndDistrict(this.dataset.region, this.value)" style="font-size:11px;font-weight:800;color:${disp.isNight ? '#86EFAC' : '#16803C'};border:none;background:transparent;cursor:pointer;padding:0;display:block;">
+                                        <select onchange="window.BogbonWeatherService.setRegionAndDistrict('${w.region}', this.value)" style="font-size:11px;font-weight:800;color:${disp.isNight ? '#86EFAC' : '#16803C'};border:none;background:transparent;cursor:pointer;padding:0;display:block;">
                                             ${distOpts}
                                         </select>
                                     </div>
@@ -1235,7 +1615,7 @@
                                             <span>Live (Bugun)</span>
                                         </button>
                                     ` : ''}
-                                    <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(false)" class="bac-btn-soft" title="Ob-havoni yangilash">
+                                    <button type="button" onclick="window.BogbonWeatherService.refreshWeatherAndLocation(false)" class="bac-btn-soft" title="Weather.com ma'lumotlarini yangilash">
                                         <i id="bacRefreshIcon" class="fa-solid fa-arrows-rotate"></i>
                                         <span>Yangilash</span>
                                     </button>
@@ -1247,22 +1627,22 @@
 
                             <div style="position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;">
                                 <div style="display:flex;align-items:center;gap:12px;">
-                                    <i class="fa-solid ${escHtml(disp.icon)}" style="color:${escHtml(disp.color)};font-size:40px;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.22));"></i>
+                                    <i class="fa-solid ${disp.icon}" style="color:${disp.color};font-size:40px;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.22));"></i>
                                     <div>
                                         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                                             <span style="font-size:32px;font-weight:900;line-height:1;color:${primaryTextColor};">
                                                 ${disp.temp !== null ? `${disp.temp > 0 ? '+' : ''}${disp.temp}°C` : '...'}
                                             </span>
                                             <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:${disp.isNight ? '#334155' : (disp.isForecastPreview ? '#DBEAFE' : '#DCFCE7')};color:${disp.isNight ? '#FDE047' : (disp.isForecastPreview ? '#1E40AF' : '#166534')};">
-                                                ${escHtml(disp.dateBadge)}
+                                                ${disp.dateBadge}
                                             </span>
                                         </div>
-                                        <div style="font-size:12.5px;font-weight:800;color:${subTextColor};margin-top:4px;">${escHtml(disp.condText)}</div>
+                                        <div style="font-size:12.5px;font-weight:800;color:${subTextColor};margin-top:4px;">${disp.condText}</div>
                                     </div>
                                 </div>
                                 <div style="border-left:1px solid rgba(148,163,184,0.4);padding-left:12px;font-size:12px;font-weight:700;text-align:right;">
                                     <div style="color:${subTextColor};">Yuqori: <strong style="color:${primaryTextColor};">${disp.tMax !== null ? `${disp.tMax > 0 ? '+' : ''}${disp.tMax}°` : '--'}</strong></div>
-                                    <div style="color:${subTextColor};margin-top:2px;">Past: <strong style="color:${minTempColor};">${disp.tMin !== null ? `${disp.tMin > 0 ? '+' : ''}${disp.tMin}°` : '--'}</strong></div>
+                                    <div style="color:${subTextColor};margin-top:2px;">Past: <strong style="color:${(disp.tMin ?? 0) < 0 ? '#F87171' : primaryTextColor};">${disp.tMin !== null ? `${disp.tMin > 0 ? '+' : ''}${disp.tMin}°` : '--'}</strong></div>
                                 </div>
                             </div>
 
@@ -1285,12 +1665,12 @@
                                 <div>
                                     <i class="fa-solid fa-sun" style="color:#F59E0B;font-size:12px;"></i>
                                     <div style="font-size:9px;color:${subTextColor};font-weight:700;">Quyosh</div>
-                                    <div style="font-size:11px;font-weight:900;">${escHtml(disp.sunrise)}</div>
+                                    <div style="font-size:11px;font-weight:900;">${disp.sunrise}</div>
                                 </div>
                                 <div>
                                     <i class="fa-solid fa-moon" style="color:#FDE047;font-size:12px;"></i>
                                     <div style="font-size:9px;color:${subTextColor};font-weight:700;">Botish</div>
-                                    <div style="font-size:11px;font-weight:900;">${escHtml(disp.sunset)}</div>
+                                    <div style="font-size:11px;font-weight:900;">${disp.sunset}</div>
                                 </div>
                             </div>
                         </div>
@@ -1357,10 +1737,10 @@
                                         <div class="bac-red-excl-badge">!</div>
                                         <div style="flex:1;min-width:0;">
                                             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px;">
-                                                <span style="font-size:12px;font-weight:900;color:#991B1B;">${escHtml(a.title)}</span>
-                                                <span style="background:#FEE2E2;color:#B91C1C;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;flex-shrink:0;">${escHtml(a.badge)}</span>
+                                                <span style="font-size:12px;font-weight:900;color:#991B1B;">${a.title}</span>
+                                                <span style="background:#FEE2E2;color:#B91C1C;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;flex-shrink:0;">${a.badge}</span>
                                             </div>
-                                            <p style="font-size:11px;color:#334155;line-height:1.35;margin:0;">${escHtml(a.desc)}</p>
+                                            <p style="font-size:11px;color:#334155;line-height:1.35;margin:0;">${a.desc}</p>
                                         </div>
                                     </div>
                                 `).join('')}
@@ -1379,7 +1759,7 @@
                             </div>
                         </div>
                         <div style="position:relative;z-index:2;">
-                            <button type="button" onclick="window.goToAgroMarketFromCalendar()" class="bac-btn-green" style="padding:11px 22px;font-size:13.5px;">
+                            <button type="button" onclick="window.closeAgroCalendarPopup(); if(typeof window.switchMainView==='function') window.switchMainView('fertilizers');" class="bac-btn-green" style="padding:11px 22px;font-size:13.5px;">
                                 <span>Agromarket</span>
                                 <i class="fa-solid fa-arrow-right"></i>
                             </button>
@@ -1391,11 +1771,11 @@
     }
 
     // =========================================================================
-    // 6. "DALALARIM" BO'LIMI
+    // 6. "DALALARIM" BO'LIMI — MUHIT (ISSIQXONA / OCHIQ DALA), EKISH SANASI VA TADBIRLAR
     // =========================================================================
     function renderMyFieldsSubView() {
         const activeField = calState.fields.find(f => f.id === calState.activeFieldId) || calState.fields[0] || null;
-        const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${(activeField ? activeField.cropId : calState.selectedCropId) === c.id ? 'selected' : ''}>${escHtml(c.name)}</option>`).join('');
+        const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${(activeField ? activeField.cropId : calState.selectedCropId) === c.id ? 'selected' : ''}>${c.name}</option>`).join('');
 
         if (calState.fields.length === 0) {
             return `
@@ -1414,8 +1794,8 @@
             const c = CROP_MAP[f.cropId] || CROP_MAP.kuzgi_bugdoy;
             const isAct = f.id === activeField.id;
             return `
-                <button type="button" onclick="window.selectActiveFarmerField('${escHtml(f.id)}')" style="padding:7px 13px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid ${isAct ? '#16803C' : '#CBD5E1'};background:${isAct ? '#DCFCE7' : '#FFFFFF'};color:${isAct ? '#166534' : '#334155'};">
-                    ${f.env === 'Issiqxona' ? '🏠' : '🌾'} ${escHtml(c.name)} (${escHtml(f.area)} ga)
+                <button type="button" onclick="window.selectActiveFarmerField('${f.id}')" style="padding:7px 13px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid ${isAct ? '#16803C' : '#CBD5E1'};background:${isAct ? '#DCFCE7' : '#FFFFFF'};color:${isAct ? '#166534' : '#334155'};">
+                    ${f.env === 'Issiqxona' ? '🏠' : '🌾'} ${c.name} (${f.area} ga)
                 </button>
             `;
         }).join('');
@@ -1431,6 +1811,7 @@
                     <button type="button" onclick="window.openAddFieldModal()" class="bac-btn-green">+ Yangi dala</button>
                 </div>
 
+                <!-- TEZKOR PARAMETRLAR PANELI: O'SIMLIK + MUHIT (ISSIQXONA / OCHIQ DALA) + EKILGAN SANA -->
                 <div style="background:#F4F9F4;border:1px solid #C8E6C9;border-radius:16px;padding:14px;margin-bottom:14px;">
                     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));gap:10px;align-items:end;">
                         <div>
@@ -1448,14 +1829,14 @@
                         </div>
                         <div>
                             <label style="display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:4px;">Ekilgan sana</label>
-                            <input type="date" value="${escHtml(activeField.plantedDate)}" onchange="window.updateActiveFieldParam('plantedDate', this.value)" style="width:100%;padding:7px 10px;border-radius:10px;border:1px solid #BBF7D0;background:#fff;font-size:12px;font-weight:800;color:#0F172A;">
+                            <input type="date" value="${activeField.plantedDate}" onchange="window.updateActiveFieldParam('plantedDate', this.value)" style="width:100%;padding:7px 10px;border-radius:10px;border:1px solid #BBF7D0;background:#fff;font-size:12px;font-weight:800;color:#0F172A;">
                         </div>
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                             <div style="font-size:11px;color:#334155;">
-                                <div><strong>NPK:</strong> ${escHtml(fieldCrop.npk)}</div>
-                                <div><strong>Maydon:</strong> ${escHtml(activeField.area)} ga</div>
+                                <div><strong>NPK:</strong> ${fieldCrop.npk}</div>
+                                <div><strong>Maydon:</strong> ${activeField.area} ga</div>
                             </div>
-                            <button type="button" onclick="window.deleteFarmerField('${escHtml(activeField.id)}')" style="background:#FFF1F2;color:#E11D48;border:1px solid #FECDD3;border-radius:10px;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer;">O‘chirish</button>
+                            <button type="button" onclick="window.deleteFarmerField('${activeField.id}')" style="background:#FFF1F2;color:#E11D48;border:1px solid #FECDD3;border-radius:10px;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer;">O‘chirish</button>
                         </div>
                     </div>
                 </div>
@@ -1467,17 +1848,17 @@
 
                 <div style="display:flex;flex-direction:column;gap:9px;">
                     ${fieldEvents.map((ev, idx) => `
-                        <div class="bac-task-card" onclick="window.openAgroTaskDetailModal('${escHtml(ev.id)}')">
+                        <div class="bac-task-card" onclick="window.openAgroTaskDetailModal('${ev.id}')">
                             <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
-                                <input type="checkbox" ${ev.isDone ? 'checked' : ''} onclick="event.stopPropagation(); window.toggleAgroTaskDone('${escHtml(ev.id)}')" style="width:18px;height:18px;accent-color:#16803C;flex-shrink:0;cursor:pointer;">
-                                <img src="${ev.rowPhoto}" alt="${escHtml(ev.stageName)}" class="bac-task-thumb" onerror="this.src='${PHOTOS.planting}'">
+                                <input type="checkbox" ${ev.isDone ? 'checked' : ''} onclick="event.stopPropagation(); window.toggleAgroTaskDone('${ev.id}')" style="width:18px;height:18px;accent-color:#16803C;flex-shrink:0;cursor:pointer;">
+                                <img src="${ev.rowPhoto}" alt="${ev.stageName}" class="bac-task-thumb" onerror="this.src='${PHOTOS.planting}'">
                                 <div style="min-width:0;flex:1;">
                                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
                                         <span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#DCFCE7;color:#166534;">${idx + 1}-bosqich • ${ev.dateStr}</span>
-                                        <span style="font-size:10.5px;font-weight:700;color:#64748B;">${escHtml(ev.dayBadge)}</span>
+                                        <span style="font-size:10.5px;font-weight:700;color:#64748B;">${ev.dayBadge}</span>
                                     </div>
-                                    <div style="font-size:13.5px;font-weight:900;color:#0F172A;${ev.isDone ? 'text-decoration:line-through;opacity:0.65;' : ''}">${escHtml(ev.title)}</div>
-                                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">${escHtml(ev.shortDesc)}</div>
+                                    <div style="font-size:13.5px;font-weight:900;color:#0F172A;${ev.isDone ? 'text-decoration:line-through;opacity:0.65;' : ''}">${ev.title}</div>
+                                    <div style="font-size:11.5px;color:#475569;margin-top:2px;">${ev.shortDesc}</div>
                                 </div>
                             </div>
                             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -1491,7 +1872,7 @@
     }
 
     // =========================================================================
-    // 7. HAR BIR AGROTEXNIK TADBIR UCHUN BATAFSIL MODAL
+    // 7. HAR BIR AGROTEXNIK TADBIR UCHUN QALQIB CHIQUVCHI BATAFSIL OYNA
     // =========================================================================
     window.openAgroTaskDetailModal = function (taskId) {
         const allEvents = buildAllAgroEvents();
@@ -1510,22 +1891,22 @@
         const stepsHtml = (ev.detailSteps || []).map((st, idx) => `
             <div style="display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;">
                 <span style="width:22px;height:22px;border-radius:50%;background:#16803C;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${idx + 1}</span>
-                <span style="font-size:12.5px;color:#1E293B;line-height:1.45;">${escHtml(st)}</span>
+                <span style="font-size:12.5px;color:#1E293B;line-height:1.45;">${st}</span>
             </div>
         `).join('');
 
         modal.innerHTML = `
             <div style="background:#FFFFFF;border-radius:24px;max-width:560px;width:100%;overflow:hidden;border:1px solid #DCEAD9;box-shadow:0 24px 60px rgba(15,23,42,0.4);">
                 <div style="position:relative;height:190px;background:#0F172A;">
-                    <img src="${ev.rowPhoto}" alt="${escHtml(ev.title)}" style="width:100%;height:100%;object-fit:cover;opacity:0.9;" onerror="this.src='${PHOTOS.planting}'">
+                    <img src="${ev.rowPhoto}" alt="${ev.title}" style="width:100%;height:100%;object-fit:cover;opacity:0.9;" onerror="this.src='${PHOTOS.planting}'">
                     <div style="position:absolute;inset:0;background:linear-gradient(to top, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.15) 60%, transparent 100%);"></div>
                     <button type="button" onclick="document.getElementById('agroTaskDetailModal').style.display='none'" style="position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:12px;border:none;background:rgba(255,255,255,0.92);font-weight:900;cursor:pointer;">✕</button>
                     <div style="position:absolute;bottom:14px;left:18px;right:18px;color:#FFFFFF;">
                         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
-                            <span style="background:#16803C;color:#fff;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;">${escHtml(ev.cropName)} • ${escHtml(ev.envMode)}</span>
-                            <span style="background:rgba(255,255,255,0.22);color:#fff;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;">📅 ${ev.dateStr} (${escHtml(ev.dayBadge)})</span>
+                            <span style="background:#16803C;color:#fff;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;">${ev.cropName} • ${ev.envMode}</span>
+                            <span style="background:rgba(255,255,255,0.22);color:#fff;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;">📅 ${ev.dateStr} (${ev.dayBadge})</span>
                         </div>
-                        <h3 style="font-size:17px;font-weight:900;margin:0;line-height:1.25;">${escHtml(ev.title)}</h3>
+                        <h3 style="font-size:17px;font-weight:900;margin:0;line-height:1.25;">${ev.title}</h3>
                     </div>
                 </div>
 
@@ -1533,17 +1914,17 @@
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                         <div style="padding:10px 12px;border-radius:14px;background:#F0FDF4;border:1px solid #BBF7D0;">
                             <div style="font-size:10.5px;font-weight:800;color:#166534;margin-bottom:3px;">🧪 O‘g‘it / Preparat me’yori</div>
-                            <div style="font-size:12px;font-weight:800;color:#0F172A;">${escHtml(ev.fertNorm)}</div>
+                            <div style="font-size:12px;font-weight:800;color:#0F172A;">${ev.fertNorm}</div>
                         </div>
                         <div style="padding:10px 12px;border-radius:14px;background:#EFF6FF;border:1px solid #BFDBFE;">
                             <div style="font-size:10.5px;font-weight:800;color:#1E40AF;margin-bottom:3px;">💧 Sug‘orish va iqlim talabi</div>
-                            <div style="font-size:12px;font-weight:700;color:#0F172A;">${escHtml(ev.irrigationAdvice)}</div>
+                            <div style="font-size:12px;font-weight:700;color:#0F172A;">${ev.irrigationAdvice}</div>
                         </div>
                     </div>
 
                     <div style="padding:10px 12px;border-radius:14px;background:#FFFBEB;border:1px solid #FDE68A;">
-                        <div style="font-size:10.5px;font-weight:800;color:#92400E;margin-bottom:2px;">🛒 Tavsiya etilgan mahsulotlar (${escHtml(ev.area)} ga maydon uchun)</div>
-                        <div style="font-size:12.5px;font-weight:900;color:#0F172A;">${escHtml(ev.product)}</div>
+                        <div style="font-size:10.5px;font-weight:800;color:#92400E;margin-bottom:2px;">🛒 Tavsiya etilgan mahsulotlar (${ev.area} ga maydon uchun)</div>
+                        <div style="font-size:12.5px;font-weight:900;color:#0F172A;">${ev.product}</div>
                     </div>
 
                     <div>
@@ -1552,10 +1933,10 @@
                     </div>
 
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #E2E8F0;flex-wrap:wrap;">
-                        <button type="button" onclick="window.toggleAgroTaskDone('${escHtml(ev.id)}'); document.getElementById('agroTaskDetailModal').style.display='none';" class="bac-btn-soft" style="padding:9px 14px;font-size:12px;">
+                        <button type="button" onclick="window.toggleAgroTaskDone('${ev.id}'); document.getElementById('agroTaskDetailModal').style.display='none';" class="bac-btn-soft" style="padding:9px 14px;font-size:12px;">
                             ${ev.isDone ? '↩ Bajarilmagan deb belgilash' : '✅ Bajarildi deb belgilash'}
                         </button>
-                        <button type="button" onclick="document.getElementById('agroTaskDetailModal').style.display='none'; window.goToAgroMarketFromCalendar();" class="bac-btn-green">
+                        <button type="button" onclick="document.getElementById('agroTaskDetailModal').style.display='none'; window.closeAgroCalendarPopup(); if(typeof window.switchMainView==='function') window.switchMainView('fertilizers');" class="bac-btn-green">
                             <span>Agromarketdan mahsulot ko‘rish</span>
                             <i class="fa-solid fa-arrow-right"></i>
                         </button>
@@ -1567,7 +1948,7 @@
     };
 
     // =========================================================================
-    // 8. YANGI DALA QO'SHISH MODALI
+    // 8. YANGI DALA QO'SHISH MODALI (O'SIMLIK + ISSIQXONA/OCHIQ DALA + SANA)
     // =========================================================================
     window.openAddFieldModal = function (_, preselectedCropId) {
         let modal = document.getElementById('addFarmerFieldModal');
@@ -1579,7 +1960,7 @@
             document.body.appendChild(modal);
         }
         const targetCropId = preselectedCropId || calState.selectedCropId || 'kuzgi_bugdoy';
-        const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${c.id === targetCropId ? 'selected' : ''}>${escHtml(c.name)}</option>`).join('');
+        const cropOpts = ALL_46_CROPS.map(c => `<option value="${c.id}" ${c.id === targetCropId ? 'selected' : ''}>${c.name}</option>`).join('');
         modal.innerHTML = `
             <div style="background:#fff;border-radius:24px;max-width:440px;width:100%;padding:22px;border:1px solid #DCEAD9;box-shadow:0 20px 50px rgba(15,23,42,0.35);">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
@@ -1601,7 +1982,7 @@
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                         <div>
                             <label style="display:block;font-weight:800;color:#334155;margin-bottom:4px;">3. Ekilgan sana</label>
-                            <input type="date" id="fieldDateInput" value="${toLocalISODate(new Date())}" required style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:800;">
+                            <input type="date" id="fieldDateInput" value="${new Date().toISOString().slice(0, 10)}" required style="width:100%;padding:9px 10px;border-radius:12px;border:1px solid #CBD5E1;font-weight:800;">
                         </div>
                         <div>
                             <label style="display:block;font-weight:800;color:#334155;margin-bottom:4px;">4. Maydon (gektar)</label>
@@ -1660,8 +2041,7 @@
     };
 
     function rerenderAll() {
-        WeatherService.removeHeaderMiniWeather();
-        WeatherService.syncHomepageWeatherCard();
+        WeatherService.arrangeHeaderLogoFirstThenWeather();
         renderAgroCalendarPopup();
     }
 
@@ -1681,10 +2061,7 @@
     window.selectAgroCalendarDate = function (isoStr, day) {
         calState.selectedDateStr = isoStr;
         calState.selectedDayNum = day;
-        const todayIso = WeatherService.state.days10[0]?.dateStr;
-        if (isoStr === todayIso) {
-            WeatherService.state.selectedForecastDateStr = null;
-        } else if (WeatherService.state.days10.some(d => d.dateStr === isoStr)) {
+        if (WeatherService.state.days10.some(d => d.dateStr === isoStr)) {
             WeatherService.state.selectedForecastDateStr = isoStr;
         }
         rerenderAll();
@@ -1695,18 +2072,11 @@
         calState.viewYear = d.getFullYear();
         calState.viewMonth = d.getMonth();
         calState.selectedDayNum = d.getDate();
-        const todayIso = WeatherService.state.days10[0]?.dateStr;
-        WeatherService.state.selectedForecastDateStr = (isoStr === todayIso) ? null : isoStr;
+        WeatherService.state.selectedForecastDateStr = isoStr;
         rerenderAll();
     };
     window.resetForecastToLiveNow = function () {
         WeatherService.state.selectedForecastDateStr = null;
-        const todayIso = WeatherService.state.days10[0]?.dateStr || toLocalISODate(new Date());
-        const d = new Date(todayIso + 'T00:00:00');
-        calState.selectedDateStr = todayIso;
-        calState.viewYear = d.getFullYear();
-        calState.viewMonth = d.getMonth();
-        calState.selectedDayNum = d.getDate();
         rerenderAll();
     };
 
@@ -1720,7 +2090,6 @@
         loadCalendarStorage();
         WeatherService.init();
         await WeatherService.autoDetectLocationOnStartup();
-        setInterval(() => WeatherService.fetchWeatherUnified(true), CACHE_TTL_MS);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUnifiedSystem);
