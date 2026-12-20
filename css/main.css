@@ -1,6 +1,6 @@
 /* ==========================================================================
    BOG‘BON AGROMARKET — ASOSIY DIZAYN TIZIMI (css/main.css)
-   70% Yashil-Oq + 30% Apelsin (#FF6400) | Mobil-birinchi moslashuv
+   Light Blue Glass + Och yashil/Oq + Apelsin (#FF6400) | Mobil-birinchi
    ========================================================================== */
 
 :root {
@@ -8,6 +8,13 @@
     --bg-soft: #F5F7F5;
     --bg-cream: #FBF8F1;
     --border-soft: #E2E8E4;
+
+    /* Light Blue Glass o‘zgaruvchilari */
+    --glass-sky-50: rgba(240, 249, 255, 0.92);
+    --glass-sky-100: rgba(224, 242, 254, 0.80);
+    --glass-sky-200: rgba(186, 230, 253, 0.72);
+    --glass-border: rgba(186, 230, 253, 0.88);
+    --glass-shadow: 0 10px 30px -12px rgba(14, 165, 233, 0.16);
 
     --green-900: #14532D;
     --green-700: #15803D;
@@ -37,19 +44,25 @@
     display: block !important;
 }
 
-/* 1. YUQORI NAVIGATSIYA PANELI */
+/* 1. YUQORI NAVIGATSIYA PANELI — Light Blue Glass */
 #mainHeader,
 #mainHeader > div,
 #bogbonLogoMenuWrapper {
     overflow: visible !important;
 }
 
+#mainHeader.bogbon-header-glass,
 #mainHeader > div {
-    background: rgba(255, 255, 255, 0.96) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
-    border: 1px solid var(--border-soft) !important;
-    box-shadow: 0 10px 28px -12px rgba(20, 83, 45, 0.16) !important;
+    background: linear-gradient(
+        135deg,
+        var(--glass-sky-100) 0%,
+        var(--glass-sky-50) 55%,
+        var(--glass-sky-200) 100%
+    ) !important;
+    backdrop-filter: blur(16px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+    border-color: var(--glass-border) !important;
+    box-shadow: var(--glass-shadow) !important;
 }
 
 #bogbonLogoMenuWrapper,
@@ -63,8 +76,17 @@
 #bogbonLogoPopup {
     position: absolute !important;
     top: 100% !important;
-    right: 0 !important;
+    left: 0 !important;
+    right: auto !important;
     z-index: 99999 !important;
+    background: linear-gradient(
+        180deg,
+        rgba(240, 249, 255, 0.96) 0%,
+        rgba(224, 242, 254, 0.94) 100%
+    ) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border-color: var(--glass-border) !important;
 }
 
 /* 2. HERO + 2x2 AGRO-MODULLAR */
@@ -82,16 +104,18 @@
     border-radius: 22px;
     overflow: hidden;
     background: #0F172A;
-    border: 1px solid rgba(186, 230, 253, 0.85);
+    border: 1px solid var(--glass-border);
     box-shadow: var(--shadow-card);
 }
 
 /* Yashil tuman olib tashlandi; faqat chap matn ortida yengil o‘qish soyasi */
 .hero-agro-overlay {
+    position: absolute;
+    inset: 0;
     background: linear-gradient(
         90deg,
-        rgba(15, 23, 42, 0.42) 0%,
-        rgba(15, 23, 42, 0.14) 45%,
+        rgba(15, 23, 42, 0.50) 0%,
+        rgba(15, 23, 42, 0.16) 46%,
         rgba(15, 23, 42, 0) 100%
     ) !important;
     pointer-events: none;
@@ -99,9 +123,9 @@
 
 .hero-slide-img {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
     object-fit: cover;
     opacity: 0;
     transform: scale(1.04);
@@ -137,10 +161,10 @@
 }
 
 .agro-module-card {
-    background: linear-gradient(135deg, rgba(224, 242, 254, 0.72) 0%, rgba(226, 232, 240, 0.68) 100%) !important;
+    background: linear-gradient(135deg, rgba(224, 242, 254, 0.76) 0%, rgba(226, 232, 240, 0.70) 100%) !important;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(186, 230, 253, 0.85) !important;
+    border: 1px solid var(--glass-border) !important;
     border-radius: var(--radius-card);
     padding: 16px;
     display: flex;
@@ -152,14 +176,14 @@
 }
 
 .agro-module-card:hover {
-    background: linear-gradient(135deg, rgba(224, 242, 254, 0.92) 0%, rgba(241, 245, 249, 0.92) 100%) !important;
+    background: linear-gradient(135deg, rgba(224, 242, 254, 0.94) 0%, rgba(241, 245, 249, 0.94) 100%) !important;
     transform: translateY(-2px);
     border-color: var(--orange-500) !important;
     box-shadow: 0 10px 22px rgba(255, 100, 0, 0.14);
 }
 
 .agro-module-card.is-accent {
-    background: linear-gradient(160deg, rgba(224, 242, 254, 0.82) 0%, var(--orange-50) 100%) !important;
+    background: linear-gradient(160deg, rgba(224, 242, 254, 0.85) 0%, var(--orange-50) 100%) !important;
     border-color: rgba(255, 100, 0, 0.35) !important;
 }
 
@@ -168,8 +192,8 @@
     height: 52px;
     border-radius: 14px;
     object-fit: cover;
-    background: rgba(255, 255, 255, 0.65) !important;
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.7) !important;
+    border: 1px solid rgba(255, 255, 255, 0.85);
     box-shadow: 0 8px 16px rgba(15, 23, 42, 0.12);
     transform: perspective(500px) rotateY(-8deg) rotateX(4deg);
     transition: transform 0.25s ease;
