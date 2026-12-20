@@ -1,375 +1,340 @@
-/* =========================================================
-   BOG‘BON AGROMARKET — YAGONA DIZAYN TIZIMI (css/main.css)
-   Ranglar: #198754 | #126B43 | #FFFFFF | #F7F9F7 | #202820 | #758075
-   ========================================================= */
-
-:root {
-  --bogbon-green: #198754;
-  --bogbon-green-dark: #126B43;
-  --bogbon-green-soft: #E9F5EE;
-  --bogbon-white: #FFFFFF;
-  --bogbon-bg: #F7F9F7;
-  --bogbon-border: #E2E8E2;
-  --bogbon-text: #202820;
-  --bogbon-muted: #758075;
-  --bogbon-shadow: 0 4px 20px rgba(18, 107, 67, 0.06);
-  --bogbon-shadow-hover: 0 12px 28px rgba(18, 107, 67, 0.12);
+/* Yashirinib qolgan asosiy bloklarni majburan ko'rsatish */
+#homeStageView.is-visible,
+#homeStageView:not(.hidden),
+#catalogStageView.is-visible,
+#catalogStageView:not(.hidden) {
+    display: block !important;
 }
-
-/* =========================================================
-   1. UMUMIY STILLAR VA SAHIFA ALMASHUVI
-   ========================================================= */
-html, body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--bogbon-bg);
-  color: var(--bogbon-text);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  max-width: 100vw;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-}
-
-.page-panel,
-.page-panel:not(.is-visible),
-.page-panel.hidden {
-  display: none !important;
-}
-
-.page-panel.is-visible:not(.hidden),
-#homeStageView,
+/* Bog'bon Agromarket — 3D Spatial Glassmorphism Katalog (css/spatial-catalog.css) */
 #catalogStageView {
-  display: block !important;
-  animation: fadePanelIn 0.25s ease-out;
+    position: relative;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 12% 18%, rgba(255, 100, 0, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(251, 146, 60, 0.16), transparent 40%),
+        linear-gradient(135deg, #FBF8F1 0%, #EFE5D3 55%, #F6EFE2 100%);
 }
 
-@keyframes fadePanelIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+.spatial-glass {
+    background: rgba(255, 255, 255, 0.76);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 22px 48px -14px rgba(67, 20, 7, 0.12);
 }
 
-.animate-modal {
-  animation: modalPopIn 0.22s ease-out;
+.spatial-glass-warm {
+    background: rgba(255, 247, 237, 0.82);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(253, 186, 116, 0.65);
+    box-shadow: 0 22px 48px -14px rgba(67, 20, 7, 0.12);
 }
 
-@keyframes modalPopIn {
-  from { opacity: 0; transform: scale(0.97) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+/* Chap ustun ro'yxati */
+.spatial-list-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid transparent;
+    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.hide-scrollbar::-webkit-scrollbar { display: none; }
-.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-.custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-.custom-scroll::-webkit-scrollbar-track { background: #ECF2EC; border-radius: 10px; }
-.custom-scroll::-webkit-scrollbar-thumb { background: #B7D8C5; border-radius: 10px; }
-.custom-scroll::-webkit-scrollbar-thumb:hover { background: var(--bogbon-green); }
-
-/* =========================================================
-   2. HEADER VA JONLI QIDIRUV DROPDOWN
-   ========================================================= */
-#mainHeader {
-  background: var(--bogbon-white);
-  border-bottom: 1px solid var(--bogbon-border);
-  box-shadow: 0 2px 12px rgba(32, 40, 32, 0.04);
-  z-index: 40;
+.spatial-list-item:hover {
+    background: rgba(255, 255, 255, 0.95);
+    transform: translateX(4px);
 }
 
-#headerCategoriesMenu button {
-  background: transparent;
-  border: none;
-  color: var(--bogbon-text);
-  font-size: 13px;
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 10px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+.spatial-list-item.is-selected {
+    background: #FFFFFF;
+    border-color: #FF6400;
+    box-shadow: 0 12px 26px -8px rgba(255, 100, 0, 0.28);
+    transform: translateX(6px) scale(1.015);
 }
 
-#headerCategoriesMenu button:hover {
-  background-color: var(--bogbon-green-soft);
-  color: var(--bogbon-green-dark);
+/* 3D INTERAKTIV SAHNA (MARKAZIY RASM UCHUN) */
+.spatial-3d-viewport {
+    perspective: 1100px;
+    transform-style: preserve-3d;
 }
 
-#headerLiveSearchDropdown {
-  position: fixed;
-  top: 72px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(94vw, 640px);
-  max-height: 430px;
-  overflow-y: auto;
-  background: var(--bogbon-white);
-  border: 1px solid var(--bogbon-border);
-  border-radius: 18px;
-  box-shadow: 0 20px 50px rgba(32, 40, 32, 0.14);
-  padding: 10px;
-  z-index: 9999;
+.spatial-3d-card {
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #FFF7ED 68%, #FDE68A 140%);
+    border: 1.5px solid rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 26px 46px -14px rgba(67, 20, 7, 0.22),
+        inset 0 2px 14px rgba(255, 255, 255, 0.9);
+    cursor: grab;
+    user-select: none;
 }
 
-#headerLiveSearchDropdown.hidden {
-  display: none !important;
+.spatial-3d-card:active {
+    cursor: grabbing;
 }
 
-.live-search-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background 0.18s ease;
+/* 3D qatlamdagi rasm — oldinga chiqib turadi (translateZ) */
+.spatial-3d-img {
+    transform: translateZ(48px) scale(1.04);
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(0 24px 24px rgba(67, 20, 7, 0.26));
+    pointer-events: none;
 }
 
-.live-search-row:hover {
-  background: var(--bogbon-green-soft);
+.spatial-3d-card:hover .spatial-3d-img {
+    transform: translateZ(68px) scale(1.08);
 }
 
-/* =========================================================
-   3. HERO BANNER VA AGRO SMART MODULLAR
-   ========================================================= */
-.hero-agro-card {
-  position: relative;
-  border-radius: 24px;
-  overflow: hidden;
-  background: var(--bogbon-green-dark);
-  min-height: 360px;
-  box-shadow: var(--bogbon-shadow);
+/* Pastki 3D podium soyasi */
+.spatial-3d-pedestal {
+    width: 68%;
+    height: 18px;
+    border-radius: 999px;
+    background: radial-gradient(ellipse at center, rgba(67, 20, 7, 0.28) 0%, transparent 72%);
+    transform: translateZ(10px);
+    transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
-.hero-agro-card img {
-  object-fit: cover;
-  object-position: center;
-  width: 100%;
-  height: 100%;
+/* Shisha ustidagi yorug'lik jilosi */
+.spatial-3d-glare {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.65) 0%, transparent 60%);
+    mix-blend-mode: overlay;
 }
 
-.hero-agro-overlay {
-  background: linear-gradient(90deg, rgba(18, 107, 67, 0.90) 0%, rgba(18, 107, 67, 0.55) 55%, rgba(18, 107, 67, 0.12) 100%);
+@keyframes spatialReveal {
+    0% { opacity: 0; filter: blur(8px); transform: scale(0.97) translateY(8px); }
+    100% { opacity: 1; filter: blur(0); transform: scale(1) translateY(0); }
 }
 
-.agro-module-card {
-  background: var(--bogbon-white);
-  border: 1px solid var(--bogbon-border);
-  border-radius: 20px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-  box-shadow: var(--bogbon-shadow);
-  cursor: pointer;
+.spatial-stage-animate {
+    animation: spatialReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+/* ==========================================================================
+   BOG'BON AGROMARKET — 100% MASSHTABLI KENG HERO VA SHAFFOF PANEL
+   ========================================================================== */
+
+/* 1. Yuqori navigatsiya panelini shaffof (Glassmorphism) qilish */
+#mainHeader > div,
+#mainHeader nav,
+#mainHeader .bg-white,
+#mainHeader .bg-\[\#FFFDF9\] {
+    background: rgba(255, 255, 255, 0.22) !important;
+    backdrop-filter: blur(20px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14) !important;
 }
 
-.agro-module-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--bogbon-green);
-  box-shadow: var(--bogbon-shadow-hover);
+/* Tepa panelning shakliga tegmasdan, faqat ichidagi yozuv va ikona ranglarini ko'rinadigan qilish */
+#mainHeader a,
+#mainHeader span:not(#cartCountBadge),
+#mainHeader button:not(.bg-\[\#FF6400\]):not(.bg-sky-500):not(.bg-blue-500):not(.bg-\[\#431407\]):not(.text-white) {
+    color: #431407 !important;
+    text-shadow: none !important;
 }
 
-.agro-module-img {
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
-  object-fit: cover;
-  background: var(--bogbon-green-soft);
-  flex-shrink: 0;
+#mainHeader a i,
+#mainHeader button:not(.bg-\[\#FF6400\]):not(.bg-sky-500):not(.bg-blue-500):not(.bg-\[\#431407\]):not(.text-white) i {
+    color: #FF6400 !important;
 }
 
-/* =========================================================
-   4. KATEGORIYALAR VA MAHSULOTLAR BO‘LIMI
-   ========================================================= */
-#catalogStageView {
-  display: block !important;
-  background: transparent;
+#mainHeader a:hover,
+#mainHeader button:not(.bg-\[\#FF6400\]):not(.bg-sky-500):not(.bg-blue-500):not(.bg-\[\#431407\]):not(.text-white):hover {
+    color: #FF6400 !important;
+}
 }
 
-#homepageCategoriesBlock img {
-  object-fit: contain;
+/* 2. Bosh sahifa rasmini 100% masshtabda to'liq ekranga yoyish */
+#homeStageView {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
 }
 
-#catalogProductGrid > div {
-  background: var(--bogbon-white);
-  border: 1px solid var(--bogbon-border);
-  border-radius: 18px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+#homeStageView > div:first-child,
+#heroSliderSection,
+.hero-banner-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100vh !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
 }
 
-#catalogProductGrid > div:hover {
-  transform: translateY(-4px);
-  border-color: #B7D8C5;
-  box-shadow: var(--bogbon-shadow-hover);
+/* 3. Pastdagi 6 talik kategoriya panellarini yashirish (endi o'rtada 1 ta Katalog tugmasi bo'ladi) */
+#homeCategoryGrid,
+.home-category-cards,
+#quickCategoryPanel {
+    display: none !important;
 }
 
-#catalogProductGrid button[onclick*="addToCart"] {
-  background-color: var(--bogbon-green) !important;
-  color: var(--bogbon-white) !important;
-  border-radius: 12px !important;
-  font-weight: 700;
-  transition: background-color 0.2s ease;
+/* 4. 100% masshtabda yozuvlar va tugmalar maydalashmasligi uchun */
+#homeStageView h1,
+#homeStageView h2 {
+    font-size: clamp(2rem, 3.6vw, 3.5rem) !important;
+    line-height: 1.15 !important;
 }
 
-#catalogProductGrid button[onclick*="addToCart"]:hover {
-  background-color: var(--bogbon-green-dark) !important;
+.hero-glass-catalog-btn {
+    background: rgba(255, 255, 255, 0.22) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    padding: 13px 24px !important;
+    border-radius: 9999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2) !important;
+    transition: all 0.25s ease !important;
 }
 
-/* =========================================================
-   5. AI AGRONOM CHAT VA DIAGNOSTIKA KARTOCHKALARI
-   ========================================================= */
-.ai-chat-card {
-  background: var(--bogbon-white);
-  border: 1px solid var(--bogbon-border);
-  border-left: 4px solid var(--bogbon-green);
-  border-radius: 16px;
-  border-bottom-left-radius: 4px;
-  padding: 13px 15px;
-  max-width: 92%;
-  box-shadow: 0 4px 14px rgba(18, 107, 67, 0.06);
-  color: var(--bogbon-text);
-  font-size: 13.5px;
-  line-height: 1.65;
+.hero-glass-catalog-btn:hover {
+    background: rgba(255, 100, 0, 0.88) !important;
+    border-color: #FF6400 !important;
+    transform: translateY(-2px);
+}
+/* ==========================================================================
+   O'RTADAGI AI AGRONOM YONIDA SHAFFOF KATALOG TUGMASI VA 6 TALIK MENYU
+   ========================================================================== */
+.hero-catalog-dropdown-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    z-index: 60;
 }
 
-.ai-chat-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: var(--bogbon-green-soft);
-  color: var(--bogbon-green-dark);
-  font-size: 11px;
-  font-weight: 800;
-  padding: 3px 10px;
-  border-radius: 999px;
-  margin-bottom: 8px;
-  border: 1px solid #B7D8C5;
+.hero-glass-catalog-btn {
+    background: rgba(255, 255, 255, 0.16) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    padding: 12px 22px !important;
+    border-radius: 9999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22) !important;
+    cursor: pointer;
+    transition: all 0.25s ease !important;
 }
 
-.agro-bold {
-  font-weight: 800;
-  color: var(--bogbon-green-dark);
-  background: var(--bogbon-green-soft);
-  border-bottom: 1.5px solid var(--bogbon-green);
-  padding: 1px 6px;
-  border-radius: 5px;
+.hero-glass-catalog-btn i {
+    color: #FB923C !important;
 }
 
-.ai-chat-footer {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--bogbon-border);
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--bogbon-muted);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px;
+.hero-glass-catalog-btn:hover,
+.hero-glass-catalog-btn.is-open {
+    background: rgba(255, 100, 0, 0.9) !important;
+    border-color: #FF6400 !important;
+    color: #ffffff !important;
+    transform: translateY(-2px);
 }
 
-.diag-card {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F7F9F7 100%);
-  border: 1px solid var(--bogbon-border);
-  border-left: 5px solid var(--bogbon-green);
-  border-radius: 16px;
-  padding: 18px;
-  margin-top: 12px;
-  box-shadow: var(--bogbon-shadow);
-  color: var(--bogbon-text);
-  line-height: 1.7;
-  font-size: 14px;
+.hero-glass-catalog-btn:hover i,
+.hero-glass-catalog-btn.is-open i {
+    color: #ffffff !important;
 }
 
-.diag-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
-  border-bottom: 1px dashed var(--bogbon-border);
+/* Bosilganda ochiladigan 6 ta bo'lim menyusi */
+.hero-catalog-popover {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    width: min(92vw, 470px);
+    background: rgba(255, 253, 249, 0.92);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1.5px solid rgba(255, 255, 255, 0.75);
+    border-radius: 26px;
+    padding: 14px;
+    box-shadow: 0 24px 54px rgba(67, 20, 7, 0.36);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    z-index: 80;
 }
 
-.diag-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: var(--bogbon-green-soft);
-  color: var(--bogbon-green-dark);
-  border: 1px solid #B7D8C5;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 11px;
-  border-radius: 999px;
+.hero-catalog-popover.hidden {
+    display: none !important;
 }
 
-.diag-section {
-  background: var(--bogbon-white);
-  border: 1px solid var(--bogbon-border);
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin-bottom: 10px;
+.hero-cat-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 13px;
+    border-radius: 18px;
+    background: #FFFDF9;
+    border: 1px solid #EADCC5;
+    text-align: left;
+    transition: all 0.2s ease;
+    cursor: pointer;
 }
 
-.diag-prod-box {
-  background: var(--bogbon-white);
-  border: 1px solid #B7D8C5;
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-top: 10px;
-  box-shadow: 0 2px 8px rgba(18, 107, 67, 0.04);
+.hero-cat-menu-item:hover {
+    background: #FF6400;
+    border-color: #FF6400;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(255, 100, 0, 0.28);
 }
 
-.diag-prod-group {
-  display: inline-block;
-  background: var(--bogbon-green);
-  color: var(--bogbon-white);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 6px;
-  margin-left: 8px;
-  vertical-align: middle;
+.hero-cat-menu-item .cat-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: #FF6400;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
 }
 
-.diag-footer-note {
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--bogbon-border);
-  font-size: 12.5px;
-  color: var(--bogbon-muted);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+.hero-cat-menu-item:hover .cat-icon-box {
+    background: #ffffff;
+    color: #FF6400;
 }
 
-/* Shaxsiy kabinet tugmasi */
-#headerUserCabinetWrap {
-  z-index: 9998;
+.hero-cat-menu-item .cat-title {
+    font-size: 13px;
+    font-weight: 900;
+    color: #431407;
+    line-height: 1.2;
 }
 
-/* Footer */
-footer.bogbon-footer {
-  background-color: var(--bogbon-white);
-  color: var(--bogbon-text);
-  border-top: 1px solid var(--bogbon-border);
-}
-/* Headerda ikkita account tugmasidan faqat odamcha shaklidagisi qolsin */
-#headerUserCabinetWrap {
-  display: none !important;
+.hero-cat-menu-item .cat-sub {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7C2D12;
+    margin-top: 2px;
 }
 
-/* Yangi katalog kartochkalari hover aksenti */
-.agro-cat-card:hover {
-  border-color: #FF6400 !important;
-  box-shadow: 0 8px 20px rgba(255, 100, 0, 0.12) !important;
+.hero-cat-menu-item:hover .cat-title,
+.hero-cat-menu-item:hover .cat-sub {
+    color: #ffffff;
 }
+
+.spatial-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+.spatial-scroll::-webkit-scrollbar-thumb { background: rgba(255, 100, 0, 0.35); border-radius: 999px; }
+.spatial-scroll::-webkit-scrollbar-track { background: transparent; }
