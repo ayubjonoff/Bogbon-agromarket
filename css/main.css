@@ -1,6 +1,6 @@
 /* ==========================================================================
    BOG‘BON AGROMARKET — ASOSIY DIZAYN TIZIMI (css/main.css)
-   70% Yashil-Oq + 30% Apelsin (#FF6400) | Mavjud ulanishlar saqlangan
+   70% Yashil-Oq + 30% Apelsin (#FF6400) | Mobil-birinchi moslashuv
    ========================================================================== */
 
 :root {
@@ -29,7 +29,7 @@
     --shadow-orange: 0 12px 26px -10px rgba(255, 100, 0, 0.32);
 }
 
-/* Asosiy sahifa bloklarini yashirinib qolmasligini ta'minlash */
+/* Asosiy bloklarni yashirmaslik */
 #homeStageView.is-visible,
 #homeStageView:not(.hidden),
 #catalogStageView.is-visible,
@@ -37,7 +37,7 @@
     display: block !important;
 }
 
-/* 1. YUQORI NAVIGATSIYA PANELI (Toza oq-yashil + apelsin aksent) */
+/* 1. YUQORI NAVIGATSIYA PANELI */
 #mainHeader,
 #mainHeader > div,
 #bogbonLogoMenuWrapper {
@@ -67,18 +67,12 @@
     z-index: 99999 !important;
 }
 
-/* 2. HERO + 2x2 AGRO-MODULLAR (Bir ekranda yonma-yon joylashuv) */
+/* 2. HERO + 2x2 AGRO-MODULLAR */
 .bogbon-hero-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
     gap: 16px;
     align-items: stretch;
-}
-
-@media (max-width: 1023px) {
-    .bogbon-hero-grid {
-        grid-template-columns: 1fr;
-    }
 }
 
 .hero-banner-wrapper {
@@ -130,23 +124,11 @@
     border: 1px solid var(--border-soft);
 }
 
-/* 3. 6 TA OTA KATALOG (WebP rasmlar bilan) */
+/* 3. 6 TA OTA KATALOG */
 .parent-cat-strip {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 12px;
-}
-
-@media (max-width: 1023px) {
-    .parent-cat-strip {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 639px) {
-    .parent-cat-strip {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 .parent-cat-card {
@@ -178,7 +160,7 @@
     border-radius: 12px;
 }
 
-/* 4. KATALOG VA MAHSULOT KARTOCHKALARI (30% apelsin aksent) */
+/* 4. KATALOG VA MAHSULOT KARTOCHKALARI */
 #catalogStageView {
     position: relative;
     background: var(--bg-white);
@@ -195,7 +177,7 @@
     background-color: var(--orange-700) !important;
 }
 
-/* 5. 3D SPATIAL GLASSMORPHISM (Mahsulot ko'rinishi / modal uchun saqlangan) */
+/* 5. 3D SPATIAL GLASSMORPHISM */
 .spatial-glass {
     background: rgba(255, 255, 255, 0.88);
     backdrop-filter: blur(20px) saturate(150%);
@@ -375,6 +357,69 @@
 
 .hero-cat-menu-item:hover .cat-icon-box {
     background: var(--orange-600);
+}
+
+/* 7. MOBIL VA PLANSHET MOSLASHUVI */
+@media (max-width: 1023px) {
+    .bogbon-hero-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .parent-cat-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+@media (max-width: 639px) {
+    .hero-banner-wrapper {
+        min-height: 235px;
+        border-radius: 18px;
+    }
+
+    .agro-modules-2x2 {
+        gap: 10px;
+    }
+
+    .agro-module-card {
+        padding: 12px;
+        border-radius: 14px;
+        min-height: 44px;
+    }
+
+    .agro-module-img {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+    }
+
+    .parent-cat-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .parent-cat-card {
+        padding: 9px 6px;
+        border-radius: 14px;
+    }
+
+    .parent-cat-card img {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+    }
+
+    .hero-catalog-popover {
+        grid-template-columns: 1fr;
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+
+    #mobileBottomNav,
+    nav.fixed.bottom-0 {
+        padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    }
 }
 
 .spatial-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
