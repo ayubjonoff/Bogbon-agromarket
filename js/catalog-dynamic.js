@@ -109,7 +109,7 @@
         container.querySelectorAll("[data-cat-slug]").forEach((b) => {
           b.style.outline = "none";
         });
-        node.style.outline = "2px solid #ea580c";
+        node.style.outline = "2px solid #198754";
 
         applyCategoryFilter(cat);
       });
