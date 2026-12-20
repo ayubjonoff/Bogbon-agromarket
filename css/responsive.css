@@ -1,195 +1,108 @@
-/* Bog'bon Agromarket — 3 qurilmaga moslashuv (css/responsive.css) */
+/* Bog‘bon Agromarket — 3 qurilmaga moslashuv (css/responsive.css) */
 :root {
-    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-    --smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html, body {
-    max-width: 100vw;
-    overflow-x: hidden;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 .spring-btn {
-    transition: transform 0.42s var(--spring), background-color 0.25s ease, box-shadow 0.3s ease !important;
+  transition: transform 0.25s var(--smooth), background-color 0.2s ease, box-shadow 0.2s ease;
 }
-.spring-btn:hover { transform: translateY(-2px) scale(1.03); }
-.spring-btn:active { transform: scale(0.93) !important; }
-
-#quickCategoryCards > button {
-    transition: transform 0.48s var(--spring), background-color 0.28s ease, box-shadow 0.35s ease !important;
-}
-#quickCategoryCards > button:hover {
-    transform: translateY(-6px) scale(1.025);
-    box-shadow: 0 20px 35px -10px rgba(255, 100, 0, 0.28);
-}
-
-#catalogProductGrid > div {
-    transition: transform 0.48s var(--spring), box-shadow 0.35s ease !important;
-}
-#catalogProductGrid > div:hover {
-    transform: translateY(-5px) scale(1.015);
-    box-shadow: 0 18px 34px -10px rgba(67, 20, 7, 0.14);
-}
+.spring-btn:hover { transform: translateY(-1px); }
+.spring-btn:active { transform: scale(0.97); }
 
 @keyframes springModalOpen {
-    0% { opacity: 0; transform: translateY(20px) scale(0.95); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: translateY(16px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .animate-modal {
-    animation: springModalOpen 0.4s var(--spring) forwards !important;
-}
-
-#mainHeader {
-    transition: transform 0.42s var(--smooth), opacity 0.35s ease;
-}
-#mainHeader.header-hidden {
-    transform: translateY(-130%) !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-}
-
-@keyframes slowKenBurnsZoom {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.1); }
-    100% { transform: scale(1); }
-}
-.ken-burns-img {
-    animation: slowKenBurnsZoom 18s ease-in-out infinite;
-}
-
-@keyframes flowBeam {
-    0% { background-position: 0% 50%; }
-    100% { background-position: 200% 50%; }
-}
-.scheme-flow-line {
-    background: linear-gradient(90deg, #FED7AA 0%, #FF6400 50%, #FED7AA 100%);
-    background-size: 200% 100%;
-    animation: flowBeam 2.6s linear infinite;
+  animation: springModalOpen 0.28s var(--smooth) forwards;
 }
 
 .btn-morphed-ok {
-    background-color: #059669 !important;
-    transform: scale(1.06) !important;
+  background-color: #198754 !important;
+  color: #FFFFFF !important;
 }
 
-footer.bogbon-orange-footer {
-    background-color: #FF6400 !important;
-    color: #ffffff !important;
-    border-top: 2px solid #D95500 !important;
-}
-footer.bogbon-orange-footer a { color: #ffffff !important; }
-
-/* 1. TELEFON VERSIYA (639px gacha) */
-@media (max-width: 639px) {
-    body {
-        padding-bottom: 92px !important;
-    }
-
-    #mainHeader {
-        top: 6px !important;
-        padding-left: 8px !important;
-        padding-right: 8px !important;
-    }
-
-    #mainHeader.header-hidden {
-        transform: translateY(-130%) !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-    }
-
-    #mainHeader > div {
-        background: #FBF8F1 !important;
-        background-image: none !important;
-        opacity: 1 !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        border-radius: 16px !important;
-        padding: 7px 10px !important;
-        box-shadow: 0 8px 24px rgba(67, 20, 7, 0.12) !important;
-    }
-
-    #mainHeader button,
-    #mainHeader a {
-        font-size: 11px !important;
-    }
-
-    /* Katalog menyusi o'ngga chiqib ketmasligi uchun */
-    [id*="catalogDropdown"],
-    [id*="catalogMenu"],
-    [class*="catalog-dropdown"],
-    [class*="catalog-menu"] {
-        position: fixed !important;
-        left: 12px !important;
-        right: 12px !important;
-        width: auto !important;
-        max-width: calc(100vw - 24px) !important;
-        transform: none !important;
-    }
-
-    #homeStageView > section:first-child {
-        min-height: 490px !important;
-        height: auto !important;
-        padding-top: 96px !important;
-        padding-bottom: 38px !important;
-    }
-
-    #heroTextContainer h1,
-    #heroTextContainer .text-4xl,
-    #heroTextContainer .text-5xl {
-        font-size: 1.45rem !important;
-        line-height: 1.25 !important;
-    }
-
-    #quickCategoryCards {
-        margin-top: 18px !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 8px !important;
-    }
-
-    #quickCategoryCards > button {
-        padding: 11px !important;
-    }
-
-    #catalogStageView .flex-wrap,
-    #catalogCategories {
-        gap: 6px !important;
-    }
-
-    #catalogCategories > button {
-        padding: 7px 11px !important;
-        font-size: 11px !important;
-        white-space: nowrap !important;
-    }
-
-    #catalogProductGrid > div {
-        overflow: visible !important;
-    }
-
-    #aboutVideoContainer { height: 220px !important; }
-    #bogbonMap { height: 280px !important; }
-
-    /* Pastki tezkor tugmalar paneli (Qo'ng'iroq / Telegram / AI Agronom) */
-    .fixed.bottom-0,
-    [id*="bottomBar"],
-    [class*="mobile-bottom"] {
-        background: #FBF8F1 !important;
-        padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important;
-        z-index: 40 !important;
-    }
+/* Kompyuter va Planshetda pastki mobil menyuni yashirish */
+@media (min-width: 768px) {
+  #mobileBottomNav {
+    display: none !important;
+  }
+  body {
+    padding-bottom: 0 !important;
+  }
 }
 
-/* 2. PLANSHET VERSIYA (640px – 1024px) */
-@media (min-width: 640px) and (max-width: 1024px) {
-    #mainHeader { top: 10px !important; padding-left: 14px !important; padding-right: 14px !important; }
-    #mainHeader > div { border-radius: 22px !important; padding: 10px 14px !important; }
-    #homeStageView > section:first-child { min-height: 580px !important; height: auto !important; padding-top: 118px !important; padding-bottom: 64px !important; }
-    #heroTextContainer h1, #heroTextContainer .text-4xl, #heroTextContainer .text-5xl { font-size: 2.15rem !important; line-height: 1.2 !important; }
-    #quickCategoryCards { margin-top: -28px !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; }
-    #aboutVideoContainer { height: 310px !important; }
-    #bogbonMap { height: 360px !important; }
+/* 1. MOBIL VERSIYA (767px gacha) */
+@media (max-width: 767px) {
+  body {
+    padding-bottom: 76px !important;
+  }
+
+  .hero-agro-card {
+    min-height: 220px;
+    border-radius: 18px;
+  }
+
+  .hero-agro-overlay {
+    background: linear-gradient(180deg, rgba(18, 107, 67, 0.25) 0%, rgba(18, 107, 67, 0.88) 100%);
+  }
+
+  .agro-module-card {
+    padding: 12px;
+    gap: 10px;
+    border-radius: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .agro-module-img {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+
+  #catalogProductGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  #mobileBottomNav {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  #aboutVideoContainer { height: 220px; }
+  #bogbonMap { height: 280px; }
 }
 
-/* 3. KOMPYUTER VERSIYA (1025px+) */
-@media (min-width: 1025px) {
-    #quickCategoryCards { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+/* 2. PLANSHET VERSIYA (768px – 1199px) */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .hero-agro-card {
+    min-height: 310px;
+  }
+
+  #catalogProductGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  #aboutVideoContainer { height: 300px; }
+  #bogbonMap { height: 360px; }
+}
+
+/* 3. DESKTOP VERSIYA (1200px+) */
+@media (min-width: 1200px) {
+  .hero-agro-card {
+    min-height: 380px;
+  }
+
+  #catalogProductGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
 }
