@@ -5,6 +5,7 @@
   "use strict";
 
   const R = () => global.BogbonCategoryRenderer;
+  const boundContainers = new WeakSet();
 
   function detectDevice() {
     const w = global.innerWidth || 1280;
@@ -19,15 +20,21 @@
     return dv[device] !== false;
   }
 
+  function parseDateBound(val, isEnd) {
+    if (!val) return null;
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+      return new Date(`${str}T${isEnd ? "23:59:59.999" : "00:00:00.000"}`).getTime();
+    }
+    const t = new Date(str).getTime();
+    return Number.isNaN(t) ? null : t;
+  }
+
   function isWithinDateWindow(cat, nowMs) {
-    if (cat.start_date) {
-      const s = new Date(cat.start_date).getTime();
-      if (!Number.isNaN(s) && nowMs < s) return false;
-    }
-    if (cat.end_date) {
-      const e = new Date(cat.end_date).getTime();
-      if (!Number.isNaN(e) && nowMs > e) return false;
-    }
+    const s = parseDateBound(cat.start_date, false);
+    if (s !== null && nowMs < s) return false;
+    const e = parseDateBound(cat.end_date, true);
+    if (e !== null && nowMs > e) return false;
     return true;
   }
 
@@ -57,6 +64,15 @@
     });
   }
 
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function ensureContainerAfterSearch(id, className) {
     let el = document.getElementById(id);
     if (el) return el;
@@ -68,12 +84,8 @@
     el.id = id;
     el.className = className || "";
 
-    if (searchInput) {
-      const anchor =
-        searchInput.parentElement && searchInput.parentElement.parentElement
-          ? searchInput.parentElement
-          : searchInput;
-      anchor.parentNode.insertBefore(el, anchor);
+    if (searchInput && searchInput.parentElement && searchInput.parentElement.parentNode) {
+      searchInput.parentElement.parentNode.insertBefore(el, searchInput.parentElement.nextSibling);
       return el;
     }
     if (grid && grid.parentNode) {
@@ -84,35 +96,52 @@
   }
 
   function applyCategoryFilter(cat) {
-    // 1. Agar mavjud catalog.js da qidiruv/filtr funksiyasi bo'lsa, undan foydalanamiz
+    if (typeof global.onDynamicCategorySelected === "function") {
+      global.onDynamicCategorySelected(cat);
+      return;
+    }
+    if (typeof global.selectCatalogCategory === "function" && cat.name) {
+      global.selectCatalogCategory(cat.name);
+      return;
+    }
     const searchInput = document.getElementById("catalogSearchInput");
     if (searchInput) {
       searchInput.value = cat.name || "";
       searchInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    if (typeof global.onDynamicCategorySelected === "function") {
-      global.onDynamicCategorySelected(cat);
-    }
   }
 
   function bindCardClicks(container, categories) {
     if (!container) return;
-    const bySlug = new Map(categories.map((c) => [String(c.slug || ""), c]));
+    const byKey = new Map();
+    categories.forEach((c, idx) => {
+      const key = String(c.slug || c.id || idx);
+      byKey.set(key, c);
+    });
 
-    container.querySelectorAll("[data-cat-slug]").forEach((node) => {
-      node.addEventListener("click", () => {
-        const slug = node.getAttribute("data-cat-slug");
-        const cat = bySlug.get(String(slug || ""));
-        if (!cat) return;
+    container.querySelectorAll("[data-cat-slug]").forEach((node, idx) => {
+      if (!node.getAttribute("data-cat-slug")) {
+        node.setAttribute("data-cat-slug", String(categories[idx]?.id || idx));
+      }
+    });
 
-        // Aktiv holatni belgilash
-        container.querySelectorAll("[data-cat-slug]").forEach((b) => {
-          b.style.outline = "none";
-        });
-        node.style.outline = "2px solid #ea580c";
+    if (boundContainers.has(container)) return;
+    boundContainers.add(container);
 
-        applyCategoryFilter(cat);
+    container.addEventListener("click", (e) => {
+      const node = e.target.closest("[data-cat-slug]");
+      if (!node || !container.contains(node)) return;
+
+      const key = String(node.getAttribute("data-cat-slug") || "");
+      const cat = byKey.get(key);
+      if (!cat) return;
+
+      container.querySelectorAll("[data-cat-slug]").forEach((b) => {
+        b.style.outline = "none";
       });
+      node.style.outline = "2px solid #ea580c";
+
+      applyCategoryFilter(cat);
     });
   }
 
@@ -121,7 +150,9 @@
     if (!el || !R()) return;
 
     if (!categories || categories.length === 0) {
-      el.innerHTML = "";
+      if (containerId !== "catalogCategoryBar") {
+        el.innerHTML = "";
+      }
       return;
     }
 
@@ -138,37 +169,37 @@
     const nowMs = Date.now();
     const activeCats = sortCats(raw.filter((c) => isPublishable(c, device, nowMs)));
 
-    // 1. Ichki kategoriyalar qatori (DOM'da bo'lmasa o'zi yaratadi)
+    // 1. Ichki kategoriyalar qatori (faqat placement mos kelsa yangilaydi)
     ensureContainerAfterSearch("catalogCategoryBar", "my-2");
     const barCats = activeCats.filter((c) => hasPlacement(c, "catalog_bar"));
-    renderPlacementBlock("catalogCategoryBar", barCats, device, { showCount: true });
+    if (barCats.length > 0) {
+      renderPlacementBlock("catalogCategoryBar", barCats, device, { showCount: true });
+    } else if (typeof global.renderCatalogCategories === "function") {
+      global.renderCatalogCategories();
+    }
 
-    // 2. Katalog yuqori tablari (HTML'da #dynamicCatalogTabs bo'lsa chizadi)
+    // 2. Katalog yuqori tablari
     const tabCats = activeCats.filter((c) => hasPlacement(c, "catalog_tabs"));
     renderPlacementBlock("dynamicCatalogTabs", tabCats, device, { showCount: false });
 
-    // 3. Bosh sahifa asosiy kataloglar qismi (#homepageCategoriesBlock bo'lsa)
+    // 3. Bosh sahifa asosiy kataloglar qismi
     const homeCats = activeCats.filter((c) => hasPlacement(c, "homepage_main"));
     renderPlacementBlock("homepageCategoriesBlock", homeCats, device, { showCount: true });
 
-    // 4. Header menyu (#headerCategoriesMenu bo'lsa)
+    // 4. Header menyu
     const headerEl = document.getElementById("headerCategoriesMenu");
     if (headerEl) {
       const headerCats = activeCats.filter((c) => hasPlacement(c, "header_menu"));
       headerEl.innerHTML = headerCats
-        .map(
-          (c) =>
-            `<button type="button" data-cat-slug="${String(c.slug || "").replace(/"/g, "&quot;")}" style="background:transparent;border:none;font-weight:700;cursor:pointer;padding:6px 10px;">${String(
-              c.name || ""
-            )
-              .replace(/&/g, "&amp;")
-              .replace(/</g, "&lt;")}</button>`
-        )
+        .map((c, idx) => {
+          const key = escapeHtml(c.slug || c.id || idx);
+          return `<button type="button" data-cat-slug="${key}" class="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-[#198754] transition shrink-0">${escapeHtml(c.name || "")}</button>`;
+        })
         .join("");
       bindCardClicks(headerEl, headerCats);
     }
 
-    // 5. Sidebar (#sidebarCategoriesBlock bo'lsa)
+    // 5. Sidebar
     const sideCats = activeCats.filter((c) => hasPlacement(c, "sidebar"));
     renderPlacementBlock("sidebarCategoriesBlock", sideCats, device, { showCount: true });
   }
@@ -203,21 +234,18 @@
       .subscribe();
   }
 
-  // Resize paytida Desktop/Tablet/Mobile ko'rinishini yangilash
   let resizeTimer = null;
   global.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => renderAllPlacements(), 200);
   });
 
-  // Eksport
   global.BogbonDynamicCatalog = {
     renderAllPlacements,
     fetchFreshCategories,
     subscribeRealtime,
   };
 
-  // Ishga tushirish
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => {
