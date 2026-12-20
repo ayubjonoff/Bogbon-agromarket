@@ -89,7 +89,7 @@
     <link rel="stylesheet" href="/css/main.css?v=20261220">
     <link rel="stylesheet" href="/css/responsive.css?v=20261220">
 
-   <style>
+    <style>
         /* Headerda ortiqcha Kabinet va mini ob-havo vidjetini yashirish */
         #headerUserCabinetWrap,
         #headerCabinetLink,
@@ -211,116 +211,117 @@
 </head>
 <body class="min-h-screen flex flex-col bg-[#F7F9F7] text-[#202820] antialiased selection:bg-[#198754] selection:text-white">
 
-   <!-- 1. ZAMONAVIY MARKETPLACE HEADER (Sticky — Light Blue Glass, Apelsin matn/belgilar) -->
-<header id="mainHeader" class="bogbon-header-glass sticky top-0 left-0 right-0 z-40 border-b border-sky-200/80 shadow-[0_8px_30px_rgba(14,165,233,0.08)]">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6">
-        <div class="flex items-center justify-between gap-3 py-2.5 sm:py-3">
-            <div class="relative flex items-center gap-2 shrink-0" id="bogbonLogoMenuWrapper">
-                <button type="button" onclick="toggleBogbonLogoPopup(event)" aria-expanded="false" id="bogbonLogoBtn"
-                        class="spring-btn flex items-center gap-2.5 text-left focus:outline-none">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FF6400] flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-                        <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="100" height="100" fill="#FF6400"/>
-                            <path d="M31 27H53C62.2 27 68 32 68 39.6C68 44.6 65.2 48.3 60.8 50C66.2 51.7 69.5 56 69.5 61.8C69.5 70 63.2 75 53.5 75H31V27Z" stroke="#FFFFFF" stroke-width="5.2" stroke-linejoin="miter"/>
-                            <path d="M40.5 35.5H51.5C55.8 35.5 58.5 37.8 58.5 41.2C58.5 44.6 55.8 46.8 51.5 46.8H40.5V35.5Z" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="miter"/>
-                            <path d="M40.5 54H52.5C57.2 54 60 56.4 60 60.2C60 64 57.2 66.5 52.5 66.5H40.5V54Z" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="miter"/>
-                        </svg>
-                    </div>
-                    <div class="leading-tight">
-                        <span class="block text-sm sm:text-base font-black tracking-tight text-[#EA5800]">Bog‘bon</span>
-                        <span class="block text-[9px] sm:text-[10px] font-extrabold text-[#FF6400] tracking-[0.14em]">AGROMARKET</span>
-                    </div>
-                </button>
+    <!-- 1. ZAMONAVIY MARKETPLACE HEADER (Sticky — Light Blue Glass, Apelsin matn/belgilar) -->
+    <header id="mainHeader" class="bogbon-header-glass sticky top-0 left-0 right-0 z-40 border-b border-sky-200/80 shadow-[0_8px_30px_rgba(14,165,233,0.08)]">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6">
+            <div class="flex items-center justify-between gap-3 py-2.5 sm:py-3">
+                <div class="relative flex items-center gap-2 shrink-0" id="bogbonLogoMenuWrapper">
+                    <button type="button" onclick="toggleBogbonLogoPopup(event)" aria-expanded="false" id="bogbonLogoBtn"
+                            class="spring-btn flex items-center gap-2.5 text-left focus:outline-none">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FF6400] flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+                            <svg class="w-full h-full" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="100" height="100" fill="#FF6400"/>
+                                <path d="M31 27H53C62.2 27 68 32 68 39.6C68 44.6 65.2 48.3 60.8 50C66.2 51.7 69.5 56 69.5 61.8C69.5 70 63.2 75 53.5 75H31V27Z" stroke="#FFFFFF" stroke-width="5.2" stroke-linejoin="miter"/>
+                                <path d="M40.5 35.5H51.5C55.8 35.5 58.5 37.8 58.5 41.2C58.5 44.6 55.8 46.8 51.5 46.8H40.5V35.5Z" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="miter"/>
+                                <path d="M40.5 54H52.5C57.2 54 60 56.4 60 60.2C60 64 57.2 66.5 52.5 66.5H40.5V54Z" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="miter"/>
+                            </svg>
+                        </div>
+                        <div class="leading-tight">
+                            <span class="block text-sm sm:text-base font-black tracking-tight text-[#EA5800]">Bog‘bon</span>
+                            <span class="block text-[9px] sm:text-[10px] font-extrabold text-[#FF6400] tracking-[0.14em]">AGROMARKET</span>
+                        </div>
+                    </button>
 
-                <div id="bogbonLogoPopup" class="hidden absolute left-0 top-full mt-2 w-64 rounded-2xl border border-sky-200/90 shadow-xl p-2 z-[99999] space-y-1">
-                    <a href="/account/dashboard.html" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition">
-                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-regular fa-user"></i></span>
-                        <span>Shaxsiy kabinet</span>
+                    <div id="bogbonLogoPopup" class="hidden absolute left-0 top-full mt-2 w-64 rounded-2xl border border-sky-200/90 shadow-xl p-2 z-[99999] space-y-1">
+                        <a href="/account/dashboard.html" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition">
+                            <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-regular fa-user"></i></span>
+                            <span>Shaxsiy kabinet</span>
+                        </a>
+                        <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('about');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                            <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></span>
+                            <span data-i18n="nav_about">Biz haqimizda</span>
+                        </button>
+                        <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('trust');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                            <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-certificate"></i></span>
+                            <span>Sertifikat va ishonch</span>
+                        </button>
+                        <button type="button" onclick="closeBogbonLogoPopup(); openNewsListModal(event);" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                            <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-newspaper"></i></span>
+                            <span data-i18n="nav_news">Yangiliklar</span>
+                        </button>
+                        <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('map');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                            <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></span>
+                            <span data-i18n="nav_location">Manzil</span>
+                        </button>
+                        <button type="button" onclick="closeBogbonLogoPopup(); openAgronomModal();" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
+                            <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-headset"></i></span>
+                            <span data-i18n="nav_contact">Aloqa</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="hidden md:flex flex-1 max-w-xl mx-3 relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#FF6400] text-sm"></i>
+                    <input type="text" id="topNavbarSearchInput"
+                           placeholder="Mahsulot va kataloglarni qidiring..."
+                           class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white/75 hover:bg-white/90 focus:bg-white border border-sky-200/90 focus:border-[#FF6400] text-sm font-semibold text-[#EA5800] placeholder-[#EA5800]/65 outline-none transition">
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                    <div id="headerWeatherSlot" class="hidden" aria-hidden="true">
+                        <span id="dbSyncBadge" class="hidden"></span>
+                    </div>
+
+                    <button type="button" onclick="openInfoPopupModal('map')" class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/70 hover:bg-white/95 border border-sky-200/80 text-xs font-bold text-[#EA5800] transition">
+                        <i class="fa-solid fa-location-dot text-[#FF6400]"></i>
+                        <span>Jomboy, Samarqand</span>
+                    </button>
+
+                    <div class="hidden sm:flex items-center bg-white/75 rounded-xl p-0.5 border border-sky-200/80">
+                        <button type="button" id="langBtnUz" onclick="setLanguage('uz')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FF6400] text-white transition">UZ</button>
+                        <button type="button" id="langBtnRu" onclick="setLanguage('ru')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#EA5800] hover:bg-sky-50 transition">RU</button>
+                        <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#EA5800] hover:bg-sky-50 transition">EN</button>
+                    </div>
+
+                    <a id="headerLoginBtn" href="/account/dashboard.html" class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl bg-white/65 hover:bg-white/95 border border-sky-200/75 text-[#EA5800] transition">
+                        <i class="fa-regular fa-user text-base text-[#FF6400]"></i>
+                        <span class="text-[10px] font-bold mt-0.5">Kirish</span>
                     </a>
-                    <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('about');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></span>
-                        <span data-i18n="nav_about">Biz haqimizda</span>
+
+                    <button type="button" onclick="window.BogbonFavorites ? window.BogbonFavorites.openModal() : (window.location.href='/account/dashboard.html#favorites')"
+                            class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl bg-white/65 hover:bg-white/95 border border-sky-200/75 text-[#EA5800] transition">
+                        <i class="fa-regular fa-heart text-base text-[#FF6400]"></i>
+                        <span class="text-[10px] font-bold mt-0.5">Sevimlilar</span>
                     </button>
-                    <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('trust');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-certificate"></i></span>
-                        <span>Sertifikat va ishonch</span>
-                    </button>
-                    <button type="button" onclick="closeBogbonLogoPopup(); openNewsListModal(event);" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-newspaper"></i></span>
-                        <span data-i18n="nav_news">Yangiliklar</span>
-                    </button>
-                    <button type="button" onclick="closeBogbonLogoPopup(); openInfoPopupModal('map');" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></span>
-                        <span data-i18n="nav_location">Manzil</span>
-                    </button>
-                    <button type="button" onclick="closeBogbonLogoPopup(); openAgronomModal();" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/80 text-[#EA5800] text-xs font-bold flex items-center gap-2.5 transition text-left">
-                        <span class="w-7 h-7 rounded-lg bg-white/90 text-[#FF6400] border border-sky-200 flex items-center justify-center"><i class="fa-solid fa-headset"></i></span>
-                        <span data-i18n="nav_contact">Aloqa</span>
+
+                    <button id="headerCartBtn" type="button" onclick="openCartModal()" class="spring-btn relative flex items-center gap-2 px-3 py-2 rounded-xl bg-white/85 hover:bg-white text-[#EA5800] border border-[#FF6400]/40 text-xs sm:text-sm font-extrabold shadow-sm transition">
+                        <i class="fa-solid fa-cart-shopping text-[#FF6400]"></i>
+                        <span class="hidden sm:inline" data-i18n="nav_cart">Savat</span>
+                        <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-[#FF6400] text-white font-black leading-none">0</span>
                     </button>
                 </div>
             </div>
 
-            <div class="hidden md:flex flex-1 max-w-xl mx-3 relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-[#FF6400] text-sm"></i>
-                <input type="text" id="topNavbarSearchInput" oninput="syncTopSearchToCatalog(this.value)"
-                       placeholder="Mahsulot va kataloglarni qidiring..."
-                       class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white/75 hover:bg-white/90 focus:bg-white border border-sky-200/90 focus:border-[#FF6400] text-sm font-semibold text-[#EA5800] placeholder-[#EA5800]/65 outline-none transition">
-            </div>
-
-            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                <div id="headerWeatherSlot" class="hidden" aria-hidden="true">
-                    <span id="dbSyncBadge" class="hidden"></span>
+            <div class="md:hidden pb-2.5">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#FF6400] text-xs"></i>
+                    <input type="text" id="mobileNavbarSearchInput"
+                           placeholder="Mahsulot va kataloglarni qidiring..."
+                           class="w-full pl-9 pr-4 py-2 rounded-xl bg-white/75 border border-sky-200/90 focus:border-[#FF6400] text-xs font-semibold text-[#EA5800] placeholder-[#EA5800]/65 outline-none">
                 </div>
+            </div>
 
-                <button type="button" onclick="openInfoPopupModal('map')" class="hidden lg:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/70 hover:bg-white/95 border border-sky-200/80 text-xs font-bold text-[#EA5800] transition">
-                    <i class="fa-solid fa-location-dot text-[#FF6400]"></i>
-                    <span>Jomboy, Samarqand</span>
+            <div class="flex items-center gap-2 py-2 border-t border-sky-200/75 overflow-x-auto hide-scrollbar">
+                <button type="button" onclick="document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'})"
+                        class="shrink-0 flex items-center gap-2 px-4 py-1.5 rounded-xl bg-white/85 hover:bg-white text-[#EA5800] border border-[#FF6400]/40 text-xs font-extrabold transition">
+                    <i class="fa-solid fa-bars text-[#FF6400]"></i>
+                    <span>Katalog</span>
                 </button>
-
-                <div class="hidden sm:flex items-center bg-white/75 rounded-xl p-0.5 border border-sky-200/80">
-                    <button type="button" id="langBtnUz" onclick="setLanguage('uz')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FF6400] text-white transition">UZ</button>
-                    <button type="button" id="langBtnRu" onclick="setLanguage('ru')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#EA5800] hover:bg-sky-50 transition">RU</button>
-                    <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-[#EA5800] hover:bg-sky-50 transition">EN</button>
-                </div>
-
-                <a id="headerLoginBtn" href="/account/dashboard.html" class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl bg-white/65 hover:bg-white/95 border border-sky-200/75 text-[#EA5800] transition">
-                    <i class="fa-regular fa-user text-base text-[#FF6400]"></i>
-                    <span class="text-[10px] font-bold mt-0.5">Kirish</span>
-                </a>
-
-                <button type="button" onclick="window.BogbonFavorites ? window.BogbonFavorites.openModal() : (window.location.href='/account/dashboard.html#favorites')"
-                        class="hidden md:flex flex-col items-center justify-center px-2 py-1 rounded-xl bg-white/65 hover:bg-white/95 border border-sky-200/75 text-[#EA5800] transition">
-                    <i class="fa-regular fa-heart text-base text-[#FF6400]"></i>
-                    <span class="text-[10px] font-bold mt-0.5">Sevimlilar</span>
-                </button>
-
-                <button id="headerCartBtn" type="button" onclick="openCartModal()" class="spring-btn relative flex items-center gap-2 px-3 py-2 rounded-xl bg-white/85 hover:bg-white text-[#EA5800] border border-[#FF6400]/40 text-xs sm:text-sm font-extrabold shadow-sm transition">
-                    <i class="fa-solid fa-cart-shopping text-[#FF6400]"></i>
-                    <span class="hidden sm:inline" data-i18n="nav_cart">Savat</span>
-                    <span id="cartCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-[#FF6400] text-white font-black leading-none">0</span>
-                </button>
+                <div id="headerCategoriesMenu" class="flex items-center gap-1 overflow-x-auto hide-scrollbar text-[#EA5800] font-bold text-xs"></div>
             </div>
         </div>
+    </header>
 
-        <div class="md:hidden pb-2.5">
-            <div class="relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#FF6400] text-xs"></i>
-                <input type="text" id="mobileNavbarSearchInput" oninput="syncTopSearchToCatalog(this.value)"
-                       placeholder="Mahsulot va kataloglarni qidiring..."
-                       class="w-full pl-9 pr-4 py-2 rounded-xl bg-white/75 border border-sky-200/90 focus:border-[#FF6400] text-xs font-semibold text-[#EA5800] placeholder-[#EA5800]/65 outline-none">
-            </div>
-        </div>
-
-        <div class="flex items-center gap-2 py-2 border-t border-sky-200/75 overflow-x-auto hide-scrollbar">
-            <button type="button" onclick="document.getElementById('catalogStageView').scrollIntoView({behavior:'smooth'})"
-                    class="shrink-0 flex items-center gap-2 px-4 py-1.5 rounded-xl bg-white/85 hover:bg-white text-[#EA5800] border border-[#FF6400]/40 text-xs font-extrabold transition">
-                <i class="fa-solid fa-bars text-[#FF6400]"></i>
-                <span>Katalog</span>
-            </button>
-            <div id="headerCategoriesMenu" class="flex items-center gap-1 overflow-x-auto hide-scrollbar text-[#EA5800] font-bold text-xs"></div>
-        </div>
-    </div>
-</header>
     <!-- 2. ASOSIY KONTENT -->
     <main class="flex-1">
         <div id="homeStageView" class="page-panel is-visible w-full">
@@ -471,7 +472,7 @@
                 <div id="homepageCategoriesBlock" class="mt-2.5 overflow-x-auto hide-scrollbar"></div>
             </section>
 
-          <!-- YASHIRIN MA'LUMOT BO'LIMLARI (Havorang + Och yashil kombinatsiyasi) -->
+            <!-- YASHIRIN MA'LUMOT BO'LIMLARI (Havorang + Och yashil kombinatsiyasi) -->
             <section id="biz-haqimizda-section" class="hidden max-w-7xl mx-auto px-2 sm:px-4 pt-4 pb-6 space-y-6">
                 <div class="rounded-3xl border border-sky-200/90 bg-gradient-to-br from-sky-50 via-cyan-50/70 to-emerald-50 p-6 sm:p-8 shadow-sm grid lg:grid-cols-12 gap-7 items-center">
                     <div class="lg:col-span-7 space-y-4">
@@ -523,6 +524,7 @@
                     </div>
                 </div>
             </section>
+        </div>
 
         <!-- 3. MAHSULOTLAR KATALOGI -->
         <div id="catalogStageView" class="page-panel is-visible max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-10 space-y-3.5">
@@ -543,7 +545,7 @@
             <div class="bg-white p-3 rounded-2xl border border-[#E2E8E2] flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
                 <div class="relative flex-1">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#758075] text-xs"></i>
-                    <input type="text" id="catalogSearchInput" oninput="syncSearchFromCatalogInput(this.value)"
+                    <input type="text" id="catalogSearchInput"
                            placeholder="Mahsulot nomi, tarkibi yoki ekin turini qidiring..."
                            class="w-full pl-9 pr-9 py-2 bg-[#F7F9F7] border border-[#E2E8E2] rounded-xl text-xs font-semibold focus:border-[#198754] outline-none transition">
                     <button type="button" id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#758075] hover:text-[#202820]">
@@ -950,7 +952,7 @@
         const openAgroCalendarSmart = () => window.BogbonAgroHub.openCalendar();
         const openWeatherSmart = () => window.BogbonAgroHub.openWeather();
 
-       // 2. HERO BANNER (4 ta rasm + silliq matn o‘tishi)
+        // 2. HERO BANNER (4 ta rasm + silliq matn o‘tishi)
         window.BOGBON_HERO_SLIDES = [
             {
                 img: 'images/hero-banner.webp',
@@ -1036,6 +1038,7 @@
             clearInterval(heroTimer);
             heroTimer = setInterval(() => renderHeroSlide(heroIndex + 1), 5000);
         }
+
         // 3. 6 TA OTA KATEGORIYA FILTRI (DEMO SUB-KATEGORIYALARSIZ)
         window.BOGBON_FILTER_STATE = { parent: 'fertilizers', search: '' };
 
@@ -1072,22 +1075,7 @@
             }
         }
 
-        function syncTopSearchToCatalog(val) {
-            window.BOGBON_FILTER_STATE.search = val || '';
-            const catInput = document.getElementById('catalogSearchInput');
-            if (catInput && catInput.value !== val) {
-                catInput.value = val;
-                catInput.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-        }
-
-        function syncSearchFromCatalogInput(val) {
-            window.BOGBON_FILTER_STATE.search = val || '';
-            const clearBtn = document.getElementById('clearSearchBtn');
-            if (clearBtn) clearBtn.classList.toggle('hidden', !val);
-        }
-
-       // 4. LOGOTIP MENYU VA POPUPLAR
+        // 4. LOGOTIP MENYU VA POPUPLAR
         function toggleBogbonLogoPopup(e) {
             if (e) { e.preventDefault(); e.stopPropagation(); }
             const popup = document.getElementById('bogbonLogoPopup');
@@ -1117,9 +1105,20 @@
 
         let movedSectionsState = [];
 
+        function restoreMovedSectionsOnly() {
+            movedSectionsState.forEach(({ sec, placeholder }) => {
+                if (placeholder?.parentNode && sec) {
+                    sec.classList.add('hidden');
+                    placeholder.parentNode.insertBefore(sec, placeholder);
+                    placeholder.remove();
+                }
+            });
+            movedSectionsState = [];
+        }
+
         function openInfoPopupModal(type) {
             closeBogbonLogoPopup();
-            closeInfoPopupModal();
+            restoreMovedSectionsOnly();
 
             const overlay = document.getElementById('sectionPopupOverlay');
             const container = document.getElementById('sectionPopupContent');
@@ -1157,14 +1156,7 @@
 
         function closeInfoPopupModal() {
             document.getElementById('sectionPopupOverlay')?.classList.add('hidden');
-            movedSectionsState.forEach(({ sec, placeholder }) => {
-                if (placeholder?.parentNode && sec) {
-                    sec.classList.add('hidden');
-                    placeholder.parentNode.insertBefore(sec, placeholder);
-                    placeholder.remove();
-                }
-            });
-            movedSectionsState = [];
+            restoreMovedSectionsOnly();
         }
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -1184,140 +1176,99 @@
             }, 300);
         });
     </script>
+
     <!-- Bog‘bon Agromarket — Supabase-only katalog skriptlari -->
-<script src="/js/catalog.js?v=20261220-3"></script>
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
-    const searchInput = document.getElementById("catalogSearchInput");
-    const topSearchInput = document.getElementById("topNavbarSearchInput");
-    const clearBtn = document.getElementById("clearSearchBtn");
-    const priceSel = document.getElementById("priceFilterSelect");
-
-    const onSearch = (val) => {
-      catalogSearch = String(val || "").trim();
-      visibleLimit = typeof PAGE_SIZE !== "undefined" ? PAGE_SIZE : 24;
-      if (clearBtn) clearBtn.classList.toggle("hidden", !catalogSearch);
-      if (typeof renderCatalogGrid === "function") renderCatalogGrid();
-    };
-
-    searchInput?.addEventListener("input", (e) => {
-      if (topSearchInput) topSearchInput.value = e.target.value;
-      onSearch(e.target.value);
-    });
-
-    topSearchInput?.addEventListener("input", (e) => {
-      if (searchInput) searchInput.value = e.target.value;
-      onSearch(e.target.value);
-    });
-
-    priceSel?.addEventListener("change", () => {
-      if (typeof applySortFilter === "function") applySortFilter();
-    });
-
-    if (typeof syncCartBadges === "function") syncCartBadges();
-    if (typeof syncProductsFromSupabase === "function") {
-      syncProductsFromSupabase(false);
-    }
-  });
-</script>
+    <script src="/js/catalog.js?v=20261220-3"></script>
     <script>
-(() => {
-  const getSearchEls = () => ({
-    top: document.getElementById('topNavbarSearchInput'),
-    mobile: document.getElementById('mobileNavbarSearchInput'),
-    catalog: document.getElementById('catalogSearchInput'),
-    clearBtn: document.getElementById('clearSearchBtn'),
-    stage: document.getElementById('catalogStageView')
-  });
-
-  function applyBogbonSearch(rawValue, { scroll = false } = {}) {
-    const query = String(rawValue ?? '');
-    const trimmed = query.trim();
-    const { top, mobile, catalog, clearBtn, stage } = getSearchEls();
-
-    // 1. Barcha inputlarni bitta qiymatda sinxronlash (loop bo‘lmasligi uchun value tekshiriladi)
-    [top, mobile, catalog].forEach((el) => {
-      if (el && el.value !== query) el.value = query;
-    });
-
-    if (clearBtn) clearBtn.classList.toggle('hidden', !trimmed);
-
-    // 2. Global filtr holatini yangilash
-    window.BOGBON_FILTER_STATE = {
-      ...(window.BOGBON_FILTER_STATE || {}),
-      search: trimmed
-    };
-
-    // 3. catalog.js bilan ulanish (qaysi hook mavjud bo‘lsa, o‘shani chaqiradi)
-    if (typeof window.setBogbonCatalogSearch === 'function') {
-      window.setBogbonCatalogSearch(trimmed);
-    } else {
-      try {
-        if (typeof catalogSearch !== 'undefined') catalogSearch = trimmed;
-      } catch (_) {}
-      window.catalogSearch = trimmed;
-
-      if (typeof PAGE_SIZE !== 'undefined' && typeof visibleLimit !== 'undefined') {
-        visibleLimit = PAGE_SIZE;
-      }
-      if (typeof window.applyCatalogFilters === 'function') {
-        window.applyCatalogFilters();
-      } else if (typeof window.renderCatalogGrid === 'function') {
-        window.renderCatalogGrid();
-      } else if (typeof window.applySortFilter === 'function') {
-        window.applySortFilter();
-      }
-    }
-
-    // 4. Enter bosilganda yoki qidiruv natijasi uchun katalogga tushish
-    if (scroll && stage) {
-      stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
-
-  // Tashqi chaqiruvlar uchun yagona aliaslar
-  window.bogbonSearch = applyBogbonSearch;
-  window.syncTopSearchToCatalog = (v) => applyBogbonSearch(v);
-  window.syncSearchFromCatalogInput = (v) => applyBogbonSearch(v);
-
-  window.clearSearch = function () {
-    applyBogbonSearch('', { scroll: false });
-  };
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const { top, mobile, catalog } = getSearchEls();
-    const priceSel = document.getElementById('priceFilterSelect');
-
-    [top, mobile, catalog].forEach((input) => {
-      if (!input || input.dataset.bogbonSearchBound === '1') return;
-      input.dataset.bogbonSearchBound = '1';
-
-      let timer = null;
-      input.addEventListener('input', (e) => {
-        const val = e.target.value;
-        clearTimeout(timer);
-        timer = setTimeout(() => applyBogbonSearch(val), 120);
+    (() => {
+      const getSearchEls = () => ({
+        top: document.getElementById('topNavbarSearchInput'),
+        mobile: document.getElementById('mobileNavbarSearchInput'),
+        catalog: document.getElementById('catalogSearchInput'),
+        clearBtn: document.getElementById('clearSearchBtn'),
+        stage: document.getElementById('catalogStageView')
       });
 
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          clearTimeout(timer);
-          applyBogbonSearch(e.target.value, { scroll: true });
+      function applyBogbonSearch(rawValue, { scroll = false } = {}) {
+        const query = String(rawValue ?? '');
+        const trimmed = query.trim();
+        const { top, mobile, catalog, clearBtn, stage } = getSearchEls();
+
+        [top, mobile, catalog].forEach((el) => {
+          if (el && el.value !== query) el.value = query;
+        });
+
+        if (clearBtn) clearBtn.classList.toggle('hidden', !trimmed);
+
+        window.BOGBON_FILTER_STATE = {
+          ...(window.BOGBON_FILTER_STATE || {}),
+          search: trimmed
+        };
+
+        if (typeof window.setBogbonCatalogSearch === 'function') {
+          window.setBogbonCatalogSearch(trimmed);
+        } else {
+          try {
+            if (typeof catalogSearch !== 'undefined') catalogSearch = trimmed;
+          } catch (_) {}
+          window.catalogSearch = trimmed;
+
+          if (typeof PAGE_SIZE !== 'undefined' && typeof visibleLimit !== 'undefined') {
+            visibleLimit = PAGE_SIZE;
+          }
+          if (typeof window.applyCatalogFilters === 'function') {
+            window.applyCatalogFilters();
+          } else if (typeof window.renderCatalogGrid === 'function') {
+            window.renderCatalogGrid();
+          } else if (typeof window.applySortFilter === 'function') {
+            window.applySortFilter();
+          }
+        }
+
+        if (scroll && trimmed && stage) {
+          stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      window.bogbonSearch = applyBogbonSearch;
+      window.syncTopSearchToCatalog = (v) => applyBogbonSearch(v);
+      window.syncSearchFromCatalogInput = (v) => applyBogbonSearch(v);
+      window.clearSearch = () => applyBogbonSearch('', { scroll: false });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const { top, mobile, catalog } = getSearchEls();
+        const priceSel = document.getElementById('priceFilterSelect');
+
+        [top, mobile, catalog].forEach((input) => {
+          if (!input || input.dataset.bogbonSearchBound === '1') return;
+          input.dataset.bogbonSearchBound = '1';
+
+          let timer = null;
+          input.addEventListener('input', (e) => {
+            const val = e.target.value;
+            clearTimeout(timer);
+            timer = setTimeout(() => applyBogbonSearch(val), 120);
+          });
+
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              clearTimeout(timer);
+              applyBogbonSearch(e.target.value, { scroll: true });
+            }
+          });
+        });
+
+        priceSel?.addEventListener('change', () => {
+          if (typeof window.applySortFilter === 'function') window.applySortFilter();
+        });
+
+        if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
+        if (typeof window.syncProductsFromSupabase === 'function') {
+          window.syncProductsFromSupabase(false);
         }
       });
-    });
-
-    priceSel?.addEventListener('change', () => {
-      if (typeof window.applySortFilter === 'function') window.applySortFilter();
-    });
-
-    if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
-    if (typeof window.syncProductsFromSupabase === 'function') {
-      window.syncProductsFromSupabase(false);
-    }
-  });
-})();
-</script>
+    })();
+    </script>
 </body>
 </html>
