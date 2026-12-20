@@ -52,14 +52,28 @@ function formatPriceLabel(item) {
     return num > 0 ? `${num.toLocaleString('uz-UZ')} so'm` : 'Kelishiladi';
 }
 
+function parseNumericPrice(val) {
+    if (val === null || val === undefined || val === '') return 0;
+    if (typeof val === 'number' && val > 0) return val;
+    const cleaned = String(val).replace(/\s+/g, '').replace(/[^\d.]/g, '');
+    const num = parseFloat(cleaned);
+    return !isNaN(num) && num > 0 ? num : 0;
+}
+
 function parseSupabaseRowPrice(row) {
     const candidates = [row.price, row.priceNum, row.price_uzs, row.narxi, row.retail_price, row.cost];
     for (const val of candidates) {
-        if (val === null || val === undefined || val === '') continue;
-        if (typeof val === 'number' && val > 0) return val;
-        const cleaned = String(val).replace(/\s+/g, '').replace(/[^\d.]/g, '');
-        const num = parseFloat(cleaned);
-        if (!isNaN(num) && num > 0) return num;
+        const num = parseNumericPrice(val);
+        if (num > 0) return num;
+    }
+    return 0;
+}
+
+function parseSupabaseOldPrice(row, currentPrice) {
+    const candidates = [row.old_price, row.oldPrice, row.compare_at_price, row.eski_narx, row.original_price];
+    for (const val of candidates) {
+        const num = parseNumericPrice(val);
+        if (num > currentPrice && num > 0) return num;
     }
     return 0;
 }
@@ -110,6 +124,8 @@ function rebuildBucketsFromSupabase(products, categories) {
         const categoryName = String(row.category || catObj?.name || 'Boshqa').trim();
         const tab = resolveProductTab(row, catById);
         const priceNum = parseSupabaseRowPrice(row);
+        const oldPriceNum = parseSupabaseOldPrice(row, priceNum);
+        const unitLabel = String(row.unit || row.weight || 'dona').trim();
 
         const item = {
             id: String(row.id ?? `sb_${idx}`),
@@ -122,9 +138,12 @@ function rebuildBucketsFromSupabase(products, categories) {
             name_en: String(row.name_en || '').trim(),
             brand: String(row.brand || row.origin || '').trim(),
             composition: String(row.composition || row.active_ingredient || '').trim(),
-            weight: String(row.unit || row.weight || '').trim(),
+            weight: unitLabel,
+            unit: unitLabel,
             priceNum,
             price: priceNum,
+            oldPriceNum,
+            isNew: Boolean(row.is_new),
             desc: row.description || row.desc || '',
             desc_ru: row.description_ru || '',
             desc_en: row.description_en || '',
@@ -257,6 +276,34 @@ function getLocalizedItemDesc(item) {
     return item.desc;
 }
 
+// =========================================================================
+// KARTOCHKA ICHIDAGI MIQDOR (- [ 1 ] +) VA KLAVIATURA BOSHQARUVI
+// =========================================================================
+window.adjustCardQty = function (inputId, delta) {
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    let val = parseFloat(el.value);
+    if (isNaN(val) || val < 1) val = 1;
+    val = Math.max(1, Math.round((val + delta) * 100) / 100);
+    el.value = val;
+};
+
+window.sanitizeCardQty = function (el) {
+    if (!el) return;
+    let val = parseFloat(String(el.value).replace(',', '.'));
+    if (isNaN(val) || val <= 0) {
+        el.value = '1';
+    }
+};
+
+window.addCardQtyToCart = function (id, type, inputId) {
+    const el = document.getElementById(inputId);
+    let qty = el ? parseFloat(String(el.value).replace(',', '.')) : 1;
+    if (isNaN(qty) || qty <= 0) qty = 1;
+    addItemToCart(id, type, qty);
+    if (el) el.value = '1';
+};
+
 function switchCatalogTab(tab, subCategory = 'Barchasi') {
     catalogSearchAll = false;
     catalogSearch = '';
@@ -278,7 +325,7 @@ function switchCatalogTab(tab, subCategory = 'Barchasi') {
         ? I18N[currentLang]
         : {};
     const titleEl = document.getElementById('catalogViewTitle');
-    if (titleEl) titleEl.textContent = dict[`title_${tab}`] || "Katalog";
+    if (titleEl) titleEl.textContent = dict[`title_${tab}`] || "Tavsiya etilgan mahsulotlar";
 
     const tabBtns = {
         fertilizers: 'tabBtnFert', chem: 'tabBtnChem', seeds: 'tabBtnSeeds',
@@ -476,18 +523,19 @@ function renderCatalogGrid() {
         const displayName = getLocalizedItemName(item);
         const displayCat = typeof translateCategory === 'function' ? translateCategory(item.category) : item.category;
         const priceNum = Number(item.priceNum || 0);
-        const displayPrice = priceNum > 0 ? `${priceNum.toLocaleString('uz-UZ')} so'm` : 'Kelishiladi';
+        const oldPriceNum = Number(item.oldPriceNum || 0);
+        const unitText = item.unit || item.weight || 'dona';
+        const displayPrice = priceNum > 0 ? `${priceNum.toLocaleString('uz-UZ')} so‘m` : 'Kelishiladi';
         const imgSrc = item.image_url ? safeEscapeHTML(item.image_url) : fallbackImg;
-        const ratingVal = (4.7 + ((idx % 3) * 0.1)).toFixed(1);
-        const reviewsCount = 120 + ((idx * 37) % 850);
         const itemTab = item._tab || catalogTab;
+        const qtyInputId = `qty_card_${safeEscapeHTML(item.id).replace(/[^a-zA-Z0-9_-]/g, '_')}_${idx}`;
 
         return `
-            <article class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-emerald-500 transition-all duration-300 overflow-hidden flex flex-col justify-between group">
+            <article class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-lg hover:border-[#FF6400]/50 transition-all duration-200 overflow-hidden flex flex-col justify-between group">
                 <div onclick="openProductDetail('${safeEscapeHTML(item.id)}', '${itemTab}')" class="cursor-pointer">
-                    <div class="relative h-44 sm:h-48 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden">
-                        <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shadow-xs truncate max-w-[68%]">
-                            ${safeEscapeHTML(displayCat)}
+                    <div class="relative h-44 sm:h-48 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center p-2.5 overflow-hidden">
+                        <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-[#FF6400] text-white text-[10px] font-extrabold shadow-xs">
+                            ${item.isNew ? 'Yangi' : (oldPriceNum > priceNum ? `-${Math.round((1 - priceNum / oldPriceNum) * 100)}%` : 'Yangi')}
                         </span>
                         <button type="button" onclick="event.stopPropagation(); showToast('Istaklarga qo‘shildi')" aria-label="Istaklarga"
                                 class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-white/95 hover:bg-rose-50 text-slate-500 hover:text-rose-500 border border-slate-200/80 flex items-center justify-center shadow-xs transition">
@@ -500,27 +548,47 @@ function renderCatalogGrid() {
                              class="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300">
                     </div>
 
-                    <div class="p-3.5 pb-2 space-y-1.5">
-                        <h3 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 min-h-[2.4rem] group-hover:text-emerald-700 transition">
+                    <div class="p-3.5 pb-2 space-y-1">
+                        <p class="text-[10px] font-extrabold uppercase tracking-wide text-[#198754] truncate">
+                            ${safeEscapeHTML(displayCat)}
+                        </p>
+                        <h3 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 min-h-[2.4rem] group-hover:text-[#126B43] transition">
                             ${safeEscapeHTML(displayName)}
                         </h3>
-                        <div class="flex items-center gap-1 text-[11px] font-bold text-slate-600">
-                            <i class="fa-solid fa-star text-amber-400"></i>
-                            <span class="text-slate-900 font-extrabold">${ratingVal}</span>
-                            <span class="text-slate-400">(${reviewsCount})</span>
-                        </div>
-                        <div class="pt-0.5">
-                            <span class="text-sm sm:text-base font-black ${priceNum > 0 ? 'text-slate-900' : 'text-emerald-700'}">
+                        <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 pt-0.5">
+                            <span class="text-sm sm:text-base font-black text-[#123A7B]">
                                 ${safeEscapeHTML(displayPrice)}
                             </span>
+                            ${priceNum > 0 ? `<span class="text-[11px] font-bold text-slate-500">/ ${safeEscapeHTML(unitText)}</span>` : ''}
+                            ${oldPriceNum > priceNum ? `<span class="text-[11px] font-semibold text-slate-400 line-through">${oldPriceNum.toLocaleString('uz-UZ')} so‘m</span>` : ''}
                         </div>
                     </div>
                 </div>
 
-                <div class="px-3.5 pb-3.5 pt-1">
-                    <button type="button" onclick="addItemToCart('${safeEscapeHTML(item.id)}', '${itemTab}')"
-                            class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow-xs">
-                        <i class="fa-solid fa-cart-shopping"></i>
+                <div class="px-3.5 pb-3.5 pt-1.5 space-y-2" onclick="event.stopPropagation()">
+                    <div class="flex items-center gap-1.5">
+                        <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden shrink-0 h-9">
+                            <button type="button" onclick="adjustCardQty('${qtyInputId}', -1)"
+                                    class="w-7 h-full text-slate-700 hover:bg-slate-200 font-black text-sm flex items-center justify-center transition">-</button>
+                            <input type="number"
+                                   id="${qtyInputId}"
+                                   value="1"
+                                   min="0.1"
+                                   step="any"
+                                   inputmode="decimal"
+                                   aria-label="Miqdor"
+                                   onblur="sanitizeCardQty(this)"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault(); addCardQtyToCart('${safeEscapeHTML(item.id)}', '${itemTab}', '${qtyInputId}');}"
+                                   class="w-11 h-full bg-white text-center text-xs font-extrabold text-slate-900 border-x border-slate-200 outline-none focus:bg-emerald-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                            <button type="button" onclick="adjustCardQty('${qtyInputId}', 1)"
+                                    class="w-7 h-full text-slate-700 hover:bg-slate-200 font-black text-sm flex items-center justify-center transition">+</button>
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-500 truncate">${safeEscapeHTML(unitText)}</span>
+                    </div>
+
+                    <button type="button" onclick="addCardQtyToCart('${safeEscapeHTML(item.id)}', '${itemTab}', '${qtyInputId}')"
+                            class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-[#198754] hover:text-white hover:border-[#198754] text-[#123A7B] text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-cart-shopping text-[11px]"></i>
                         <span>Savatga qo‘shish</span>
                     </button>
                 </div>
@@ -540,6 +608,9 @@ function openProductDetail(id, type) {
     const displayDesc = getLocalizedItemDesc(item);
     const displayCat = typeof translateCategory === 'function' ? translateCategory(item.category) : item.category;
     const displayPrice = formatPriceLabel(item);
+    const unitText = item.unit || item.weight || 'dona';
+    const detailQtyId = `detail_qty_${safeEscapeHTML(item.id).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+
     const detailImage = item.image_url ? `
         <div class="w-full h-56 bg-white border-b border-slate-100 flex items-center justify-center p-2 overflow-hidden">
             <img src="${safeEscapeHTML(item.image_url)}"
@@ -567,10 +638,24 @@ function openProductDetail(id, type) {
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${safeEscapeHTML(displayDesc)}</p>
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <span class="text-xs font-bold text-slate-500">${safeEscapeHTML(dict.price_label)}</span>
-                <span class="text-base font-extrabold text-[#16A34A]">${safeEscapeHTML(displayPrice)}</span>
+                <div class="text-right">
+                    <span class="text-base font-extrabold text-[#16A34A]">${safeEscapeHTML(displayPrice)}</span>
+                    ${item.priceNum > 0 ? `<span class="text-xs font-bold text-slate-500"> / ${safeEscapeHTML(unitText)}</span>` : ''}
+                    ${item.oldPriceNum > item.priceNum ? `<span class="block text-xs text-slate-400 line-through">${item.oldPriceNum.toLocaleString('uz-UZ')} so‘m</span>` : ''}
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="flex items-center border border-slate-300 rounded-xl bg-slate-50 overflow-hidden h-11">
+                    <button type="button" onclick="adjustCardQty('${detailQtyId}', -1)" class="w-9 h-full font-black text-base hover:bg-slate-200">-</button>
+                    <input type="number" id="${detailQtyId}" value="1" min="0.1" step="any" inputmode="decimal"
+                           onblur="sanitizeCardQty(this)"
+                           class="w-14 h-full bg-white text-center text-sm font-extrabold border-x border-slate-300 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                    <button type="button" onclick="adjustCardQty('${detailQtyId}', 1)" class="w-9 h-full font-black text-base hover:bg-slate-200">+</button>
+                </div>
+                <span class="text-xs font-bold text-slate-600">${safeEscapeHTML(unitText)}</span>
             </div>
             <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="addItemToCart('${safeEscapeHTML(item.id)}', '${resolvedTab}'); closeProductDetail();" class="py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+                <button type="button" onclick="addCardQtyToCart('${safeEscapeHTML(item.id)}', '${resolvedTab}', '${detailQtyId}'); closeProductDetail();" class="py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-cart-plus"></i> ${safeEscapeHTML(dict.add_to_cart)}
                 </button>
                 <a href="https://t.me/Mr_kamolov_571?text=${encodeURIComponent(`Assalomu alaykum, Javlon Kamolov! "${item.name}" mahsuloti bo‘yicha ma'lumot olmoqchi edim.`)}" target="_blank" rel="noopener" class="py-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
@@ -584,27 +669,28 @@ function openProductDetail(id, type) {
 function closeProductDetail() { document.getElementById('productDetailModal')?.classList.add('hidden'); }
 
 function saveCart() { localStorage.setItem('bogbon_cart_v2', JSON.stringify(cart)); }
-function addItemToCart(id, type) {
+function addItemToCart(id, type, qtyToAdd = 1) {
     const item = findProductByIdAndTab(id, type);
     if (!item) return;
+    const addQty = Math.max(0.1, Number(qtyToAdd) || 1);
     const resolvedTab = item._tab || type || '';
     const existing = cart.find(c => String(c.id) === String(id) && (c._tab || '') === resolvedTab);
-    if (existing) existing.qty += 1;
-    else cart.push({ ...item, _tab: resolvedTab, priceNum: Number(item.priceNum || item.price || 0), qty: 1 });
+    if (existing) existing.qty = Math.round((Number(existing.qty || 0) + addQty) * 100) / 100;
+    else cart.push({ ...item, _tab: resolvedTab, priceNum: Number(item.priceNum || item.price || 0), qty: addQty });
     saveCart();
     syncCartBadges();
-    if (typeof showToast === 'function') showToast(`"${getLocalizedItemName(item)}" +1`);
+    if (typeof showToast === 'function') showToast(`"${getLocalizedItemName(item)}" +${addQty} ${item.unit || 'dona'}`);
 }
 function syncCartBadges() {
-    const totalQty = cart.reduce((sum, x) => sum + Number(x.qty || 0), 0);
+    const totalCount = cart.length;
     const countBadge = document.getElementById('cartCountBadge');
-    if (countBadge) countBadge.textContent = totalQty;
+    if (countBadge) countBadge.textContent = totalCount;
 }
 function clearCart() { cart = []; saveCart(); syncCartBadges(); renderCartDrawer(); }
 function removeCartItem(idx) { cart.splice(idx, 1); saveCart(); syncCartBadges(); renderCartDrawer(); }
 function updateCartQty(idx, delta) {
     if (!cart[idx]) return;
-    cart[idx].qty += delta;
+    cart[idx].qty = Math.round((Number(cart[idx].qty || 0) + delta) * 100) / 100;
     if (cart[idx].qty <= 0) cart.splice(idx, 1);
     saveCart(); syncCartBadges(); renderCartDrawer();
 }
@@ -617,13 +703,13 @@ function renderCartDrawer() {
     cart.forEach(item => {
         const p = Number(item.priceNum || item.price || 0);
         if (p > 0) totalSum += p * Number(item.qty || 1);
-        else negCount += Number(item.qty || 1);
+        else negCount += 1;
     });
 
     const pricedTotalEl = document.getElementById('cartPricedTotal');
     const negCountEl = document.getElementById('cartNegotiableCount');
     if (pricedTotalEl) pricedTotalEl.textContent = `${totalSum.toLocaleString('uz-UZ')} so'm`;
-    if (negCountEl) negCountEl.textContent = `${negCount}`;
+    if (negCountEl) negCountEl.textContent = `${negCount} xil`;
 
     if (!container) return;
     if (cart.length === 0) {
@@ -634,11 +720,11 @@ function renderCartDrawer() {
         <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
             <div class="min-w-0 flex-1">
                 <p class="font-extrabold text-slate-900 text-xs truncate">${safeEscapeHTML(getLocalizedItemName(item))}</p>
-                <p class="text-[11px] text-slate-500">${safeEscapeHTML(typeof translateCategory === 'function' ? translateCategory(item.category) : item.category)} • <strong class="text-emerald-700">${safeEscapeHTML(formatPriceLabel(item))}</strong></p>
+                <p class="text-[11px] text-slate-500">${safeEscapeHTML(typeof translateCategory === 'function' ? translateCategory(item.category) : item.category)} • <strong class="text-emerald-700">${safeEscapeHTML(formatPriceLabel(item))}</strong> / ${safeEscapeHTML(item.unit || item.weight || 'dona')}</p>
             </div>
             <div class="flex items-center gap-1">
                 <button type="button" onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">-</button>
-                <span class="w-5 text-center text-xs font-extrabold">${item.qty}</span>
+                <span class="min-w-[2rem] text-center text-xs font-extrabold">${item.qty}</span>
                 <button type="button" onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs">+</button>
                 <button type="button" onclick="removeCartItem(${idx})" class="ml-1 w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs flex items-center justify-center"><i class="fa-solid fa-trash-can"></i></button>
             </div>
@@ -649,7 +735,7 @@ function checkoutTelegram() {
     if (cart.length === 0) return typeof showToast === 'function' ? showToast("Avval savatga mahsulot qo‘shing") : null;
     const name = document.getElementById('custName')?.value.trim() || "Mijoz";
     const phone = document.getElementById('custPhone')?.value.trim() || "Ko‘rsatilmagan";
-    const itemsText = cart.map((x, i) => `${i + 1}. ${x.name} (${x.category}) — ${x.qty} dona`).join('\n');
+    const itemsText = cart.map((x, i) => `${i + 1}. ${x.name} (${x.category}) — ${x.qty} ${x.unit || x.weight || 'dona'}`).join('\n');
     const msg = `Assalomu alaykum, Javlon Kamolov!\nBog‘bon Agromarket saytidan yangi buyurtma:\nMijoz: ${name}\nTelefon: ${phone}\n\nMahsulotlar:\n${itemsText}`;
     window.open(`https://t.me/Mr_kamolov_571?text=${encodeURIComponent(msg)}`, '_blank');
 }
@@ -795,6 +881,7 @@ function mergeExternalItemsToCart(items) {
                 _tab: 'fertilizers',
                 category: "Mineral o‘g‘itlar",
                 name: labelName,
+                unit: item.unit || 'qop',
                 priceNum: finalPrice,
                 qty: bagsQty
             });
