@@ -1087,7 +1087,7 @@
             if (clearBtn) clearBtn.classList.toggle('hidden', !val);
         }
 
-        // 4. LOGOTIP MENYU VA POPUPLAR
+       // 4. LOGOTIP MENYU VA POPUPLAR
         function toggleBogbonLogoPopup(e) {
             if (e) { e.preventDefault(); e.stopPropagation(); }
             const popup = document.getElementById('bogbonLogoPopup');
@@ -1097,48 +1097,68 @@
             popup.classList.toggle('hidden', !isHidden);
             if (btn) btn.setAttribute('aria-expanded', String(isHidden));
         }
+
         function closeBogbonLogoPopup() {
             document.getElementById('bogbonLogoPopup')?.classList.add('hidden');
             document.getElementById('bogbonLogoBtn')?.setAttribute('aria-expanded', 'false');
         }
+
         document.addEventListener('click', (e) => {
             const wrap = document.getElementById('bogbonLogoMenuWrapper');
             if (wrap && !wrap.contains(e.target)) closeBogbonLogoPopup();
         });
+
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') { closeBogbonLogoPopup(); closeInfoPopupModal(); }
+            if (e.key === 'Escape') {
+                closeBogbonLogoPopup();
+                closeInfoPopupModal();
+            }
         });
 
         let movedSectionsState = [];
+
         function openInfoPopupModal(type) {
+            closeBogbonLogoPopup();
             closeInfoPopupModal();
+
             const overlay = document.getElementById('sectionPopupOverlay');
             const container = document.getElementById('sectionPopupContent');
             const titleEl = document.getElementById('sectionPopupTitle');
+            if (!overlay || !container || !titleEl) return;
+
             let sectionIds = ['biz-haqimizda-section'];
-            if (type === 'map') { sectionIds = ['manzil-section']; titleEl.textContent = 'Manzil va Xarita — Bogbon Agrokompleks'; }
-            else if (type === 'trust') { sectionIds = ['ishonch-section']; titleEl.textContent = 'Sertifikat va Ishonch — Bog‘bon Agromarket'; }
-            else { titleEl.textContent = 'Biz haqimizda — Bog‘bon Agromarket'; }
+            if (type === 'map') {
+                sectionIds = ['manzil-section'];
+                titleEl.textContent = 'Manzil va Xarita — Bogbon Agrokompleks';
+            } else if (type === 'trust') {
+                sectionIds = ['ishonch-section'];
+                titleEl.textContent = 'Sertifikat va Ishonch — Bog‘bon Agromarket';
+            } else {
+                titleEl.textContent = 'Biz haqimizda — Bog‘bon Agromarket';
+            }
 
             movedSectionsState = [];
             sectionIds.forEach((id) => {
                 const sec = document.getElementById(id);
-                if (!sec) return;
+                if (!sec || !sec.parentNode) return;
                 const placeholder = document.createElement('div');
                 sec.parentNode.insertBefore(placeholder, sec);
                 sec.classList.remove('hidden');
                 container.appendChild(sec);
                 movedSectionsState.push({ sec, placeholder });
             });
+
             overlay.classList.remove('hidden');
+
             if (sectionIds.includes('manzil-section') && window.bogbonMap?.invalidateSize) {
                 setTimeout(() => window.bogbonMap.invalidateSize(), 180);
             }
         }
+
         function closeInfoPopupModal() {
             document.getElementById('sectionPopupOverlay')?.classList.add('hidden');
             movedSectionsState.forEach(({ sec, placeholder }) => {
-                if (placeholder?.parentNode) {
+                if (placeholder?.parentNode && sec) {
                     sec.classList.add('hidden');
                     placeholder.parentNode.insertBefore(sec, placeholder);
                     placeholder.remove();
@@ -1148,17 +1168,18 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            window.BogbonAgroHub.init();
+            window.BogbonAgroHub?.init?.();
             renderHeroSlide(0);
             restartHeroTimer();
-            syncParentTabButtons(window.BOGBON_FILTER_STATE.parent);
+            syncParentTabButtons(window.BOGBON_FILTER_STATE?.parent || 'fertilizers');
         });
 
         window.addEventListener('load', () => {
             setTimeout(() => {
                 const grid = document.getElementById('catalogProductGrid');
-                if (grid && grid.children.length === 0 && typeof switchCatalogTab === 'function') {
-                    switchCatalogTab('fertilizers');
+                const activeTab = window.BOGBON_FILTER_STATE?.parent || 'fertilizers';
+                if (grid && grid.children.length === 0 && typeof window.switchCatalogTab === 'function') {
+                    window.switchCatalogTab(activeTab);
                 }
             }, 300);
         });
@@ -1198,6 +1219,105 @@
       syncProductsFromSupabase(false);
     }
   });
+</script>
+    <script>
+(() => {
+  const getSearchEls = () => ({
+    top: document.getElementById('topNavbarSearchInput'),
+    mobile: document.getElementById('mobileNavbarSearchInput'),
+    catalog: document.getElementById('catalogSearchInput'),
+    clearBtn: document.getElementById('clearSearchBtn'),
+    stage: document.getElementById('catalogStageView')
+  });
+
+  function applyBogbonSearch(rawValue, { scroll = false } = {}) {
+    const query = String(rawValue ?? '');
+    const trimmed = query.trim();
+    const { top, mobile, catalog, clearBtn, stage } = getSearchEls();
+
+    // 1. Barcha inputlarni bitta qiymatda sinxronlash (loop bo‘lmasligi uchun value tekshiriladi)
+    [top, mobile, catalog].forEach((el) => {
+      if (el && el.value !== query) el.value = query;
+    });
+
+    if (clearBtn) clearBtn.classList.toggle('hidden', !trimmed);
+
+    // 2. Global filtr holatini yangilash
+    window.BOGBON_FILTER_STATE = {
+      ...(window.BOGBON_FILTER_STATE || {}),
+      search: trimmed
+    };
+
+    // 3. catalog.js bilan ulanish (qaysi hook mavjud bo‘lsa, o‘shani chaqiradi)
+    if (typeof window.setBogbonCatalogSearch === 'function') {
+      window.setBogbonCatalogSearch(trimmed);
+    } else {
+      try {
+        if (typeof catalogSearch !== 'undefined') catalogSearch = trimmed;
+      } catch (_) {}
+      window.catalogSearch = trimmed;
+
+      if (typeof PAGE_SIZE !== 'undefined' && typeof visibleLimit !== 'undefined') {
+        visibleLimit = PAGE_SIZE;
+      }
+      if (typeof window.applyCatalogFilters === 'function') {
+        window.applyCatalogFilters();
+      } else if (typeof window.renderCatalogGrid === 'function') {
+        window.renderCatalogGrid();
+      } else if (typeof window.applySortFilter === 'function') {
+        window.applySortFilter();
+      }
+    }
+
+    // 4. Enter bosilganda yoki qidiruv natijasi uchun katalogga tushish
+    if (scroll && stage) {
+      stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // Tashqi chaqiruvlar uchun yagona aliaslar
+  window.bogbonSearch = applyBogbonSearch;
+  window.syncTopSearchToCatalog = (v) => applyBogbonSearch(v);
+  window.syncSearchFromCatalogInput = (v) => applyBogbonSearch(v);
+
+  window.clearSearch = function () {
+    applyBogbonSearch('', { scroll: false });
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const { top, mobile, catalog } = getSearchEls();
+    const priceSel = document.getElementById('priceFilterSelect');
+
+    [top, mobile, catalog].forEach((input) => {
+      if (!input || input.dataset.bogbonSearchBound === '1') return;
+      input.dataset.bogbonSearchBound = '1';
+
+      let timer = null;
+      input.addEventListener('input', (e) => {
+        const val = e.target.value;
+        clearTimeout(timer);
+        timer = setTimeout(() => applyBogbonSearch(val), 120);
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(timer);
+          applyBogbonSearch(e.target.value, { scroll: true });
+        }
+      });
+    });
+
+    priceSel?.addEventListener('change', () => {
+      if (typeof window.applySortFilter === 'function') window.applySortFilter();
+    });
+
+    if (typeof window.syncCartBadges === 'function') window.syncCartBadges();
+    if (typeof window.syncProductsFromSupabase === 'function') {
+      window.syncProductsFromSupabase(false);
+    }
+  });
+})();
 </script>
 </body>
 </html>
