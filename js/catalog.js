@@ -9,6 +9,7 @@ let catalogSearch = '';
 let sortMode = 'default';
 let visibleLimit = typeof PAGE_SIZE !== 'undefined' ? PAGE_SIZE : 24;
 let cart = JSON.parse(localStorage.getItem('bogbon_cart_v2') || '[]');
+let _supabaseSyncInFlight = null;
 
 // Boshqa modullar mosligini saqlash uchun bo'sh/sinxron havolalar
 const CATALOG_BUCKETS = {
@@ -112,6 +113,7 @@ function rebuildBucketsFromSupabase(products, categories) {
             id: String(row.id ?? `sb_${idx}`),
             _tab: tab,
             category: categoryName,
+            category_id: row.category_id ?? null,
             sub_category: row.sub_category || '',
             name,
             name_ru: String(row.name_ru || '').trim(),
@@ -151,51 +153,77 @@ function rebuildBucketsFromSupabase(products, categories) {
     if (seedsEl) seedsEl.textContent = `${CATALOG_BUCKETS.seeds.length} ${dict.types_word}`;
 }
 
-async function syncProductsFromSupabase(notify = false) {
-    const badge = document.getElementById('dbSyncBadge');
-    try {
-        if (!window.supabaseClient) {
-            throw new Error("Supabase ulanishi topilmadi (window.supabaseClient yo'q)");
-        }
-
-        const [{ data: prodRows, error: prodError }, { data: catRows, error: catError }] = await Promise.all([
-            window.supabaseClient.from('products').select('*'),
-            window.supabaseClient.from('categories').select('*').order('sort_order', { ascending: true })
-        ]);
-
-        if (prodError) throw prodError;
-
-        DB_CATEGORIES = (!catError && Array.isArray(catRows))
-            ? catRows.filter(c => c.is_active !== false)
-            : [];
-        window.DB_CATEGORIES = DB_CATEGORIES;
-
-        rebuildBucketsFromSupabase(Array.isArray(prodRows) ? prodRows : [], DB_CATEGORIES);
-
-        if (typeof window.injectCatalogProductSchema === 'function') {
-            window.injectCatalogProductSchema(DB_PRODUCTS);
-        }
-
-        renderCatalogCategories();
-        renderCatalogGrid();
-
-        if (typeof window.refreshSpatialCatalogFromSupabase === 'function') {
-            window.refreshSpatialCatalogFromSupabase();
-        }
-
-        if (badge) {
-            badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${DB_PRODUCTS.length})`;
-        }
-        if (notify && typeof showToast === 'function') showToast("Ma'lumotlar Supabase bazasidan yangilandi!");
-    } catch (err) {
-        console.error("Supabase sync xatosi:", err);
-        rebuildBucketsFromSupabase([], []);
-        if (badge) {
-            badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Baza ulanmadi`;
-        }
-        renderCatalogCategories();
-        renderCatalogGrid();
+async function waitForSupabaseClient(maxWaitMs = 2500) {
+    if (window.supabaseClient) return window.supabaseClient;
+    const start = Date.now();
+    while (!window.supabaseClient && Date.now() - start < maxWaitMs) {
+        await new Promise(r => setTimeout(r, 100));
     }
+    return window.supabaseClient || null;
+}
+
+async function syncProductsFromSupabase(notify = false) {
+    if (_supabaseSyncInFlight) return _supabaseSyncInFlight;
+
+    _supabaseSyncInFlight = (async () => {
+        const badge = document.getElementById('dbSyncBadge');
+        try {
+            const client = await waitForSupabaseClient();
+            if (!client) {
+                throw new Error("Supabase ulanishi topilmadi (window.supabaseClient yo'q)");
+            }
+
+            const [{ data: prodRows, error: prodError }, { data: catRows, error: catError }] = await Promise.all([
+                client.from('products').select('*'),
+                client.from('categories').select('*').order('sort_order', { ascending: true })
+            ]);
+
+            if (prodError) throw prodError;
+
+            DB_CATEGORIES = (!catError && Array.isArray(catRows))
+                ? catRows.filter(c => c.is_active !== false)
+                : [];
+            window.DB_CATEGORIES = DB_CATEGORIES;
+
+            rebuildBucketsFromSupabase(Array.isArray(prodRows) ? prodRows : [], DB_CATEGORIES);
+
+            if (typeof window.injectCatalogProductSchema === 'function') {
+                window.injectCatalogProductSchema(DB_PRODUCTS);
+            }
+
+            renderCatalogCategories();
+            renderCatalogGrid();
+
+            if (typeof window.renderSupabaseRootGrid === 'function') {
+                window.renderSupabaseRootGrid();
+            }
+            if (typeof window.renderSupabaseSectionsAndCategories === 'function') {
+                window.renderSupabaseSectionsAndCategories();
+            }
+            if (typeof window.refreshSpatialCatalogFromSupabase === 'function') {
+                window.refreshSpatialCatalogFromSupabase();
+            }
+
+            if (badge) {
+                badge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> Supabase (${DB_PRODUCTS.length})`;
+            }
+            if (notify && typeof showToast === 'function') {
+                showToast("Ma'lumotlar Supabase bazasidan yangilandi!");
+            }
+        } catch (err) {
+            console.error("Supabase sync xatosi:", err);
+            rebuildBucketsFromSupabase([], []);
+            if (badge) {
+                badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Baza ulanmadi`;
+            }
+            renderCatalogCategories();
+            renderCatalogGrid();
+        } finally {
+            _supabaseSyncInFlight = null;
+        }
+    })();
+
+    return _supabaseSyncInFlight;
 }
 
 function getActiveDataSource(tab = catalogTab) {
@@ -263,7 +291,6 @@ function renderCatalogCategories() {
         counts[canonical] = (counts[canonical] || 0) + 1;
     });
 
-    // Faqat Supabase mahsulotlarida mavjud (count > 0) kategoriyalar
     const cats = ['Barchasi', ...Object.keys(counts).filter(k => counts[k] > 0)];
 
     if (catalogCategory !== 'Barchasi' && !cats.some(c => normalizeName(c) === normalizeName(catalogCategory))) {
@@ -732,9 +759,5 @@ window.addFertilizerPlanToCart = mergeExternalItemsToCart;
 
 document.addEventListener('DOMContentLoaded', () => {
     syncCartBadges();
-    setTimeout(() => {
-        if (typeof syncProductsFromSupabase === 'function') {
-            syncProductsFromSupabase(false);
-        }
-    }, 300);
+    syncProductsFromSupabase(false);
 });
