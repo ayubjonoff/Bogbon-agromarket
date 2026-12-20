@@ -375,3 +375,140 @@
     setTimeout(boot, 250);
   }
 })(window);
+(function attachBogbonSubcategoryFilterHook() {
+    if (window.__bogbonSubFilterHookAttached) return;
+    window.__bogbonSubFilterHookAttached = true;
+
+    const SUBCATEGORY_KEYWORDS = {
+        'Azotli': ['karbamid', 'selitra', 'azot', 'urea', 'ammonium', 'n-'],
+        'Fosforli': ['ammofos', 'superfosfat', 'fosfor', 'p2o5'],
+        'Kaliy': ['kaliy', 'sulfat kaliy', 'k2o', 'xlorid kaliy'],
+        'NPK kompleks': ['npk', 'nitroammofos', 'kompleks', '16-16-16', '20-20-20'],
+        'Mikroelementlar': ['mikro', 'xelat', 'bor', 'sink', 'temir', 'kalsiy', 'magniy'],
+        'Suyuq / fertigatsiya': ['suyuq', 'fertigatsiya', 'gumat', 'aminokislota', 'bargdan'],
+
+        'Fungitsidlar': ['fungitsid', 'zamburug', 'un shudring', 'fitoftor', 'antraknoz'],
+        'Insektoakaritsidlar': ['insekt', 'akaritsid', 'shira', 'oq pashsha', 'kana', 'qurt'],
+        'Gerbitsidlar': ['gerbitsid', 'begona', 'o‘tga qarshi'],
+        'Adjuvant': ['yopishqoq', 'adjuvant', 'surfaktant'],
+
+        'Bug‘doy (Elita)': ['bug‘doy', 'timiryazevka', 'yelanchik', 'alekseyvich', 'graf', 'elita'],
+        'Sabzavot': ['pomidor', 'bodring', 'piyoz', 'sabzi', 'karam', 'qalampir'],
+        'Poliz': ['tarvuz', 'qovun', 'qovoq'],
+        'Ko‘katlar': ['ukrop', 'petrushka', 'kashnich', 'ko‘kat', 'ismaloq'],
+
+        'Tomchilatish lentasi': ['lenta', 'tomchi', 'emitter', 'drip'],
+        'Layflat shlang': ['layflat', 'shlang', 'magistral'],
+        'Filtrlar': ['filtr', 'diskli', 'to‘rli', 'gidrotsiklon'],
+        'Jo‘mrak va fitting': ['kran', 'jo‘mrak', 'fitting', 'start', 'mufta', 'tishli'],
+
+        'Xona gullari': ['gul', 'saksav', 'orkideya', 'fikus', 'atirgul'],
+        'Bog‘ ko‘chatlari': ['ko‘chat', 'olma', 'olxo‘ri', 'shaftoli', 'tok', 'bodom'],
+        'Substrat / tuproq': ['torf', 'perlit', 'vermikulit', 'substrat', 'biogumus'],
+
+        'Purkagichlar': ['purkagich', 'opriskivatel', 'akkumulyator'],
+        'Bog‘ qaychilari': ['qaychi', 'sekator', 'arra'],
+        'Qop va taralar': ['qop', 'tara', 'idish', 'kanistr']
+    };
+
+    function normalizeText(v) {
+        return String(v || '').toLowerCase().replace(/['’`ʻ]/g, '‘').trim();
+    }
+
+    function getProductPool() {
+        if (Array.isArray(window.BOGBON_PRODUCTS) && window.BOGBON_PRODUCTS.length) return window.BOGBON_PRODUCTS;
+        if (Array.isArray(window.allProducts) && window.allProducts.length) return window.allProducts;
+        if (Array.isArray(window.catalogProducts) && window.catalogProducts.length) return window.catalogProducts;
+        return [];
+    }
+
+    function matchesSubCategory(product, subLabel) {
+        if (!subLabel || subLabel === 'Barchasi') return true;
+        const target = normalizeText(subLabel);
+        const directField = normalizeText(product.sub_category || product.subcategory || product.subCategory || '');
+        if (directField && (directField.includes(target) || target.includes(directField))) return true;
+
+        const haystack = normalizeText([
+            product.name,
+            product.title,
+            product.category,
+            product.description,
+            product.composition,
+            product.notes
+        ].join(' '));
+
+        const keywords = SUBCATEGORY_KEYWORDS[subLabel] || [target];
+        return keywords.some(kw => haystack.includes(normalizeText(kw)));
+    }
+
+    function renderSubfilteredProducts(parentKey, subLabel, queryText) {
+        const grid = document.getElementById('catalogProductGrid');
+        const counter = document.getElementById('resultCounterText');
+        const emptyState = document.getElementById('catalogEmptyState');
+        const resetLink = document.getElementById('resetFilterLink');
+        if (!grid) return false;
+
+        const pool = getProductPool();
+        if (!pool.length) return false;
+
+        const q = normalizeText(queryText);
+        const filtered = pool.filter(p => {
+            const pCat = normalizeText(p.parent_category || p.tab || p.catalog_tab || p.category || '');
+            const parentOk = !parentKey || parentKey === 'all' || !pCat || pCat.includes(normalizeText(parentKey)) ||
+                (parentKey === 'chem' && (pCat.includes('himoya') || pCat.includes('chem'))) ||
+                (parentKey === 'fertilizers' && (pCat.includes('o‘g‘it') || pCat.includes('fert'))) ||
+                (parentKey === 'seeds' && (pCat.includes('urug‘') || pCat.includes('seed'))) ||
+                (parentKey === 'irrigation' && (pCat.includes('sug‘or') || pCat.includes('irrig'))) ||
+                (parentKey === 'flowers' && (pCat.includes('gul') || pCat.includes('flower'))) ||
+                (parentKey === 'agrogoods' && (pCat.includes('tovar') || pCat.includes('goods')));
+
+            const subOk = matchesSubCategory(p, subLabel);
+            const searchOk = !q || normalizeText([p.name, p.title, p.description, p.category].join(' ')).includes(q);
+            return parentOk && subOk && searchOk;
+        });
+
+        if (typeof window.renderCatalogGrid === 'function') {
+            window.renderCatalogGrid(filtered);
+        } else if (typeof window.renderProducts === 'function') {
+            window.renderProducts(filtered);
+        } else {
+            return false;
+        }
+
+        if (counter) {
+            counter.textContent = subLabel && subLabel !== 'Barchasi'
+                ? `${subLabel}: ${filtered.length} ta mahsulot`
+                : `${filtered.length} ta mahsulot`;
+        }
+        if (emptyState) emptyState.classList.toggle('hidden', filtered.length > 0);
+        if (resetLink) resetLink.classList.toggle('hidden', (!subLabel || subLabel === 'Barchasi') && !q);
+        return true;
+    }
+
+    window.filterBySubCategory = function (parentKey, subLabel, queryText = '') {
+        window.BOGBON_FILTER_STATE = window.BOGBON_FILTER_STATE || { parent: parentKey, sub: subLabel, search: queryText };
+        window.BOGBON_FILTER_STATE.parent = parentKey;
+        window.BOGBON_FILTER_STATE.sub = subLabel;
+
+        const applied = renderSubfilteredProducts(parentKey, subLabel, queryText);
+        if (!applied) {
+            const input = document.getElementById('catalogSearchInput');
+            if (input) {
+                input.value = subLabel === 'Barchasi' ? '' : subLabel;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
+    };
+
+    const origReset = window.resetCatalogFilters;
+    window.resetCatalogFilters = function () {
+        if (window.BOGBON_FILTER_STATE) {
+            window.BOGBON_FILTER_STATE.sub = 'Barchasi';
+            window.BOGBON_FILTER_STATE.search = '';
+        }
+        if (typeof window.renderSubCategories === 'function' && window.BOGBON_FILTER_STATE?.parent) {
+            window.renderSubCategories(window.BOGBON_FILTER_STATE.parent);
+        }
+        if (typeof origReset === 'function') return origReset.apply(this, arguments);
+    };
+})();
