@@ -89,7 +89,7 @@
     <link rel="stylesheet" href="/css/main.css?v=20261220">
     <link rel="stylesheet" href="/css/responsive.css?v=20261220">
 
-    <style>
+   <style>
         /* Headerda ortiqcha Kabinet va mini ob-havo vidjetini yashirish */
         #headerUserCabinetWrap,
         #headerCabinetLink,
@@ -105,15 +105,18 @@
             border-radius: 1.25rem;
             min-height: 215px;
             height: 100%;
-            background: linear-gradient(135deg, #0C3B24 0%, #198754 100%);
+            background: #0F172A;
+            border: 1px solid rgba(186, 230, 253, 0.85);
         }
         @media (min-width: 1024px) {
             .hero-agro-card {
                 min-height: 248px;
             }
         }
+        /* Yashil tuman olib tashlandi; faqat chap matn ortida yengil o‘qish soyasi */
         .hero-agro-overlay {
-            background: linear-gradient(90deg, rgba(12, 59, 36, 0.92) 0%, rgba(18, 107, 67, 0.68) 60%, rgba(18, 107, 67, 0.22) 100%);
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.14) 45%, rgba(15, 23, 42, 0) 100%);
+            pointer-events: none;
         }
         .hero-slide-img {
             position: absolute;
@@ -122,13 +125,24 @@
             height: 100%;
             object-fit: cover;
             opacity: 0;
-            transition: opacity 0.7s ease-in-out;
+            transform: scale(1.04);
+            transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform;
         }
         .hero-slide-img.is-active {
             opacity: 1;
+            transform: scale(1);
+        }
+        @keyframes heroTextFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hero-text-anim {
+            animation: heroTextFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
-        /* 4 ta Agro Smart Modul — Hero balandligiga moslashtirilgan 2x2 grid */
+        /* 4 ta Agro Smart Modul — Havorang-kulrang glass + 3D rasm */
         .agro-modules-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -141,26 +155,36 @@
             gap: 0.625rem;
             padding: 0.7rem 0.75rem;
             border-radius: 1.1rem;
-            background: #ffffff;
-            border: 1px solid #E2E8E2;
+            background: linear-gradient(135deg, rgba(224, 242, 254, 0.72) 0%, rgba(226, 232, 240, 0.68) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(186, 230, 253, 0.85);
             text-align: left;
             height: 100%;
             min-height: 104px;
-            transition: all 0.2s ease;
-            box-shadow: 0 2px 8px rgba(32, 40, 32, 0.04);
+            transition: all 0.22s ease;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
         }
         .agro-module-card:hover {
+            background: linear-gradient(135deg, rgba(224, 242, 254, 0.92) 0%, rgba(241, 245, 249, 0.92) 100%);
             border-color: #FF6400;
-            box-shadow: 0 8px 18px rgba(255, 100, 0, 0.12);
+            box-shadow: 0 10px 22px rgba(255, 100, 0, 0.14);
             transform: translateY(-1px);
         }
         .agro-module-img {
-            width: 44px;
-            height: 44px;
-            border-radius: 0.75rem;
+            width: 48px;
+            height: 48px;
+            border-radius: 0.85rem;
             object-fit: cover;
             flex-shrink: 0;
-            background: #E9F5EE;
+            background: rgba(255, 255, 255, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 16px rgba(15, 23, 42, 0.12);
+            transform: perspective(500px) rotateY(-8deg) rotateX(4deg);
+            transition: transform 0.25s ease;
+        }
+        .agro-module-card:hover .agro-module-img {
+            transform: perspective(500px) rotateY(0deg) rotateX(0deg) scale(1.06);
         }
         @media (max-width: 639px) {
             .agro-module-card {
@@ -171,8 +195,8 @@
                 padding: 0.625rem;
             }
             .agro-module-img {
-                width: 36px;
-                height: 36px;
+                width: 38px;
+                height: 38px;
             }
         }
 
@@ -924,12 +948,36 @@
         const openAgroCalendarSmart = () => window.BogbonAgroHub.openCalendar();
         const openWeatherSmart = () => window.BogbonAgroHub.openWeather();
 
-        // 2. HERO BANNER
-        window.BOGBON_HERO_SLIDES = window.BOGBON_HERO_SLIDES || [
-            { img: 'images/hero-banner.webp', title: 'Hosilingiz uchun barcha mahsulotlar bir joyda', desc: 'O‘g‘itlar, urug‘lar, ko‘chatlar va agrotexnologiyalar.', cta: 'Xarid qilish', tab: 'fertilizers' },
-            { img: 'images/banner2.webp', title: 'Sertifikatlangan elita bug‘doy va sabzavot urug‘lari', desc: 'Timiryazevka 150, Yelanchik, Alekseyvich va Graf.', cta: 'Urug‘larni ko‘rish', tab: 'seeds' },
-            { img: 'images/banner3.webp', title: 'Tomchilatib va yomg‘irlatib sug‘orish tizimlari', desc: 'Layflat shlanglar, filtrlar va tayyor smeta.', cta: 'Sug‘orish bo‘limi', tab: 'irrigation' },
-            { img: 'images/banner4.webp', title: 'O‘simliklarni himoya qilish va AI Agronom', desc: 'Kasallik aniqlash va mutaxassis maslahati.', cta: 'Himoya vositalari', tab: 'chem' }
+       // 2. HERO BANNER (4 ta rasm + silliq matn o‘tishi)
+        window.BOGBON_HERO_SLIDES = [
+            {
+                img: 'images/hero-banner.webp',
+                title: 'Hosilingiz uchun barcha mahsulotlar bir joyda',
+                desc: 'Sertifikatlangan urug‘lar, o‘g‘itlar va zamonaviy agrotexnologiyalar.',
+                cta: 'Xarid qilish',
+                tab: 'fertilizers'
+            },
+            {
+                img: 'images/hero-3.webp',
+                title: 'Tomchilatib va yomg‘irlatib sug‘orish tizimlari',
+                desc: 'Layflat shlanglar, filtrlar va aniq smeta hisob-kitobi.',
+                cta: 'Sug‘orish bo‘limi',
+                tab: 'irrigation'
+            },
+            {
+                img: 'images/hero-2.webp',
+                title: 'Elita bug‘doy, sabzavot va poliz urug‘lari',
+                desc: 'Timiryazevka 150, Yelanchik, Alekseyvich va Graf navlari.',
+                cta: 'Urug‘larni ko‘rish',
+                tab: 'seeds'
+            },
+            {
+                img: 'images/hero-4.webp',
+                title: 'O‘simliklarni himoya qilish va AI Agronom',
+                desc: 'Kasallik diagnostikasi, oziqlantirish va mutaxassis maslahati.',
+                cta: 'Himoya vositalari',
+                tab: 'chem'
+            }
         ];
 
         let heroIndex = 0;
@@ -960,20 +1008,22 @@
             Array.from(wrapper.children).forEach((img, i) => img.classList.toggle('is-active', i === heroIndex));
 
             textBox.innerHTML = `
-                <h1 class="text-xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight">${slide.title}</h1>
-                <p class="text-xs sm:text-sm text-white/95 font-medium">${slide.desc}</p>
-                <div class="pt-0.5">
-                    <button type="button" onclick="selectParentCategory('${slide.tab}', true)"
-                            class="spring-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFEDD5] text-[#126B43] text-xs sm:text-sm font-extrabold shadow-md transition">
-                        <span>${slide.cta}</span>
-                        <i class="fa-solid fa-arrow-right text-xs text-[#FF6400]"></i>
-                    </button>
+                <div key="${heroIndex}" class="hero-text-anim space-y-2">
+                    <h1 class="text-xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]">${slide.title}</h1>
+                    <p class="text-xs sm:text-sm text-white/95 font-medium drop-shadow-[0_1px_6px_rgba(0,0,0,0.6)]">${slide.desc}</p>
+                    <div class="pt-0.5">
+                        <button type="button" onclick="selectParentCategory('${slide.tab}', true)"
+                                class="spring-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#FFEDD5] text-[#126B43] text-xs sm:text-sm font-extrabold shadow-md transition">
+                            <span>${slide.cta}</span>
+                            <i class="fa-solid fa-arrow-right text-xs text-[#FF6400]"></i>
+                        </button>
+                    </div>
                 </div>
             `;
 
             dotsBox.innerHTML = slides.map((_, i) => `
                 <button type="button" onclick="goToHeroSlide(${i})" aria-label="Slayd ${i + 1}"
-                        class="h-2 rounded-full transition-all ${i === heroIndex ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'}"></button>
+                        class="h-2 rounded-full transition-all duration-300 ${i === heroIndex ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'}"></button>
             `).join('');
         }
 
@@ -984,7 +1034,6 @@
             clearInterval(heroTimer);
             heroTimer = setInterval(() => renderHeroSlide(heroIndex + 1), 5000);
         }
-
         // 3. 6 TA OTA KATEGORIYA FILTRI (DEMO SUB-KATEGORIYALARSIZ)
         window.BOGBON_FILTER_STATE = { parent: 'fertilizers', search: '' };
 
