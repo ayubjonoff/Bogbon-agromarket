@@ -404,18 +404,23 @@
 
       data.physical_fertilizers = data.physical_fertilizers.map(item => {
         if (item.is_micro) return item;
-        const fid = String(item.fert_id || "");
+        const fid = String(item.fert_id || item.id || "");
+        const itemName = (item.name || "").toLowerCase();
         const pkg = Number(item.package_weight_kg || 50);
+
+        const isP = (pId && fid === pId) || (pMeta.shortName && itemName.includes(pMeta.shortName.toLowerCase()));
+        const isN = (nId && fid === nId) || (nMeta.shortName && itemName.includes(nMeta.shortName.toLowerCase()));
+        const isK = (kId && fid === kId) || (kMeta.shortName && itemName.includes(kMeta.shortName.toLowerCase()));
 
         let newKgHa = item.kg_per_ha;
         let deductedN = Number(item.deducted_n_from_complex_kg_ha || 0);
 
-        if (pId && fid === pId) {
+        if (isP) {
           newKgHa = pKgHa;
-        } else if (nId && fid === nId) {
+        } else if (isN) {
           newKgHa = nKgHa;
           deductedN = totalDeductedN;
-        } else if (kId && fid === kId) {
+        } else if (isK) {
           newKgHa = kKgHa;
         }
 
@@ -1007,7 +1012,14 @@
           </tbody>
         </table>
 
-        ${grandTotalUzs > 0 ? `<div style="text-align:right;font-weight:800;font-size:14px;margin-bottom:8px;color:#0f172a;">Taxminiy jami: <span style="color:#16a34a;">${grandTotalUzs.toLocaleString("uz-UZ")} so'm</span></div>` : ""}
+        ${(() => {
+          const unpriced = enrichedItems.filter(f => f.lineTotal <= 0).map(f => f.name);
+          if (grandTotalUzs <= 0) return "";
+          return `<div style="text-align:right;font-weight:800;font-size:14px;margin-bottom:8px;color:#0f172a;">
+            Taxminiy jami: <span style="color:#16a34a;">${grandTotalUzs.toLocaleString("uz-UZ")} so'm</span>
+            ${unpriced.length > 0 ? `<div style="font-size:11px;font-weight:600;color:#64748b;">(${unpriced.join(", ")} narxisiz)</div>` : ""}
+          </div>`;
+        })()}
 
         ${scheduleHtml}
 
