@@ -1024,18 +1024,18 @@
                         <div class="text-center mb-5">
                             <h1 class="text-[22px] font-extrabold tracking-tight text-white">Shaxsiy kabinetga kirish</h1>
                             <p id="entrySubtitle" class="text-[13px] text-emerald-100/60 mt-1.5">
-                                Telefon raqamingizni kiriting — 6 xonali tasdiqlash kodi yuboramiz.
+                                Telefon raqamingiz va parolingiz bilan kabinetga kiring.
                             </p>
                         </div>
 
                         <div class="mode-tabs" role="tablist" aria-label="Kirish usuli">
-                            <button type="button" class="mode-tab is-active" data-mode="phone" role="tab" aria-selected="true">
+                            <button type="button" class="mode-tab" data-mode="phone" role="tab" aria-selected="false" hidden>
                                 <i class="fa-solid fa-phone text-[11px]"></i> Telefon
                             </button>
-                            <button type="button" class="mode-tab" data-mode="email" role="tab" aria-selected="false">
+                            <button type="button" class="mode-tab" data-mode="email" role="tab" aria-selected="false" hidden>
                                 <i class="fa-solid fa-envelope text-[11px]"></i> Email
                             </button>
-                            <button type="button" class="mode-tab" data-mode="password" role="tab" aria-selected="false">
+                            <button type="button" class="mode-tab is-active" data-mode="password" role="tab" aria-selected="true">
                                 <i class="fa-solid fa-lock text-[11px]"></i> Parol
                             </button>
                         </div>
@@ -1046,7 +1046,7 @@
                         </div>
 
                         <!-- OTP Request Form (Phone or Email) -->
-                        <form id="otpRequestForm" class="space-y-4" novalidate>
+                        <form id="otpRequestForm" class="space-y-4" hidden novalidate>
                             <div id="phoneFieldGroup">
                                 <label class="glass-label" for="otpPhone">Telefon raqamingiz</label>
                                 <div class="input-wrap">
@@ -1070,7 +1070,7 @@
                         </form>
 
                         <!-- Classic Password Login Form (real BogbonAuth.loginUser) -->
-                        <form id="loginForm" class="space-y-4" hidden novalidate>
+                        <form id="loginForm" class="space-y-4" novalidate>
                             <div>
                                 <label class="glass-label" for="phone">Telefon raqamingiz</label>
                                 <div class="input-wrap">
@@ -1150,7 +1150,7 @@
                             </div>
                             <div class="sms-pill-body">
                                 <div id="smsPillMeta" class="sms-pill-meta">Bog‘bon • Demo SMS</div>
-                                <div class="sms-pill-text"><strong id="smsPillCode">482913</strong> — tasdiqlash kodingiz</div>
+                                <div class="sms-pill-text"><strong id="smsPillCode">------</strong> — tasdiqlash kodingiz</div>
                             </div>
                             <button type="button" id="fillCodeBtn" class="fill-btn">To‘ldirish</button>
                         </div>
@@ -1180,7 +1180,7 @@
 
             <p id="demoHint" class="demo-hint" hidden>
                 Istalgan noto‘g‘ri 6 xonali kodni yozing — <strong>xato halqasi</strong> chiqadi;
-                <strong id="hintCodeText">482913</strong> yoki <strong>«To‘ldirish»</strong> — tasdiqlash animatsiyasi.
+                <strong id="hintCodeText">------</strong> — tasdiqlash animatsiyasi.
             </p>
         </div>
     </main>
@@ -1196,7 +1196,7 @@
         window.BOGBON_OTP_CONFIG = {
             realEmailOtp: false,
             realPhoneOtp: false,
-            demoCode: '482913'
+            demoCode: ''
         };
 
         (function () {
@@ -1252,11 +1252,11 @@
             const soundToggle = document.getElementById('soundToggle');
 
             // State
-            let activeMode = 'phone'; // 'phone' | 'email' | 'password'
+            let activeMode = 'password'; // 'phone' | 'email' | 'password'
             let currentContact = '';
             let currentChannel = 'phone'; // 'phone' | 'email'
             let isRealOtpActive = false;
-            let expectedCode = window.BOGBON_OTP_CONFIG.demoCode || '482913';
+            let expectedCode = window.BOGBON_OTP_CONFIG.demoCode || '';
             let soundEnabled = true;
             let audioCtx = null;
 
@@ -1536,7 +1536,7 @@
                 }
 
                 isRealOtpActive = false;
-                expectedCode = window.BOGBON_OTP_CONFIG.demoCode || '482913';
+                expectedCode = window.BOGBON_OTP_CONFIG.demoCode || '';
 
                 sendOtpBtn.disabled = true;
                 sendOtpBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-xs"></i> <span>Kod yuborilmoqda...</span>';
